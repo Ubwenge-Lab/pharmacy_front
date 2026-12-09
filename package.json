@@ -9,7 +9,9 @@
     "start": "next start",
     "dev:doppler": "winpty doppler run -- npm run dev",
     "build:doppler": "winpty doppler run -- npm run build",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "jest",
+    "test:cov": "jest --coverage"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
@@ -27,7 +29,7 @@
     "leaflet.heat": "^0.2.0",
     "lucide-react": "^1.17.0",
     "mammoth": "^1.12.0",
-    "next": "16.0.8",
+    "next": "16.5.1",
     "react": "19.2.1",
     "react-dom": "19.2.1",
     "react-hot-toast": "^2.6.0",
@@ -35,6 +37,9 @@
     "react-leaflet": "^5.0.0",
     "recharts": "^3.7.0",
     "xlsx": "^0.18.5"
+  },
+  "overrides": {
+    "brace-expansion": "^2.0.1"
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",

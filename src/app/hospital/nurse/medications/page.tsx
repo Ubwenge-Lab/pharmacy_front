@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import toast from 'react-hot-toast';
 import {
     Search,
     Filter,
@@ -13,16 +14,7 @@ import {
     RotateCcw,
     Pill,
 } from 'lucide-react';
-// NOTE: the nurse-portal integration ticket originally asked to wire this page
-// to GET /hospitals/:hospitalId/drug-stock (inventory: brandName/quantity/
-// reorderLevel/expiryDate/lowStockAlert). That's a different concept from the
-// MAR (Medication Administration Record) shown here — which patient needs
-// which dose administered when — and this page was already live via
-// /inpatient/admissions + /mar before that ticket was written. Kept as-is;
-// drug-stock instead feeds the dashboard's medication-count stat card
-// (see src/app/hospital/nurse/dashboard/page.tsx).
-import { MOCK_MEDICATIONS, MOCK_MEDICATION_STATS } from '@/mock/hospital/medications';
-import { MedicationAdministration, MedicationStatus } from '@/types/hospital';
+import { MedicationStatus } from '@/types/hospital';
 import api from '@/lib/api';
 import { useHospitalId } from '@/lib/hospital';
 
@@ -36,6 +28,21 @@ interface MarRecordPayload {
     notes?: string;
     nurse?: { firstName?: string; lastName?: string };
     admission?: { patient?: { firstName?: string; lastName?: string } };
+}
+
+// Local type — admissionId is needed to POST new MAR entries. Route is kept as
+// a plain string here because the backend can return free-form values that don't
+// match the MedicationRoute union ('—' fallback included).
+interface MarRow {
+    id: string;
+    admissionId: string;
+    patientName: string;
+    medicationName: string;
+    dosage: string;
+    route: string;
+    scheduledTime: string;
+    status: MedicationStatus;
+    assignedNurse: string;
 }
 
 interface MedicationStatsSummary {
@@ -74,7 +81,7 @@ function deriveMedicationStatus(item: MarRecordPayload): MedicationStatus {
     return 'UPCOMING';
 }
 
-function buildStats(rows: MedicationAdministration[]): MedicationStatsSummary {
+function buildStats(rows: { status: MedicationStatus }[]): MedicationStatsSummary {
     const counts = rows.reduce((acc, row) => {
         if (row.status === 'ADMINISTERED') acc.administeredToday += 1;
         if (row.status === 'DUE') acc.dueToday += 1;
@@ -96,17 +103,16 @@ export default function MedicationAdministrationPage() {
     const [selectedDate, setSelectedDate] = useState('');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const [useMockFallback, setUseMockFallback] = useState(false);
-    const [medications, setMedications] = useState<MedicationAdministration[]>([]);
+    const [medications, setMedications] = useState<MarRow[]>([]);
     const [stats, setStats] = useState<MedicationStatsSummary>(EMPTY_STATS);
+    const [recordingId, setRecordingId] = useState<string | null>(null);
 
     useEffect(() => {
         let cancelled = false;
 
         if (!hospitalId) {
-            setUseMockFallback(true);
-            setMedications(MOCK_MEDICATIONS);
-            setStats(MOCK_MEDICATION_STATS);
+            setMedications([]);
+            setStats(EMPTY_STATS);
             setError(null);
             setLoading(false);
             return () => {
@@ -117,7 +123,6 @@ export default function MedicationAdministrationPage() {
         const loadMar = async () => {
             setLoading(true);
             setError(null);
-            setUseMockFallback(false);
 
             try {
                 const admissionsResponse = await api.get(`/inpatient/admissions?hospitalId=${hospitalId}`);
@@ -129,35 +134,39 @@ export default function MedicationAdministrationPage() {
                         : [];
 
                 const results = await Promise.allSettled(
-                    admissionList.map((admission: any) => api.get(`/inpatient/admissions/${admission.id}/mar`))
+                    admissionList.map((admission: any) =>
+                        api.get(`/inpatient/admissions/${admission.id}/mar`).then(res => ({ admissionId: admission.id as string, res }))
+                    )
                 );
 
                 const rows = results.flatMap((result) => {
                     if (result.status !== 'fulfilled') return [];
-                    const payload = result.value.data;
+                    const { admissionId, res } = result.value;
+                    const payload = res.data;
                     const marList = Array.isArray(payload)
                         ? payload
                         : Array.isArray(payload?.data)
                             ? payload.data
                             : [];
 
-                    return marList.map((item: MarRecordPayload) => {
+                    return marList.map((item: MarRecordPayload): MarRow => {
                         const patientName = [item.admission?.patient?.firstName ?? '', item.admission?.patient?.lastName ?? '']
                             .filter(Boolean)
                             .join(' ') || 'Unknown patient';
 
                         return {
                             id: item.id,
+                            admissionId,
                             patientName,
                             medicationName: item.medicationName || 'Medication',
                             dosage: item.dose || '—',
-                            route: item.route || '—',
+                            route: (item.route || '—') as MarRow['route'],
                             scheduledTime: formatTime(item.scheduledAt || item.administeredAt),
                             status: deriveMedicationStatus(item),
                             assignedNurse: [item.nurse?.firstName ?? '', item.nurse?.lastName ?? '']
                                 .filter(Boolean)
                                 .join(' ') || 'Nurse',
-                        } as MedicationAdministration;
+                        };
                     });
                 });
 
@@ -165,17 +174,11 @@ export default function MedicationAdministrationPage() {
                     setMedications(rows);
                     setStats(buildStats(rows));
                 }
-            } catch (err) {
+            } catch {
                 if (!cancelled) {
-                    if (process.env.NODE_ENV !== 'production') {
-                        setUseMockFallback(true);
-                        setMedications(MOCK_MEDICATIONS);
-                        setStats(MOCK_MEDICATION_STATS);
-                    } else {
-                        setError('Unable to load medication records right now.');
-                        setMedications([]);
-                        setStats(EMPTY_STATS);
-                    }
+                    setError('Unable to load medication records right now.');
+                    setMedications([]);
+                    setStats(EMPTY_STATS);
                 }
             } finally {
                 if (!cancelled) setLoading(false);
@@ -188,6 +191,45 @@ export default function MedicationAdministrationPage() {
             cancelled = true;
         };
     }, [hospitalId]);
+
+    const handleRecord = useCallback(async (med: MarRow) => {
+        setRecordingId(med.id);
+        try {
+            await api.post(`/inpatient/admissions/${med.admissionId}/mar`, {
+                medicationName: med.medicationName,
+                dose: med.dosage,
+                route: med.route !== '—' ? med.route : undefined,
+                administeredAt: new Date().toISOString(),
+            });
+            setMedications(prev => prev.map(m => m.id === med.id ? { ...m, status: 'ADMINISTERED' as const } : m));
+            setStats(prev => ({ ...prev, administeredToday: prev.administeredToday + 1, dueToday: Math.max(0, prev.dueToday - 1) }));
+            toast.success(`${med.medicationName} recorded as administered.`);
+        } catch (err: any) {
+            toast.error(err?.response?.data?.message ?? 'Failed to record administration — please try again.');
+        } finally {
+            setRecordingId(null);
+        }
+    }, []);
+
+    const handleMarkMissed = useCallback(async (med: MarRow) => {
+        setRecordingId(med.id);
+        try {
+            await api.post(`/inpatient/admissions/${med.admissionId}/mar`, {
+                medicationName: med.medicationName,
+                dose: med.dosage,
+                route: med.route !== '—' ? med.route : undefined,
+                administeredAt: new Date().toISOString(),
+                notes: 'DOSE NOT ADMINISTERED — marked as missed by nurse',
+            });
+            setMedications(prev => prev.map(m => m.id === med.id ? { ...m, status: 'MISSED' as const } : m));
+            setStats(prev => ({ ...prev, missedDoses: prev.missedDoses + 1, dueToday: Math.max(0, prev.dueToday - 1) }));
+            toast.success(`${med.medicationName} marked as missed.`);
+        } catch (err: any) {
+            toast.error(err?.response?.data?.message ?? 'Failed to mark dose as missed — please try again.');
+        } finally {
+            setRecordingId(null);
+        }
+    }, []);
 
     const filteredMedications = useMemo(() => medications.filter((med) => {
         const matchesPatient = med.patientName.toLowerCase().includes(searchTerm.toLowerCase());
@@ -225,12 +267,6 @@ export default function MedicationAdministrationPage() {
                 </div>
                 <div className="absolute top-0 right-0 w-64 h-64 bg-[#38BDF8] opacity-5 rounded-full -mr-20 -mt-20 blur-3xl" />
             </div>
-
-            {useMockFallback && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
-                    {t('hospital.devFallbackMessage', 'Showing mock medication data because the backend is unavailable or no hospital context is available in development.')}
-                </div>
-            )}
 
             {error && (
                 <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -399,10 +435,18 @@ export default function MedicationAdministrationPage() {
                                         <div className="flex items-center gap-2">
                                             {med.status === 'DUE' || med.status === 'OVERDUE' ? (
                                                 <>
-                                                    <button className="px-4 py-2 bg-[#38BDF8] text-white rounded-lg text-xs font-bold hover:bg-[#0EA5E9] transition-all shadow-sm">
-                                                       {t('hospital.record')}
+                                                    <button
+                                                        onClick={() => handleRecord(med)}
+                                                        disabled={recordingId === med.id}
+                                                        className="px-4 py-2 bg-[#38BDF8] text-white rounded-lg text-xs font-bold hover:bg-[#0EA5E9] transition-all shadow-sm disabled:opacity-50"
+                                                    >
+                                                        {recordingId === med.id ? '…' : t('hospital.record')}
                                                     </button>
-                                                    <button className="px-3 py-2 text-[#64748B] hover:text-[#DC2626] rounded-lg text-xs font-bold transition-all">
+                                                    <button
+                                                        onClick={() => handleMarkMissed(med)}
+                                                        disabled={recordingId === med.id}
+                                                        className="px-3 py-2 text-[#64748B] hover:text-[#DC2626] rounded-lg text-xs font-bold transition-all disabled:opacity-50"
+                                                    >
                                                         {t('hospital.missed')}
                                                     </button>
                                                 </>

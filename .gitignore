@@ -64,3 +64,8 @@ docs/**/*.docx
 /pr_output.log
 /diff.txt
 /tolocale_matches.txt
+# Raw Lighthouse dumps are large and regenerable; keep the written summaries only
+docs/**/lighthouse-reports/**/*.json
+docs/**/lighthouse-reports/**/*.html
+docs/**/week6-lighthouse/*/reports/*.json
+docs/**/week6-lighthouse/*/reports/*.html

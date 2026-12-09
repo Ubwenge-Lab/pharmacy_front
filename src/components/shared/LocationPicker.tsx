@@ -54,7 +54,10 @@ export default function LocationPicker({
   // Latest coordinates, read when Leaflet finishes loading — in lazy mode the
   // user may have pinned via GPS while the import was still in flight.
   const coordsRef = useRef({ latitude, longitude });
-  coordsRef.current = { latitude, longitude };
+  // Updated in an effect (writing refs during render is not allowed).
+  useEffect(() => {
+    coordsRef.current = { latitude, longitude };
+  }, [latitude, longitude]);
   // Store Leaflet map + marker instances in refs so React doesn't re-create them
   const leafletMapRef = useRef<LeafletMap | null>(null);
   const markerRef = useRef<LeafletMarker | null>(null);

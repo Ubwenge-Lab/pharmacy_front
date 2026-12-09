@@ -11,6 +11,8 @@ const NAVY = '#1E3A5F';
 const TEAL = '#2D9B8A';
 
 interface PatientSummary {
+  /** Encounter the prescription is issued against (the backend derives patient/hospital from it). */
+  appointmentId: string;
   patientId: string;
   hospitalId: string;
   firstName: string;
@@ -52,9 +54,14 @@ interface MedicationItem {
 
 function uniquePatients(appointments: BackendAppointment[]): PatientSummary[] {
   const map = new Map<string, PatientSummary>();
-  for (const a of appointments) {
+  // Most recent first, and never prescribe against a cancelled / no-show encounter.
+  const usable = appointments
+    .filter(a => a.status !== 'CANCELLED' && a.status !== 'NO_SHOW')
+    .sort((x, y) => new Date(y.date).getTime() - new Date(x.date).getTime());
+  for (const a of usable) {
     if (!map.has(a.patientId)) {
       map.set(a.patientId, {
+        appointmentId: a.id,
         patientId:  a.patientId,
         hospitalId: a.hospitalId,
         firstName:  a.patient?.firstName ?? '',
@@ -141,8 +148,7 @@ export default function HospitalDoctorPrescriptionPage() {
     setSubmitting(true);
     try {
       await api.post('/prescriptions/hospital-issue', {
-        patientId:  selected.patientId,
-        hospitalId: selected.hospitalId,
+        appointmentId: selected.appointmentId,
         diagnosis:  diagnosis.trim(),
         medications: medications.map(m => ({
           name:      m.name,

@@ -60,10 +60,10 @@ export default function PatientProfilePage() {
     e.preventDefault(); setSaving(true);
     try {
       // Correct endpoint: PUT /patients/profile
-      await api.put('/patients/profile', {
-        ...profile,
-        insuranceCoverage: parseInt(profile.insuranceCoverage.toString()) || 0,
-      });
+      // insuranceCoverage is set by staff after verification; the API rejects it from patients.
+      const { insuranceCoverage: _verifiedCoverage, ...editable } = profile;
+      void _verifiedCoverage;
+      await api.put('/patients/profile', editable);
       toast.success(t('success.profileUpdated'));
     } catch (error: unknown) { toast.error(getErrorMessage(error)); }
     finally { setSaving(false); }
@@ -167,8 +167,9 @@ export default function PatientProfilePage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Insurance Coverage (%)</label>
-              <input type="number" min="0" max="100" value={profile.insuranceCoverage} onChange={e => setProfile({...profile, insuranceCoverage: parseInt(e.target.value) || 0})} className={inputCls} />
+              <label className="block text-xs font-semibold text-gray-600 mb-1">Verified Coverage (%)</label>
+              <input type="number" value={profile.insuranceCoverage} readOnly disabled className={inputCls} title="Set by the insurer verification process" />
+              <p className="text-[11px] text-gray-400 mt-1">Applies once your insurance is verified by staff.</p>
             </div>
             <div>
               <label className="block text-xs font-semibold text-gray-600 mb-1">Policy / Card Number</label>

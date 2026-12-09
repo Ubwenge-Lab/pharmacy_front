@@ -5,8 +5,7 @@ import { useTranslation } from 'react-i18next';
 import {
   Squares2X2Icon, ClipboardDocumentListIcon, BuildingOffice2Icon, UsersIcon, UserIcon,
   ArrowRightOnRectangleIcon, ChartBarIcon, CubeIcon, BellIcon, XMarkIcon, LockClosedIcon, MapIcon,
-  ChevronDoubleLeftIcon, ChevronDoubleRightIcon,
-} from '@heroicons/react/24/outline';
+  ChevronDoubleLeftIcon, ChevronDoubleRightIcon, CalendarDaysIcon } from '@heroicons/react/24/outline';
 import { isPatientEnabled } from '@/lib/features';
 import { useAuth } from '@/context/AuthContext';
 import Image from 'next/image';
@@ -32,6 +31,7 @@ export default function PharmacySidebar({ open = false, onClose, collapsed = fal
     { href: '/pharmacy/inventory',     icon: CubeIcon,                  label: t('pharmacyOwner.inventory') },
     { href: '/pharmacy/patients',      icon: UsersIcon,                 label: t('pharmacyOwner.patients') + (isPatientEnabled() ? '' : ' (Soon)') },
     { href: '/pharmacy/analytics',     icon: ChartBarIcon,              label: t('pharmacyOwner.analytics') },
+    { href: '/pharmacy/leave',         icon: CalendarDaysIcon,          label: t('pharmacyOwner.leave') },
     { href: '/pharmacy/notifications', icon: BellIcon,                  label: t('pharmacyOwner.notifications') },
     { href: '/pharmacy/profile',       icon: UserIcon,                  label: t('pharmacyOwner.profile') },
   ];

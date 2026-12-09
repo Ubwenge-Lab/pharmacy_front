@@ -45,7 +45,7 @@ export default function BranchSidebar({ open = false, onClose, collapsed = false
   const adminTools = [
     { href: '/branch/staff',               icon: UsersIcon,              label: t('branch.staff') },
     { href: '/branch/attendance',          icon: ClockIcon,              label: t('branch.attendance') },
-    { href: '/branch/staff-leave',         icon: CalendarDaysIcon,       label: t('staffLeave.branchTitle') },
+    { href: '/branch/leave',         icon: CalendarDaysIcon,       label: t('staffLeave.branchTitle') },
     { href: '/branch/analytics',           icon: ChartBarIcon,           label: t('branch.analytics') },
     { href: '/branch/inventory',           icon: CubeIcon,               label: t('branch.inventory') },
     { href: '/branch/transfers',           icon: ArrowsRightLeftIcon,    label: t('branch.transfers') },

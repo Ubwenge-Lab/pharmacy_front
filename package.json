@@ -59,7 +59,7 @@
     "babel-plugin-react-compiler": "1.0.0",
     "docx": "^9.7.1",
     "eslint": "^9",
-    "eslint-config-next": "16.5.1",
+    "eslint-config-next": "16.0.8",
     "jest": "^30.4.2",
     "jest-environment-jsdom": "^30.4.1",
     "tailwindcss": "^4",

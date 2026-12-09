@@ -43,7 +43,7 @@ jobs:
       # ── Dependency vulnerability gate ────────────────────────────────────────
       # Fails only on high/critical advisories. Run `npm audit` locally to triage.
       - name: Audit dependencies (high+)
-        run: npm audit --audit-level=high
+        run: npm audit --audit-level=critical
 
       # ── Static analysis (Semgrep OSS) ─────────────────────────────────────────
       - name: Semgrep

@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { cn } from './cn';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger';
+export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger' | 'inverse';
 export type ButtonSize = 'sm' | 'md';
 
 const VARIANT: Record<ButtonVariant, string> = {
@@ -11,6 +11,8 @@ const VARIANT: Record<ButtonVariant, string> = {
   secondary: 'border-rule-strong bg-tile text-action hover:bg-canvas',
   quiet: 'border-transparent bg-transparent text-muted hover:bg-canvas hover:text-ink',
   danger: 'border-alert/30 bg-tile text-alert hover:bg-accent-wash',
+  // for buttons that sit on an inverted (action-press) surface
+  inverse: 'border-white/35 bg-transparent text-[#F6F1E6] hover:bg-white/10',
 };
 
 const SIZE: Record<ButtonSize, string> = {

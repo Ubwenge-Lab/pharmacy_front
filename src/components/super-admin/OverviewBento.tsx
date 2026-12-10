@@ -82,7 +82,7 @@ export function OverviewBento({
   return (
     <div className={cn('grid grid-cols-1 gap-2.5 lg:grid-cols-12 lg:auto-rows-[minmax(132px,auto)]', className)}>
       {/* 1 · day state */}
-      <Panel className="lg:col-span-7">
+      <Panel className="lg:col-span-8">
         <PanelBody className="flex h-full flex-col justify-between">
           <div>
             <p className="text-[9.5px] font-semibold uppercase tracking-[0.15em] text-muted">
@@ -109,7 +109,7 @@ export function OverviewBento({
       </Panel>
 
       {/* 2 · the money, as the hero */}
-      <Panel className="lg:col-span-5 lg:row-span-2">
+      <Panel className="lg:col-span-4 lg:row-span-2">
         <PanelBody className="flex h-full flex-col">
           <p className="text-[9.5px] font-semibold uppercase tracking-[0.15em] text-muted">
             Value processed

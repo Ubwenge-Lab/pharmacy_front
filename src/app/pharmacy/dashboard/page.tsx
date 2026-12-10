@@ -114,10 +114,10 @@ export default function PharmacyDashboard() {
         const wr = unwrapItem<WeeklyRevenue>(wRes.data);
         let pr  = unwrapItem<PharmacyProfile>(pRes.data);
 
-        // Workaround: backend sometimes omits representativeName — fall back to /users/me
+        // Workaround: backend sometimes omits representativeName — fall back to /profile/me
         if (!pr?.representativeName) {
           try {
-            const userRes  = await api.get('/users/me', { signal: s });
+            const userRes  = await api.get('/profile/me', { signal: s });
             const userData = unwrapItem(userRes.data) as any;
             if (userData?.profile?.firstName || userData?.firstName) {
               pr = {

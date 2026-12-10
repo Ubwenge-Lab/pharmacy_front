@@ -1,0 +1,64 @@
+'use client';
+
+import * as React from 'react';
+import { cn } from './cn';
+
+export const inputClasses = [
+  'w-full min-h-10 rounded-control border border-rule-strong bg-tile px-3 py-2 text-sm text-ink',
+  'placeholder:text-muted/70 hover:border-muted',
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action',
+  'disabled:cursor-not-allowed disabled:bg-canvas disabled:text-muted',
+  'aria-[invalid=true]:border-alert aria-[invalid=true]:shadow-[0_0_0_1px_var(--color-alert)]',
+].join(' ');
+
+export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
+  function Input({ className, ...rest }, ref) {
+    return <input ref={ref} className={cn(inputClasses, className)} {...rest} />;
+  },
+);
+
+export interface FieldProps {
+  id: string;
+  label: string;
+  hint?: string;
+  error?: string;
+  className?: string;
+  children: React.ReactNode;
+}
+
+/**
+ * Wires label, hint and error to the control it wraps, so no screen has to
+ * remember aria-describedby or aria-invalid by hand.
+ */
+export function Field({ id, label, hint, error, className, children }: FieldProps) {
+  const hintId = hint ? `${id}-hint` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
+  const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
+
+  const control = React.isValidElement(children)
+    ? React.cloneElement(children as React.ReactElement<Record<string, unknown>>, {
+        id,
+        'aria-describedby': describedBy,
+        'aria-invalid': error ? true : undefined,
+      })
+    : children;
+
+  return (
+    <div className={cn('flex flex-col gap-1', className)}>
+      <label htmlFor={id} className="text-sm font-semibold text-ink">
+        {label}
+      </label>
+      {hint && (
+        <p id={hintId} className="text-xs text-muted">
+          {hint}
+        </p>
+      )}
+      {control}
+      {error && (
+        <p id={errorId} className="text-xs font-medium text-alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

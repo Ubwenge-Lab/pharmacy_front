@@ -1,7 +1,7 @@
 // frontend/src/app/layout.tsx - Root Layout
 
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import { Inter, Fraunces } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
 import { CartProvider } from '@/context/CartContext';
@@ -10,7 +10,14 @@ import I18nProvider from '@/components/providers/I18nProvider';
 import SentryInit from '@/components/SentryInit';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
 
-const inter = Inter({ subsets: ['latin'] });
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
+const fraunces = Fraunces({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  style: ['normal', 'italic'],
+  variable: '--font-fraunces',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: 'E-Vuze Healthcare Hub',
@@ -29,7 +36,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={inter.className}>
+      <body className={`${inter.variable} ${fraunces.variable} ${inter.className}`}>
         <SentryInit />
         <ServiceWorkerRegister />
         <I18nProvider>

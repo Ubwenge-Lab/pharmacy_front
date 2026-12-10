@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/context/AuthContext';
 import { cn } from '@/components/ui';
+import { BrandMark } from '@/components/brand/BrandMark';
 import {
   Squares2X2Icon,
   BuildingStorefrontIcon,
@@ -57,11 +58,8 @@ export default function SuperAdminSidebar({ open = false, onClose }: SuperAdminS
     >
       {/* Brand — type-led mark until there is a real vector logo */}
       <div className="flex items-center gap-2.5 px-4 pb-3.5 pt-4">
-        <span
-          aria-hidden
-          className="font-display grid h-[26px] w-[26px] shrink-0 place-items-center rounded-[7px] bg-action text-[15px] italic leading-none text-white"
-        >
-          V
+        <span className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-[7px] bg-action text-white">
+          <BrandMark className="h-[17px] w-[17px]" />
         </span>
         <div className="min-w-0 leading-none">
           <div className="font-display truncate text-[16.5px] tracking-[-0.01em] text-ink">E·Vuze</div>

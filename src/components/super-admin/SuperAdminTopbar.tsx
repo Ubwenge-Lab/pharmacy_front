@@ -10,6 +10,7 @@ import {
   ArrowRightOnRectangleIcon,
 } from '@heroicons/react/24/outline';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
+import ThemeToggle from '@/components/shared/ThemeToggle';
 import { cn } from '@/components/ui';
 
 interface SuperAdminTopbarProps {
@@ -103,6 +104,8 @@ export default function SuperAdminTopbar({ onMenuClick }: SuperAdminTopbarProps)
           <div className="mr-1 hidden text-muted sm:block">
             <LanguageSwitcher />
           </div>
+
+          <ThemeToggle />
 
           {/* Notifications */}
           <div className="relative" ref={notifRef}>

@@ -44,8 +44,44 @@
   --color-positive:      #1F5D4C;
   --color-alert:         #A33B2A;
 
+  /* the "inverted" surface: a tile that must stand out from the page.
+     It flips with the theme, so it stays the loudest thing on screen. */
+  --color-invert:        #0F3A2E;
+  --color-on-invert:     #F6F1E6;
+
   --radius-tile:    9px;
   --radius-control: 2px;
+}
+
+/* ── Dark theme ───────────────────────────────────────────────────────────
+   Same token names, different values: every migrated screen flips without
+   touching a single component. The attribute is scoped to a surface, NOT to
+   <html> - while 100+ screens are unmigrated (white cards, hardcoded greys),
+   a global dark mode would break them. Dark ships per surface as screens move
+   onto the system. The inverted surface flips to paper here: on a dark page,
+   light is what reads as "look at me".                                      */
+[data-theme='dark'] {
+  color-scheme: dark;
+  color: var(--color-ink);
+
+  --color-canvas:       #131614;
+  --color-tile:         #1A1E1B;
+  --color-ink:          #F4F0E7;
+  --color-muted:        #9BA49D;
+  --color-rule:         #2C322E;
+  --color-rule-strong:  #3A423D;
+
+  --color-action:       #58A98D;
+  --color-action-press: #3F8A72;
+  --color-wash:         #1F2A25;
+
+  --color-accent:       #D98A62;
+  --color-accent-wash:  #2A1F19;
+  --color-positive:     #58A98D;
+  --color-alert:        #E08A72;
+
+  --color-invert:       #EDE7DA;
+  --color-on-invert:    #16231D;
 }
 
 body {

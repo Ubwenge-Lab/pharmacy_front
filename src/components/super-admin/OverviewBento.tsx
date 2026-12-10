@@ -162,27 +162,27 @@ export function OverviewBento({
 
       {/* 4 · approvals — the one inverted tile. Deliberately not a Panel:
           Panel owns the light surface, and a className override loses to it. */}
-      <section className="rounded-tile bg-action-press text-[#EFE9DC] lg:col-span-4 lg:row-span-2">
+      <section className="rounded-tile bg-invert text-on-invert lg:col-span-4 lg:row-span-2">
         <div className="flex h-full flex-col p-4">
           <div className="flex items-baseline justify-between">
-            <h2 className="font-display text-[15px] text-[#F6F1E6]">Waiting for approval</h2>
-            <span className="text-[9.5px] font-semibold uppercase tracking-[0.15em] text-[#A9A392]">
+            <h2 className="font-display text-[15px] text-on-invert">Waiting for approval</h2>
+            <span className="text-[9.5px] font-semibold uppercase tracking-[0.15em] text-on-invert/55">
               {pendingTotal}
             </span>
           </div>
 
           {pendingTotal === 0 ? (
-            <p className="mt-4 text-[12px] leading-relaxed text-[#C9C3B2]">
+            <p className="mt-4 text-[12px] leading-relaxed text-on-invert/70">
               Nothing is waiting. New pharmacies and branches appear here as soon as they submit.
             </p>
           ) : (
-            <div className="mt-1 divide-y divide-white/10">
+            <div className="mt-1 divide-y divide-on-invert/15">
               {[...pendingPharmacies, ...pendingBranches].slice(0, 5).map((item) => (
                 <div key={item.id} className="flex items-center justify-between gap-3 py-2">
                   <div className="min-w-0">
-                    <div className="truncate text-[12px] font-semibold text-[#F6F1E6]">{item.name}</div>
+                    <div className="truncate text-[12px] font-semibold text-on-invert">{item.name}</div>
                     {item.subtitle && (
-                      <div className="truncate text-[10.5px] text-[#C9C3B2]">{item.subtitle}</div>
+                      <div className="truncate text-[10.5px] text-on-invert/70">{item.subtitle}</div>
                     )}
                   </div>
                   <Button
@@ -202,12 +202,12 @@ export function OverviewBento({
           )}
 
           <div className="mt-auto flex items-center justify-between gap-3 pt-3">
-            <span className="text-[10.5px] text-[#A9A392]">
+            <span className="text-[10.5px] text-on-invert/55">
               {pendingTotal > 5 ? `${pendingTotal - 5} more` : 'Nothing older than today'}
             </span>
             <a
               href="/super-admin/pharmacies"
-              className="text-[11px] font-semibold text-[#F6F1E6] underline underline-offset-2"
+              className="text-[11px] font-semibold text-on-invert underline underline-offset-2"
             >
               Open approvals
             </a>

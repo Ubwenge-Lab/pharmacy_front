@@ -21,7 +21,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
   }, [user, loading, router]);
 
   if (loading) return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen flex items-center justify-center bg-canvas">
       <LoadingSpinner />
     </div>
   );
@@ -29,7 +29,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
   if (!user || user.role !== 'SUPER_ADMIN') return null;
 
   return (
-    <div className="flex min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="flex min-h-screen bg-canvas">
       {sidebarOpen && (
         <div className="fixed inset-0 bg-black/50 z-30 lg:hidden" onClick={() => setSidebarOpen(false)} />
       )}

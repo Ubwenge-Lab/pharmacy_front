@@ -1,10 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/context/AuthContext';
+import { cn } from '@/components/ui';
 import {
   Squares2X2Icon,
   BuildingStorefrontIcon,
@@ -47,81 +47,79 @@ export default function SuperAdminSidebar({ open = false, onClose }: SuperAdminS
   };
 
   return (
-    <div
-      className={`
-        fixed inset-y-0 left-0 z-40 w-64 flex flex-col
-        transition-transform duration-300
-        ${open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
-        lg:translate-x-0 lg:min-h-screen lg:sticky lg:top-0 lg:self-start
-      `}
-      style={{ backgroundColor: '#1E3A5F', color: '#CBD5E1' }}
+    <aside
+      className={cn(
+        'fixed inset-y-0 left-0 z-40 flex w-[236px] flex-col border-r border-rule bg-tile',
+        'transition-transform duration-200 ease-out',
+        open ? 'translate-x-0' : '-translate-x-full',
+        'lg:sticky lg:top-0 lg:min-h-screen lg:translate-x-0 lg:self-start',
+      )}
     >
-      {/* Brand header */}
-      <div className="p-6 shrink-0">
-        <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl overflow-hidden flex items-center justify-center">
-              <Image
-                src="/E-Vuze Logo.svg"
-                alt="E-Vuze"
-                width={40}
-                height={40}
-                className="object-contain"
-              />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-white">E-Vuze</h1>
-              <p className="text-xs" style={{ color: '#94A3B8' }}>{t('superAdmin.portal')}</p>
-            </div>
+      {/* Brand — type-led mark until there is a real vector logo */}
+      <div className="flex items-center gap-2.5 px-4 pb-3.5 pt-4">
+        <span
+          aria-hidden
+          className="font-display grid h-[26px] w-[26px] shrink-0 place-items-center rounded-[7px] bg-action text-[15px] italic leading-none text-white"
+        >
+          V
+        </span>
+        <div className="min-w-0 leading-none">
+          <div className="font-display truncate text-[16.5px] tracking-[-0.01em] text-ink">E·Vuze</div>
+          <div className="mt-1 text-[8.5px] font-semibold uppercase tracking-[0.16em] text-muted">
+            {t('superAdmin.portal')}
           </div>
-          <button
-            onClick={onClose}
-            className="lg:hidden p-1 rounded-lg transition-colors"
-            style={{ color: '#94A3B8' }}
-            aria-label="Close sidebar"
-          >
-            <XMarkIcon className="w-5 h-5" />
-          </button>
         </div>
+        <button
+          onClick={onClose}
+          className="ml-auto grid h-8 w-8 place-items-center rounded-control text-muted transition-colors hover:bg-canvas hover:text-ink lg:hidden"
+          aria-label="Close sidebar"
+        >
+          <XMarkIcon className="h-4 w-4" />
+        </button>
+      </div>
 
-        {/* Navigation */}
-        <nav className="space-y-1">
-          {navigation.map(item => {
+      {/* Navigation */}
+      <nav className="flex-1 overflow-y-auto px-2.5 pb-2" aria-label="Main">
+        <ul className="space-y-0.5">
+          {navigation.map((item) => {
             const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
             const Icon = item.icon;
             return (
-              <Link key={item.name} href={item.href} onClick={onClose}>
-                <div
-                  className="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200"
-                  style={isActive
-                    ? { background: 'linear-gradient(135deg, #0284C7, #38BDF8)', color: '#FFFFFF' }
-                    : { color: '#94A3B8' }
-                  }
-                  onMouseEnter={e => { if (!isActive) { (e.currentTarget as HTMLDivElement).style.backgroundColor = 'rgba(255,255,255,0.08)'; (e.currentTarget as HTMLDivElement).style.color = '#FFFFFF'; } }}
-                  onMouseLeave={e => { if (!isActive) { (e.currentTarget as HTMLDivElement).style.backgroundColor = ''; (e.currentTarget as HTMLDivElement).style.color = '#94A3B8'; } }}
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  onClick={onClose}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={cn(
+                    'flex min-h-[36px] items-center gap-2.5 rounded-control px-2.5 text-[12.5px] transition-colors',
+                    'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action',
+                    isActive
+                      ? 'bg-accent-wash font-semibold text-action'
+                      : 'text-muted hover:bg-canvas hover:text-ink',
+                  )}
                 >
-                  <Icon className="w-5 h-5 shrink-0" />
-                  <span className="font-medium text-sm">{item.name}</span>
-                </div>
-              </Link>
+                  <Icon
+                    className={cn('h-4 w-4 shrink-0', isActive ? 'text-action' : 'text-muted')}
+                    aria-hidden
+                  />
+                  <span className="truncate">{item.name}</span>
+                </Link>
+              </li>
             );
           })}
-        </nav>
-      </div>
+        </ul>
+      </nav>
 
-      {/* Footer — Logout */}
-      <div className="mt-auto p-6 shrink-0">
+      {/* Footer */}
+      <div className="border-t border-rule p-2.5">
         <button
           onClick={handleLogout}
-          className="flex items-center gap-3 w-full px-4 py-3 rounded-xl transition-all duration-200"
-          style={{ color: '#F87171' }}
-          onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.backgroundColor = 'rgba(239,68,68,0.1)'; }}
-          onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.backgroundColor = ''; }}
+          className="flex min-h-[36px] w-full items-center gap-2.5 rounded-control px-2.5 text-[12.5px] text-muted transition-colors hover:bg-canvas hover:text-alert focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
         >
-          <ArrowRightOnRectangleIcon className="w-5 h-5 shrink-0" />
-          <span className="font-medium text-sm">{t('common.logout')}</span>
+          <ArrowRightOnRectangleIcon className="h-4 w-4 shrink-0" aria-hidden />
+          <span>{t('common.logout')}</span>
         </button>
       </div>
-    </div>
+    </aside>
   );
 }

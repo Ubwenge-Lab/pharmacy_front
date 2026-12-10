@@ -1,10 +1,7 @@
-// frontend/src/components/super-admin/SuperAdminTopbar.tsx
-// FIXED VERSION - Corrected CSS gradient classes
-
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useRef, useEffect, useMemo } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import {
@@ -13,6 +10,7 @@ import {
   ArrowRightOnRectangleIcon,
 } from '@heroicons/react/24/outline';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
+import { cn } from '@/components/ui';
 
 interface SuperAdminTopbarProps {
   onMenuClick?: () => void;
@@ -22,6 +20,7 @@ export default function SuperAdminTopbar({ onMenuClick }: SuperAdminTopbarProps)
   const { t } = useTranslation();
   const { user, logout } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
@@ -32,6 +31,29 @@ export default function SuperAdminTopbar({ onMenuClick }: SuperAdminTopbarProps)
     { id: 2, type: 'system', message: t('superAdmin.topbar.systemAlert'), time: '1 hour ago' },
     { id: 3, type: 'report', message: t('superAdmin.topbar.weeklyReport'), time: '3 hours ago' },
   ];
+
+  // The sidebar already carries the product name; the bar names the section.
+  const sectionTitle = useMemo(() => {
+    const section = pathname.split('/')[2] ?? '';
+    const map: Record<string, string> = {
+      dashboard: t('superAdmin.dashboard'),
+      pharmacies: t('superAdmin.pharmacies'),
+      patients: t('superAdmin.patients'),
+      analytics: t('superAdmin.analytics'),
+      map: t('superAdmin.pharmacyMap'),
+      audit: t('superAdmin.audit.title'),
+      notifications: t('common.notifications'),
+      profile: t('common.profile'),
+    };
+    return map[section] ?? t('superAdmin.portal');
+  }, [pathname, t]);
+
+  const initials = useMemo(() => {
+    const local = (user?.email ?? '').split('@')[0] ?? '';
+    const parts = local.split(/[._-]+/).filter(Boolean);
+    const raw = parts.length > 1 ? parts[0][0] + parts[1][0] : local.slice(0, 2);
+    return (raw || 'SA').toUpperCase();
+  }, [user?.email]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -53,136 +75,152 @@ export default function SuperAdminTopbar({ onMenuClick }: SuperAdminTopbarProps)
   };
 
   return (
-    <div className="bg-white border-b border-gray-200 px-4 lg:px-6 py-4 sticky top-0 z-40">
-    <div className="flex items-center justify-between">
-      {/* Left: Title */}
-        <div className="flex items-center gap-3">
-        <button
-          onClick={onMenuClick}
-          className="lg:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
-          aria-label="Open sidebar"
-        >
-          <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
-        </button>
-        <div>
-          <h2 className="text-base lg:text-xl font-bold text-gray-900">
-            E-Vuze Healthcare Platform
-          </h2>
-          <p className="text-xs text-gray-500 hidden sm:block">
-            {t('superAdmin.topbar.subtitle')}
-          </p>
-        </div>
-      </div>
-
-      {/* Right: Actions */}
-        <div className="flex items-center gap-4">
-        {/* Language Switcher */}
-          <LanguageSwitcher />
-
-        {/* Notifications */}
-          <div className="relative" ref={notifRef}>
+    <header className="sticky top-0 z-30 border-b border-rule bg-tile/95 px-4 py-2 backdrop-blur lg:px-6">
+      <div className="flex items-center justify-between gap-3">
+        {/* Left - section name */}
+        <div className="flex min-w-0 items-center gap-2">
           <button
-              onClick={() => setShowNotifications(!showNotifications)}
-              className="relative p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-all"
-              aria-label="Notifications"
-            >
-            <BellIcon className="w-6 h-6" />
-            {notifications.length > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-[10px] font-bold bg-red-500 text-white rounded-full">
-                  {notifications.length}
-                </span>
-            )}
-            </button>
+            onClick={onMenuClick}
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-control text-muted transition-colors hover:bg-canvas hover:text-ink lg:hidden"
+            aria-label="Open sidebar"
+          >
+            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+          <div className="min-w-0">
+            <h1 className="font-display truncate text-[15px] leading-tight tracking-[-0.01em] text-ink">
+              {sectionTitle}
+            </h1>
+            <p className="hidden truncate text-[9px] font-semibold uppercase tracking-[0.14em] text-muted sm:block">
+              {t('superAdmin.topbar.subtitle')}
+            </p>
+          </div>
+        </div>
 
-          {/* Notifications Dropdown */}
-            {showNotifications && (
-              <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-2xl border border-gray-200 py-2 z-50">
-              <div className="px-4 py-3 border-b border-gray-200">
-                <h3 className="font-bold text-gray-900">
-                  {t('common.notifications')}
-                </h3>
-              </div>
-              <div className="max-h-96 overflow-y-auto">
-                {notifications.length > 0 ? (
-                    notifications.map((notif) => (
-                      <div
-                        key={notif.id}
-                        className="px-4 py-3 hover:bg-gray-50 cursor-pointer transition-colors border-b border-gray-100 last:border-0"
-                      >
-                      <p className="text-sm text-gray-900 font-medium">
-                        {notif.message}
-                      </p>
-                      <p className="text-xs text-gray-500 mt-1">
-                        {notif.time}
-                      </p>
-                    </div>
-                  ))
-                  ) : (
-                    <div className="px-4 py-8 text-center">
-                    <p className="text-gray-500">
-                      {t('common.noNotifications')}
-                    </p>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
+        {/* Right - actions */}
+        <div className="flex shrink-0 items-center gap-1.5">
+          <div className="mr-1 hidden text-muted sm:block">
+            <LanguageSwitcher />
           </div>
 
-        {/* Profile */}
-          <div className="relative" ref={profileRef}>
-          <button
-              onClick={() => setShowProfile(!showProfile)}
-              className="flex items-center gap-3 p-2 hover:bg-gray-100 rounded-lg transition-all"
+          {/* Notifications */}
+          <div className="relative" ref={notifRef}>
+            <button
+              onClick={() => setShowNotifications(!showNotifications)}
+              className="relative grid h-8 w-8 place-items-center rounded-control text-muted transition-colors hover:bg-canvas hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
+              aria-label={t('common.notifications')}
+              aria-expanded={showNotifications}
+              aria-haspopup="menu"
             >
-            <div className="text-right hidden sm:block">
-              <p className="text-sm font-semibold text-gray-900">
-                Super Admin
-              </p>
-              <p className="text-xs text-gray-500">
-                {t('superAdmin.role')}
-              </p>
-            </div>
-            <div className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold" style={{ backgroundColor: '#2563EB' }}>
-              SP
-            </div>
-          </button>
+              <BellIcon className="h-[18px] w-[18px]" aria-hidden />
+              {notifications.length > 0 && (
+                <span className="absolute right-1 top-1 grid h-[15px] min-w-[15px] place-items-center rounded-full bg-alert px-1 text-[8.5px] font-bold leading-none text-white">
+                  {notifications.length}
+                </span>
+              )}
+            </button>
 
-          {/* Profile Dropdown */}
-            {showProfile && (
-              <div className="absolute right-0 mt-2 w-64 bg-white rounded-xl shadow-2xl border border-gray-200 py-2 z-50">
-              <div className="px-4 py-3 border-b border-gray-200">
-                <p className="font-bold text-gray-900">Super Admin</p>
-                <p className="text-sm text-gray-500">{user?.email}</p>
+            {showNotifications && (
+              <div
+                role="menu"
+                className="absolute right-0 z-50 mt-1.5 w-[292px] overflow-hidden rounded-tile border border-rule bg-tile py-1 shadow-[0_10px_30px_-14px_rgba(27,33,28,0.35)]"
+              >
+                <div className="border-b border-rule px-3 py-2">
+                  <h2 className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+                    {t('common.notifications')}
+                  </h2>
+                </div>
+                {notifications.length > 0 ? (
+                  <div className="max-h-[320px] overflow-y-auto">
+                    {notifications.map((notif) => (
+                      <button
+                        key={notif.id}
+                        role="menuitem"
+                        className="block w-full border-b border-rule px-3 py-2 text-left transition-colors last:border-0 hover:bg-canvas"
+                      >
+                        <p className="text-[12px] leading-snug text-ink">{notif.message}</p>
+                        <p className="mt-0.5 text-[10px] text-muted">{notif.time}</p>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="px-3 py-6 text-center text-[12px] text-muted">
+                    {t('common.noNotifications')}
+                  </p>
+                )}
               </div>
+            )}
+          </div>
 
-              <button
+          {/* Profile */}
+          <div className="relative" ref={profileRef}>
+            <button
+              onClick={() => setShowProfile(!showProfile)}
+              className="flex items-center gap-2 rounded-control p-1 pr-1.5 transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
+              aria-expanded={showProfile}
+              aria-haspopup="menu"
+            >
+              <span className="hidden text-right sm:block">
+                <span className="block text-[11.5px] font-semibold leading-tight text-ink">
+                  Super Admin
+                </span>
+                <span className="block text-[9.5px] leading-tight text-muted">
+                  {t('superAdmin.role')}
+                </span>
+              </span>
+              <span className="font-display grid h-7 w-7 place-items-center rounded-full bg-action text-[10px] italic text-white">
+                {initials}
+              </span>
+            </button>
+
+            {showProfile && (
+              <div
+                role="menu"
+                className="absolute right-0 z-50 mt-1.5 w-[248px] overflow-hidden rounded-tile border border-rule bg-tile py-1 shadow-[0_10px_30px_-14px_rgba(27,33,28,0.35)]"
+              >
+                <div className="border-b border-rule px-3 py-2.5">
+                  <p className="text-[12px] font-semibold text-ink">Super Admin</p>
+                  <p className="truncate text-[10.5px] text-muted">{user?.email}</p>
+                </div>
+
+                {/* on phones the bar has no room for the switcher */}
+                <div className="flex items-center justify-between border-b border-rule px-3 py-1.5 sm:hidden">
+                  <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+                    Language
+                  </span>
+                  <div className="text-ink">
+                    <LanguageSwitcher />
+                  </div>
+                </div>
+
+                <button
+                  role="menuitem"
                   onClick={() => {
                     router.push('/super-admin/profile');
                     setShowProfile(false);
                   }}
-                  className="w-full px-4 py-3 text-left hover:bg-gray-50 transition-colors flex items-center gap-3"
+                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-[12px] text-ink transition-colors hover:bg-canvas"
                 >
-                <UserCircleIcon className="w-5 h-5 text-gray-600" />
-                <span className="text-gray-900">{t('common.profile')}</span>
-              </button>
-
-              <div className="border-t border-gray-200 mt-2 pt-2">
-                <button
-                    onClick={handleLogout}
-                    className="w-full px-4 py-3 text-left hover:bg-red-50 transition-colors flex items-center gap-3 text-red-600"
-                  >
-                  <ArrowRightOnRectangleIcon className="w-5 h-5" />
-                  <span>{t('common.logout')}</span>
+                  <UserCircleIcon className="h-4 w-4 text-muted" aria-hidden />
+                  <span>{t('common.profile')}</span>
                 </button>
+
+                <div className="mt-1 border-t border-rule pt-1">
+                  <button
+                    role="menuitem"
+                    onClick={handleLogout}
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-[12px] text-alert transition-colors hover:bg-canvas"
+                  >
+                    <ArrowRightOnRectangleIcon className="h-4 w-4" aria-hidden />
+                    <span>{t('common.logout')}</span>
+                  </button>
+                </div>
               </div>
-            </div>
-          )}
+            )}
           </div>
+        </div>
       </div>
-    </div>
-  </div>
-);
+    </header>
+  );
 }

@@ -48,6 +48,9 @@ md/
 skills.md
 strategy.md
 
+# generated binary reports (keep markdown + HTML; skip Word docs)
+docs/**/*.docx
+
 # personal reference screenshots (kept locally, not tracked)
 /public/processes-assigned to cashier.png
 /public/weird background picture.png
@@ -61,3 +64,8 @@ strategy.md
 /pr_output.log
 /diff.txt
 /tolocale_matches.txt
+# Raw Lighthouse dumps are large and regenerable; keep the written summaries only
+docs/**/lighthouse-reports/**/*.json
+docs/**/lighthouse-reports/**/*.html
+docs/**/week6-lighthouse/*/reports/*.json
+docs/**/week6-lighthouse/*/reports/*.html

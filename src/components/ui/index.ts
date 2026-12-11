@@ -9,3 +9,4 @@ export { Dialog } from './Dialog';
 export { Drawer } from './Drawer';
 export { Pagination } from './Pagination';
 export { EmptyState } from './EmptyState';
+export { Kpi, Sparkline, BarSeries, type KpiTone, type KpiProps, type SeriesPoint } from './Kpi';

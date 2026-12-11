@@ -166,7 +166,7 @@ export default function SuperAdminNotificationsPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-[22px] leading-tight tracking-[-0.02em] text-ink">
-            {t('common.notifications') || 'Notifications'}
+            {t('common.notifications', 'Notifications')}
           </h1>
           <p className="mt-0.5 text-[11.5px] text-muted">
             {unreadCount > 0 ? `${unreadCount} unread` : 'Nothing unread'} · refreshed every{' '}

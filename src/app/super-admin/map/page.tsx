@@ -18,6 +18,7 @@ import { fetchPharmacyLocations } from '@/services/pharmacies';
 import { PharmacyLocation } from '@/features/map/pharmacyData';
 import { MapSkeleton } from '@/components/map/MapStates';
 import MapLayout from '@/components/map/MapLayout';
+import { Panel, PanelBody } from '@/components/ui';
 
 const MapView = dynamic(() => import('@/components/map/MapView'), {
   ssr: false,
@@ -152,80 +153,88 @@ export default function SuperAdminMapPage() {
 
   return (
     <div className="space-y-6">
-      {/* Page header */}
-      <div
-        className="rounded-2xl shadow-xl p-8 text-white"
-        style={{ background: 'linear-gradient(135deg, var(--color-brand-navy), var(--color-brand-navy-dark))' }}
-      >
-        <div className="flex items-center gap-4">
-          <div className="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center">
-            <MapPinIcon className="w-8 h-8" />
-          </div>
-          <div>
-            <h1 className="text-3xl font-bold">Global Pharmacy Map</h1>
-            <p className="text-blue-100 mt-1">All registered pharmacies across the E-Vuze platform</p>
-          </div>
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-[22px] leading-tight tracking-[-0.02em] text-ink">
+            Global pharmacy map
+          </h1>
+          <p className="mt-0.5 text-[11.5px] text-muted">
+            Every registered pharmacy on the platform, and whether it is open right now.
+          </p>
         </div>
       </div>
 
-      {/* Summary stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Counts — four numbers, no per-card rainbow */}
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         {[
-          { label: 'Total Pharmacies', value: stats.total, icon: BuildingStorefrontIcon, color: '#1E4D8C', bg: '#1E4D8C12' },
-          { label: 'Active',           value: stats.active,   icon: CheckCircleIcon,        color: '#2D9B8A', bg: '#2D9B8A12' },
-          { label: 'Inactive',         value: stats.inactive, icon: XCircleIcon,            color: '#ef4444', bg: '#fef2f2' },
-          { label: 'Open Now',         value: stats.open,     icon: MapPinIcon,             color: '#f59e0b', bg: '#fffbeb' },
-        ].map((s) => (
-          <div key={s.label} className="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-lg hover:shadow-xl transition-all">
-            <div className="flex items-center justify-between mb-3">
-              <p className="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase tracking-wide">{s.label}</p>
-              <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: s.bg }}>
-                <s.icon className="w-5 h-5" style={{ color: s.color }} />
-              </div>
-            </div>
-            <p className="text-4xl font-bold" style={{ color: s.color }}>{s.value}</p>
-          </div>
+          { label: 'Pharmacies', value: stats.total },
+          { label: 'Active', value: stats.active },
+          { label: 'Inactive', value: stats.inactive },
+          { label: 'Open now', value: stats.open },
+        ].map((stat) => (
+          <Panel key={stat.label}>
+            <PanelBody className="py-2.5">
+              <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">{stat.label}</p>
+              <p className="font-display mt-1 text-[22px] leading-none tabular-nums text-ink">{stat.value}</p>
+            </PanelBody>
+          </Panel>
         ))}
       </div>
 
       {/* Filters */}
-      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-4 flex flex-wrap gap-3 items-center">
-        <FunnelIcon className="w-5 h-5 text-gray-400 shrink-0" />
-        <div className="relative flex-1 min-w-[180px]">
-          <MagnifyingGlassIcon className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[200px] flex-1">
+          <MagnifyingGlassIcon
+            className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted"
+            aria-hidden
+          />
           <input
             type="text"
-            placeholder="Search pharmacy, area, region…"
+            placeholder="Search pharmacy, area, region"
+            aria-label="Search pharmacies"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-xl outline-none focus:ring-2"
-            style={{ '--tw-ring-color': '#2D9B8A' } as any}
+            className="h-8 w-full rounded-control border border-rule bg-tile pl-8 pr-2.5 text-[12px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
           />
         </div>
-        <div className="flex gap-1 bg-gray-100 dark:bg-gray-700 rounded-xl p-1">
+
+        <div className="flex rounded-control border border-rule p-0.5" role="group" aria-label="Open now">
           {(['all', 'open', 'closed'] as FilterStatus[]).map((v) => (
             <button
               key={v}
               onClick={() => setStatusFilter(v)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all ${statusFilter === v ? 'bg-brand-navy text-white' : 'text-gray-500'}`}
+              aria-pressed={statusFilter === v}
+              className={
+                statusFilter === v
+                  ? 'rounded-[2px] bg-wash px-2.5 py-1 text-[10.5px] font-semibold capitalize text-action'
+                  : 'rounded-[2px] px-2.5 py-1 text-[10.5px] capitalize text-muted transition-colors hover:text-ink'
+              }
             >
               {v}
             </button>
           ))}
         </div>
-        <div className="flex gap-1 bg-gray-100 dark:bg-gray-700 rounded-xl p-1">
+
+        <div className="flex rounded-control border border-rule p-0.5" role="group" aria-label="Active state">
           {(['all', 'active', 'inactive'] as FilterActive[]).map((v) => (
             <button
               key={v}
               onClick={() => setActiveFilter(v)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all ${activeFilter === v ? 'bg-brand-teal text-white' : 'text-gray-500'}`}
+              aria-pressed={activeFilter === v}
+              className={
+                activeFilter === v
+                  ? 'rounded-[2px] bg-wash px-2.5 py-1 text-[10.5px] font-semibold capitalize text-action'
+                  : 'rounded-[2px] px-2.5 py-1 text-[10.5px] capitalize text-muted transition-colors hover:text-ink'
+              }
             >
               {v}
             </button>
           ))}
         </div>
-        <span className="text-xs text-gray-400 ml-auto">
-          Showing {filtered.length} / {allPharmacies.length}
+
+        <span className="ml-auto text-[10.5px] tabular-nums text-muted">
+          {filtered.length} of {allPharmacies.length}
         </span>
       </div>
 
@@ -257,12 +266,12 @@ export default function SuperAdminMapPage() {
 
 function SelectPrompt() {
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-6 text-center">
-      <div className="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-3 bg-brand-navy/10">
-        <BuildingStorefrontIcon className="w-7 h-7 text-brand-navy" />
+    <div className="rounded-tile border border-rule bg-tile p-5 text-center">
+      <div className="mx-auto mb-2 grid h-9 w-9 place-items-center rounded-control bg-wash text-action">
+        <BuildingStorefrontIcon className="h-4 w-4" aria-hidden />
       </div>
-      <p className="text-gray-700 dark:text-gray-200 font-semibold text-sm">Select a Pharmacy</p>
-      <p className="text-gray-400 text-xs mt-1">Click any map marker or index entry.</p>
+      <p className="text-[12px] font-semibold text-ink">Select a pharmacy</p>
+      <p className="mt-0.5 text-[10.5px] text-muted">Click a map marker or an entry in the list.</p>
     </div>
   );
 }

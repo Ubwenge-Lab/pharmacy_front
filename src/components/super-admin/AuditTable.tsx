@@ -118,12 +118,12 @@ export default function AuditTable({ category }: AuditTableProps) {
 
         {loading ? (
           <div className="py-16 text-center text-[11.5px] text-muted">
-            {t('superAdmin.audit.table.loading') || 'Loading entries…'}
+            {t('superAdmin.audit.table.loading', 'Loading entries…')}
           </div>
         ) : logs.length === 0 ? (
           <EmptyState
             icon={<ShieldCheckIcon className="h-7 w-7" aria-hidden />}
-            title={t('superAdmin.audit.table.empty') || 'No entries'}
+            title={t('superAdmin.audit.table.empty', 'No entries')}
             description="Nothing has been recorded for this filter yet."
           />
         ) : (
@@ -149,7 +149,7 @@ export default function AuditTable({ category }: AuditTableProps) {
                       </Td>
                       <Td>
                         <p className="truncate text-[12px] text-ink">
-                          {log.actorEmail || t('superAdmin.audit.system') || 'System'}
+                          {log.actorEmail || t('superAdmin.audit.system', 'System')}
                         </p>
                         <p className="text-[10px] text-muted">{log.actorRole || '\u2014'}</p>
                       </Td>
@@ -160,8 +160,8 @@ export default function AuditTable({ category }: AuditTableProps) {
                       <Td>
                         <Tag tone={log.outcome === 'SUCCESS' ? 'positive' : 'alert'}>
                           {log.outcome === 'SUCCESS'
-                            ? t('superAdmin.audit.outcome.success') || 'Success'
-                            : t('superAdmin.audit.outcome.failure') || 'Failure'}
+                            ? t('superAdmin.audit.outcome.success', 'Success')
+                            : t('superAdmin.audit.outcome.failure', 'Failure')}
                         </Tag>
                       </Td>
                     </Tr>

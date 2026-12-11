@@ -176,10 +176,10 @@ export function PharmaciesScreen({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-[22px] leading-tight tracking-[-0.02em] text-ink">
-            {t('superAdminPages.pharmacyApplications') || 'Pharmacy applications'}
+            {t('superAdminPages.pharmacyApplications', 'Pharmacy applications')}
           </h1>
           <p className="mt-0.5 text-[11.5px] text-muted">
-            {t('superAdminPages.reviewVerify') || 'Review licences and approve access to the platform.'}
+            {t('superAdminPages.reviewVerify', 'Review licences and approve access to the platform.')}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -212,7 +212,7 @@ export function PharmaciesScreen({
         ) : pageRows.length === 0 ? (
           <EmptyState
             icon={<BuildingStorefrontIcon className="h-7 w-7" aria-hidden />}
-            title={t('superAdminPages.noPharmaciesFound') || 'No applications found'}
+            title={t('superAdminPages.noPharmaciesFound', 'No applications found')}
             description={
               query
                 ? 'Nothing matches that search. Try a name, an email, or one of the registration numbers.'

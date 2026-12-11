@@ -12,20 +12,20 @@ export default function AuditPage() {
   const [activeTab, setActiveTab] = useState<TabCategory>('ALL');
 
   const tabs = [
-    { id: 'ALL', label: t('superAdmin.audit.tabs.all') || 'Everything' },
-    { id: 'AUTH', label: t('superAdmin.audit.tabs.auth') || 'Sign-ins' },
-    { id: 'SYSTEM', label: t('superAdmin.audit.tabs.system') || 'System' },
-    { id: 'PHARMACY', label: t('superAdmin.audit.tabs.pharmacy') || 'Pharmacies' },
+    { id: 'ALL', label: t('superAdmin.audit.tabs.all', 'Everything') },
+    { id: 'AUTH', label: t('superAdmin.audit.tabs.auth', 'Sign-ins') },
+    { id: 'SYSTEM', label: t('superAdmin.audit.tabs.system', 'System') },
+    { id: 'PHARMACY', label: t('superAdmin.audit.tabs.pharmacy', 'Pharmacies') },
   ];
 
   return (
     <div className="space-y-3">
       <div>
         <h1 className="font-display text-[22px] leading-tight tracking-[-0.02em] text-ink">
-          {t('superAdmin.audit.pageTitle') || 'Audit trail'}
+          {t('superAdmin.audit.pageTitle', 'Audit trail')}
         </h1>
         <p className="mt-0.5 text-[11.5px] text-muted">
-          {t('superAdmin.audit.pageSubtitle') || 'Every privileged action, who took it, and whether it worked.'}
+          {t('superAdmin.audit.pageSubtitle', 'Every privileged action, who took it, and whether it worked.')}
         </p>
       </div>
 

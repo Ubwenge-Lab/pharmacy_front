@@ -131,7 +131,7 @@ export function PatientsScreen({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-[22px] leading-tight tracking-[-0.02em] text-ink">
-            {t('superAdmin.patients') || 'Patients'}
+            {t('superAdmin.patients', 'Patients')}
           </h1>
           <p className="mt-0.5 text-[11.5px] text-muted">
             {patients.length} registered across every organisation. Identity only — this role sees no clinical records.
@@ -167,7 +167,7 @@ export function PatientsScreen({
         ) : pageRows.length === 0 ? (
           <EmptyState
             icon={<UserGroupIcon className="h-7 w-7" aria-hidden />}
-            title={t('patients.noPatientsFound') || 'No patients found'}
+            title={t('patients.noPatientsFound', 'No patients found')}
             description={
               query
                 ? 'Nothing matches that search. Try a name, an email or a phone number.'

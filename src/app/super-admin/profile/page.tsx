@@ -1,179 +1,183 @@
-// frontend/src/app/super-admin/profile/page.tsx
-
 'use client';
 
 import { useState } from 'react';
-import { useAuth } from '@/context/AuthContext';
+import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import api from '@/lib/api';
-import { getErrorMessage } from '@/lib/errorHandler';
 import toast from 'react-hot-toast';
-import {
-  UserCircleIcon,
-  LockClosedIcon,
-  ShieldCheckIcon,
-} from '@heroicons/react/24/outline';
+import { getErrorMessage } from '@/lib/errorHandler';
+import { useAuth } from '@/context/AuthContext';
+import { Button, Field, Input, Panel, PanelBody, PanelHeader, Tag } from '@/components/ui';
+
+interface Passwords {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}
+
+interface Errors {
+  currentPassword?: string;
+  newPassword?: string;
+  confirmPassword?: string;
+}
 
 export default function SuperAdminProfilePage() {
   const { t } = useTranslation();
-  const { user } = useAuth();
-  const [changingPassword, setChangingPassword] = useState(false);
-  const [passwords, setPasswords] = useState({
+  const { user, logout } = useAuth();
+  const router = useRouter();
+
+  const [passwords, setPasswords] = useState<Passwords>({
     currentPassword: '',
     newPassword: '',
     confirmPassword: '',
   });
+  const [errors, setErrors] = useState<Errors>({});
+  const [saving, setSaving] = useState(false);
 
-  const handleChangePassword = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const email = user?.email ?? '';
+  const initials = (() => {
+    const local = email.split('@')[0] ?? '';
+    const parts = local.split(/[._-]+/).filter(Boolean);
+    const raw = parts.length > 1 ? parts[0][0] + parts[1][0] : local.slice(0, 2);
+    return (raw || 'SA').toUpperCase();
+  })();
 
-    if (!passwords.currentPassword || !passwords.newPassword || !passwords.confirmPassword) {
-      toast.error(t('form.fieldRequired'));
-      return;
-    }
+  const setField = (key: keyof Passwords, value: string) => {
+    setPasswords((prev) => ({ ...prev, [key]: value }));
+    setErrors((prev) => ({ ...prev, [key]: undefined }));
+  };
 
-    if (passwords.newPassword !== passwords.confirmPassword) {
-      toast.error(t('profile2.newPasswordsMismatch'));
-      return;
-    }
+  // Validation happens here rather than only in a toast, so the message sits on the
+  // field it belongs to and does not disappear after three seconds.
+  // the backend requires upper, lower and a number or symbol - the form used to promise
+  // only '8 characters', so a password that passed here could still be refused by the API
+  const PASSWORD_RULE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[\d\W]).{8,}$/;
 
-    if (passwords.newPassword.length < 8) {
-      toast.error(t('form.passwordTooShort'));
-      return;
-    }
+  const validate = (): boolean => {
+    const next: Errors = {};
+    if (!passwords.currentPassword) next.currentPassword = 'Enter your current password.';
+    if (!passwords.newPassword) next.newPassword = 'Enter a new password.';
+    else if (passwords.newPassword.length < 8) next.newPassword = 'Use at least 8 characters.';
+    else if (!PASSWORD_RULE.test(passwords.newPassword))
+      next.newPassword = 'Add an uppercase letter, a lowercase letter and a number or symbol.';
+    if (!passwords.confirmPassword) next.confirmPassword = 'Repeat the new password.';
+    else if (passwords.newPassword !== passwords.confirmPassword)
+      next.confirmPassword = 'The two passwords do not match.';
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  };
 
-    setChangingPassword(true);
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!validate()) return;
+
+    setSaving(true);
     try {
-      await api.put('/auth/change-password', {
-        currentPassword: passwords.currentPassword,
-        newPassword: passwords.newPassword,
-        confirmPassword: passwords.confirmPassword,
-      });
-      
-      toast.success(t('form.passwordChanged'));
-      setPasswords({
-        currentPassword: '',
-        newPassword: '',
-        confirmPassword: '',
-      });
-    } catch (error: unknown) {
+      await api.put('/auth/change-password', passwords);
+      setPasswords({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      setErrors({});
+      // The backend bumps tokenVersion on a password change, so every session - this one
+      // included - is now invalid. Say so, then show the sign-in screen instead of letting
+      // the next request fail with a 401.
+      toast.success('Password changed. Please sign in again.');
+      logout();
+      router.push('/login');
+    } catch (error) {
       toast.error(getErrorMessage(error));
     } finally {
-      setChangingPassword(false);
+      setSaving(false);
     }
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="rounded-2xl p-6 lg:p-8" style={{ background: 'linear-gradient(135deg, #EBF5FF 0%, #f0f9ff 100%)' }}>
-        <h1 className="text-3xl font-bold" style={{ color: '#1E3A5F' }}>{t('common.profile')}</h1>
-        <p className="text-sm mt-1" style={{ color: '#4B7BAE' }}>{t('profile2.manageSettings')}</p>
+    <div className="max-w-[760px] space-y-3">
+      <div>
+        <h1 className="font-display text-[22px] leading-tight tracking-[-0.02em] text-ink">
+          {t('common.profile', 'Account')}
+        </h1>
+        <p className="mt-0.5 text-[11.5px] text-muted">
+          The account you are signed in with, and how to change its password.
+        </p>
       </div>
 
-      {/* Profile Info */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-        <h2 className="text-base font-bold text-gray-500 mb-5 flex items-center gap-2 uppercase tracking-wide text-xs">
-          <UserCircleIcon className="w-4 h-4" />
-          {'Account Information'}
-        </h2>
-
-        <div className="flex items-center gap-4 mb-5">
-          <div className="w-14 h-14 rounded-full flex items-center justify-center text-white text-xl font-bold" style={{ backgroundColor: '#2563EB' }}>
-            MK
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <ShieldCheckIcon className="w-4 h-4 text-green-500" />
-              <span className="text-sm text-green-600">{'Administrator Access'}</span>
+      <Panel>
+        <PanelHeader title="Account" />
+        <PanelBody className="pt-2">
+          <div className="flex items-center gap-3">
+            <span className="font-display grid h-10 w-10 place-items-center rounded-full bg-action text-[13px] italic text-white">
+              {initials}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-[13px] font-semibold text-ink">{email || 'Signed in'}</p>
+              <div className="mt-1 flex items-center gap-2">
+                <Tag tone="positive">{t('roles.superAdministrator', 'Super administrator')}</Tag>
+                <span className="text-[10.5px] text-muted">full platform access</span>
+              </div>
             </div>
           </div>
-        </div>
+        </PanelBody>
+      </Panel>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="p-4 bg-gray-50 rounded-xl">
-            <p className="text-xs text-gray-500 mb-1">{t('form.role')}</p>
-            <p className="font-semibold text-gray-900">{t('roles.superAdministrator')}</p>
-          </div>
-          <div className="p-4 bg-gray-50 rounded-xl">
-            <p className="text-xs text-gray-500 mb-1">{t('form.email')}</p>
-            <p className="font-semibold text-gray-900">{user?.email}</p>
-          </div>
-        </div>
-      </div>
+      <Panel>
+        <PanelHeader title={t('profile2.changePassword', 'Change password')} />
+        <PanelBody className="pt-2">
+          <form onSubmit={handleSubmit} className="max-w-[420px] space-y-3">
+            <Field id="current-password" label="Current password" error={errors.currentPassword}>
+              <Input
+                type="password"
+                autoComplete="current-password"
+                value={passwords.currentPassword}
+                onChange={(e) => setField('currentPassword', e.target.value)}
+              />
+            </Field>
 
-      {/* Change Password */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-        <h2 className="text-lg font-bold text-gray-900 mb-6 flex items-center gap-2">
-          <LockClosedIcon className="w-5 h-5" />
-          {t('profile2.changePassword')}
-        </h2>
+            <Field
+              id="new-password"
+              label="New password"
+              hint="At least 8 characters, with upper and lower case and a number or symbol."
+              error={errors.newPassword}
+            >
+              <Input
+                type="password"
+                autoComplete="new-password"
+                value={passwords.newPassword}
+                onChange={(e) => setField('newPassword', e.target.value)}
+              />
+            </Field>
 
-        <form onSubmit={handleChangePassword} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
-              {t('common.currentPassword')}
-            </label>
-            <input
-              type="password"
-              value={passwords.currentPassword}
-              onChange={(e) => setPasswords({ ...passwords, currentPassword: e.target.value })}
-              className="w-full px-4 py-3 border border-gray-300 rounded-xl outline-none focus:border-blue-400 text-sm"
-            />
-          </div>
+            <Field id="confirm-password" label="Repeat new password" error={errors.confirmPassword}>
+              <Input
+                type="password"
+                autoComplete="new-password"
+                value={passwords.confirmPassword}
+                onChange={(e) => setField('confirmPassword', e.target.value)}
+              />
+            </Field>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
-              {'New Password'}
-            </label>
-            <input
-              type="password"
-              value={passwords.newPassword}
-              onChange={(e) => setPasswords({ ...passwords, newPassword: e.target.value })}
-              className="w-full px-4 py-3 border border-gray-300 rounded-xl outline-none focus:border-blue-400 text-sm"
-            />
-          </div>
+            <div className="flex items-center gap-2 pt-1">
+              <Button type="submit" loading={saving}>
+                Change password
+              </Button>
+              <Button
+                type="button"
+                variant="quiet"
+                disabled={saving}
+                onClick={() => {
+                  setPasswords({ currentPassword: '', newPassword: '', confirmPassword: '' });
+                  setErrors({});
+                }}
+              >
+                Clear
+              </Button>
+            </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
-              {'Confirm New Password'}
-            </label>
-            <input
-              type="password"
-              value={passwords.confirmPassword}
-              onChange={(e) => setPasswords({ ...passwords, confirmPassword: e.target.value })}
-              className="w-full px-4 py-3 border border-gray-300 rounded-xl outline-none focus:border-blue-400 text-sm"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={changingPassword}
-            className="w-full text-white py-3 rounded-xl font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{ backgroundColor: '#1E4D8C' }}
-          >
-            {changingPassword ? (
-              <div className="flex items-center justify-center gap-2">
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                <span>{t('profile2.changingPassword')}</span>
-              </div>
-            ) : (
-              t('profile2.changePassword')
-            )}
-          </button>
-        </form>
-      </div>
-
-      {/* Security Notice */}
-      <div className="bg-blue-50 border border-blue-200 rounded-2xl p-6">
-        <div className="flex gap-4">
-          <ShieldCheckIcon className="w-6 h-6 text-blue-600 shrink-0" />
-          <div>
-            <h3 className="font-bold text-blue-900 mb-2">{'Security Recommendation'}</h3>
-            <p className="text-sm text-blue-700">{'Use a strong password and avoid sharing your credentials.'}</p>
-          </div>
-        </div>
-      </div>
+            <p className="text-[10.5px] leading-relaxed text-muted">
+              Changing the password ends every session, including this one, because a password
+              change is usually a response to suspecting one. You will be asked to sign in again.
+            </p>
+          </form>
+        </PanelBody>
+      </Panel>
     </div>
   );
 }

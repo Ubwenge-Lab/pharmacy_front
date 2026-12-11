@@ -109,8 +109,8 @@ export default function SuperAdminAnalyticsPage() {
       const res = await api.get('/super-admin/analytics');
       setAnalytics(res.data);
     } catch {
-      setError(t('errors.failedToLoadAnalytics') || 'Could not load analytics.');
-      toast.error(t('errors.failedToLoadAnalytics') || 'Could not load analytics');
+      setError(t('errors.failedToLoadAnalytics', 'Could not load analytics.'));
+      toast.error(t('errors.failedToLoadAnalytics', 'Could not load analytics'));
     } finally {
       setLoading(false);
     }
@@ -222,15 +222,16 @@ export default function SuperAdminAnalyticsPage() {
           <PanelHeader title="What this page does not show" />
           <PanelBody className="pt-2">
             <p className="text-[11.5px] leading-relaxed text-muted">
-              Growth over time. The revenue endpoint returns its per-date series as one
-              concatenated number rather than a date-to-amount map, so any trend line drawn
-              from it would be invented. It used to be: the previous version generated a
-              six-month curve from a single total using fixed weights, and a donut with
-              hardcoded fallbacks.
+              Growth over time. Every recorded payment currently falls on a single day, so a
+              trend would be a chart of one point.
             </p>
             <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
-              When the endpoint returns a real series, the trend goes here — drawn from data,
-              not decoration.
+              The series behind it is real now — <span className="font-mono text-[10.5px]">/super-admin/revenue</span>{' '}
+              returns a date-to-amount map. It used to return one concatenated string, because
+              a Decimal was being added onto an accumulator as text; the previous version of
+              this page responded by generating a six-month curve from a single total using
+              fixed weights. As soon as there is more than a day of data, the trend goes here,
+              drawn from the series rather than invented around it.
             </p>
           </PanelBody>
         </Panel>

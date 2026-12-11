@@ -18,7 +18,7 @@ import { fetchPharmacyLocations } from '@/services/pharmacies';
 import { PharmacyLocation } from '@/features/map/pharmacyData';
 import { MapSkeleton } from '@/components/map/MapStates';
 import MapLayout from '@/components/map/MapLayout';
-import { Panel, PanelBody } from '@/components/ui';
+import { Panel, PanelBody, Tag } from '@/components/ui';
 
 const MapView = dynamic(() => import('@/components/map/MapView'), {
   ssr: false,
@@ -104,23 +104,21 @@ export default function SuperAdminMapPage() {
       )}
 
       {/* Pharmacy index list */}
-      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-y-auto flex-1" style={{ maxHeight: 300 }}>
-        <div className="p-4 border-b border-gray-100 dark:border-gray-700 sticky top-0 bg-white dark:bg-gray-800 z-10">
-          <h3 className="font-bold text-gray-800 dark:text-gray-100 text-sm">
-            Pharmacy Index
-            <span className="ml-2 text-xs font-normal text-gray-400">
-              {filtered.length} shown
-            </span>
-          </h3>
+      <div className="flex-1 overflow-y-auto rounded-tile border border-rule bg-tile" style={{ maxHeight: 300 }}>
+        <div className="sticky top-0 z-10 border-b border-rule bg-tile px-3 py-2">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+            Pharmacy index
+            <span className="ml-2 tabular-nums normal-case tracking-normal">{filtered.length} shown</span>
+          </p>
         </div>
-        <div className="divide-y divide-gray-50 dark:divide-gray-700">
+        <div className="divide-y divide-rule">
           {loading
             ? [1, 2, 3, 4].map((i) => (
-                <div key={i} className="p-3 flex gap-3 animate-pulse">
-                  <div className="w-8 h-8 bg-gray-200 dark:bg-gray-700 rounded-lg shrink-0" />
+                <div key={i} className="flex animate-pulse gap-3 p-3">
+                  <div className="h-7 w-7 shrink-0 rounded-full bg-canvas" />
                   <div className="flex-1 space-y-1.5">
-                    <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-3/4" />
-                    <div className="h-2.5 bg-gray-100 dark:bg-gray-600 rounded w-1/2" />
+                    <div className="h-2.5 w-3/4 rounded bg-canvas" />
+                    <div className="h-2 w-1/2 rounded bg-canvas" />
                   </div>
                 </div>
               ))
@@ -128,21 +126,25 @@ export default function SuperAdminMapPage() {
                 <button
                   key={p.id}
                   onClick={() => handleSelectPharmacy(p)}
-                  className={`w-full text-left p-3 flex items-center gap-3 transition-all hover:bg-gray-50 dark:hover:bg-gray-700/50 ${
-                    selectedId === p.id ? 'bg-blue-50 dark:bg-blue-900/20' : ''
+                  className={`flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-canvas ${
+                    selectedId === p.id ? 'bg-accent-wash/60' : ''
                   }`}
                 >
-                  <div
-                    className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm shrink-0 ${p.isActive ? 'bg-brand-teal/10' : 'bg-gray-100'}`}
+                  <span
+                    aria-hidden
+                    className={`font-display grid h-7 w-7 shrink-0 place-items-center rounded-full text-[10.5px] ${
+                      p.isActive ? 'bg-wash text-action' : 'bg-canvas text-muted'
+                    }`}
                   >
-                    🏥
-                  </div>
+                    {p.name?.charAt(0)?.toUpperCase() || 'P'}
+                  </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-semibold text-gray-800 dark:text-gray-100 truncate">{p.name}</p>
-                    <p className="text-xs text-gray-400 truncate">{p.region}</p>
+                    <p className="truncate text-[12px] font-semibold text-ink">{p.name}</p>
+                    <p className="truncate text-[10.5px] text-muted">{p.region}</p>
                   </div>
                   <span
-                    className={`shrink-0 w-2 h-2 rounded-full ${p.status === 'OPEN' ? 'bg-emerald-400' : 'bg-gray-300'}`}
+                    className={`h-2 w-2 shrink-0 rounded-full ${p.status === 'OPEN' ? 'bg-action' : 'bg-rule-strong'}`}
+                    aria-label={p.status === 'OPEN' ? 'Open now' : 'Closed'}
                   />
                 </button>
               ))}
@@ -287,48 +289,39 @@ function DetailsPanel({
 }) {
   const isOpen = pharmacy.status === 'OPEN';
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden">
-      <div
-        className="px-5 py-4 flex items-center justify-between text-white"
-        style={{ background: 'linear-gradient(135deg, var(--color-brand-navy), var(--color-brand-navy-dark))' }}
-      >
-        <p className="font-bold text-sm truncate">{pharmacy.name}</p>
-        <button 
-          onClick={onClose} 
-          className="text-white/70 hover:text-white text-xl leading-none ml-2 shrink-0"
+    <div className="overflow-hidden rounded-tile border border-rule bg-tile">
+      <div className="flex items-center justify-between gap-2 px-3 py-2">
+        <p className="font-display truncate text-[14px] text-ink">{pharmacy.name}</p>
+        <button
+          onClick={onClose}
+          className="grid h-7 w-7 shrink-0 place-items-center rounded-control text-muted transition-colors hover:bg-canvas hover:text-ink"
           aria-label="Close"
         >
           ×
         </button>
       </div>
-      <div className="p-4 space-y-3 text-sm">
-        <span
-          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${
-            isOpen ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400' : 'bg-red-50 text-red-600'
-          }`}
-        >
-          <span className={`w-2 h-2 rounded-full ${isOpen ? 'bg-emerald-400' : 'bg-red-400'}`} />
-          {isOpen ? 'Open Now' : 'Closed'} · {pharmacy.isActive ? 'Active' : 'Inactive'}
-        </span>
+      <div className="space-y-2.5 px-3 pb-3 text-[12px]">
+        <Tag tone={isOpen ? 'positive' : 'neutral'}>
+          {isOpen ? 'Open now' : 'Closed'} · {pharmacy.isActive ? 'Active' : 'Inactive'}
+        </Tag>
         {[
           ['Address',     pharmacy.address],
           ['Region',      pharmacy.region],
           ['Phone',       pharmacy.phone],
           ['Hours',       pharmacy.hours],
-          ['Rating',      pharmacy.rating ? `${pharmacy.rating} / 5` : '—'],
+          ['Rating',      pharmacy.rating ? `${pharmacy.rating} / 5` : '\u2014'],
           ['Coordinates', `${pharmacy.latitude.toFixed(4)}, ${pharmacy.longitude.toFixed(4)}`],
         ].map(([label, value]) => (
-          <div key={label} className="flex justify-between gap-3 text-xs">
-            <span className="text-gray-400 font-medium shrink-0">{label}</span>
-            <span className="text-gray-700 dark:text-gray-200 text-right">{value}</span>
+          <div key={label} className="flex justify-between gap-3">
+            <span className="shrink-0 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</span>
+            <span className="break-words text-right text-[11.5px] text-ink">{value}</span>
           </div>
         ))}
         <button
           onClick={() => onViewDetails(pharmacy.id)}
-          className="w-full mt-1 py-2.5 rounded-xl text-white font-semibold text-sm transition-all hover:opacity-90"
-          style={{ background: 'linear-gradient(135deg, var(--color-brand-teal), #207a6c)' }}
+          className="mt-1 w-full rounded-control bg-action py-2 text-[12px] font-semibold text-white transition-colors hover:bg-action-press"
         >
-          Open Full Profile →
+          Open full profile
         </button>
       </div>
     </div>

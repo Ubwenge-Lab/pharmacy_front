@@ -162,21 +162,38 @@ export function OverviewBento({
 
       {/* 4 · approvals — the one inverted tile. Deliberately not a Panel:
           Panel owns the light surface, and a className override loses to it. */}
-      <section className="rounded-tile bg-invert text-on-invert lg:col-span-4 lg:row-span-2">
+      <section
+        className={cn(
+          'rounded-tile lg:col-span-4 lg:row-span-2',
+          pendingTotal > 0 ? 'bg-invert text-on-invert' : 'border border-rule bg-canvas text-ink',
+        )}
+      >
         <div className="flex h-full flex-col p-4">
           <div className="flex items-baseline justify-between">
-            <h2 className="font-display text-[15px] text-on-invert">Waiting for approval</h2>
-            <span className="text-[9.5px] font-semibold uppercase tracking-[0.15em] text-on-invert/55">
+            <h2 className={cn('font-display text-[15px]', pendingTotal > 0 ? 'text-on-invert' : 'text-ink')}>
+              Waiting for approval
+            </h2>
+            <span
+              className={cn(
+                'text-[9.5px] font-semibold uppercase tracking-[0.15em]',
+                pendingTotal > 0 ? 'text-on-invert/55' : 'text-muted',
+              )}
+            >
               {pendingTotal}
             </span>
           </div>
 
           {pendingTotal === 0 ? (
-            <p className="mt-4 text-[12px] leading-relaxed text-on-invert/70">
+            <p
+              className={cn(
+                'mt-3 text-[12px] leading-relaxed',
+                pendingTotal > 0 ? 'text-on-invert/70' : 'text-muted',
+              )}
+            >
               Nothing is waiting. New pharmacies and branches appear here as soon as they submit.
             </p>
           ) : (
-            <div className="mt-1 divide-y divide-on-invert/15">
+            <div className={cn('mt-1 divide-y', pendingTotal > 0 ? 'divide-on-invert/15' : 'divide-rule')}>
               {[...pendingPharmacies, ...pendingBranches].slice(0, 5).map((item) => (
                 <div key={item.id} className="flex items-center justify-between gap-3 py-2">
                   <div className="min-w-0">
@@ -202,12 +219,15 @@ export function OverviewBento({
           )}
 
           <div className="mt-auto flex items-center justify-between gap-3 pt-3">
-            <span className="text-[10.5px] text-on-invert/55">
+            <span className={cn('text-[10.5px]', pendingTotal > 0 ? 'text-on-invert/55' : 'text-muted')}>
               {pendingTotal > 5 ? `${pendingTotal - 5} more` : 'Nothing older than today'}
             </span>
             <a
               href="/super-admin/pharmacies"
-              className="text-[11px] font-semibold text-on-invert underline underline-offset-2"
+              className={cn(
+                'text-[11px] font-semibold underline underline-offset-2',
+                pendingTotal > 0 ? 'text-on-invert' : 'text-action',
+              )}
             >
               Open approvals
             </a>

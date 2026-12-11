@@ -65,11 +65,19 @@ const STATUS_TONE: Record<string, 'neutral' | 'positive' | 'alert'> = {
 };
 
 function Credentials({ pharmacy }: { pharmacy: Pharmacy }) {
+  // Real rows often have one or two of the three numbers, or none. Printing three
+  // dashes for 'we have nothing' is noise: show only what exists, and say so once
+  // when there is nothing.
   const rows: Array<[string, string | undefined]> = [
     ['RDB', pharmacy.rdbCertificate],
     ['LIC', pharmacy.pharmacyLicense],
     ['BRN', pharmacy.businessRegistration],
-  ];
+  ].filter(([, value]) => Boolean(value && String(value).trim()));
+
+  if (rows.length === 0) {
+    return <span className="text-[10.5px] text-muted/60">Not provided</span>;
+  }
+
   return (
     <div className="space-y-0.5">
       {rows.map(([label, value]) => (
@@ -77,11 +85,8 @@ function Credentials({ pharmacy }: { pharmacy: Pharmacy }) {
           <span className="w-[22px] shrink-0 text-[8.5px] font-semibold uppercase tracking-[0.05em] text-muted/70">
             {label}
           </span>
-          <span
-            className={cn('truncate font-mono text-[10.5px]', value ? 'text-muted' : 'text-rule-strong')}
-            title={value || undefined}
-          >
-            {value || '\u2014'}
+          <span className="truncate font-mono text-[10.5px] text-muted" title={value}>
+            {value}
           </span>
         </div>
       ))}

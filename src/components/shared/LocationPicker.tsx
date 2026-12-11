@@ -33,6 +33,11 @@ interface LocationPickerProps {
    * heaviest thing on first load, e.g. /signup.
    */
   lazy?: boolean;
+  /**
+   * Show a submitted pin without letting it move. Used where the map is evidence
+   * being reviewed (e.g. an admin checking a pharmacy's address), not a form field.
+   */
+  readOnly?: boolean;
 }
 
 // Kigali city centre as the default map centre
@@ -40,6 +45,7 @@ const DEFAULT_CENTER: [number, number] = [-1.9706, 30.1044];
 const DEFAULT_ZOOM = 13;
 
 export default function LocationPicker({
+  readOnly = false,
   latitude,
   longitude,
   onChange,
@@ -108,7 +114,7 @@ export default function LocationPicker({
 
       // Place initial marker if coordinates already exist
       if (latitude !== undefined && longitude !== undefined) {
-        const marker = L.marker([latitude, longitude], { draggable: true }).addTo(map);
+        const marker = L.marker([latitude, longitude], { draggable: !readOnly }).addTo(map);
         marker.on('dragend', () => {
           const pos = marker.getLatLng();
           onChange(parseFloat(pos.lat.toFixed(6)), parseFloat(pos.lng.toFixed(6)));
@@ -118,6 +124,7 @@ export default function LocationPicker({
 
       // Click to place / move pin
       map.on('click', (e) => {
+        if (readOnly) return;
         const { lat, lng } = e.latlng;
         const roundedLat = parseFloat(lat.toFixed(6));
         const roundedLng = parseFloat(lng.toFixed(6));
@@ -125,7 +132,7 @@ export default function LocationPicker({
         if (markerRef.current) {
           markerRef.current.setLatLng([roundedLat, roundedLng]);
         } else {
-          const marker = L.marker([roundedLat, roundedLng], { draggable: true }).addTo(map);
+          const marker = L.marker([roundedLat, roundedLng], { draggable: !readOnly }).addTo(map);
           marker.on('dragend', () => {
             const pos = marker.getLatLng();
             onChange(parseFloat(pos.lat.toFixed(6)), parseFloat(pos.lng.toFixed(6)));
@@ -161,7 +168,7 @@ export default function LocationPicker({
       if (markerRef.current) {
         markerRef.current.setLatLng([latitude, longitude]);
       } else {
-        const marker = L.marker([latitude, longitude], { draggable: true }).addTo(map);
+        const marker = L.marker([latitude, longitude], { draggable: !readOnly }).addTo(map);
         marker.on('dragend', () => {
           const pos = marker.getLatLng();
           onChange(parseFloat(pos.lat.toFixed(6)), parseFloat(pos.lng.toFixed(6)));
@@ -205,7 +212,7 @@ export default function LocationPicker({
           if (markerRef.current) {
             markerRef.current.setLatLng([lat, lng]);
           } else {
-            const marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+            const marker = L.marker([lat, lng], { draggable: !readOnly }).addTo(map);
             marker.on('dragend', () => {
               const p = marker.getLatLng();
               onChange(parseFloat(p.lat.toFixed(6)), parseFloat(p.lng.toFixed(6)));
@@ -242,22 +249,26 @@ export default function LocationPicker({
           {label}
           {required && <span className="text-red-500 ml-0.5">*</span>}
         </label>
-        <button
-          type="button"
-          onClick={handleUseMyLocation}
-          disabled={gpsLoading}
-          className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-teal-300 text-teal-700 hover:bg-teal-50 disabled:opacity-50 transition-all"
-        >
-          {gpsLoading
-            ? <ArrowPathIcon className="w-3.5 h-3.5 animate-spin" />
-            : <MapPinIcon className="w-3.5 h-3.5" />}
-          {gpsLoading ? 'Getting location…' : 'Use My Location'}
-        </button>
+        {!readOnly && (
+          <button
+            type="button"
+            onClick={handleUseMyLocation}
+            disabled={gpsLoading}
+            className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-teal-300 text-teal-700 hover:bg-teal-50 disabled:opacity-50 transition-all"
+          >
+            {gpsLoading
+              ? <ArrowPathIcon className="w-3.5 h-3.5 animate-spin" />
+              : <MapPinIcon className="w-3.5 h-3.5" />}
+            {gpsLoading ? 'Getting location…' : 'Use My Location'}
+          </button>
+        )}
       </div>
 
       {/* Instruction */}
       <p className="text-xs text-gray-400">
-        Click on the map to pin your exact location, or drag the pin to adjust.
+        {readOnly
+          ? 'Read-only: the pin shows what the applicant submitted and cannot be moved.'
+          : 'Click on the map to pin your exact location, or drag the pin to adjust.'}
       </p>
 
       {/* Map container (a same-size placeholder until opened, in lazy mode) */}
@@ -285,7 +296,9 @@ export default function LocationPicker({
           <span className="text-xs text-teal-700 font-medium">
             Lat: {latitude?.toFixed(6)} &nbsp;|&nbsp; Lng: {longitude?.toFixed(6)}
           </span>
-          <span className="ml-auto text-xs text-teal-500">✓ Location pinned</span>
+          <span className="ml-auto text-xs text-teal-500">
+            {readOnly ? 'submitted pin' : '✓ Location pinned'}
+          </span>
         </div>
       ) : (
         <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg">

@@ -92,7 +92,7 @@ export default function SuperAdminSidebar({ open = false, onClose }: SuperAdminS
                     'flex min-h-[36px] items-center gap-2.5 rounded-control px-2.5 text-[12.5px] transition-colors',
                     'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action',
                     isActive
-                      ? 'bg-accent-wash font-semibold text-action'
+                      ? 'bg-wash font-semibold text-action'
                       : 'text-muted hover:bg-canvas hover:text-ink',
                   )}
                 >

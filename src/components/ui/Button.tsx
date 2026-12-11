@@ -10,7 +10,7 @@ const VARIANT: Record<ButtonVariant, string> = {
   primary: 'border-transparent bg-action text-white hover:bg-action-press',
   secondary: 'border-rule-strong bg-tile text-action hover:bg-canvas',
   quiet: 'border-transparent bg-transparent text-muted hover:bg-canvas hover:text-ink',
-  danger: 'border-alert/30 bg-tile text-alert hover:bg-accent-wash',
+  danger: 'border-alert/50 bg-tile text-alert hover:bg-accent-wash',
   // for buttons that sit on an inverted (action-press) surface
   inverse: 'border-on-invert/35 bg-transparent text-on-invert hover:bg-on-invert/10',
 };

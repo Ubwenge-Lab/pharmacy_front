@@ -1,20 +1,23 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import PatientSidebar from '@/components/patient/PatientSidebar';
-import PatientTopbar from '@/components/patient/PatientTopbar';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import SupportBot from '@/components/shared/SupportBot';
-import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed';
+import { PatientNav, PatientTopbar } from '@/components/patient/PatientShell';
 
+/**
+ * Patient frame. Composed here rather than in the page so all eleven screens
+ * share one gutter, one width cap and one set of nav.
+ *
+ * Widths: phones run edge-to-edge with 16px gutters (the screen is the card).
+ * From lg the rail takes 216px and content is capped at 1120px so order and
+ * cart tables do not stretch to 1900px on a wide monitor.
+ */
 export default function PatientLayout({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   const router = useRouter();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [supportOpen, setSupportOpen] = useState(false);
-  const { collapsed, toggle: toggleCollapsed } = useSidebarCollapsed();
 
   useEffect(() => {
     if (!loading && (!user || user.role !== 'PATIENT')) {
@@ -24,7 +27,7 @@ export default function PatientLayout({ children }: { children: React.ReactNode 
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="grid min-h-[60vh] place-items-center bg-canvas">
         <LoadingSpinner />
       </div>
     );
@@ -33,26 +36,20 @@ export default function PatientLayout({ children }: { children: React.ReactNode 
   if (!user || user.role !== 'PATIENT') return null;
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
-      {sidebarOpen && (
-        <div className="fixed inset-0 bg-black/50 z-30 lg:hidden" onClick={() => setSidebarOpen(false)} />
-      )}
-      <PatientSidebar
-        open={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-        onOpenSupport={() => setSupportOpen(true)}
-        collapsed={collapsed}
-        onToggleCollapsed={toggleCollapsed}
-      />
-      <div className={`flex-1 min-w-0 transition-all duration-300 ${collapsed ? 'lg:ml-20' : 'lg:ml-64'}`}>
-        <PatientTopbar onMenuClick={() => setSidebarOpen(true)} />
-        <main className="p-4 lg:p-6">{children}</main>
+    <div className="min-h-screen bg-canvas text-ink">
+      <div className="lg:flex">
+        <aside className="fixed inset-y-0 left-0 z-30 hidden w-[216px] border-r border-rule bg-tile lg:block">
+          <PatientNav variant="rail" />
+        </aside>
+
+        <div className="min-w-0 flex-1 lg:pl-[216px]">
+          <PatientTopbar />
+          <main className="mx-auto w-full max-w-[1120px] px-4 pb-28 pt-4 lg:px-8 lg:pb-12 lg:pt-7">{children}</main>
+        </div>
       </div>
-      <SupportBot
-        open={supportOpen}
-        onOpen={() => setSupportOpen(true)}
-        onClose={() => setSupportOpen(false)}
-      />
+
+      <PatientNav variant="tabs" />
+      <SupportBot />
     </div>
   );
 }

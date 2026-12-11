@@ -68,11 +68,12 @@ function Credentials({ pharmacy }: { pharmacy: Pharmacy }) {
   // Real rows often have one or two of the three numbers, or none. Printing three
   // dashes for 'we have nothing' is noise: show only what exists, and say so once
   // when there is nothing.
-  const rows: Array<[string, string | undefined]> = [
+  const all: Array<[string, string | undefined]> = [
     ['RDB', pharmacy.rdbCertificate],
     ['LIC', pharmacy.pharmacyLicense],
     ['BRN', pharmacy.businessRegistration],
-  ].filter(([, value]) => Boolean(value && String(value).trim()));
+  ];
+  const rows = all.filter(([, value]) => Boolean(value && String(value).trim()));
 
   if (rows.length === 0) {
     return <span className="text-[10.5px] text-muted/60">Not provided</span>;

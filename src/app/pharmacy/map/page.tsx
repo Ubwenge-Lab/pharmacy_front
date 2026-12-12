@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { BuildingOffice2Icon, MapPinIcon, UsersIcon, ArrowPathIcon, ExclamationCircleIcon, CheckCircleIcon, ClockIcon } from '@heroicons/react/24/outline';
 import dynamic from 'next/dynamic';
 import { api, unwrapData } from '@/lib/api';
+import { Button } from '@/components/ui';
 import type { MapMarker } from '@/components/map/BaseMap';
 import { MapSkeleton } from '@/components/map/MapStates';
 
@@ -26,10 +27,10 @@ const BaseMap = dynamic(() => import('@/components/map/BaseMap'), { ssr: false }
 
 function statusBadge(status: string) {
   switch (status) {
-    case 'APPROVED': return { bg: '#D1FAE5', text: '#065F46', label: 'Active',           icon: CheckCircleIcon };
-    case 'INVITED':  return { bg: '#FEF3C7', text: '#92400E', label: 'Pending Setup',    icon: ClockIcon };
-    case 'PENDING':  return { bg: '#DBEAFE', text: '#1E40AF', label: 'Pending Approval', icon: ClockIcon };
-    default:         return { bg: '#F3F4F6', text: '#6B7280', label: status ?? '—',      icon: ExclamationCircleIcon };
+    case 'APPROVED': return { cls: 'bg-wash text-action-press',   label: 'Active',           icon: CheckCircleIcon };
+    case 'INVITED':  return { cls: 'bg-accent-wash text-accent',  label: 'Pending Setup',    icon: ClockIcon };
+    case 'PENDING':  return { cls: 'bg-canvas text-muted',        label: 'Pending Approval', icon: ClockIcon };
+    default:         return { cls: 'bg-canvas text-muted',        label: status ?? '—',      icon: ExclamationCircleIcon };
   }
 }
 
@@ -43,38 +44,35 @@ function BranchCard({ branch, active, onClick }: { branch: any; active: boolean;
   return (
     <button
       onClick={onClick}
-      className="w-full text-left rounded-2xl p-4 border transition-all duration-150"
-      style={{
-        backgroundColor: active ? '#F0F7F6' : '#fff',
-        borderColor:     active ? '#2D9B8A' : '#E5E7EB',
-        boxShadow: active ? '0 0 0 2px #2D9B8A33' : undefined,
-      }}
+      className={
+        'w-full text-left rounded-tile p-4 border transition-all duration-150 ' +
+        (active ? 'border-action bg-wash' : 'border-rule bg-tile hover:border-muted')
+      }
     >
       <div className="flex items-start justify-between gap-2 mb-2">
-        <p className="font-semibold text-gray-900 text-sm leading-tight">{branch.name}</p>
+        <p className="font-semibold text-ink text-sm leading-tight">{branch.name}</p>
         <span
-          className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold"
-          style={{ backgroundColor: st.bg, color: st.text }}
+          className={'shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ' + st.cls}
         >
           <StatusIcon className="w-[10px] h-[10px]" />
           {st.label}
         </span>
       </div>
 
-      <div className="flex items-start gap-1.5 text-xs text-gray-500 mb-1">
-        <MapPinIcon className="w-3 h-3 shrink-0 mt-0.5 text-brand-teal" />
+      <div className="flex items-start gap-1.5 text-xs text-muted mb-1">
+        <MapPinIcon className="w-3 h-3 shrink-0 mt-0.5 text-action" />
         <span className="line-clamp-2">{branch.address || '—'}</span>
       </div>
 
       {branch.manager?.email && (
-        <div className="flex items-center gap-1.5 text-xs text-brand-navy">
+        <div className="flex items-center gap-1.5 text-xs text-ink">
           <UsersIcon className="w-3 h-3" />
           <span className="truncate">{branch.manager.email}</span>
         </div>
       )}
 
       {!hasCoords && (
-        <p className="mt-2 text-xs text-amber-500 flex items-center gap-1">
+        <p className="mt-2 flex items-center gap-1 text-[10.5px] text-accent">
           <ExclamationCircleIcon className="w-[11px] h-[11px]" />
           No coordinates — won&apos;t appear on map
         </p>
@@ -143,44 +141,33 @@ export default function PharmacyMapPage() {
 
   return (
     <div className="space-y-6">
-      {/* Hero */}
-      <div className="rounded-2xl p-6 lg:p-8 text-white flex items-start justify-between gap-4 bg-brand-navy">
-        <div>
-          <h1 className="text-2xl lg:text-3xl font-bold">Branch Network Map</h1>
-          <p className="mt-1 text-white/70">Triangulated view of all your branch locations</p>
-        </div>
-        <button
-          onClick={load}
-          disabled={loading}
-          className="shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl text-white/80 hover:text-white hover:bg-white/10 text-sm font-medium transition-all disabled:opacity-50"
-        >
-          <ArrowPathIcon className={`w-[15px] h-[15px] ${loading ? 'animate-spin' : ''}`} />
+      {/* Toolbar — the topbar already names the screen; this states the network's state */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[11.5px] text-muted">
+          <span className="font-semibold text-ink">{branches.length}</span>{' '}
+          {branches.length === 1 ? 'branch' : 'branches'} ·{' '}
+          <span className="font-semibold text-ink">{totalActive}</span> active
+          {totalPending > 0 && (
+            <>
+              {' · '}
+              <span className="font-semibold text-accent">{totalPending}</span> pending setup
+            </>
+          )}
+          {' · '}
+          <span className="font-semibold text-ink">{totalMapped}</span> on the map
+        </p>
+        <Button size="sm" variant="secondary" onClick={load} loading={loading}>
+          <ArrowPathIcon className="h-3.5 w-3.5" aria-hidden />
           Refresh
-        </button>
-      </div>
-
-      {/* Stat pills */}
-      <div className="flex flex-wrap gap-3">
-        {[
-          { label: 'Total Branches', value: branches.length,  color: '#1E4D8C' },
-          { label: 'Active',         value: totalActive,       color: '#2D9B8A' },
-          { label: 'Pending Setup',  value: totalPending,      color: '#F59E0B' },
-          { label: 'On Map',         value: totalMapped,       color: '#6366F1' },
-        ].map(s => (
-          <div key={s.label} className="flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-gray-100 shadow-sm">
-            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: s.color }} />
-            <span className="text-xs font-semibold text-gray-700">{s.value}</span>
-            <span className="text-xs text-gray-400">{s.label}</span>
-          </div>
-        ))}
+        </Button>
       </div>
 
       {error ? (
-        <div className="flex items-center justify-center h-64 rounded-2xl border border-gray-100 bg-gray-50">
+        <div className="flex items-center justify-center h-64 rounded-tile border border-rule bg-canvas">
           <div className="text-center space-y-2">
-            <ExclamationCircleIcon className="w-7 h-7 mx-auto text-gray-300" />
-            <p className="text-sm text-gray-400">Failed to load branches.</p>
-            <button onClick={load} className="text-xs font-medium underline text-brand-teal">Try again</button>
+            <ExclamationCircleIcon className="w-7 h-7 mx-auto text-muted/60" />
+            <p className="text-sm text-muted">Failed to load branches.</p>
+            <button onClick={load} className="text-xs font-medium underline text-action">Try again</button>
           </div>
         </div>
       ) : (
@@ -190,15 +177,14 @@ export default function PharmacyMapPage() {
             {/* Map controls */}
             <div className="flex items-center justify-between gap-3 flex-wrap">
               {/* Status filter */}
-              <div className="flex bg-gray-100 rounded-xl p-0.5 text-xs font-semibold gap-0.5">
+              <div className="flex bg-canvas rounded-tile p-0.5 text-xs font-semibold gap-0.5">
                 {['ALL', 'APPROVED', 'INVITED', 'PENDING'].map(s => (
                   <button
                     key={s}
                     onClick={() => setFilterStatus(s)}
-                    className="px-3 py-1.5 rounded-lg transition-all"
-                    style={filterStatus === s
-                      ? { backgroundColor: '#fff', color: '#111827', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }
-                      : { color: '#6B7280' }
+                    className={
+                      'px-3 py-1.5 rounded-control transition-all ' +
+                      (filterStatus === s ? 'bg-tile text-ink shadow-sm' : 'text-muted')
                     }
                   >
                     {s === 'ALL' ? 'All' : s === 'APPROVED' ? 'Active' : s === 'INVITED' ? 'Invited' : 'Pending'}
@@ -209,10 +195,9 @@ export default function PharmacyMapPage() {
               {/* Triangulation toggle */}
               <button
                 onClick={() => setTriangulate(v => !v)}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-medium transition-all"
-                style={triangulate
-                  ? { backgroundColor: '#1E4D8C12', borderColor: '#1E4D8C', color: '#1E4D8C' }
-                  : { backgroundColor: '#fff', borderColor: '#E5E7EB', color: '#6B7280' }
+                className={
+                  'flex items-center gap-2 px-3 py-1.5 rounded-control border text-xs font-medium transition-all ' +
+                  (triangulate ? 'border-action bg-wash text-action' : 'border-rule bg-tile text-muted')
                 }
               >
                 <BuildingOffice2Icon className="w-[13px] h-[13px]" />
@@ -225,12 +210,12 @@ export default function PharmacyMapPage() {
               <div style={{ height: '520px' }}><MapSkeleton /></div>
             ) : mappableBranches.length === 0 ? (
               <div
-                className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-gray-50/50 gap-3"
+                className="flex flex-col items-center justify-center rounded-tile border border-dashed border-rule bg-canvas gap-3"
                 style={{ height: '520px' }}
               >
-                <MapPinIcon className="w-8 h-8 text-gray-200" />
-                <p className="text-sm text-gray-400">No branches with coordinates to display.</p>
-                <p className="text-xs text-gray-300">Add latitude/longitude when creating branches.</p>
+                <MapPinIcon className="w-8 h-8 text-muted/40" />
+                <p className="text-sm text-muted">No branches with coordinates to display.</p>
+                <p className="text-xs text-muted/60">Add latitude/longitude when creating branches.</p>
               </div>
             ) : (
               <BaseMap
@@ -246,13 +231,13 @@ export default function PharmacyMapPage() {
           {/* Branch list panel */}
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">
+              <p className="text-xs font-semibold text-muted uppercase tracking-wide">
                 {filteredList.length} Branch{filteredList.length !== 1 ? 'es' : ''}
               </p>
               {selectedBranch && (
                 <button
                   onClick={() => setSelectedBranch(null)}
-                  className="text-xs text-gray-400 hover:text-gray-600"
+                  className="text-xs text-muted hover:text-muted"
                 >
                   Clear selection
                 </button>
@@ -262,10 +247,10 @@ export default function PharmacyMapPage() {
             <div className="space-y-2 overflow-y-auto pr-1" style={{ maxHeight: '520px' }}>
               {loading ? (
                 [...Array(4)].map((_, i) => (
-                  <div key={i} className="h-24 rounded-2xl bg-gray-100 animate-pulse" />
+                  <div key={i} className="h-24 rounded-tile bg-canvas animate-pulse" />
                 ))
               ) : filteredList.length === 0 ? (
-                <p className="text-sm text-gray-400 text-center py-8">No branches found.</p>
+                <p className="text-sm text-muted text-center py-8">No branches found.</p>
               ) : (
                 filteredList.map(b => (
                   <BranchCard
@@ -280,29 +265,29 @@ export default function PharmacyMapPage() {
 
             {/* Selected branch detail card */}
             {selectedBranch && (
-              <div className="rounded-2xl border border-brand-teal p-4 bg-white space-y-3">
+              <div className="rounded-tile border border-action p-4 bg-white space-y-3">
                 <div className="flex items-center gap-2 mb-1">
-                  <div className="w-7 h-7 rounded-lg flex items-center justify-center bg-brand-teal/10">
-                    <BuildingOffice2Icon className="w-[14px] h-[14px] text-brand-teal" />
+                  <div className="w-7 h-7 rounded-lg flex items-center justify-center bg-wash">
+                    <BuildingOffice2Icon className="w-[14px] h-[14px] text-action" />
                   </div>
-                  <p className="font-bold text-gray-900 text-sm">{selectedBranch.name}</p>
+                  <p className="font-bold text-ink text-sm">{selectedBranch.name}</p>
                 </div>
                 <div className="space-y-1.5 text-xs">
                   <div className="flex gap-2">
-                    <span className="text-gray-400 w-16 shrink-0">Address</span>
-                    <span className="text-gray-700 font-medium">{selectedBranch.address || '—'}</span>
+                    <span className="text-muted w-16 shrink-0">Address</span>
+                    <span className="text-ink font-medium">{selectedBranch.address || '—'}</span>
                   </div>
                   <div className="flex gap-2">
-                    <span className="text-gray-400 w-16 shrink-0">Manager</span>
-                    <span className="font-medium truncate text-brand-navy">{selectedBranch.manager?.email || 'Unassigned'}</span>
+                    <span className="text-muted w-16 shrink-0">Manager</span>
+                    <span className="font-medium truncate text-ink">{selectedBranch.manager?.email || 'Unassigned'}</span>
                   </div>
                   <div className="flex gap-2">
-                    <span className="text-gray-400 w-16 shrink-0">Phone</span>
-                    <span className="text-gray-700 font-medium">{selectedBranch.phone || '—'}</span>
+                    <span className="text-muted w-16 shrink-0">Phone</span>
+                    <span className="text-ink font-medium">{selectedBranch.phone || '—'}</span>
                   </div>
                   <div className="flex gap-2">
-                    <span className="text-gray-400 w-16 shrink-0">Coords</span>
-                    <span className="text-gray-500 font-mono text-[11px]">
+                    <span className="text-muted w-16 shrink-0">Coords</span>
+                    <span className="text-muted font-mono text-[11px]">
                       {selectedBranch.latitude != null
                         ? `${selectedBranch.latitude.toFixed(4)}, ${selectedBranch.longitude.toFixed(4)}`
                         : 'Not set'}

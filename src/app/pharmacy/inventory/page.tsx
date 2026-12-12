@@ -1,220 +1,391 @@
-// frontend/src/app/pharmacy/inventory/page.tsx
 'use client';
 
-import {useFetch} from '@/hooks/useFetch';
-import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslation } from 'react-i18next';
 import api from '@/lib/api';
-import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import toast from 'react-hot-toast';
-import { MagnifyingGlassIcon, PlusIcon, PencilIcon, ArrowUpTrayIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
-import { FDA_CATEGORIES } from '@/lib/constants';
+import { formatCurrency } from '@/lib/currency';
+import { Button, EmptyState, Kpi, Panel, PanelBody, Pagination, Table, Td, Th, Tr, cn } from '@/components/ui';
+import { MagnifyingGlassIcon, PlusIcon, ArchiveBoxIcon } from '@heroicons/react/24/outline';
 
+/**
+ * Stock is a queue of decisions, not a catalogue.
+ *
+ * The table used to be eleven columns: name, category, dosage, manufacturer, unit price,
+ * quantity, threshold, prescription, expiry, status, actions. Three of those answered one
+ * question — quantity, threshold and status — and status was a badge repeating what the
+ * number already said. Six columns now, with the state carried by the quantity itself, and
+ * what needs attention sorted to the top.
+ */
+
+interface Medication {
+  id: string;
+  name?: string;
+  chemicalName?: string;
+  category?: string | null;
+  manufacturer?: string | null;
+  price?: number;
+  quantity?: number;
+  lowStockThreshold?: number;
+  requiresPrescription?: boolean;
+  expiryDate?: string | null;
+  batchNumber?: string | null;
+  branchId?: string | null;
+  branch?: { name?: string } | null;
+}
+
+const PAGE_SIZE = 25;
+
+type StockState = 'out' | 'low' | 'ok';
+
+const qtyOf = (m: Medication) => m.quantity ?? 0;
+const thresholdOf = (m: Medication) => m.lowStockThreshold ?? 10;
+const stateOf = (m: Medication): StockState => {
+  const q = qtyOf(m);
+  if (q === 0) return 'out';
+  if (q <= thresholdOf(m)) return 'low';
+  return 'ok';
+};
+
+// an expired item is a stock problem the quantity column cannot express
+function expiryOf(m: Medication): { label: string; days: number } | null {
+  if (!m.expiryDate) return null;
+  const end = new Date(m.expiryDate);
+  if (Number.isNaN(end.getTime())) return null;
+  const days = Math.ceil((end.getTime() - Date.now()) / 86_400_000);
+  return { label: end.toLocaleDateString(), days };
+}
 
 export default function PharmacyInventoryPage() {
   const { t } = useTranslation();
   const router = useRouter();
-  const [stockFilter, setStockFilter] = useState<'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK'>('ALL');
-  const [categoryFilter, setCategoryFilter] = useState('All Categories');
-  const [searchTerm, setSearchTerm] = useState('');
-  
 
+  const [medications, setMedications] = useState<Medication[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<'all' | 'attention' | 'out'>('all');
+  const [page, setPage] = useState(1);
 
-const { data, loading, error } = useFetch<any[]>(
-  async (signal) => {
-    let url = '/medications/pharmacy/my-medications';
-
-    if (stockFilter === 'LOW_STOCK') {
-      url = '/medications/pharmacy/low-stock';
-    } else if (stockFilter === 'OUT_OF_STOCK') {
-      url = '/medications/pharmacy/out-of-stock';
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await api.get('/medications/pharmacy/my-medications');
+      const rows = Array.isArray(res.data) ? res.data : res.data?.data;
+      setMedications(Array.isArray(rows) ? rows : []);
+    } catch {
+      setError('Could not load your stock.');
+      toast.error(t('errors.failedToLoadMedication', 'Could not load your stock'));
+    } finally {
+      setLoading(false);
     }
+  }, [t]);
 
-    const res = await api.get(url, { signal });
-    return res.data;
-  },
-  [stockFilter]
-);
+  useEffect(() => {
+    load();
+  }, [load]);
 
-const medications = data ?? [];
+  const searched = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return medications;
+    return medications.filter((m) =>
+      [m.name, m.chemicalName, m.category, m.manufacturer, m.batchNumber]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(q)),
+    );
+  }, [medications, query]);
 
-useEffect(() => {
+  const visible = useMemo(() => {
+    const rows = searched.filter((m) => {
+      const s = stateOf(m);
+      if (filter === 'attention') return s !== 'ok';
+      if (filter === 'out') return s === 'out';
+      return true;
+    });
+    // what needs attention first, then everything else in the order the API gave it
+    const rank: Record<StockState, number> = { out: 0, low: 1, ok: 2 };
+    return [...rows].sort((a, b) => rank[stateOf(a)] - rank[stateOf(b)]);
+  }, [searched, filter]);
+
+  const counts = useMemo(
+    () => ({
+      total: medications.length,
+      out: medications.filter((m) => stateOf(m) === 'out').length,
+      low: medications.filter((m) => stateOf(m) === 'low').length,
+      units: medications.reduce((sum, m) => sum + qtyOf(m), 0),
+      value: medications.reduce((sum, m) => sum + qtyOf(m) * (m.price ?? 0), 0),
+      expiring: medications.filter((m) => {
+        const e = expiryOf(m);
+        return e !== null && e.days >= 0 && e.days <= 60;
+      }).length,
+      // "0 expiring" is only meaningful if expiry dates exist. When none do, saying
+      // zero implies the stock was checked - it was not.
+      noExpiryOnFile: medications.filter((m) => expiryOf(m) === null).length,
+    }),
+    [medications],
+  );
+
+  // the same drug is held per branch, often at a different price. Without the branch in
+  // the row, two rows called AKEROL at 2,300 and 2,100 look like a duplicate or a bug.
+  const namesSeen = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const m of medications) {
+      const key = (m.name ?? '').toLowerCase();
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return counts;
+  }, [medications]);
+
+  const pageRows = visible.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
   if (error) {
-    toast.error(t('errors.failedToLoadMedication'));
-    }
-  }, [error, t]);
-
-  const filtered = medications.filter(m => {
-    const matchSearch = m.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      m.category?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      m.manufacturer?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchCat = categoryFilter === 'All Categories' || m.category === categoryFilter;
-    return matchSearch && matchCat;
-  });
-
-  const stockBadge = (med: any) => {
-    const qty = med.quantity ?? med.quantityInStock ?? 0;
-    const threshold = med.lowStockThreshold ?? 10;
-    if (qty === 0) return <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-red-100 text-red-700 text-xs font-semibold rounded-full">{t('inventory.outOfStock')}</span>;
-    if (qty <= threshold) return <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-yellow-100 text-yellow-700 text-xs font-semibold rounded-full"><ExclamationTriangleIcon className="w-3 h-3"/>Low</span>;
-    return <span className="inline-flex px-2 py-0.5 bg-green-100 text-green-700 text-xs font-semibold rounded-full">{t('inventory.inStock')}</span>;
-  };
-
-  const summaryStats = {
-    total: medications.length,
-    outOfStock: medications.filter(m => (m.quantity ?? m.quantityInStock ?? 0) === 0).length,
-    lowStock: medications.filter(m => {
-      const q = m.quantity ?? m.quantityInStock ?? 0;
-      return q > 0 && q <= (m.lowStockThreshold ?? 10);
-    }).length,
-    categories: new Set(medications.map(m => m.category)).size,
-  };
+    return (
+      <Panel>
+        <PanelBody>
+          <p className="text-[12px] text-alert">{error}</p>
+          <div className="mt-2">
+            <Button size="sm" variant="secondary" onClick={load}>
+              Try again
+            </Button>
+          </div>
+        </PanelBody>
+      </Panel>
+    );
+  }
 
   return (
-    <div className="space-y-6">
-    {/* Header */}
-      <div className="rounded-2xl p-6 bg-[#E0F2FE] text-[#1E3A8A]">
-      <h1 className="text-2xl font-bold mb-1">{t('pharmacy.inventoryManagement')}</h1>
-      <p className="text-sm text-[#38BDF8]">
-        Manage your pharmacy's medication stock — categories follow Rwanda FDA Medicine Register
-      </p>
-    </div>
-
-    {/* Summary stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-      {[
-          { label: t('inventory.totalItems'),  value: summaryStats.total,       color: 'text-blue-600' },
-          { label: t('inventory.categories'),  value: summaryStats.categories,  color: 'text-teal-600' },
-          { label: t('inventory.lowStock'),    value: summaryStats.lowStock,    color: 'text-yellow-600' },
-          { label: t('inventory.outOfStock'), value: summaryStats.outOfStock,  color: 'text-red-600' },
-        ].map(s => (
-          <div key={s.label} className="bg-white rounded-xl shadow-sm p-4 border border-gray-100">
-          <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
-          <p className="text-xs text-gray-500 mt-0.5">{s.label}</p>
-        </div>
-      ))}
-      </div>
-
-    {/* Controls bar */}
-      <div className="bg-white rounded-xl shadow-sm p-4 flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between border border-gray-100">
-      {/* Search */}
-        <div className="relative w-full sm:w-72">
-        <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-        <input type="text" placeholder={t('inventory.searchPlaceholder')}
-            value={searchTerm} onChange={e => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-4 py-2.5 border-2 border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-[#0284C7] focus:border-[#0284C7] outline-none" />
-      </div>
-
-      {/* Category filter */}
-        <select value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}
-          className="w-full sm:w-56 px-3 py-2.5 border-2 border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-[#0284C7] focus:border-[#0284C7] outline-none">
-          <option value="All Categories">All Categories</option>
-          {FDA_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-        </select>
-
-      {/* Stock filter */}
-        <div className="flex gap-2 shrink-0">
-        {(['LOW_STOCK','OUT_OF_STOCK'] as const).map(f => (
-            <button key={f} onClick={() => setStockFilter(f)}
-              className={`px-3 py-2 rounded-lg text-xs font-medium transition-all ${stockFilter === f ? 'bg-[#0284C7] text-white' : 'bg-[#E0F2FE99] text-[#1F2937] hover:bg-[#E0F2FE]'}`}>
-            {f === 'LOW_STOCK' ? 'Low Stock' : 'Out of Stock'}
-            </button>
-        ))}
-        </div>
-
-      {/* Action buttons */}
-        <div className="flex gap-2 shrink-0">
-        <button onClick={() => router.push('/pharmacy/inventory/add')}
-            className="flex items-center gap-1.5 px-4 py-2.5 bg-linear-to-r from-[#38BDF8] to-[#0284C7] hover:bg-[#0284C7] text-white rounded-lg text-sm font-medium shadow-sm transition-all">
-          <PlusIcon className="w-4 h-4" /> Add Medication
-          </button>
-      </div>
-    </div>
-
-    {error && (
-    <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-red-700">
-      Failed to load medications. Please try again.
-    </div>
-      )}
-
-    {/* Table */}
-      {loading ? (
-        <div className="flex justify-center py-16"><LoadingSpinner /></div>
-    ) : filtered.length === 0 ? (
-        <div className="bg-white rounded-xl shadow-sm p-16 text-center border border-gray-100">
-        <div className="text-5xl mb-3"></div>
-        <p className="text-gray-500 font-medium mb-1">{t('errors.noMedicationsFound')}</p>
-        <p className="text-gray-400 text-sm">
-          {searchTerm || categoryFilter !== 'All Categories' ? 'Try adjusting your search or filters' : 'Add your first medication to get started'}
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-[22px] leading-tight tracking-[-0.02em] text-ink">
+            {t('pharmacy.inventoryManagement', 'Inventory')}
+          </h1>
+          <p className="mt-0.5 text-[11.5px] text-muted">
+            Stock across all branches. Categories follow the Rwanda FDA Medicine Register.
           </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button size="sm" variant="secondary" onClick={load}>
+            Refresh
+          </Button>
+          <Button size="sm" onClick={() => router.push('/pharmacy/inventory/add')}>
+            <PlusIcon className="h-3.5 w-3.5" aria-hidden />
+            Add medication
+          </Button>
+        </div>
       </div>
-    ) : (
-        <div className="bg-white rounded-xl shadow-sm overflow-hidden border border-gray-100">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-50 border-b border-gray-200">
-              <tr>
-                {['Medication Name','Category','Dosage','Manufacturer','Unit Price','Qty in Stock','Threshold','Prescription','Expiry','Status','Actions'].map(h => (
-                    <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide whitespace-nowrap">{h}</th>
-                ))}
+
+      {/* Counts: stock health first, size second */}
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+        <Kpi
+          label="Needs restocking"
+          value={String(counts.low + counts.out)}
+          context={`${counts.out} out · ${counts.low} low`}
+          tone={counts.low + counts.out > 0 ? 'alert' : 'default'}
+        />
+        <Kpi label="Items" value={String(counts.total)} context={`${counts.units} units on hand`} />
+        <Kpi label="Stock value" value={formatCurrency(counts.value)} context="quantity × unit price" />
+        <Kpi
+          label="Expiring soon"
+          value={counts.noExpiryOnFile === counts.total && counts.total > 0 ? '—' : String(counts.expiring)}
+          context={
+            counts.noExpiryOnFile === counts.total && counts.total > 0
+              ? 'no expiry dates recorded'
+              : counts.expiring > 0
+                ? 'within 60 days'
+                : `${counts.noExpiryOnFile} items have no expiry date`
+          }
+          tone={counts.expiring > 0 ? 'alert' : 'default'}
+        />
+      </div>
+
+      {/* Controls */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[200px] flex-1">
+          <MagnifyingGlassIcon
+            className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted"
+            aria-hidden
+          />
+          <input
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Name, category, manufacturer, batch"
+            aria-label="Search stock"
+            className="h-8 w-full rounded-control border border-rule bg-tile pl-8 pr-2.5 text-[12px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
+          />
+        </div>
+        <div className="flex rounded-control border border-rule p-0.5" role="group" aria-label="Filter by stock state">
+          {(
+            [
+              { id: 'all', label: `All (${medications.length})` },
+              { id: 'attention', label: `Needs restocking (${counts.low + counts.out})` },
+              { id: 'out', label: `Out (${counts.out})` },
+            ] as const
+          ).map((f) => (
+            <button
+              key={f.id}
+              onClick={() => {
+                setFilter(f.id);
+                setPage(1);
+              }}
+              aria-pressed={filter === f.id}
+              className={cn(
+                'rounded-[2px] px-2.5 py-1 text-[10.5px] transition-colors',
+                filter === f.id ? 'bg-wash font-semibold text-action' : 'text-muted hover:text-ink',
+              )}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <Panel className="overflow-hidden">
+        {loading ? (
+          <div className="space-y-1.5 p-3">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-9 animate-pulse rounded bg-canvas" />
+            ))}
+          </div>
+        ) : pageRows.length === 0 ? (
+          <EmptyState
+            icon={<ArchiveBoxIcon className="h-7 w-7" aria-hidden />}
+            title={query ? 'Nothing matches that search' : 'No medication on record'}
+            description={
+              query
+                ? 'Try a name, a category, a manufacturer or a batch number.'
+                : 'Add your first medication to start tracking stock and expiry.'
+            }
+            action={
+              query ? (
+                <Button size="sm" variant="secondary" onClick={() => setQuery('')}>
+                  Clear search
+                </Button>
+              ) : (
+                <Button size="sm" onClick={() => router.push('/pharmacy/inventory/add')}>
+                  Add medication
+                </Button>
+              )
+            }
+          />
+        ) : (
+          <>
+            <Table>
+              <thead>
+                <tr>
+                  <Th>Medication</Th>
+                  <Th>In stock</Th>
+                  <Th>Unit price</Th>
+                  <Th>Expiry</Th>
+                  <Th>Prescription</Th>
+                  <Th className="text-right">Actions</Th>
                 </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {filtered.map((med: any) => {
-                  const price = med.unitPrice ?? med.price ?? 0;
-                  const qty = med.quantity ?? med.quantityInStock ?? 0;
+              </thead>
+              <tbody>
+                {pageRows.map((m) => {
+                  const state = stateOf(m);
+                  const expiry = expiryOf(m);
+                  const expired = expiry !== null && expiry.days < 0;
+                  const shared = (namesSeen.get((m.name ?? '').toLowerCase()) ?? 1) > 1;
                   return (
-                    <tr key={med.id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-4 py-3">
-                      <p className="font-semibold text-gray-900">{med.name}</p>
-                      {med.description && <p className="text-xs text-gray-400 truncate max-w-[140px]">{med.description}</p>}
-                      </td>
-                    <td className="px-4 py-3">
-                      <span className="inline-block px-2 py-0.5 bg-blue-50 text-blue-700 text-xs rounded-full whitespace-nowrap">{med.category}</span>
-                    </td>
-                    <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{med.dosage ?? med.chemicalName ?? '—'}</td>
-                    <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{med.manufacturer || '—'}</td>
-                    <td className="px-4 py-3 font-semibold text-gray-600 whitespace-nowrap">{Number(price).toLocaleString()} RWF</td>
-                    <td className="px-4 py-3">
-                      <span className={`font-bold ${qty === 0 ? 'text-red-600' : qty <= (med.lowStockThreshold ?? 10) ? 'text-yellow-600' : 'text-[#1746A2]'}`}>
-                        {qty}
+                    <Tr
+                      key={m.id}
+                      onClick={() => router.push(`/pharmacy/inventory/${m.id}`)}
+                      className="cursor-pointer"
+                    >
+                      <Td>
+                        <div className="min-w-0">
+                          <p className="truncate text-[12.5px] font-semibold text-ink">
+                            {m.name || 'Unnamed'}
+                            {shared && (
+                              <span className="ml-1.5 text-[9.5px] font-normal uppercase tracking-[0.06em] text-muted">
+                                per branch
+                              </span>
+                            )}
+                          </p>
+                          <p className="truncate text-[10.5px] text-muted">
+                            {[
+                              m.branch?.name ?? (m.branchId ? `branch ${m.branchId.slice(-4)}` : null),
+                              m.category,
+                              m.manufacturer,
+                              m.batchNumber ? `batch ${m.batchNumber}` : null,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ') || 'no branch recorded'}
+                          </p>
+                        </div>
+                      </Td>
+                      <Td>
+                        {/* quantity and its state, together: the number is the status */}
+                        <p
+                          className={cn(
+                            'text-[13px] font-semibold tabular-nums',
+                            state === 'out' ? 'text-alert' : state === 'low' ? 'text-accent' : 'text-ink',
+                          )}
+                        >
+                          {qtyOf(m)} <span className="text-[10px] font-normal text-muted">units</span>
+                        </p>
+                        <p
+                          className={cn(
+                            'text-[9.5px] uppercase tracking-[0.06em]',
+                            state === 'out' ? 'text-alert' : state === 'low' ? 'text-accent' : 'text-muted',
+                          )}
+                        >
+                          {state === 'out'
+                            ? 'out of stock'
+                            : state === 'low'
+                              ? `reorder at ${thresholdOf(m)}`
+                              : `reorder at ${thresholdOf(m)}`}
+                        </p>
+                      </Td>
+                      <Td className="whitespace-nowrap text-[12px] tabular-nums text-ink">
+                        {formatCurrency(m.price ?? 0)}
+                      </Td>
+                      <Td className="whitespace-nowrap">
+                        {expiry ? (
+                          <>
+                            <p className={cn('text-[12px] tabular-nums', expired ? 'text-alert' : 'text-ink')}>
+                              {expiry.label}
+                            </p>
+                            <p className={cn('text-[9.5px]', expired ? 'text-alert' : 'text-muted')}>
+                              {expired ? `expired ${Math.abs(expiry.days)}d ago` : `in ${expiry.days}d`}
+                            </p>
+                          </>
+                        ) : (
+                          <span className="text-[11px] text-muted/60">not recorded</span>
+                        )}
+                      </Td>
+                      <Td>
+                        <span className="text-[11.5px] text-muted">
+                          {m.requiresPrescription ? 'required' : 'no'}
                         </span>
-                      <span className="text-[#0284C7] text-xs ml-1">{t('inventory.units')}</span>
-                    </td>
-                    <td className="px-4 py-3 text-gray-500 text-xs">{med.lowStockThreshold ?? 10} units</td>
-                    <td className="px-4 py-3">
-                      {med.requiresPrescription
-                          ? <span className="px-2 py-0.5 bg-orange-100 text-orange-700 text-xs rounded-full">{t('inventory.required')}</span>
-                        : <span className="px-2 py-0.5 bg-gray-100 text-gray-500 text-xs rounded-full">No</span>}
-                      </td>
-                    <td className="px-4 py-3 text-gray-500 text-xs whitespace-nowrap">
-                      {med.expiryDate ? new Date(med.expiryDate).toLocaleDateString() : '—'}
-                      </td>
-                    <td className="px-4 py-3">{stockBadge(med)}</td>
-                    <td className="px-4 py-3">
-                      <button onClick={() => router.push(`/pharmacy/inventory/${med.id}`)}
-                          className="flex items-center gap-1 px-3 py-1.5 bg-teal-50 hover:bg-teal-100 text-teal-700 rounded-lg text-xs font-medium transition-all"
-                          aria-label={`Edit ${med.name}`}>
-                        <PencilIcon className="w-3.5 h-3.5" /> Edit
-                        </button>
-                    </td>
-                  </tr>
-                );
+                      </Td>
+                      <Td className="text-right">
+                        <Button
+                          size="sm"
+                          variant="quiet"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            router.push(`/pharmacy/inventory/${m.id}`);
+                          }}
+                        >
+                          Edit
+                        </Button>
+                      </Td>
+                    </Tr>
+                  );
                 })}
               </tbody>
-          </table>
-        </div>
-
-        {/* Table footer */}
-          <div className="px-4 py-3 border-t border-gray-100 bg-gray-50 flex items-center justify-between">
-          <p className="text-xs text-gray-500">
-            Showing <span className="font-semibold">{filtered.length}</span> of <span className="font-semibold">{medications.length}</span> medications
-            </p>
-          <p className="text-xs text-gray-400">{t('inventory.categoriesFootnote')}</p>
-        </div>
-      </div>
-    )}
+            </Table>
+            <Pagination page={page} pageSize={PAGE_SIZE} total={visible.length} onChange={setPage} />
+          </>
+        )}
+      </Panel>
     </div>
-);
+  );
 }

@@ -11,8 +11,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: var(--font-fraunces), "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
 }
 
 @theme {
@@ -23,6 +24,64 @@
 
   --color-brand-blue-light:       #0284C7;
   --color-brand-hero:       #E0F2FE;
+
+  /* ── Apothecary system (see DESIGN.md) ──────────────────────────────────
+     Opt-in per screen: existing pages keep their current classes until they
+     are migrated. Nothing below is applied globally on purpose.            */
+  --color-canvas:        #FBF8F3;
+  --color-tile:          #FFFDF9;
+  --color-ink:           #1B211C;
+  --color-muted:         #6B6A62;
+  --color-rule:          #E4DCCD;
+  --color-rule-strong:   #D3C8B4;
+
+  --color-action:        #1F5D4C;
+  --color-action-press:  #0F3A2E;
+  --color-wash:          #EAF1EC;
+
+  --color-accent:        #B4552D;
+  --color-accent-wash:   #F8EBE3;
+  --color-positive:      #1F5D4C;
+  --color-alert:         #A33B2A;
+
+  /* the "inverted" surface: a tile that must stand out from the page.
+     It flips with the theme, so it stays the loudest thing on screen. */
+  --color-invert:        #0F3A2E;
+  --color-on-invert:     #F6F1E6;
+
+  --radius-tile:    9px;
+  --radius-control: 2px;
+}
+
+/* ── Dark theme ───────────────────────────────────────────────────────────
+   Same token names, different values: every migrated screen flips without
+   touching a single component. The attribute is scoped to a surface, NOT to
+   <html> - while 100+ screens are unmigrated (white cards, hardcoded greys),
+   a global dark mode would break them. Dark ships per surface as screens move
+   onto the system. The inverted surface flips to paper here: on a dark page,
+   light is what reads as "look at me".                                      */
+[data-theme='dark'] {
+  color-scheme: dark;
+  color: var(--color-ink);
+
+  --color-canvas:       #131614;
+  --color-tile:         #1A1E1B;
+  --color-ink:          #F4F0E7;
+  --color-muted:        #9BA49D;
+  --color-rule:         #2C322E;
+  --color-rule-strong:  #3A423D;
+
+  --color-action:       #58A98D;
+  --color-action-press: #3F8A72;
+  --color-wash:         #1F2A25;
+
+  --color-accent:       #D98A62;
+  --color-accent-wash:  #2A1F19;
+  --color-positive:     #58A98D;
+  --color-alert:        #E08A72;
+
+  --color-invert:       #EDE7DA;
+  --color-on-invert:    #16231D;
 }
 
 body {

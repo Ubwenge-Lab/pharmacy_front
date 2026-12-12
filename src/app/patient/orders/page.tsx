@@ -23,6 +23,9 @@ import {
   BuildingStorefrontIcon,
 } from '@heroicons/react/24/outline';
 import { CheckCircleIcon as CheckCircleSolid } from '@heroicons/react/24/solid';
+import { formatCurrency } from '@/lib/currency';
+import { PageHeading } from '@/components/patient/PatientShell';
+import type { TFunction } from 'i18next';
 
 type OrderStatus =
   | 'PENDING'
@@ -31,11 +34,12 @@ type OrderStatus =
   | 'OUT_FOR_DELIVERY'
   | 'READY_FOR_PICKUP'
   | 'DELIVERED'
+  | 'COMPLETED'
   | 'CANCELLED';
 
 type FilterType = 'all' | 'pending' | 'completed';
 
-const COMPLETED_STATUSES: OrderStatus[] = ['DELIVERED', 'CANCELLED'];
+const COMPLETED_STATUSES: OrderStatus[] = ['DELIVERED', 'COMPLETED', 'CANCELLED'];
 const PENDING_STATUSES: OrderStatus[] = [
   'PENDING',
   'ACCEPTED',
@@ -44,18 +48,26 @@ const PENDING_STATUSES: OrderStatus[] = [
   'READY_FOR_PICKUP',
 ];
 
-function getStatusMeta(status: OrderStatus, t: (key: string) => string) {
+function getStatusMeta(status: OrderStatus, t: TFunction) {
   switch (status) {
-    case 'PENDING':          return { label: t('orders2.statusPending'),         sideBarClass: 'bg-amber-500'   };
-    case 'ACCEPTED':         return { label: t('orders2.statusAccepted'),        sideBarClass: 'bg-blue-500'    };
-    case 'PREPARING':        return { label: t('orders2.statusPreparing'),       sideBarClass: 'bg-purple-500'  };
-    case 'OUT_FOR_DELIVERY': return { label: t('orders2.statusOutForDelivery'),  sideBarClass: 'bg-cyan-500'    };
-    case 'READY_FOR_PICKUP': return { label: t('orders2.statusReadyForPickup'),  sideBarClass: 'bg-emerald-500' };
-    case 'DELIVERED':        return { label: t('orders2.statusDelivered'),       sideBarClass: 'bg-emerald-500' };
-    case 'CANCELLED':        return { label: t('orders2.statusCancelled'),       sideBarClass: 'bg-red-500'     };
-    default:                 return { label: status,                             sideBarClass: 'bg-gray-500'    };
+    case 'PENDING':          return { label: t('orders2.statusPending'),         tone: 'alert' as const };
+    case 'ACCEPTED':         return { label: t('orders2.statusAccepted'),        tone: 'action' as const };
+    case 'PREPARING':        return { label: t('orders2.statusPreparing'),       tone: 'action' as const };
+    case 'OUT_FOR_DELIVERY': return { label: t('orders2.statusOutForDelivery'),  tone: 'action' as const };
+    case 'READY_FOR_PICKUP': return { label: t('orders2.statusReadyForPickup'),  tone: 'positive' as const };
+    case 'DELIVERED':        return { label: t('orders2.statusDelivered'),       tone: 'positive' as const }
+    case 'COMPLETED':        return { label: t('orders2.statusCompleted', 'Completed'), tone: 'positive' as const };
+    case 'CANCELLED':        return { label: t('orders2.statusCancelled'),       tone: 'alert' as const };
+    default:                 return { label: status,                             tone: 'neutral' as const };
   }
 }
+
+const TONE_BAR: Record<'alert' | 'action' | 'positive' | 'neutral', string> = {
+  alert: 'bg-accent',
+  action: 'bg-action',
+  positive: 'bg-action',
+  neutral: 'bg-muted',
+};
 
 /* ─── Order Detail Dialog ─── */
 function OrderDetailDialog({ order, onClose }: { order: any; onClose: () => void }) {
@@ -92,35 +104,35 @@ function OrderDetailDialog({ order, onClose }: { order: any; onClose: () => void
         onClick={onClose}
       />
 
-      <div className="relative bg-white dark:bg-gray-900 w-full sm:max-w-2xl sm:rounded-3xl rounded-t-3xl shadow-2xl flex flex-col max-h-[92vh] sm:max-h-[88vh] overflow-hidden">
+      <div className="relative bg-tile  w-full sm:max-w-2xl sm:rounded-tile rounded-t-3xl shadow-lg flex flex-col max-h-[92vh] sm:max-h-[88vh] overflow-hidden">
 
         {/* Header */}
-        <div className="relative bg-linear-to-r from-brand-navy to-brand-teal p-6 text-white shrink-0">
+        <div className="relative bg-linear-to-r from-action-press to-action p-6 text-white shrink-0">
           <button
             onClick={onClose}
-            className="absolute top-4 right-4 p-2 rounded-full bg-white/20 hover:bg-white/30 transition-colors"
+            className="absolute top-4 right-4 p-2 rounded-full bg-tile/20 hover:bg-tile/30 transition-colors"
             aria-label="Close dialog"
           >
             <XMarkIcon className="w-5 h-5 text-white" />
           </button>
 
           <div className="pr-10">
-            <p className="text-xs font-semibold text-blue-200 uppercase tracking-widest mb-1">{t('orders.orderDetails')}</p>
+            <p className="text-xs font-semibold text-muted uppercase tracking-widest mb-1">{t('orders.orderDetails')}</p>
             <h2 className="text-2xl font-bold mb-1">
               #{order.orderNumber || order.id?.slice(0, 8)}
             </h2>
-            <p className="text-sm text-blue-100">
+            <p className="text-sm text-muted">
               {orderDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
             </p>
           </div>
 
           <div className="mt-4 flex items-center gap-3">
-            <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold bg-white/20 text-white">
-              <span className="w-2 h-2 rounded-full bg-white inline-block" />
+            <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold bg-tile/20 text-white">
+              <span className="w-2 h-2 rounded-full bg-tile inline-block" />
               {statusMeta.label}
             </span>
             {order.type && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/20 text-white">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-tile/20 text-white">
                 {order.type === 'DELIVERY' ? <TruckIcon className="w-3.5 h-3.5" /> : <BuildingStorefrontIcon className="w-3.5 h-3.5" />}
                 {order.type === 'DELIVERY' ? t('orders2.typeDelivery') : t('orders2.typePickup')}
               </span>
@@ -129,16 +141,16 @@ function OrderDetailDialog({ order, onClose }: { order: any; onClose: () => void
         </div>
 
         {/* Scrollable body */}
-        <div className="overflow-y-auto flex-1 divide-y divide-gray-100 dark:divide-gray-800">
+        <div className="overflow-y-auto flex-1 divide-y divide-rule ">
 
           {/* Progress tracker */}
           {order.status !== 'CANCELLED' && (
             <div className="px-6 py-5">
-              <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4">{t('orders.orderProgress')}</h3>
+              <h3 className="text-xs font-bold text-muted uppercase tracking-widest mb-4">{t('orders.orderProgress')}</h3>
               <div className="relative">
-                <div className="absolute top-4 left-4 right-4 h-0.5 bg-gray-200 dark:bg-gray-700" />
+                <div className="absolute top-4 left-4 right-4 h-0.5 bg-rule " />
                 <div
-                  className="absolute top-4 left-4 h-0.5 bg-linear-to-r from-brand-navy to-brand-teal transition-all duration-700"
+                  className="absolute top-4 left-4 h-0.5 bg-linear-to-r from-action-press to-action transition-all duration-700"
                   style={{ width: currentStepIndex >= 0 ? `${(currentStepIndex / (statusSteps.length - 1)) * (100 - 8)}%` : '0%' }}
                 />
                 <div className="relative flex justify-between">
@@ -151,18 +163,18 @@ function OrderDetailDialog({ order, onClose }: { order: any; onClose: () => void
                         <div
                           className={`w-8 h-8 rounded-full flex items-center justify-center border-2 transition-all ${
                             done
-                              ? 'bg-linear-to-br from-brand-navy to-brand-teal border-transparent'
-                              : 'bg-white dark:bg-gray-900 border-gray-300 dark:border-gray-600'
-                          } ${current ? 'ring-4 ring-brand-teal/30 scale-110' : ''}`}
+                              ? 'bg-linear-to-br from-action-press to-action border-transparent'
+                              : 'bg-tile  border-rule-strong '
+                          } ${current ? 'ring-4 ring-action/30 scale-110' : ''}`}
                         >
                           {done ? (
                             <CheckCircleSolid className="w-4 h-4 text-white" />
                           ) : (
-                            <span className="text-xs text-gray-400 font-bold">{i + 1}</span>
+                            <span className="text-xs text-muted font-bold">{i + 1}</span>
                           )}
                         </div>
                         <p
-                          className={`text-center mt-2 leading-tight ${done ? 'text-brand-navy dark:text-blue-400 font-semibold' : 'text-gray-400'}`}
+                          className={`text-center mt-2 leading-tight ${done ? 'text-ink  font-semibold' : 'text-muted'}`}
                           style={{ fontSize: '9px', maxWidth: '56px' }}
                         >
                           {meta.label}
@@ -177,31 +189,31 @@ function OrderDetailDialog({ order, onClose }: { order: any; onClose: () => void
 
           {order.status === 'CANCELLED' && order.cancellationReason && (
             <div className="px-6 py-4">
-              <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-2xl p-4">
-                <p className="text-xs font-bold text-red-600 dark:text-red-400 uppercase tracking-wide mb-1">{t('orders.cancellationReason')}</p>
-                <p className="text-sm text-red-700 dark:text-red-300">{order.cancellationReason}</p>
+              <div className="bg-accent-wash  border border-red-200  rounded-tile p-4">
+                <p className="text-xs font-bold text-accent  uppercase tracking-wide mb-1">{t('orders.cancellationReason')}</p>
+                <p className="text-sm text-accent ">{order.cancellationReason}</p>
               </div>
             </div>
           )}
 
           {/* Pharmacy */}
           <div className="px-6 py-5">
-            <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">{t('form.pharmacy')}</h3>
+            <h3 className="text-xs font-bold text-muted uppercase tracking-widest mb-3">{t('form.pharmacy')}</h3>
             <div className="flex items-start gap-4">
-              <div className="w-11 h-11 bg-linear-to-br from-brand-navy to-brand-teal rounded-2xl flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 bg-linear-to-br from-action-press to-action rounded-tile flex items-center justify-center shrink-0">
                 <BuildingStorefrontIcon className="w-6 h-6 text-white" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="font-bold text-gray-900 dark:text-white text-base">{order.pharmacy?.name}</p>
+                <p className="font-bold text-ink  text-base">{order.pharmacy?.name}</p>
                 {order.pharmacy?.address && (
-                  <p className="text-sm text-gray-500 dark:text-gray-400 flex items-start gap-1.5 mt-1">
-                    <MapPinIcon className="w-4 h-4 shrink-0 mt-0.5 text-brand-teal" />
+                  <p className="text-sm text-muted  flex items-start gap-1.5 mt-1">
+                    <MapPinIcon className="w-4 h-4 shrink-0 mt-0.5 text-action" />
                     {order.pharmacy.address}
                   </p>
                 )}
                 {order.pharmacy?.phone && (
-                  <p className="text-sm text-gray-500 dark:text-gray-400 flex items-center gap-1.5 mt-1">
-                    <PhoneIcon className="w-4 h-4 text-brand-teal" />
+                  <p className="text-sm text-muted  flex items-center gap-1.5 mt-1">
+                    <PhoneIcon className="w-4 h-4 text-action" />
                     {order.pharmacy.phone}
                   </p>
                 )}
@@ -211,26 +223,26 @@ function OrderDetailDialog({ order, onClose }: { order: any; onClose: () => void
 
           {/* Medications */}
           <div className="px-6 py-5">
-            <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">
+            <h3 className="text-xs font-bold text-muted uppercase tracking-widest mb-3">
               {t('orders.medications')} ({order.orderItems?.length || 0} {t('orders2.items').toLowerCase()})
             </h3>
             <div className="space-y-3">
               {order.orderItems?.map((item: any) => (
-                <div key={item.id} className="flex items-center gap-3 bg-gray-50 dark:bg-gray-800 rounded-2xl p-3.5">
-                  <div className="w-10 h-10 bg-linear-to-br from-blue-100 to-teal-100 dark:from-blue-900/40 dark:to-teal-900/40 rounded-xl flex items-center justify-center shrink-0">
-                    <CubeIcon className="w-5 h-5 text-brand-navy dark:text-blue-400" />
+                <div key={item.id} className="flex items-center gap-3 bg-canvas  rounded-tile p-3.5">
+                  <div className="w-10 h-10 bg-linear-to-br from-blue-100 to-teal-100   rounded-control flex items-center justify-center shrink-0">
+                    <CubeIcon className="w-5 h-5 text-ink " />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-gray-900 dark:text-white text-sm">{item.medication?.name}</p>
+                    <p className="font-semibold text-ink  text-sm">{item.medication?.name}</p>
                     {item.medication?.dosage && (
-                      <p className="text-xs text-gray-500 dark:text-gray-400">{item.medication.dosage}</p>
+                      <p className="text-xs text-muted ">{item.medication.dosage}</p>
                     )}
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                      {t('orders.qty')}: {item.quantity} × {item.price?.toLocaleString()} RWF
+                    <p className="text-xs text-muted  mt-0.5">
+                      {t('orders.qty')}: {item.quantity} × {formatCurrency(Number(item.price ?? 0))}
                     </p>
                   </div>
-                  <p className="font-bold text-brand-navy dark:text-blue-400 text-sm shrink-0">
-                    {(item.price * item.quantity)?.toLocaleString()} RWF
+                  <p className="font-bold text-ink  text-sm shrink-0">
+                    {formatCurrency(Number(item.price ?? 0) * Number(item.quantity ?? 0))}
                   </p>
                 </div>
               ))}
@@ -240,19 +252,19 @@ function OrderDetailDialog({ order, onClose }: { order: any; onClose: () => void
           {/* Delivery Info */}
           {order.type === 'DELIVERY' && (order.deliveryAddress || order.deliveryZone) && (
             <div className="px-6 py-5">
-              <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">{t('orders.deliveryDetails')}</h3>
-              <div className="bg-gray-50 dark:bg-gray-800 rounded-2xl p-4 space-y-2">
+              <h3 className="text-xs font-bold text-muted uppercase tracking-widest mb-3">{t('orders.deliveryDetails')}</h3>
+              <div className="bg-canvas  rounded-tile p-4 space-y-2">
                 {order.deliveryAddress && (
                   <div className="flex items-start gap-2">
-                    <MapPinIcon className="w-4 h-4 text-brand-teal shrink-0 mt-0.5" />
-                    <p className="text-sm text-gray-700 dark:text-gray-300">{order.deliveryAddress}</p>
+                    <MapPinIcon className="w-4 h-4 text-action shrink-0 mt-0.5" />
+                    <p className="text-sm text-ink ">{order.deliveryAddress}</p>
                   </div>
                 )}
                 {order.deliveryZone && (
-                  <p className="text-sm text-gray-600 dark:text-gray-400 pl-6">{t('orders.zone')}: {order.deliveryZone}</p>
+                  <p className="text-sm text-muted  pl-6">{t('orders.zone')}: {order.deliveryZone}</p>
                 )}
-                <p className="text-sm text-gray-600 dark:text-gray-400 pl-6">
-                  {t('orders.deliveryFee')}: <span className="font-semibold">{order.deliveryFee?.toLocaleString() || 0} RWF</span>
+                <p className="text-sm text-muted  pl-6">
+                  {t('orders.deliveryFee')}: <span className="font-semibold">{formatCurrency(Number(order.deliveryFee ?? 0))}</span>
                 </p>
               </div>
             </div>
@@ -260,41 +272,41 @@ function OrderDetailDialog({ order, onClose }: { order: any; onClose: () => void
 
           {/* Payment Summary */}
           <div className="px-6 py-5">
-            <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">{t('orders.paymentSummary')}</h3>
-            <div className="bg-linear-to-br from-blue-50 to-teal-50 dark:from-blue-900/20 dark:to-teal-900/20 rounded-2xl p-4 space-y-2.5">
+            <h3 className="text-xs font-bold text-muted uppercase tracking-widest mb-3">{t('orders.paymentSummary')}</h3>
+            <div className="bg-linear-to-br from-blue-50 to-teal-50   rounded-tile p-4 space-y-2.5">
               <div className="flex justify-between items-center text-sm">
-                <span className="text-gray-600 dark:text-gray-400">{t('orders.subtotal')}</span>
-                <span className="font-medium text-gray-900 dark:text-white">{order.subtotal?.toLocaleString()} RWF</span>
+                <span className="text-muted ">{t('orders.subtotal')}</span>
+                <span className="font-medium text-ink ">{formatCurrency(Number(order.subtotal ?? 0))}</span>
               </div>
               {(order.deliveryFee ?? 0) > 0 && (
                 <div className="flex justify-between items-center text-sm">
-                  <span className="text-gray-600 dark:text-gray-400">{t('orders.deliveryFee')}</span>
-                  <span className="font-medium text-gray-900 dark:text-white">{order.deliveryFee?.toLocaleString()} RWF</span>
+                  <span className="text-muted ">{t('orders.deliveryFee')}</span>
+                  <span className="font-medium text-ink ">{formatCurrency(Number(order.deliveryFee ?? 0))}</span>
                 </div>
               )}
               {(order.insuranceCoverage ?? 0) > 0 && (
                 <div className="flex justify-between items-center text-sm">
-                  <span className="text-green-600 dark:text-green-400">{t('orders.insuranceCoverage')}</span>
-                  <span className="font-medium text-green-600 dark:text-green-400">-{order.insuranceCoverage?.toLocaleString()} RWF</span>
+                  <span className="text-action ">{t('orders.insuranceCoverage')}</span>
+                  <span className="font-medium text-action ">-{formatCurrency(Number(order.insuranceCoverage ?? 0))}</span>
                 </div>
               )}
-              <div className="border-t border-blue-200/60 dark:border-blue-800/50 pt-2.5 flex justify-between items-center">
-                <span className="font-bold text-gray-900 dark:text-white">{t('common.total')}</span>
-                <span className="text-xl font-extrabold bg-linear-to-r from-brand-navy to-brand-teal bg-clip-text text-transparent">
-                  {order.total?.toLocaleString()} RWF
+              <div className="border-t border-rule  pt-2.5 flex justify-between items-center">
+                <span className="font-bold text-ink ">{t('common.total')}</span>
+                <span className="text-xl font-extrabold bg-linear-to-r from-action-press to-action bg-clip-text text-transparent">
+                  {formatCurrency(Number(order.total ?? 0))} RWF
                 </span>
               </div>
               <div className="flex items-center justify-between pt-1">
                 <div className="flex items-center gap-2">
-                  <BanknotesIcon className="w-4 h-4 text-gray-400" />
-                  <span className="text-xs text-gray-500 dark:text-gray-400">{order.paymentMethod}</span>
+                  <BanknotesIcon className="w-4 h-4 text-muted" />
+                  <span className="text-xs text-muted ">{order.paymentMethod}</span>
                 </div>
                 <span
                   className="text-xs font-bold px-2.5 py-1 rounded-full"
                   style={
                     order.paymentStatus === 'COMPLETED' || order.paymentStatus === 'PAID'
-                      ? { backgroundColor: '#D1FAE5', color: '#065F46' }
-                      : { backgroundColor: '#FEF3C7', color: '#92400E' }
+                      ? { backgroundColor: 'var(--color-wash)', color: 'var(--color-action-press)' }
+                      : { backgroundColor: 'var(--color-accent-wash)', color: 'var(--color-accent)' }
                   }
                 >
                   {order.paymentStatus}
@@ -306,9 +318,9 @@ function OrderDetailDialog({ order, onClose }: { order: any; onClose: () => void
           {/* Prescription */}
           {order.prescription && (
             <div className="px-6 py-5">
-              <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">{t('prescriptions.prescriptionsTitle')}</h3>
-              <div className="flex items-center justify-between bg-gray-50 dark:bg-gray-800 rounded-2xl p-4">
-                <span className="text-sm text-gray-700 dark:text-gray-300 inline-flex items-center gap-2">
+              <h3 className="text-xs font-bold text-muted uppercase tracking-widest mb-3">{t('prescriptions.prescriptionsTitle')}</h3>
+              <div className="flex items-center justify-between bg-canvas  rounded-tile p-4">
+                <span className="text-sm text-ink  inline-flex items-center gap-2">
                   {t('common.status')}:
                   <StatusBadge status={order.prescription.status} />
                 </span>
@@ -317,7 +329,7 @@ function OrderDetailDialog({ order, onClose }: { order: any; onClose: () => void
                     href={order.prescription.fileUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sm font-semibold text-brand-navy dark:text-blue-400 hover:underline"
+                    className="text-sm font-semibold text-ink  hover:underline"
                   >
                     {t('common.view')} →
                   </a>
@@ -330,16 +342,16 @@ function OrderDetailDialog({ order, onClose }: { order: any; onClose: () => void
         </div>
 
         {/* Footer */}
-        <div className="shrink-0 p-4 border-t border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 flex gap-3">
+        <div className="shrink-0 p-4 border-t border-rule  bg-tile  flex gap-3">
           <button
             onClick={onClose}
-            className="flex-1 py-3.5 rounded-2xl font-bold text-sm text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+            className="flex-1 py-3.5 rounded-tile font-bold text-sm text-muted  bg-canvas  hover:bg-rule :bg-rule transition-colors"
           >
             {t('common.close')}
           </button>
           <Link
             href={`/patient/orders/${order.id}`}
-            className="flex-1 py-3.5 rounded-2xl font-bold text-sm text-white bg-linear-to-r from-brand-navy to-brand-teal hover:opacity-90 transition-opacity text-center flex items-center justify-center"
+            className="flex-1 py-3.5 rounded-tile font-bold text-sm text-white bg-linear-to-r from-action-press to-action hover:opacity-90 transition-opacity text-center flex items-center justify-center"
           >
             {t('orders2.manageOrder', 'Manage Order')}
           </Link>
@@ -360,7 +372,8 @@ export default function OrdersPage() {
   const fetchOrders = useCallback(async () => {
     try {
       const res = await api.get('/orders/my-orders');
-      setOrders(res.data ?? []);
+      const body = res.data?.data ?? res.data;
+      setOrders(Array.isArray(body) ? body : []);
     } catch {
       setOrders([]);
     } finally {
@@ -390,72 +403,61 @@ export default function OrdersPage() {
 
   return (
     <>
-      <div className="space-y-6 pb-8">
-
-        {/* Page Header */}
-        <div className="relative bg-linear-to-r from-brand-navy to-brand-teal rounded-3xl shadow-xl overflow-hidden">
-          <div className="absolute -top-8 -right-8 w-40 h-40 rounded-full bg-white/5" />
-          <div className="absolute -bottom-10 -left-6 w-52 h-52 rounded-full bg-white/5" />
-          <div className="relative p-8 text-white">
-            <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 bg-white/20 rounded-2xl flex items-center justify-center">
-                <ClipboardDocumentListIcon className="w-6 h-6 text-white" />
-              </div>
-              <h1 className="text-3xl font-extrabold tracking-tight">{t('orders2.myOrders')}</h1>
-            </div>
-            <p className="text-blue-100 text-sm pl-1">{t('orders2.trackManage')}</p>
-          </div>
-        </div>
+      <div className="space-y-3 pb-4">
+        <PageHeading
+          title={t('orders2.myOrders', 'My orders')}
+          lede={t('orders2.trackManage', 'Track and manage your medication orders.')}
+        />
 
         {/* Quick Action Filter Buttons */}
         <div className="grid grid-cols-3 gap-3">
           <button
             onClick={() => setFilter('all')}
-            className={`relative flex flex-col items-center justify-center gap-1.5 py-4 px-3 rounded-2xl border-2 transition-all duration-200 ${
+            className={`relative flex flex-col items-center justify-center gap-1.5 py-4 px-3 rounded-tile border-2 transition-all duration-200 ${
               filter === 'all'
-                ? 'border-brand-navy bg-linear-to-br from-brand-navy to-[#2763b0] text-white shadow-lg scale-[1.02]'
-                : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:border-brand-navy/40 hover:shadow-md'
+                ? 'border-action bg-action-press text-white shadow-lg scale-[1.02]'
+                : 'border-rule  bg-tile  text-ink  hover:border-action/40 hover:shadow-md'
             }`}
           >
-            <ArchiveBoxIcon className={`w-6 h-6 ${filter === 'all' ? 'text-white' : 'text-brand-navy dark:text-blue-400'}`} />
-            <span className={`text-2xl font-extrabold leading-none ${filter === 'all' ? 'text-white' : 'text-gray-900 dark:text-white'}`}>
+            <ArchiveBoxIcon className={`w-6 h-6 ${filter === 'all' ? 'text-white' : 'text-ink '}`} />
+            <span className={`text-2xl font-extrabold leading-none ${filter === 'all' ? 'text-white' : 'text-ink '}`}>
               {allCount}
             </span>
-            <span className={`text-xs font-semibold ${filter === 'all' ? 'text-blue-100' : 'text-gray-500 dark:text-gray-400'}`}>
+            <span className={`text-xs font-semibold ${filter === 'all' ? 'text-muted' : 'text-muted '}`}>
               {t('orders2.orderAll')}
             </span>
           </button>
 
           <button
             onClick={() => setFilter('pending')}
-            className={`relative flex flex-col items-center justify-center gap-1.5 py-4 px-3 rounded-2xl border-2 transition-all duration-200 ${
+            className={`relative flex flex-col items-center justify-center gap-1.5 py-4 px-3 rounded-tile border-2 transition-all duration-200 ${
               filter === 'pending'
                 ? 'border-amber-500 bg-linear-to-br from-amber-500 to-amber-600 text-white shadow-lg scale-[1.02]'
-                : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:border-amber-400 hover:shadow-md'
+                : 'border-rule  bg-tile  text-ink  hover:border-amber-400 hover:shadow-md'
             }`}
           >
-            <ClockIcon className={`w-6 h-6 ${filter === 'pending' ? 'text-white' : 'text-amber-500'}`} />
-            <span className={`text-2xl font-extrabold leading-none ${filter === 'pending' ? 'text-white' : 'text-gray-900 dark:text-white'}`}>
+            <ClockIcon className={`w-6 h-6 ${filter === 'pending' ? 'text-white' : 'text-accent'}`} />
+            <span className={`text-2xl font-extrabold leading-none ${filter === 'pending' ? 'text-white' : 'text-ink '}`}>
               {pendingCount}
             </span>
-            <span className={`text-xs font-semibold ${filter === 'pending' ? 'text-amber-100' : 'text-gray-500 dark:text-gray-400'}`}>
+            <span className={`text-xs font-semibold ${filter === 'pending' ? 'text-white/80' : 'text-muted '}`}>
               {t('orders2.orderActive')}
             </span>
           </button>
 
           <button
             onClick={() => setFilter('completed')}
-            className={`relative flex flex-col items-center justify-center gap-1.5 py-4 px-3 rounded-2xl border-2 transition-all duration-200 ${
+            className={`relative flex flex-col items-center justify-center gap-1.5 py-4 px-3 rounded-tile border-2 transition-all duration-200 ${
               filter === 'completed'
                 ? 'border-emerald-500 bg-linear-to-br from-emerald-500 to-emerald-600 text-white shadow-lg scale-[1.02]'
-                : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:border-emerald-400 hover:shadow-md'
+                : 'border-rule  bg-tile  text-ink  hover:border-emerald-400 hover:shadow-md'
             }`}
           >
-            <CheckCircleIcon className={`w-6 h-6 ${filter === 'completed' ? 'text-white' : 'text-emerald-500'}`} />
-            <span className={`text-2xl font-extrabold leading-none ${filter === 'completed' ? 'text-white' : 'text-gray-900 dark:text-white'}`}>
+            <CheckCircleIcon className={`w-6 h-6 ${filter === 'completed' ? 'text-white' : 'text-action'}`} />
+            <span className={`text-2xl font-extrabold leading-none ${filter === 'completed' ? 'text-white' : 'text-ink '}`}>
               {completedCount}
             </span>
-            <span className={`text-xs font-semibold ${filter === 'completed' ? 'text-emerald-100' : 'text-gray-500 dark:text-gray-400'}`}>
+            <span className={`text-xs font-semibold ${filter === 'completed' ? 'text-white/80' : 'text-muted '}`}>
               {t('orders2.orderCompleted')}
             </span>
           </button>
@@ -463,20 +465,20 @@ export default function OrdersPage() {
 
         {/* Section label */}
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-gray-800 dark:text-gray-100">
+          <h2 className="text-base font-bold text-ink ">
             {filter === 'all' ? t('orders2.allOrders') : filter === 'pending' ? t('orders2.inProgressOrders') : t('orders2.completedOrders')}
-            <span className="ml-2 text-sm font-normal text-gray-400">({filteredOrders.length})</span>
+            <span className="ml-2 text-sm font-normal text-muted">({filteredOrders.length})</span>
           </h2>
         </div>
 
         {/* Orders List */}
         {filteredOrders.length === 0 ? (
-          <div className="bg-white dark:bg-gray-800 rounded-3xl border border-gray-100 dark:border-gray-700 shadow-sm p-12 text-center">
-            <div className="w-16 h-16 bg-gray-100 dark:bg-gray-700 rounded-3xl flex items-center justify-center mx-auto mb-4">
-              <ClipboardDocumentListIcon className="w-8 h-8 text-gray-400" />
+          <div className="bg-tile  rounded-tile border border-rule  shadow-sm p-12 text-center">
+            <div className="w-16 h-16 bg-canvas  rounded-tile flex items-center justify-center mx-auto mb-4">
+              <ClipboardDocumentListIcon className="w-8 h-8 text-muted" />
             </div>
-            <p className="text-gray-800 dark:text-gray-200 text-base font-bold mb-1">{t('orders2.noOrdersFound')}</p>
-            <p className="text-gray-500 dark:text-gray-400 text-sm">
+            <p className="text-ink  text-base font-bold mb-1">{t('orders2.noOrdersFound')}</p>
+            <p className="text-muted  text-sm">
               {filter === 'pending'
                 ? t('orders2.noActiveOrders')
                 : filter === 'completed'
@@ -493,21 +495,21 @@ export default function OrdersPage() {
                 <button
                   key={order.id}
                   onClick={() => setSelectedOrder(order)}
-                  className="w-full text-left bg-white dark:bg-gray-800 rounded-2xl shadow-sm hover:shadow-lg border border-gray-100 dark:border-gray-700 hover:border-brand-teal/30 transition-all duration-200 overflow-hidden group active:scale-[0.99]"
+                  className="w-full text-left bg-tile  rounded-tile shadow-sm hover:shadow-lg border border-rule  hover:border-action/30 transition-all duration-200 overflow-hidden group active:scale-[0.99]"
                 >
                   <div className="flex">
-                    <div className={`w-1.5 shrink-0 rounded-l-2xl ${meta.sideBarClass}`} />
+                    <div className={`w-1.5 shrink-0 rounded-l-2xl ${TONE_BAR[meta.tone]}`} />
                     <div className="flex-1 p-4 sm:p-5">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1.5">
-                            <p className="text-xs font-bold text-gray-400 tracking-wide uppercase">
+                          <div className="flex min-w-0 items-center gap-2 mb-1.5">
+                            <p className="truncate whitespace-nowrap text-xs font-bold text-muted tracking-wide uppercase">
                               #{order.orderNumber || order.id?.slice(0, 8)}
                             </p>
                             <StatusBadge status={order.status} label={meta.label} />
                           </div>
 
-                          <p className="font-bold text-gray-900 dark:text-white text-base leading-snug mb-1">
+                          <p className="font-bold text-ink  text-base leading-snug mb-1">
                             {order.pharmacy?.name}
                           </p>
 
@@ -515,36 +517,41 @@ export default function OrdersPage() {
                             {order.orderItems?.slice(0, 2).map((item: any) => (
                               <span
                                 key={item.id}
-                                className="text-xs bg-blue-50 dark:bg-blue-900/30 text-brand-navy dark:text-blue-300 px-2.5 py-1 rounded-lg font-medium"
+                                className="text-xs bg-wash  text-ink  px-2.5 py-1 rounded-lg font-medium"
                               >
                                 {item.medication?.name} ×{item.quantity}
                               </span>
                             ))}
                             {(order.orderItems?.length ?? 0) > 2 && (
-                              <span className="text-xs bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 px-2.5 py-1 rounded-lg font-medium">
+                              <span className="text-xs bg-canvas  text-muted  px-2.5 py-1 rounded-lg font-medium">
                                 +{order.orderItems.length - 2} more
                               </span>
                             )}
                           </div>
 
                           <div className="flex items-center gap-4">
-                            <p className="text-xs text-gray-400">
-                              {date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                            <p className="text-xs text-muted">
+                              {date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                             </p>
-                            <span className="text-xs text-gray-300 dark:text-gray-600">•</span>
-                            <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">
-                              {order.orderItems?.length ?? 0} item{(order.orderItems?.length ?? 0) !== 1 ? 's' : ''}
-                            </p>
+                            {/* The list endpoint does not always carry line items. Saying "0 items"
+                                when the count is unknown asserts something false about the order. */}
+                            {(order.orderItems?.length ?? 0) > 0 && (
+                              <>
+                                <span className="text-xs text-muted/60">•</span>
+                                <p className="text-xs font-semibold text-muted">
+                                  {order.orderItems.length} item{order.orderItems.length !== 1 ? 's' : ''}
+                                </p>
+                              </>
+                            )}
                           </div>
                         </div>
 
                         <div className="flex flex-col items-end gap-2 shrink-0">
-                          <p className="text-lg font-extrabold text-brand-navy dark:text-blue-400 leading-none">
-                            {order.total?.toLocaleString()}
-                            <span className="text-xs font-bold text-gray-400 ml-1">RWF</span>
+                          <p className="text-lg font-extrabold text-ink  leading-none">
+                            {formatCurrency(Number(order.total ?? 0))}
                           </p>
-                          <div className="w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-700 group-hover:bg-brand-teal flex items-center justify-center transition-colors">
-                            <ChevronRightIcon className="w-4 h-4 text-gray-400 group-hover:text-white transition-colors" />
+                          <div className="w-8 h-8 rounded-full bg-canvas  group-hover:bg-action flex items-center justify-center transition-colors">
+                            <ChevronRightIcon className="w-4 h-4 text-muted group-hover:text-white transition-colors" />
                           </div>
                         </div>
                       </div>

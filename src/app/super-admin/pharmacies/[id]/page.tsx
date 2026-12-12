@@ -1,95 +1,158 @@
 'use client';
 
-import { formatCurrency } from '@/lib/currency';
-import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { useTranslation } from 'react-i18next';
 import api from '@/lib/api';
-import { getErrorMessage } from '@/lib/errorHandler';
-import type { PharmacyDetail } from '@/types';
 import toast from 'react-hot-toast';
-import LoadingSpinner from '@/components/shared/LoadingSpinner';
-import StatusBadge from '@/components/shared/StatusBadge';
+import { getErrorMessage } from '@/lib/errorHandler';
+import { formatCurrency } from '@/lib/currency';
 import LocationPicker from '@/components/shared/LocationPicker';
+import {
+  Button,
+  Dialog,
+  EmptyState,
+  Panel,
+  PanelBody,
+  PanelHeader,
+  Table,
+  Tag,
+  Td,
+  Th,
+  Tr,
+} from '@/components/ui';
 import {
   ArrowLeftIcon,
   CheckCircleIcon,
-  XCircleIcon,
   DocumentTextIcon,
   MapPinIcon,
-  PhoneIcon,
-  EnvelopeIcon,
-  BuildingOfficeIcon,
-  ClockIcon,
   ShoppingCartIcon,
-  ArchiveBoxIcon,
   ShieldCheckIcon,
-  ExclamationTriangleIcon,
+  XCircleIcon,
 } from '@heroicons/react/24/outline';
 
-const getStatusLabel = (s: string) => {
-  if (s === 'PENDING') return 'Pending Review';
-  if (s === 'APPROVED') return 'Approved';
-  if (s === 'REJECTED') return 'Rejected';
-  return s;
+interface PharmacyOrder {
+  id: string;
+  total?: number;
+  status?: string;
+  createdAt?: string;
+  patient?: { firstName?: string; lastName?: string };
+}
+
+interface PharmacyMedication {
+  id: string;
+  name?: string;
+  quantity?: number;
+  price?: number;
+}
+
+interface PharmacyDetail {
+  id: string;
+  name?: string;
+  status?: string;
+  address?: string;
+  phone?: string;
+  representativeName?: string;
+  createdAt?: string;
+  dateOfIncorporation?: string;
+  rdbCertificate?: string;
+  pharmacyLicense?: string;
+  businessRegistration?: string;
+  latitude?: number;
+  longitude?: number;
+  isLocationVerified?: boolean;
+  locationVerifiedAt?: string;
+  user?: { email?: string };
+  orders?: PharmacyOrder[];
+  medications?: PharmacyMedication[];
+  _count?: { orders?: number; medications?: number };
+}
+
+const STATUS_TONE: Record<string, 'neutral' | 'positive' | 'alert'> = {
+  PENDING: 'neutral',
+  APPROVED: 'positive',
+  REJECTED: 'alert',
 };
+
+// order states read differently from application states: delivered and completed are
+// done, cancelled and failed are not
+const ORDER_TONE: Record<string, 'neutral' | 'positive' | 'alert'> = {
+  COMPLETED: 'positive',
+  DELIVERED: 'positive',
+  CANCELLED: 'alert',
+  FAILED: 'alert',
+  REJECTED: 'alert',
+};
+
+function Row({ label, value }: { label: string; value?: string | number }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 border-b border-rule py-1.5 last:border-0">
+      <span className="shrink-0 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</span>
+      <span className="max-w-[64%] break-words text-right text-[12px] text-ink">
+        {value === 0 || value ? value : '\u2014'}
+      </span>
+    </div>
+  );
+}
 
 export default function SuperAdminPharmacyDetailPage() {
   const { t } = useTranslation();
   const params = useParams();
   const router = useRouter();
+
   const [pharmacy, setPharmacy] = useState<PharmacyDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
-  const [rejectReason, setRejectReason] = useState('');
-  const [showReject, setShowReject] = useState(false);
   const [locationLoading, setLocationLoading] = useState(false);
+  const [showReject, setShowReject] = useState(false);
+  const [rejectReason, setRejectReason] = useState('');
 
-  // Opens a document URL safely — handles both data URIs (DB storage) and HTTP URLs (legacy S3)
+  const id = String(params.id);
+
+  // data URIs (stored in the database) must become blob URLs before a browser will
+  // open them; legacy S3 URLs open directly.
   const openDocument = (url: string) => {
-    if (!url) { toast.error(t('form.documentUrlNotAvailable')); return; }
-
+    if (!url) {
+      toast.error(t('form.documentUrlNotAvailable'));
+      return;
+    }
     if (url.startsWith('data:')) {
-      // Convert data URI to Blob URL so browsers can open PDFs and images
       const [header, base64] = url.split(',');
       const mime = header.replace('data:', '').replace(';base64', '');
       const binary = atob(base64);
       const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-      const blob = new Blob([bytes], { type: mime });
-      const blobUrl = URL.createObjectURL(blob);
+      for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+      const blobUrl = URL.createObjectURL(new Blob([bytes], { type: mime }));
       const win = window.open(blobUrl, '_blank');
-      // Revoke after 60s to free memory
       setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
-      if (!win) toast.error('Popup blocked — please allow popups for this site');
+      if (!win) toast.error('Popup blocked — allow popups for this site');
     } else {
-      // Legacy HTTP URL
       window.open(url, '_blank');
     }
   };
 
-  useEffect(() => { fetchPharmacy(); }, [params.id]);
-
-  const fetchPharmacy = async () => {
+  const fetchPharmacy = useCallback(async () => {
     try {
-      // GET /super-admin/pharmacies/:id — returns full pharmacy with documents,
-      // medications, orders, _count
-      const res = await api.get(`/super-admin/pharmacies/${params.id}`);
+      const res = await api.get(`/super-admin/pharmacies/${id}`);
       setPharmacy(res.data);
     } catch {
       toast.error(t('pharmacies.loadFailed'));
     } finally {
       setLoading(false);
     }
-  };
+  }, [id, t]);
+
+  useEffect(() => {
+    fetchPharmacy();
+  }, [fetchPharmacy]);
 
   const handleApprove = async () => {
     setActionLoading(true);
     try {
-      await api.patch(`/super-admin/pharmacies/${params.id}/approve`);
+      await api.patch(`/super-admin/pharmacies/${id}/approve`);
       toast.success(t('success.pharmacyApproved'));
       fetchPharmacy();
-    } catch (error: unknown) {
+    } catch (error) {
       toast.error(getErrorMessage(error));
     } finally {
       setActionLoading(false);
@@ -97,14 +160,17 @@ export default function SuperAdminPharmacyDetailPage() {
   };
 
   const handleReject = async () => {
-    if (!rejectReason.trim()) { toast.error(t('form.provideRejectionReason')); return; }
+    if (!rejectReason.trim()) {
+      toast.error(t('form.provideRejectionReason'));
+      return;
+    }
     setActionLoading(true);
     try {
-      await api.patch(`/super-admin/pharmacies/${params.id}/reject`, { reason: rejectReason });
+      await api.patch(`/super-admin/pharmacies/${id}/reject`, { reason: rejectReason });
       toast.success(t('success.pharmacyRejected'));
       setShowReject(false);
       fetchPharmacy();
-    } catch (error: unknown) {
+    } catch (error) {
       toast.error(getErrorMessage(error));
     } finally {
       setActionLoading(false);
@@ -114,402 +180,347 @@ export default function SuperAdminPharmacyDetailPage() {
   const handleVerifyLocation = async (verified: boolean) => {
     setLocationLoading(true);
     try {
-      await api.patch(`/super-admin/pharmacies/${params.id}/verify-location`, { verified });
+      await api.patch(`/super-admin/pharmacies/${id}/verify-location`, { verified });
       toast.success(verified ? 'Location marked as verified.' : 'Location flagged as unverified.');
       fetchPharmacy();
-    } catch (error: unknown) {
+    } catch (error) {
       toast.error(getErrorMessage(error));
     } finally {
       setLocationLoading(false);
     }
   };
 
-  if (loading) return (
-    <div className="flex justify-center py-20"><LoadingSpinner /></div>
-  );
+  const openDoc = async (endpoint: string) => {
+    try {
+      const res = await api.get(endpoint);
+      const url = res.data?.documentUrl || res.data?.url || res.data;
+      openDocument(url);
+    } catch {
+      toast.error(t('errors.couldNotFetchDocument'));
+    }
+  };
 
-  if (!pharmacy) return null;
+  if (loading) {
+    return <p className="py-16 text-center text-[11.5px] text-muted">Loading pharmacy…</p>;
+  }
+  if (!pharmacy) {
+    return (
+      <Panel>
+        <EmptyState
+          title="Pharmacy not found"
+          description="It may have been removed, or the link is wrong."
+          action={
+            <Button size="sm" variant="secondary" onClick={() => router.push('/super-admin/pharmacies')}>
+              Back to applications
+            </Button>
+          }
+        />
+      </Panel>
+    );
+  }
 
-  // Registration number fields from the Prisma schema
-  const registrationNumbers = [
-    { label: 'RDB Certificate Number',        value: pharmacy.rdbCertificate,       docType: 'rdb' },
-    { label: 'Pharmacy License Number',        value: pharmacy.pharmacyLicense,      docType: 'license' },
-    { label: 'Business Registration Number',   value: pharmacy.businessRegistration, docType: null },
+  const documents = [
+    { label: 'RDB certificate', value: pharmacy.rdbCertificate, endpoint: `/super-admin/pharmacies/${id}/documents/rdb-certificate` },
+    { label: 'Pharmacy licence', value: pharmacy.pharmacyLicense, endpoint: `/super-admin/pharmacies/${id}/documents/pharmacy-license` },
+    { label: 'Business registration', value: pharmacy.businessRegistration, endpoint: null },
   ];
 
+  const orders = pharmacy.orders ?? [];
+  const medications = [...(pharmacy.medications ?? [])].sort((a, b) => (b.quantity ?? 0) - (a.quantity ?? 0));
+
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
-
-      {/* Back */}
-      <button
-        onClick={() => router.push('/super-admin/pharmacies')}
-        className="flex items-center gap-2 text-sm font-medium hover:underline text-brand-navy"
-      >
-        <ArrowLeftIcon className="w-4 h-4" /> Back to Applications
-      </button>
-
-      {/* Hero */}
-      <div className="rounded-2xl p-6 lg:p-8 text-white bg-brand-navy">
-        <div className="flex items-start justify-between gap-4 flex-wrap">
-          <div>
-            <p className="text-white/60 text-sm mb-1">{t('superAdminPages.pharmacyApplication')}</p>
-            <h1 className="text-2xl lg:text-3xl font-bold">{pharmacy.name}</h1>
-            <p className="text-white/70 mt-1 text-sm">
-              {pharmacy.createdAt && `Submitted ${new Date(pharmacy.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`}
-            </p>
-          </div>
-          <StatusBadge
-            status={pharmacy.status ?? ''}
-            label={getStatusLabel(pharmacy.status ?? '')}
-            size="md"
-          />
-        </div>
-
-        {/* Quick stats from _count */}
-        {pharmacy._count && (
-          <div className="flex flex-wrap gap-6 mt-6 pt-6 border-t border-white/20">
-            <div className="flex items-center gap-2 text-white/80 text-sm">
-              <ArchiveBoxIcon className="w-4 h-4" />
-              {pharmacy._count.medications} medications listed
-            </div>
-            <div className="flex items-center gap-2 text-white/80 text-sm">
-              <ShoppingCartIcon className="w-4 h-4" />
-              {pharmacy._count.orders} orders total
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Action buttons for PENDING */}
-      {pharmacy.status === 'PENDING' && (
-        <div className="flex flex-wrap gap-3">
+    <div className="space-y-3">
+      {/* Header */}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
           <button
-            onClick={handleApprove}
-            disabled={actionLoading}
-            className="flex items-center gap-2 px-6 py-3 text-white rounded-xl text-sm font-semibold disabled:opacity-50 transition-all bg-brand-teal"
+            onClick={() => router.push('/super-admin/pharmacies')}
+            className="mb-1 inline-flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted transition-colors hover:text-ink"
           >
-            <CheckCircleIcon className="w-5 h-5" /> Approve Application
+            <ArrowLeftIcon className="h-3 w-3" aria-hidden />
+            All applications
           </button>
-          <button
-            onClick={() => setShowReject(true)}
-            className="flex items-center gap-2 px-6 py-3 text-white rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 transition-all"
-          >
-            <XCircleIcon className="w-5 h-5" /> Reject Application
-          </button>
-        </div>
-      )}
-
-      {/* Rejection reason display */}
-      {pharmacy.status === 'REJECTED' && pharmacy.rejectionReason && (
-        <div className="flex items-start gap-3 px-4 py-4 rounded-xl border border-red-200 bg-red-50">
-          <XCircleIcon className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
-          <div>
-            <p className="text-sm font-semibold text-red-700">{t('superAdminPages.rejectionReason')}</p>
-            <p className="text-sm text-red-600 mt-0.5">{pharmacy.rejectionReason}</p>
-            {pharmacy.approvedAt && (
-              <p className="text-xs text-red-400 mt-1">
-                Actioned: {new Date(pharmacy.approvedAt).toLocaleDateString()}
-              </p>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Approval date */}
-      {pharmacy.status === 'APPROVED' && pharmacy.approvedAt && (
-        <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-green-200 bg-green-50">
-          <CheckCircleIcon className="w-5 h-5 text-green-600" />
-          <p className="text-sm font-medium text-green-700">
-            Approved on {new Date(pharmacy.approvedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
+          <h1 className="font-display truncate text-[26px] leading-tight tracking-[-0.02em] text-ink">
+            {pharmacy.name || 'Unnamed pharmacy'}
+          </h1>
+          <p className="mt-0.5 text-[11.5px] text-muted">
+            {pharmacy.user?.email || 'no email on file'}
+            {pharmacy.createdAt ? ` · joined ${new Date(pharmacy.createdAt).toLocaleDateString()}` : ''}
           </p>
         </div>
-      )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-        {/* Owner / Contact */}
-        <div className="bg-white rounded-2xl border border-gray-100 p-5">
-          <h2 className="font-bold text-brand-navy mb-4 text-sm uppercase tracking-wide">
-            Owner & Contact
-          </h2>
-          <div className="space-y-3 text-sm">
-            <div className="flex items-center gap-3 text-gray-700">
-              <BuildingOfficeIcon className="w-4 h-4 text-gray-400 shrink-0" />
-              <span className="font-medium">{pharmacy.representativeName || '—'}</span>
-            </div>
-            <div className="flex items-center gap-3 text-gray-700">
-              <EnvelopeIcon className="w-4 h-4 text-gray-400 shrink-0" />
-              {pharmacy.user?.email || '—'}
-            </div>
-            {pharmacy.phone && (
-              <div className="flex items-center gap-3 text-gray-700">
-                <PhoneIcon className="w-4 h-4 text-gray-400 shrink-0" />
-                {pharmacy.phone}
-              </div>
-            )}
-            {pharmacy.address && (
-              <div className="flex items-start gap-3 text-gray-700">
-                <MapPinIcon className="w-4 h-4 text-gray-400 shrink-0 mt-0.5" />
-                {pharmacy.address}
-              </div>
-            )}
-            {pharmacy.dateOfIncorporation && (
-              <div className="flex items-center gap-3 text-gray-700">
-                <ClockIcon className="w-4 h-4 text-gray-400 shrink-0" />
-                Incorporated: {new Date(pharmacy.dateOfIncorporation).toLocaleDateString()}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Registration Numbers — the three searchable fields */}
-        <div className="bg-white rounded-2xl border border-gray-100 p-5">
-          <h2 className="font-bold text-brand-navy mb-4 text-sm uppercase tracking-wide">
-            Registration Numbers
-          </h2>
-          <div className="space-y-4">
-            {registrationNumbers.map(item => (
-              <div key={item.label}>
-                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">{item.label}</p>
-                <div className="flex items-center justify-between gap-2">
-                  <p className={`text-sm font-mono ${item.value ? 'text-gray-800 font-semibold' : 'text-gray-300 italic'}`}>
-                    {item.value || t('common.notProvided')}
-                  </p>
-                  {item.value && item.docType && (
-                    <button
-                      onClick={async () => {
-                        try {
-                          // GET /super-admin/pharmacies/:id/documents/rdb-certificate
-                          // GET /super-admin/pharmacies/:id/documents/pharmacy-license
-                          const endpoint = item.docType === 'rdb'
-                            ? `/super-admin/pharmacies/${params.id}/documents/rdb-certificate`
-                            : `/super-admin/pharmacies/${params.id}/documents/pharmacy-license`;
-                          const res = await api.get(endpoint);
-                          const url = res.data?.documentUrl || res.data?.url || res.data;
-                          openDocument(url);
-                        } catch {
-                          toast.error(t('errors.couldNotFetchDocument'));
-                        }
-                      }}
-                      className="text-xs font-medium px-3 py-1.5 rounded-lg transition-all bg-brand-teal-light text-brand-teal"
-                      aria-label={`View ${item.label} document`}
-                    >
-                      View Doc
-                    </button>
-                  )}
-                </div>
-                <div className="h-px bg-gray-100 mt-3" />
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Location Verification Card */}
-      <div className="bg-white rounded-2xl border border-gray-100 p-5 space-y-4">
-        <div className="flex items-center justify-between flex-wrap gap-3">
-          <h2 className="font-bold text-brand-navy text-sm uppercase tracking-wide flex items-center gap-2">
-            <MapPinIcon className="w-4 h-4" />
-            Location Verification
-          </h2>
-
-          {/* Verification status badge */}
-          {pharmacy.isLocationVerified ? (
-            <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-green-100 text-green-700">
-              <ShieldCheckIcon className="w-3.5 h-3.5" /> Location Verified
-            </span>
-          ) : (
-            <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-100 text-amber-700">
-              <ExclamationTriangleIcon className="w-3.5 h-3.5" /> Not Yet Verified
-            </span>
+        <div className="flex items-center gap-2">
+          <Tag tone={STATUS_TONE[pharmacy.status ?? ''] ?? 'neutral'}>{pharmacy.status}</Tag>
+          {pharmacy.status === 'PENDING' && (
+            <>
+              <Button
+                variant="secondary"
+                disabled={actionLoading}
+                onClick={() => setShowReject(true)}
+              >
+                <XCircleIcon className="h-4 w-4" aria-hidden />
+                Reject
+              </Button>
+              <Button loading={actionLoading} onClick={handleApprove}>
+                <CheckCircleIcon className="h-4 w-4" aria-hidden />
+                Approve
+              </Button>
+            </>
           )}
         </div>
-
-        {/* Instruction */}
-        <p className="text-xs text-gray-500">
-          Review the map pin below against the submitted text address. Verify if the coordinates are authentic and match the stated location.
-        </p>
-
-        {/* Submitted text address for reference */}
-        <div className="flex items-start gap-2 px-3 py-2 bg-gray-50 rounded-lg border border-gray-100">
-          <MapPinIcon className="w-4 h-4 text-gray-400 shrink-0 mt-0.5" />
-          <div>
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-0.5">Submitted Address</p>
-            <p className="text-sm text-gray-800">{pharmacy.address || '—'}</p>
-          </div>
-        </div>
-
-        {/* Map preview — read-only (no onChange needed, but LocationPicker requires it) */}
-        {pharmacy.latitude && pharmacy.longitude ? (
-          <>
-            <LocationPicker
-              latitude={pharmacy.latitude}
-              longitude={pharmacy.longitude}
-              onChange={() => {/* read-only view */}}
-              label="Submitted GPS Coordinates"
-              height="280px"
-            />
-
-            {/* Coordinate values */}
-            <div className="grid grid-cols-2 gap-3 text-sm">
-              <div className="px-3 py-2 bg-gray-50 rounded-lg border border-gray-100">
-                <p className="text-xs text-gray-400 mb-0.5">Latitude</p>
-                <p className="font-mono font-semibold text-gray-800">{pharmacy.latitude}</p>
-              </div>
-              <div className="px-3 py-2 bg-gray-50 rounded-lg border border-gray-100">
-                <p className="text-xs text-gray-400 mb-0.5">Longitude</p>
-                <p className="font-mono font-semibold text-gray-800">{pharmacy.longitude}</p>
-              </div>
-            </div>
-
-            {/* Verify / Flag buttons */}
-            <div className="flex gap-3 pt-1">
-              <button
-                onClick={() => handleVerifyLocation(true)}
-                disabled={locationLoading || pharmacy.isLocationVerified}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white disabled:opacity-50 transition-all bg-brand-teal"
-              >
-                <ShieldCheckIcon className="w-4 h-4" />
-                {pharmacy.isLocationVerified ? 'Already Verified' : 'Verify Location'}
-              </button>
-              <button
-                onClick={() => handleVerifyLocation(false)}
-                disabled={locationLoading || !pharmacy.isLocationVerified}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-600 text-white disabled:opacity-50 transition-all"
-              >
-                <ExclamationTriangleIcon className="w-4 h-4" />
-                Flag as Unverified
-              </button>
-            </div>
-
-            {pharmacy.locationVerifiedAt && (
-              <p className="text-xs text-gray-400">
-                Last verified: {new Date(pharmacy.locationVerifiedAt).toLocaleString()}
-              </p>
-            )}
-          </>
-        ) : (
-          <div className="flex items-center gap-3 px-4 py-4 rounded-xl border border-amber-100 bg-amber-50">
-            <ExclamationTriangleIcon className="w-5 h-5 text-amber-500 shrink-0" />
-            <p className="text-sm text-amber-700">
-              This pharmacy did not submit GPS coordinates. Location verification is not possible until coordinates are provided.
-            </p>
-          </div>
-        )}
       </div>
 
-      {/* Submitted Documents */}
-      <div className="bg-white rounded-2xl border border-gray-100 p-5">
-        <h2 className="font-bold text-brand-navy mb-4 text-sm uppercase tracking-wide flex items-center gap-2">
-          <DocumentTextIcon className="w-4 h-4" />
-          Submitted Documents
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {[
-            {
-              label: 'RDB Certificate',
-              value: pharmacy.rdbCertificate,
-              endpoint: `/super-admin/pharmacies/${params.id}/documents/rdb-certificate`,
-            },
-            {
-              label: 'Pharmacy License',
-              value: pharmacy.pharmacyLicense,
-              endpoint: `/super-admin/pharmacies/${params.id}/documents/pharmacy-license`,
-            },
-          ].map(doc => (
-            <div
-              key={doc.label}
-              className="flex items-center justify-between p-4 rounded-xl border"
-              style={{ borderColor: doc.value ? '#D1FAE5' : '#FEE2E2', backgroundColor: doc.value ? '#F0FDF4' : '#FEF2F2' }}
-            >
-              <div>
-                <p className="text-sm font-semibold text-gray-800">{doc.label}</p>
-                {doc.value
-                  ? <p className="text-xs text-green-600 mt-0.5">{t('superAdminPages.documentUploaded')}</p>
-                  : <p className="text-xs text-red-500 mt-0.5">{t('superAdminPages.documentMissing')}</p>}
-              </div>
-              {doc.value && (
-                <button
-                  onClick={async () => {
-                    try {
-                      const res = await api.get(doc.endpoint);
-                      const url = res.data?.documentUrl || res.data?.url || res.data;
-                      openDocument(url);
-                    } catch {
-                      toast.error(t('errors.couldNotFetchDocument'));
-                    }
-                  }}
-                  className="px-3 py-1.5 text-white rounded-lg text-xs font-medium transition-all bg-brand-teal"
-                  aria-label={`Open ${doc.label}`}
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+        {/* Left column */}
+        <div className="space-y-3 lg:col-span-8">
+          {/* Registration */}
+          <Panel>
+            <PanelHeader
+              title="Registration"
+              action={<DocumentTextIcon className="h-4 w-4 text-muted" aria-hidden />}
+            />
+            <PanelBody className="pt-1">
+              {documents.map((doc) => (
+                <div
+                  key={doc.label}
+                  className="flex items-center justify-between gap-3 border-b border-rule py-2 last:border-0"
                 >
-                  Open
-                </button>
+                  <div className="min-w-0">
+                    <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">{doc.label}</p>
+                    <p
+                      className={
+                        doc.value
+                          ? 'truncate font-mono text-[12px] text-ink'
+                          : 'text-[11.5px] text-muted/60'
+                      }
+                    >
+                      {doc.value || 'Not provided'}
+                    </p>
+                  </div>
+                  {doc.value && doc.endpoint && (
+                    <Button size="sm" variant="quiet" onClick={() => openDoc(doc.endpoint as string)}>
+                      Open document
+                    </Button>
+                  )}
+                </div>
+              ))}
+            </PanelBody>
+          </Panel>
+
+          {/* Location */}
+          <Panel>
+            <PanelHeader
+              title="Location"
+              action={
+                <Tag tone={pharmacy.isLocationVerified ? 'positive' : 'alert'}>
+                  {pharmacy.isLocationVerified ? 'Verified' : 'Not verified'}
+                </Tag>
+              }
+            />
+            <PanelBody className="space-y-3 pt-2">
+              <div className="flex items-start gap-2">
+                <MapPinIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" aria-hidden />
+                <div>
+                  <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">
+                    Submitted address
+                  </p>
+                  <p className="text-[12px] text-ink">{pharmacy.address || 'No address submitted'}</p>
+                </div>
+              </div>
+
+              {pharmacy.latitude && pharmacy.longitude ? (
+                <>
+                  <LocationPicker
+                    latitude={pharmacy.latitude}
+                    longitude={pharmacy.longitude}
+                    onChange={() => {}}
+                    readOnly
+                    label="Submitted GPS coordinates"
+                    height="260px"
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="rounded-control border border-rule px-2.5 py-1.5">
+                      <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">Latitude</p>
+                      <p className="font-mono text-[12px] tabular-nums text-ink">{pharmacy.latitude}</p>
+                    </div>
+                    <div className="rounded-control border border-rule px-2.5 py-1.5">
+                      <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">Longitude</p>
+                      <p className="font-mono text-[12px] tabular-nums text-ink">{pharmacy.longitude}</p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      size="sm"
+                      disabled={locationLoading || pharmacy.isLocationVerified}
+                      onClick={() => handleVerifyLocation(true)}
+                    >
+                      <ShieldCheckIcon className="h-3.5 w-3.5" aria-hidden />
+                      {pharmacy.isLocationVerified ? 'Already verified' : 'Verify location'}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      disabled={locationLoading || !pharmacy.isLocationVerified}
+                      onClick={() => handleVerifyLocation(false)}
+                    >
+                      Flag as unverified
+                    </Button>
+                    {pharmacy.locationVerifiedAt && (
+                      <span className="text-[10.5px] text-muted">
+                        Last verified {new Date(pharmacy.locationVerifiedAt).toLocaleString()}
+                      </span>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <p className="rounded-control border border-rule bg-canvas px-2.5 py-2 text-[11.5px] leading-relaxed text-muted">
+                  No GPS coordinates were submitted, so the pin cannot be checked against the address. Ask the
+                  owner to resubmit before approving.
+                </p>
               )}
-            </div>
-          ))}
+            </PanelBody>
+          </Panel>
+
+          {/* Recent orders */}
+          <Panel>
+            <PanelHeader
+              title="Recent orders"
+              action={
+                <span className="text-[10.5px] tabular-nums text-muted">
+                  {pharmacy._count?.orders ?? 0} total
+                </span>
+              }
+            />
+            {orders.length === 0 ? (
+              <EmptyState
+                icon={<ShoppingCartIcon className="h-6 w-6" aria-hidden />}
+                title="No orders yet"
+                description="Orders placed with this pharmacy will appear here."
+              />
+            ) : (
+              <Table>
+                <thead>
+                  <tr>
+                    <Th>Patient</Th>
+                    <Th>Date</Th>
+                    <Th className="text-right">Total</Th>
+                    <Th>Status</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {orders.slice(0, 5).map((order) => (
+                    <Tr key={order.id}>
+                      <Td className="text-[12px] text-ink">
+                        {order.patient
+                          ? `${order.patient.firstName ?? ''} ${order.patient.lastName ?? ''}`.trim()
+                          : 'Patient'}
+                      </Td>
+                      <Td className="whitespace-nowrap text-[11px] tabular-nums text-muted">
+                        {order.createdAt ? new Date(order.createdAt).toLocaleDateString() : '\u2014'}
+                      </Td>
+                      <Td className="whitespace-nowrap text-right text-[12px] tabular-nums text-ink">
+                        {formatCurrency(order.total ?? 0)}
+                      </Td>
+                      <Td>
+                        <Tag tone={ORDER_TONE[order.status ?? ''] ?? 'neutral'}>{order.status}</Tag>
+                      </Td>
+                    </Tr>
+                  ))}
+                </tbody>
+              </Table>
+            )}
+          </Panel>
+        </div>
+
+        {/* Right column */}
+        <div className="space-y-3 lg:col-span-4">
+          <Panel>
+            <PanelHeader title="Details" />
+            <PanelBody className="pt-1">
+              <Row label="Representative" value={pharmacy.representativeName} />
+              <Row label="Phone" value={pharmacy.phone} />
+              <Row label="Email" value={pharmacy.user?.email} />
+              <Row
+                label="Incorporated"
+                value={
+                  pharmacy.dateOfIncorporation
+                    ? new Date(pharmacy.dateOfIncorporation).toLocaleDateString()
+                    : undefined
+                }
+              />
+              <Row label="Joined" value={pharmacy.createdAt ? new Date(pharmacy.createdAt).toLocaleDateString() : undefined} />
+            </PanelBody>
+          </Panel>
+
+          <Panel>
+            <PanelHeader
+              title="Stock"
+              action={
+                <span className="text-[10.5px] tabular-nums text-muted">
+                  {pharmacy._count?.medications ?? 0} items
+                </span>
+              }
+            />
+            <PanelBody className="pt-1">
+              {medications.length === 0 ? (
+                <p className="py-2 text-[11.5px] text-muted">No medicines on file.</p>
+              ) : (
+                medications.slice(0, 6).map((med) => (
+                  <div
+                    key={med.id}
+                    className="flex items-baseline justify-between gap-3 border-b border-rule py-1.5 last:border-0"
+                  >
+                    <span className="truncate text-[12px] text-ink">{med.name || 'Unnamed'}</span>
+                    <span className="shrink-0 text-[11px] tabular-nums text-muted">
+                      {med.quantity ?? 0}
+                      {med.price ? ` · ${formatCurrency(med.price)}` : ''}
+                    </span>
+                  </div>
+                ))
+              )}
+            </PanelBody>
+          </Panel>
         </div>
       </div>
 
-      {/* Recent orders from this pharmacy */}
-      {pharmacy.orders && pharmacy.orders.length > 0 && (
-        <div className="bg-white rounded-2xl border border-gray-100 p-5">
-          <h2 className="font-bold text-brand-navy mb-4 text-sm uppercase tracking-wide">
-            Recent Orders
-          </h2>
-          <div className="space-y-2">
-            {pharmacy.orders.slice(0, 5).map((order: any) => (
-              <div key={order.id} className="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">
-                <div>
-                  <p className="text-sm font-medium text-gray-800">
-                    {order.patient ? `${order.patient.firstName} ${order.patient.lastName}` : 'Patient'}
-                  </p>
-                  <p className="text-xs text-gray-400">{new Date(order.createdAt).toLocaleDateString()}</p>
-                </div>
-                <div className="text-right">
-                  <p className="text-sm font-semibold text-brand-teal">
-                    {formatCurrency(order.total)}
-                  </p>
-                  <span className="text-xs text-gray-400">{order.status}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Reject modal */}
-      {showReject && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-md">
-            <h3 className="text-lg font-bold text-gray-900 mb-2">{t('superAdminPages.rejectApplication')}</h3>
-            <p className="text-sm text-gray-600 mb-4">
-              The rejection reason will be shown to the pharmacy owner so they can correct and resubmit.
-            </p>
-            <textarea
-              value={rejectReason}
-              onChange={e => setRejectReason(e.target.value)}
-              rows={4}
-              placeholder={t('superAdminPages.rejectionReason')}
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm outline-none focus:border-red-400 resize-none"
-            />
-            <div className="flex gap-3 mt-4">
-              <button
-                onClick={() => { setShowReject(false); setRejectReason(''); }}
-                className="flex-1 py-2.5 border border-gray-200 text-gray-700 rounded-xl text-sm font-semibold hover:bg-gray-50"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleReject}
-                disabled={actionLoading || !rejectReason.trim()}
-                className="flex-1 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-semibold disabled:opacity-50"
-              >
-                Confirm Rejection
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Reject */}
+      <Dialog
+        open={showReject}
+        onClose={() => {
+          setShowReject(false);
+          setRejectReason('');
+        }}
+        title={`Reject ${pharmacy.name || 'this application'}?`}
+        description="The reason is shown to the owner so they can correct the application and resubmit."
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setShowReject(false);
+                setRejectReason('');
+              }}
+            >
+              Cancel
+            </Button>
+            <Button variant="danger" disabled={!rejectReason.trim()} loading={actionLoading} onClick={handleReject}>
+              Confirm rejection
+            </Button>
+          </>
+        }
+      >
+        <label htmlFor="reject-reason-detail" className="block text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">
+          Reason
+        </label>
+        <textarea
+          id="reject-reason-detail"
+          value={rejectReason}
+          onChange={(e) => setRejectReason(e.target.value)}
+          rows={4}
+          placeholder="e.g. The licence number does not match the RDB certificate."
+          className="mt-1 w-full resize-none rounded-control border border-rule bg-canvas px-2.5 py-2 text-[12px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
+        />
+      </Dialog>
     </div>
   );
 }

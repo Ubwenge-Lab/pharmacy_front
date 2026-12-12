@@ -1,15 +1,41 @@
+// frontend/src/app/patient/notifications/page.tsx
+
 'use client';
 
-import { useEffect, useRef, useState, useCallback } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslation } from 'react-i18next';
 import api, { unwrapData } from '@/lib/api';
 import toast from 'react-hot-toast';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
+import {
+  BellIcon,
+  CheckCircleIcon,
+  CubeIcon,
+  DocumentTextIcon,
+  ShoppingCartIcon,
+  TrashIcon,
+  TruckIcon,
+  XMarkIcon,
+} from '@heroicons/react/24/outline';
 import { POLLING_INTERVAL_MS } from '@/lib/constants';
+import { formatCurrency } from '@/lib/currency';
+import { PageHeading } from '@/components/patient/PatientShell';
+import { Button, EmptyState, Panel, Tabs } from '@/components/ui';
 
+/**
+ * Notifications, newest first.
+ *
+ * Beyond the paint, two behaviours were wrong:
+ *
+ *  1. Deleting a notification removed it from the list even when the request
+ *     failed, so it silently came back on the next poll - the list disagreed with
+ *     the server for up to a polling interval.
+ *  2. Every type carried its own hex colour and an emoji, so the feed read as a
+ *     rainbow rather than a feed. Unread is now the only thing that stands out.
+ */
 
-type NotificationCategory = 'all' | 'orders' | 'prescriptions' | 'alerts';
+type Category = 'all' | 'orders' | 'prescriptions' | 'alerts';
 
 interface Notification {
   id: string;
@@ -22,48 +48,55 @@ interface Notification {
   createdAt: string;
 }
 
-const getCategory = (type: string): Omit<NotificationCategory, 'all'> => {
-  if (type.startsWith('ORDER_'))        return 'orders';
+const categoryOf = (type: string): Exclude<Category, 'all'> => {
+  if (type.startsWith('ORDER_')) return 'orders';
   if (type.startsWith('PRESCRIPTION_')) return 'prescriptions';
   return 'alerts';
 };
 
-// Maps notification type → { icon background color, icon emoji, label }
-const getTypeConfig = (type: string) => {
-  switch (type) {
-    case 'ORDER_PLACED':           return { bg: '#EEF2FF', color: '#4F46E5', emoji: '🛒',  label: 'ORDER UPDATE' };
-    case 'ORDER_ACCEPTED':         return { bg: '#ECFDF5', color: '#059669', emoji: '✅',  label: 'ORDER UPDATE' };
-    case 'ORDER_PREPARING':        return { bg: '#FFF7ED', color: '#EA580C', emoji: '⚗️',  label: 'ORDER UPDATE' };
-    case 'ORDER_OUT_FOR_DELIVERY': return { bg: '#EFF6FF', color: '#2563EB', emoji: '🚚',  label: 'ORDER UPDATE' };
-    case 'ORDER_READY_FOR_PICKUP': return { bg: '#F0FAFA', color: '#0D9488', emoji: '📦',  label: 'ORDER UPDATE' };
-    case 'ORDER_DELIVERED':        return { bg: '#ECFDF5', color: '#16A34A', emoji: '🎉',  label: 'ORDER UPDATE' };
-    case 'ORDER_CANCELLED':        return { bg: '#FEF2F2', color: '#DC2626', emoji: '❌',  label: 'ORDER UPDATE' };
-    case 'PRESCRIPTION_APPROVED':  return { bg: '#FFF7ED', color: '#EA580C', emoji: '📋',  label: 'PRESCRIPTION' };
-    case 'PRESCRIPTION_REJECTED':  return { bg: '#FEF2F2', color: '#DC2626', emoji: '🚫',  label: 'PRESCRIPTION' };
-    default:                       return { bg: '#F3F4F6', color: '#6B7280', emoji: '🔔',  label: 'ALERT' };
-  }
+/**
+ * Notification bodies are written by the API and carry database identifiers and
+ * unformatted amounts: "Invoice #bd100d5d-fa22-… is ready" and "RWF 45000".
+ * Shorten the identifier to its last six characters and format the money, so the
+ * feed reads like a message rather than a log line.
+ */
+const readable = (message: string) =>
+  message
+    .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, (id) =>
+      '#' + id.slice(-6).toUpperCase(),
+    )
+    .replace(/RWF\s*(\d[\d,]*)/g, (_, n: string) => formatCurrency(Number(n.replace(/,/g, ''))));
+
+const iconOf = (type: string) => {
+  if (type === 'ORDER_OUT_FOR_DELIVERY') return TruckIcon;
+  if (type.startsWith('ORDER_')) return ShoppingCartIcon;
+  if (type === 'PRESCRIPTION_APPROVED') return CheckCircleIcon;
+  if (type === 'PRESCRIPTION_REJECTED') return XMarkIcon;
+  if (type.startsWith('PRESCRIPTION_')) return DocumentTextIcon;
+  if (type.includes('STOCK')) return CubeIcon;
+  return BellIcon;
 };
 
 export default function PatientNotificationsPage() {
   const { t } = useTranslation();
   const router = useRouter();
 
-  const [notifications, setNotifications]   = useState<Notification[]>([]);
-  const [loading, setLoading]               = useState(true);
-  const [refreshing, setRefreshing]         = useState(false);
-  const [lastUpdated, setLastUpdated]       = useState<Date | null>(null);
-  const [activeCategory, setActiveCategory] = useState<NotificationCategory>('all');
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [category, setCategory] = useState<Category>('all');
+  const [busyId, setBusyId] = useState<string | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const fetchNotifications = useCallback(async (silent = false) => {
-    if (!silent) setLoading(true);
-    else         setRefreshing(true);
+    if (silent) setRefreshing(true);
+    else setLoading(true);
     try {
       const res = await api.get('/notifications?userType=patient');
-      setNotifications(unwrapData(res.data));
-      setLastUpdated(new Date());
+      const body = res.data?.data ?? res.data;
+      setNotifications(Array.isArray(body) ? body : unwrapData<Notification>(res.data));
     } catch {
-      // Notifications stay stale on polling failure
+      // keep the last good list; a poll failure is not worth a toast
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -73,260 +106,160 @@ export default function PatientNotificationsPage() {
   useEffect(() => {
     fetchNotifications(false);
     intervalRef.current = setInterval(() => fetchNotifications(true), POLLING_INTERVAL_MS);
-    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
   }, [fetchNotifications]);
 
-  const handleMarkAsRead = async (n: Notification) => {
-    if (!n.isRead) {
-      try {
-        await api.put(`/notifications/${n.id}/read`);
-        setNotifications(prev => prev.map(x => x.id === n.id ? { ...x, isRead: true } : x));
-      } catch { /* silent */ }
+  const markAsRead = async (n: Notification) => {
+    if (n.isRead) return;
+    try {
+      await api.put(`/notifications/${n.id}/read`);
+      setNotifications((prev) => prev.map((x) => (x.id === n.id ? { ...x, isRead: true } : x)));
+    } catch {
+      // stays unread; the next poll tells the truth
     }
+  };
+
+  const handleOpen = async (n: Notification) => {
+    await markAsRead(n);
     if (n.orderId) router.push(`/patient/orders/${n.orderId}`);
   };
 
-  const handleMarkAllAsRead = async () => {
+  const handleMarkAll = async () => {
     try {
       await api.put('/notifications/read-all?userType=patient');
-      setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
-      toast.success(t('success.allNotificationsRead'));
+      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      toast.success(t('success.allNotificationsRead', 'All notifications marked read'));
     } catch {
-      toast.error(t('success.notificationsReadFailed'));
+      toast.error(t('success.notificationsReadFailed', 'Could not mark them read.'));
     }
   };
 
   const handleDelete = async (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
+    setBusyId(id);
     try {
       await api.delete(`/notifications/${id}`);
-      setNotifications(prev => prev.filter(n => n.id !== id));
+      // only drop it once the server agreed
+      setNotifications((prev) => prev.filter((n) => n.id !== id));
     } catch {
-      // optimistic: remove anyway for UX
-      setNotifications(prev => prev.filter(n => n.id !== id));
+      toast.error(t('notifications.deleteFailed', 'Could not delete that notification.'));
+    } finally {
+      setBusyId(null);
     }
   };
 
-  const filteredNotifications = activeCategory === 'all'
-    ? notifications
-    : notifications.filter(n => getCategory(n.type) === activeCategory);
-
-  const unreadCount = notifications.filter(n => !n.isRead).length;
-
-  const getCategoryCount = (cat: NotificationCategory) =>
-    cat === 'all'
-      ? notifications.length
-      : notifications.filter(n => getCategory(n.type) === cat).length;
-
-  const formatTime = (dateStr: string) => {
-    const diffMs    = Date.now() - new Date(dateStr).getTime();
-    const diffMins  = Math.floor(diffMs / 60_000);
-    const diffHours = Math.floor(diffMins / 60);
-    const diffDays  = Math.floor(diffHours / 24);
-    if (diffMins < 1)   return t('common.justNow');
-    if (diffMins < 60)  return `${diffMins} ${t('notifications2.minAgo')}`;
-    if (diffHours < 24) return `${diffHours} ${diffHours > 1 ? t('notifications2.hoursAgo') : t('notifications2.hourAgo')}`;
-    return `${diffDays} ${diffDays > 1 ? t('notifications2.daysAgo') : t('notifications2.dayAgo')}`;
+  const unread = notifications.filter((n) => !n.isRead).length;
+  const counts = {
+    all: notifications.length,
+    orders: notifications.filter((n) => categoryOf(n.type) === 'orders').length,
+    prescriptions: notifications.filter((n) => categoryOf(n.type) === 'prescriptions').length,
+    alerts: notifications.filter((n) => categoryOf(n.type) === 'alerts').length,
   };
 
-  if (loading) return <div className="flex justify-center py-20"><LoadingSpinner /></div>;
+  const visible = category === 'all' ? notifications : notifications.filter((n) => categoryOf(n.type) === category);
 
-  const TABS: { id: NotificationCategory; label: string }[] = [
-    { id: 'all',           label: `All (${getCategoryCount('all')})` },
-    { id: 'orders',        label: `Orders (${getCategoryCount('orders')})` },
-    { id: 'prescriptions', label: `Prescriptions (${getCategoryCount('prescriptions')})` },
-    { id: 'alerts',        label: `Alerts (${getCategoryCount('alerts')})` },
-  ];
+  const when = (iso: string) => {
+    const mins = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+    if (mins < 1) return t('common.justNow', 'just now');
+    if (mins < 60) return `${mins}m ago`;
+    if (mins < 1440) return `${Math.floor(mins / 60)}h ago`;
+    return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  };
+
+  if (loading) {
+    return (
+      <div className="flex justify-center py-16">
+        <LoadingSpinner />
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 lg:p-6">
-      <div className="max-w-3xl mx-auto space-y-6">
+    <div className="space-y-3">
+      <PageHeading
+        title={t('notifications.title', 'Alerts')}
+        lede={
+          unread > 0
+            ? `${unread} ${t('notifications.unread', 'unread')} · ${refreshing ? 'refreshing…' : 'up to date'}`
+            : t('notifications.allRead', 'Everything here has been read.')
+        }
+        action={
+          unread > 0 ? (
+            <Button size="sm" variant="secondary" onClick={handleMarkAll}>
+              {t('notifications.markAllRead', 'Mark all read')}
+            </Button>
+          ) : undefined
+        }
+      />
 
-        {/* ── Header card ──────────────────────────────────────────────── */}
-        <div className="bg-white rounded-2xl p-6 shadow-sm">
-          <div className="flex items-start justify-between mb-1">
-            <h1 className="text-3xl font-bold text-brand-navy">
-              {t('notifications2.notifications')}
-            </h1>
-            <button
-              onClick={handleMarkAllAsRead}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl border border-brand-navy text-brand-navy text-sm font-medium transition-colors hover:bg-gray-50"
-            >
-              {/* checkmark icon */}
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-              </svg>
-              {t('notifications2.markAllAsRead')}
-            </button>
-          </div>
+      <Tabs
+        items={[
+          { id: 'all', label: `All (${counts.all})` },
+          { id: 'orders', label: `${t('common.orders', 'Orders')} (${counts.orders})` },
+          { id: 'prescriptions', label: `${t('medications.prescriptions', 'Prescriptions')} (${counts.prescriptions})` },
+          { id: 'alerts', label: `${t('notifications.alerts', 'Alerts')} (${counts.alerts})` },
+        ]}
+        value={category}
+        onChange={(id) => setCategory(id as Category)}
+      />
 
-          {unreadCount > 0 && (
-            <p className="text-sm font-medium mb-5 text-brand-teal">
-              {t('notifications2.youHave')} {unreadCount} {unreadCount === 1
-                ? t('notifications2.unreadNotification')
-                : t('notifications2.unreadNotifications')}
-            </p>
-          )}
-
-          {/* Tabs */}
-          <div className="flex flex-wrap gap-2">
-            {TABS.map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveCategory(tab.id)}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${activeCategory === tab.id ? 'bg-brand-navy text-white' : 'bg-gray-100 text-gray-700'}`}
+      {visible.length === 0 ? (
+        <Panel>
+          <EmptyState
+            icon={<BellIcon className="h-7 w-7" aria-hidden />}
+            title={t('notifications.empty', 'Nothing here yet')}
+            description={t('notifications.emptyHint', 'Order and prescription updates appear here.')}
+          />
+        </Panel>
+      ) : (
+        <Panel className="divide-y divide-rule overflow-hidden">
+          {visible.map((n) => {
+            const Icon = iconOf(n.type);
+            const clickable = Boolean(n.orderId);
+            return (
+              <div
+                key={n.id}
+                onClick={() => handleOpen(n)}
+                className={
+                  'flex items-start gap-2.5 px-3.5 py-2.5 ' +
+                  (clickable ? 'cursor-pointer hover:bg-canvas' : '')
+                }
               >
-                {/* tab icon */}
-                {tab.id === 'all'           && <span>🔔</span>}
-                {tab.id === 'orders'        && <span>🛒</span>}
-                {tab.id === 'prescriptions' && <span>📋</span>}
-                {tab.id === 'alerts'        && <span>⚠️</span>}
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Refresh indicator */}
-          {refreshing && (
-            <p className="text-xs text-gray-400 mt-3 flex items-center gap-1">
-              <svg className="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-              </svg>
-              {t('notifications2.refreshing')}
-            </p>
-          )}
-        </div>
-
-        {/* ── Notification section header ───────────────────────────────── */}
-        <h2 className="text-xl font-bold px-1 text-brand-navy">
-          {activeCategory === 'all'           ? t('notifications2.allNotifications')
-          : activeCategory === 'orders'        ? t('notifications2.ordersNotifications')
-          : activeCategory === 'prescriptions' ? t('notifications2.prescriptionsNotifications')
-          :                                      t('notifications2.alertsNotifications')}
-        </h2>
-
-        {/* ── Notification cards ────────────────────────────────────────── */}
-        {filteredNotifications.length === 0 ? (
-          <div className="bg-white rounded-2xl p-16 text-center shadow-sm">
-            <p className="text-5xl mb-4">🔔</p>
-            <p className="text-gray-400 font-medium">
-              {notifications.length === 0
-                ? t('notifications2.noNotificationsYet')
-                : t('notifications2.noNotificationsInCategory')}
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {filteredNotifications.map(n => {
-              const cfg = getTypeConfig(n.type);
-              const isOrder        = n.type.startsWith('ORDER_');
-              const isOutForDelivery = n.type === 'ORDER_OUT_FOR_DELIVERY';
-              const isPrescription = n.type.startsWith('PRESCRIPTION_');
-
-              return (
-                <div
-                  key={n.id}
-                  onClick={() => handleMarkAsRead(n)}
-                  className="bg-white rounded-2xl p-5 shadow-sm cursor-pointer transition-shadow hover:shadow-md relative"
+                <span
+                  className={
+                    'mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-control ' +
+                    (n.isRead ? 'bg-canvas text-muted' : 'bg-wash text-action')
+                  }
                 >
-                  {/* Unread blue dot */}
-                  {!n.isRead && (
-                    <span
-                      className="absolute top-5 right-12 w-2.5 h-2.5 rounded-full"
-                      style={{ backgroundColor: '#3B82F6' }}
-                    />
-                  )}
+                  <Icon className="h-4 w-4" aria-hidden />
+                </span>
 
-                  {/* Delete / more button */}
-                  <button
-                    onClick={e => handleDelete(e, n.id)}
-                    className="absolute top-4 right-4 p-1 text-gray-300 hover:text-gray-500 transition-colors"
-                    title="Delete notification"
-                  >
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
-                  </button>
-
-                  <div className="flex gap-4">
-                    {/* Icon badge */}
-                    <div
-                      className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-xl"
-                      style={{ backgroundColor: cfg.bg }}
-                    >
-                      {cfg.emoji}
-                    </div>
-
-                    <div className="flex-1 min-w-0 pr-6">
-                      {/* Type label + timestamp */}
-                      <div className="flex items-center gap-2 mb-1">
-                        <span
-                          className="text-xs font-bold tracking-wide"
-                          style={{ color: cfg.color }}
-                        >
-                          {cfg.label}
-                        </span>
-                        <span className="text-gray-300 text-xs">•</span>
-                        <span className="text-xs text-gray-400">{formatTime(n.createdAt)}</span>
-                      </div>
-
-                      {/* Title */}
-                      <h3 className="font-bold text-gray-900 mb-1 leading-snug">
-                        {n.title}
-                      </h3>
-
-                      {/* Message — bold drug names if present */}
-                      <p className="text-sm text-gray-500 leading-relaxed mb-3">
-                        {n.message}
-                      </p>
-
-                      {/* Action buttons */}
-                      <div className="flex flex-wrap gap-2">
-                        {isOutForDelivery && (
-                          <button
-                            onClick={e => { e.stopPropagation(); if (n.orderId) router.push(`/patient/orders/${n.orderId}`); }}
-                            className="px-4 py-1.5 rounded-lg text-xs font-semibold text-white transition-opacity hover:opacity-90 bg-brand-navy"
-                          >
-                            Track Courier
-                          </button>
-                        )}
-                        {isOrder && n.orderId && (
-                          <button
-                            onClick={e => { e.stopPropagation(); router.push(`/patient/orders/${n.orderId}`); }}
-                            className="px-4 py-1.5 rounded-lg text-xs font-semibold border transition-colors hover:bg-gray-50"
-                            style={{ borderColor: '#D1D5DB', color: '#374151' }}
-                          >
-                            View Order
-                          </button>
-                        )}
-                        {isPrescription && n.prescriptionId && (
-                          <button
-                            onClick={e => { e.stopPropagation(); router.push(`/patient/prescriptions/${n.prescriptionId}`); }}
-                            className="px-4 py-1.5 rounded-lg text-xs font-semibold text-white transition-opacity hover:opacity-90 bg-brand-navy"
-                          >
-                            View Prescription
-                          </button>
-                        )}
-                        {isPrescription && (
-                          <button
-                            onClick={e => { e.stopPropagation(); router.push('/patient/search'); }}
-                            className="px-4 py-1.5 rounded-lg text-xs font-semibold border transition-colors hover:bg-gray-50"
-                            style={{ borderColor: '#D1D5DB', color: '#374151' }}
-                          >
-                            Find Pharmacy
-                          </button>
-                        )}
-                      </div>
-                    </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <p className={'truncate text-[12.5px] ' + (n.isRead ? 'text-ink' : 'font-semibold text-ink')}>
+                      {n.title}
+                    </p>
+                    {!n.isRead && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-label="unread" />}
                   </div>
+                  <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">{readable(n.message)}</p>
+                  <p className="mt-0.5 text-[10.5px] text-muted">{when(n.createdAt)}</p>
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+
+                <button
+                  onClick={(e) => handleDelete(e, n.id)}
+                  disabled={busyId === n.id}
+                  className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-control text-muted transition-colors hover:bg-canvas hover:text-accent disabled:opacity-50"
+                  aria-label={t('notifications.delete', 'Delete notification')}
+                >
+                  <TrashIcon className="h-4 w-4" aria-hidden />
+                </button>
+              </div>
+            );
+          })}
+        </Panel>
+      )}
     </div>
   );
 }

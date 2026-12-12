@@ -25,21 +25,24 @@ export default function PharmacyLayout({ children }: { children: React.ReactNode
     if (user.pharmacyStatus !== 'APPROVED') { router.push('/login'); return; }
   }, [user, loading, router]);
 
-  if (loading) return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <LoadingSpinner />
-    </div>
-  );
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-canvas">
+        <LoadingSpinner />
+      </div>
+    );
+  }
 
   if (!user || user.role !== 'PHARMACY' || user.pharmacyStatus !== 'APPROVED') return null;
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
-      {/* Mobile overlay */}
+    <div className="flex min-h-screen bg-canvas">
+      {/* Mobile scrim */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-black/50 z-30 lg:hidden"
+          className="fixed inset-0 z-30 bg-ink/40 lg:hidden"
           onClick={() => setSidebarOpen(false)}
+          aria-hidden
         />
       )}
 
@@ -51,18 +54,15 @@ export default function PharmacyLayout({ children }: { children: React.ReactNode
         onToggleCollapsed={toggleCollapsed}
       />
 
-      <SupportBot
-        open={supportOpen}
-        onOpen={() => setSupportOpen(true)}
-        onClose={() => setSupportOpen(false)}
-      />
+      <SupportBot open={supportOpen} onOpen={() => setSupportOpen(true)} onClose={() => setSupportOpen(false)} hideTrigger />
 
-      <div className={`flex-1 flex flex-col min-w-0 transition-all duration-300 ${collapsed ? 'lg:ml-20' : 'lg:ml-72'}`}>
-        <PharmacyTopbar onMenuClick={() => setSidebarOpen(true)} />
-        <main className="flex-1 p-4 lg:p-8 overflow-auto">
-          <div className="max-w-7xl mx-auto">
-            {children}
-          </div>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <PharmacyTopbar
+          onMenuClick={() => setSidebarOpen(true)}
+          onSupport={() => setSupportOpen(true)}
+        />
+        <main className="flex-1 overflow-auto px-4 pb-20 pt-4 lg:px-6 lg:pb-16 lg:pt-5">
+          <div className="mx-auto max-w-[1180px]">{children}</div>
         </main>
       </div>
     </div>

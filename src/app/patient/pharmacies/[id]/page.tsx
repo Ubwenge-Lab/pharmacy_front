@@ -2,17 +2,34 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import api from '@/lib/api';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
-import toast from 'react-hot-toast';
 import { useCart } from '@/context/CartContext';
-import { ArrowLeftIcon, MapPinIcon, PhoneIcon, ShoppingCartIcon, BeakerIcon } from '@heroicons/react/24/outline';
-
+import { ArrowLeftIcon, BeakerIcon, MapPinIcon, PhoneIcon, ShoppingCartIcon } from '@heroicons/react/24/outline';
 import { Medication, Pharmacy, Branch } from '@/types';
+import { formatCurrency } from '@/lib/currency';
+import { Button, EmptyState, Input, Panel, Tag } from '@/components/ui';
+import toast from 'react-hot-toast';
+
+/**
+ * One pharmacy, and what it can dispense.
+ *
+ * Corrections beyond the paint:
+ *
+ *  1. The filter called `med.category.toLowerCase()` unguarded. A medication with
+ *     no category threw inside the render and blanked the whole list, which looked
+ *     like "this pharmacy stocks nothing".
+ *  2. The page added its own padding and max-width inside a layout that already
+ *     sets both, so it sat inset from every other screen.
+ *  3. The price used `toLocaleString()` plus a hand-written "RWF"; it now uses the
+ *     shared formatter like every other amount.
+ */
+
+type MedRow = Omit<Medication, 'category'> & { category?: string };
 
 export default function PharmacyDetailsPage() {
   const { t } = useTranslation();
@@ -20,36 +37,44 @@ export default function PharmacyDetailsPage() {
   const router = useRouter();
   const { addToCart } = useCart();
   const [pharmacy, setPharmacy] = useState<Pharmacy | null>(null);
-  const [branchId, setBranchId] = useState<string>('');
+  const [branchId, setBranchId] = useState('');
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
+  const [failed, setFailed] = useState(false);
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('ALL');
 
-  useEffect(() => { fetchPharmacyDetails(); }, [params.id]);
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [pharmacyRes, branchesRes] = await Promise.all([
+          api.get<Pharmacy>(`/pharmacies/${params.id}`),
+          api.get<Branch[]>(`/branches/pharmacy/${params.id}`).catch(() => ({ data: [] })),
+        ]);
+        if (cancelled) return;
 
-  const fetchPharmacyDetails = async () => {
-    try {
-      setLoading(true);
-      const [pharmacyRes, branchesRes] = await Promise.all([
-        api.get<Pharmacy>(`/pharmacies/${params.id}`),
-        api.get<Branch[]>(`/branches/pharmacy/${params.id}`).catch(() => ({ data: [] })),
-      ]);
-      setPharmacy(pharmacyRes.data);
-      // Use the first approved branch ID for ordering
-      const approvedBranch = branchesRes.data.find(
-        (b) => b.branchStatus === 'APPROVED'
-      ) || branchesRes.data[0];
-      if (approvedBranch) setBranchId(approvedBranch.id);
-    } catch {
-      toast.error(t('pharmacies.loadFailed'));
-    } finally {
-      setLoading(false);
-    }
-  };
+        const p = (pharmacyRes.data as unknown as { data?: Pharmacy })?.data ?? pharmacyRes.data;
+        setPharmacy(p);
 
-  const handleAddToCart = (medication: Medication) => {
+        const raw = (branchesRes.data as unknown as { data?: Branch[] })?.data ?? branchesRes.data;
+        const branches = Array.isArray(raw) ? raw : [];
+        const approved = branches.find((b) => b.branchStatus === 'APPROVED') ?? branches[0];
+        if (approved) setBranchId(approved.id);
+      } catch {
+        if (!cancelled) setFailed(true);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [params.id]);
+
+  const handleAddToCart = (medication: MedRow) => {
     const resolvedPharmacyId = medication.pharmacyId || pharmacy?.pharmacyId || pharmacy?.id || '';
-    const resolvedBranchId = pharmacy?.pharmacyId ? pharmacy.id : (medication.branchId || medication.branch?.id || branchId);
+    const resolvedBranchId =
+      pharmacy?.pharmacyId ? pharmacy.id : medication.branchId || medication.branch?.id || branchId;
 
     addToCart({
       medicationId: medication.id,
@@ -59,164 +84,195 @@ export default function PharmacyDetailsPage() {
       pharmacyId: resolvedPharmacyId,
       pharmacyName: pharmacy?.name || '',
       branchId: resolvedBranchId,
-      requiresPrescription: medication.requiresPrescription,
+      requiresPrescription: Boolean(medication.requiresPrescription),
       imageUrl: medication.imageUrl,
     });
-    router.push('/patient/cart');
+    toast.success(`${medication.name} ${t('cart.added', 'added to cart')}`);
   };
+
+  const meds = (pharmacy?.medications ?? []) as MedRow[];
+
+  const categories = useMemo(
+    () => ['ALL', ...Array.from(new Set(meds.map((m) => m.category).filter(Boolean) as string[]))],
+    [meds],
+  );
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return meds.filter((m) => {
+      const name = (m.name ?? '').toLowerCase();
+      const cat = (m.category ?? '').toLowerCase();
+      const matchesSearch = !q || name.includes(q) || cat.includes(q);
+      const matchesCategory = category === 'ALL' || m.category === category;
+      return matchesSearch && matchesCategory && (m.quantity ?? 0) > 0;
+    });
+  }, [meds, query, category]);
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-      <LoadingSpinner />
-    </div>
-  );
-  }
-
-  if (!pharmacy) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-      <div className="text-center">
-        <p className="text-gray-500 dark:text-gray-400 mb-4">{t('pharmacies.notFound')}</p>
-        <button onClick={() => router.back()} className="bg-brand-navy text-white px-6 py-2 rounded-xl hover:bg-brand-navy-dark">
-          {t('pharmacies.goBack')}
-          </button>
+      <div className="flex justify-center py-16">
+        <LoadingSpinner />
       </div>
-    </div>
-  );
+    );
   }
 
-  const filteredMedications = (pharmacy.medications || []).filter((med) => {
-    const matchesSearch =
-      med.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      med.category.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCategory = selectedCategory === 'ALL' || med.category === selectedCategory;
-    return matchesSearch && matchesCategory && med.quantity > 0;
-  });
-
-  const categories = ['ALL', ...new Set((pharmacy.medications || []).map((med) => med.category))];
+  if (failed || !pharmacy) {
+    return (
+      <div className="space-y-2.5">
+        <button
+          onClick={() => router.push('/patient/pharmacies')}
+          className="flex items-center gap-1.5 text-[11.5px] text-muted transition-colors hover:text-ink"
+        >
+          <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden />
+          {t('pharmacies.allPharmacies', 'All pharmacies')}
+        </button>
+        <Panel>
+          <EmptyState
+            title={t('pharmacies.notFound', 'This pharmacy is not available')}
+            description={t('pharmacies.notFoundHint', 'It may have been removed, or the link is out of date.')}
+            action={
+              <Button variant="secondary" onClick={() => router.push('/patient/pharmacies')}>
+                {t('pharmacies.allPharmacies', 'All pharmacies')}
+              </Button>
+            }
+          />
+        </Panel>
+      </div>
+    );
+  }
 
   return (
-    <div className="flex-1 p-6 overflow-auto">
-    <div className="max-w-7xl mx-auto space-y-6">
-      <button onClick={() => router.back()} className="flex items-center gap-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
-        <ArrowLeftIcon className="w-5 h-5" />
-        {t('common.back')}
-        </button>
+    <div className="space-y-3">
+      <button
+        onClick={() => router.push('/patient/pharmacies')}
+        className="flex items-center gap-1.5 text-[11.5px] text-muted transition-colors hover:text-ink"
+      >
+        <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden />
+        {t('pharmacies.allPharmacies', 'All pharmacies')}
+      </button>
 
-      {/* Pharmacy Header */}
-        <div className="bg-linear-to-r from-brand-navy to-brand-navy-dark rounded-2xl shadow-xl p-8 text-white">
-        <h1 className="text-3xl sm:text-4xl font-bold mb-4">{pharmacy.name}</h1>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="flex items-start gap-3">
-            <MapPinIcon className="w-6 h-6 mt-0.5 shrink-0" />
-            <span className="text-blue-100">{pharmacy.address}</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <PhoneIcon className="w-6 h-6 shrink-0" />
-            <a href={`tel:${pharmacy.phone}`} className="text-blue-100 hover:text-white font-medium underline">
-              {pharmacy.phone}
-              </a>
-          </div>
-        </div>
-      </div>
-
-      {/* Search and Filter */}
-        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 space-y-4">
-        <div className="relative">
-          <input
-              type="text"
-              placeholder={t('pharmacies.searchMedicationsPlaceholder')}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full px-6 py-4 pr-12 rounded-xl border-2 border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-brand-teal dark:focus:border-brand-teal transition-colors"
-            />
-          <div className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400"></div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {categories.map((category) => (
-              <button
-                key={category}
-                onClick={() => setSelectedCategory(category)}
-                className={`px-4 py-2 rounded-xl font-medium transition-all ${
-                  selectedCategory === category
-                    ? 'bg-linear-to-r from-brand-teal to-[#207a6c] text-white shadow-lg'
-                    : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
-                }`}
-              >
-              {category}
-              </button>
-          ))}
-          </div>
-      </div>
-
-      <div className="text-gray-600 dark:text-gray-400 text-sm">
-        {filteredMedications.length} {t('pharmacies.medicationsFound')}
-        </div>
-
-      {filteredMedications.length === 0 ? (
-          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-12 text-center">
-          <BeakerIcon className="w-16 h-16 mx-auto text-gray-300 dark:text-gray-600 mb-4" />
-          <p className="text-gray-500 dark:text-gray-400 text-lg">
-            {t('pharmacies.noMedicationsMatch')}
+      <div>
+        <h1 className="font-display text-[20px] leading-tight tracking-[-0.02em] text-ink">{pharmacy.name}</h1>
+        <div className="mt-1 flex flex-col gap-1 text-[11.5px] text-muted">
+          {pharmacy.address && (
+            <p className="flex items-start gap-1.5">
+              <MapPinIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+              <span>{pharmacy.address}</span>
             </p>
+          )}
+          {pharmacy.phone && (
+            <a href={`tel:${pharmacy.phone}`} className="flex items-center gap-1.5 text-action underline-offset-2 hover:underline">
+              <PhoneIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <span>{pharmacy.phone}</span>
+            </a>
+          )}
         </div>
-      ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredMedications.map((medication) => (
-              <div key={medication.id} className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg hover:shadow-2xl transition-all overflow-hidden">
-              {medication.imageUrl ? (
-                  <div className="relative h-48 bg-gray-100 dark:bg-gray-700/30">
-                  <Image unoptimized src={medication.imageUrl!} alt={medication.name} fill className="object-cover" />
-                </div>
-              ) : (
-                  <div className="h-48 bg-gray-100 dark:bg-gray-700/30 flex items-center justify-center">
-                  <BeakerIcon className="w-16 h-16 text-gray-300 dark:text-gray-600" />
-                </div>
-              )}
-                <div className="p-6 space-y-4">
-                <div>
-                  <h3 className="font-bold text-xl text-gray-800 dark:text-gray-100 mb-2">{medication.name}</h3>
-                  <span className="inline-block px-3 py-1 bg-brand-navy/10 dark:bg-brand-navy/30 text-brand-navy dark:text-blue-400 rounded-full text-xs font-medium">
-                    {medication.category}
-                    </span>
-                </div>
-                {medication.description && (
-                    <p className="text-sm text-gray-600 dark:text-gray-400 line-clamp-2">{medication.description}</p>
-                )}
-                  <div className="space-y-2 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-gray-600 dark:text-gray-400">{t('inventory.inStock')}:</span>
-                    <span className="font-semibold text-gray-800 dark:text-gray-100">{medication.quantity} {t('pharmacy.units')}</span>
-                  </div>
-                  {medication.requiresPrescription && (
-                      <div className="flex items-center gap-2 text-yellow-600 dark:text-yellow-400">
-                      <span></span>
-                      <span className="text-xs font-medium">{t('medications.prescriptionRequired')}</span>
-                    </div>
-                  )}
-                  </div>
-                <div className="pt-4 border-t border-gray-200 dark:border-gray-700 flex justify-between items-center">
-                  <div>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">{t('pharmacy.price')}</p>
-                    <p className="text-2xl font-bold bg-linear-to-r from-brand-navy to-brand-teal bg-clip-text text-transparent">
-                      {medication.price.toLocaleString()} RWF
-                      </p>
-                  </div>
-                  <button
-                      onClick={() => handleAddToCart(medication)}
-                      className="bg-linear-to-r from-brand-teal to-[#207a6c] text-white px-4 py-3 rounded-xl font-semibold hover:from-[#207a6c] hover:to-[#185e53] transition-all shadow-lg flex items-center gap-2"
-                    >
-                    <ShoppingCartIcon className="w-5 h-5" />
-                    {t('medications.addToCart')}
-                    </button>
-                </div>
-              </div>
-            </div>
-          ))}
-          </div>
-      )}
       </div>
-  </div>
-);
+
+      <div className="relative">
+        <BeakerIcon className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
+        <Input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t('pharmacies.searchMedicationsPlaceholder', 'Search this pharmacy')}
+          aria-label={t('pharmacies.searchMedicationsPlaceholder', 'Search this pharmacy')}
+          className="pl-8"
+        />
+      </div>
+
+      {categories.length > 1 && (
+        <div className="flex gap-1.5 overflow-x-auto pb-1">
+          {categories.map((c) => (
+            <button
+              key={c}
+              onClick={() => setCategory(c)}
+              aria-pressed={category === c}
+              className={
+                'shrink-0 rounded-full border px-2.5 py-1 text-[11px] transition-colors ' +
+                (category === c
+                  ? 'border-action bg-wash font-semibold text-action'
+                  : 'border-rule bg-tile text-muted hover:border-muted')
+              }
+            >
+              {c === 'ALL' ? t('common.all', 'All') : c}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <p className="text-[11px] text-muted">
+        <span className="font-semibold text-ink">{visible.length}</span>{' '}
+        {visible.length === 1
+          ? t('medications.medication', 'medicine')
+          : t('medications.medications', 'medicines')}{' '}
+        {t('pharmacies.inStockHere', 'in stock here')}
+      </p>
+
+      {visible.length === 0 ? (
+        <Panel>
+          <EmptyState
+            icon={<BeakerIcon className="h-7 w-7" aria-hidden />}
+            title={
+              query || category !== 'ALL'
+                ? t('pharmacies.noMedicationsMatch', 'Nothing matches')
+                : t('pharmacies.emptyStock', 'Nothing in stock right now')
+            }
+            description={
+              query || category !== 'ALL'
+                ? t('pharmacies.noMatchHint', 'Try another name, or clear the category.')
+                : t('pharmacies.emptyStockHint', 'This pharmacy has no medications available at the moment.')
+            }
+          />
+        </Panel>
+      ) : (
+        <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-3">
+          {visible.map((medication) => (
+            <li key={medication.id}>
+              <Panel className="flex h-full flex-col overflow-hidden">
+                {/* Seeded medications have no photo. Reserving 144px for a picture
+                    that does not exist turned a 20-item list into mostly blank cards. */}
+                {medication.imageUrl && (
+                  <div className="relative h-36 bg-canvas">
+                    <Image unoptimized src={medication.imageUrl} alt={medication.name} fill className="object-cover" />
+                  </div>
+                )}
+
+                <div className="flex flex-1 flex-col p-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-[13px] font-semibold leading-snug text-ink">{medication.name}</p>
+                    {medication.category && <Tag>{medication.category}</Tag>}
+                  </div>
+
+                  {medication.description && (
+                    <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-muted">
+                      {medication.description}
+                    </p>
+                  )}
+
+                  {medication.requiresPrescription && (
+                    <p className="mt-1.5 inline-block w-fit rounded-full bg-wash px-2 py-0.5 text-[10px] font-semibold text-action">
+                      {t('medications.prescriptionRequired', 'Prescription required')}
+                    </p>
+                  )}
+
+                  <div className="mt-auto flex items-end justify-between gap-2 pt-2.5">
+                    <p className="text-[14px] font-semibold tabular-nums text-ink">
+                      {formatCurrency(Number(medication.price ?? 0))}
+                      <span className="ml-1 text-[10px] font-normal text-muted">
+                        {medication.quantity} {t('pharmacy.units', 'left')}
+                      </span>
+                    </p>
+                    <Button size="sm" onClick={() => handleAddToCart(medication)}>
+                      <ShoppingCartIcon className="h-3.5 w-3.5" aria-hidden />
+                      {t('medications.addToCart', 'Add')}
+                    </Button>
+                  </div>
+                </div>
+              </Panel>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }

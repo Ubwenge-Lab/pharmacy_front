@@ -35,8 +35,10 @@ export default function CartPage() {
 
   if (items.length === 0) {
     return (
-      <Panel>
-        <EmptyState
+      <div className="space-y-3">
+        <PageHeading title={t('cart.title', 'Cart')} />
+        <Panel>
+          <EmptyState
           icon={<ShoppingBagIcon className="h-7 w-7" aria-hidden />}
           title={t('cart.empty', 'Your cart is empty')}
           description={t('dashboard.startShopping', 'Add medications from a pharmacy to get started.')}
@@ -45,8 +47,9 @@ export default function CartPage() {
               {t('checkout2.browseMedications', 'Browse medications')}
             </Button>
           }
-        />
-      </Panel>
+          />
+        </Panel>
+      </div>
     );
   }
 

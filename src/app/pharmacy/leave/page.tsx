@@ -1,8 +1,6 @@
-// frontend/src/app/pharmacy/leave/page.tsx
-
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import api from '@/lib/api';
 import { useFetch } from '@/hooks/useFetch';
@@ -10,6 +8,16 @@ import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import LeaveReviewList from '@/components/shared/LeaveReviewList';
 import LeaveBalanceEditor from '@/components/shared/LeaveBalanceEditor';
 import { EmployeeLeaveBalances, LeaveRequest, LeaveStatus } from '@/types/leave';
+import { EmptyState, Panel, Tabs } from '@/components/ui';
+
+/**
+ * Leave, for the owner.
+ *
+ * Two jobs share this page - deciding on requests, and setting how many days
+ * someone gets - so they are two tabs rather than two scroll positions. The
+ * old navy hero restated the page title the topbar already carries, and the
+ * status filters were hand-rolled buttons.
+ */
 
 type Tab = 'requests' | 'set-days';
 
@@ -39,78 +47,62 @@ export default function PharmacyLeavePage() {
   const { data: balances, loading: loadingBalances, refetch: refetchBalances } =
     useFetch<EmployeeLeaveBalances[]>(fetchBalances, []);
 
-  return (
-    <div className="max-w-5xl mx-auto space-y-5 p-4 lg:p-6">
-      {/* Hero */}
-      <div className="rounded-2xl p-6 lg:p-8 text-white bg-brand-navy">
-        <h1 className="text-2xl lg:text-3xl font-bold">{t('leave.ownerPageTitle')}</h1>
-        <p className="mt-1 text-white/70">{t('leave.ownerPageSubtitle')}</p>
-      </div>
+  const statusTabs = useMemo(
+    () =>
+      STATUS_FILTERS.map((s) => ({
+        id: s,
+        label: s === 'all' ? t('leave.statusAll', 'All') : s.charAt(0) + s.slice(1).toLowerCase(),
+      })),
+    [t],
+  );
 
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2">
-        <button
-          onClick={() => setTab('requests')}
-          className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
-            tab === 'requests' ? 'bg-brand-teal text-white' : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
-          }`}
-        >
-          {t('leave.tabAllRequests')}
-        </button>
-        <button
-          onClick={() => setTab('set-days')}
-          className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
-            tab === 'set-days' ? 'bg-brand-teal text-white' : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
-          }`}
-        >
-          {t('leave.tabSetDays')}
-        </button>
-      </div>
+  return (
+    <div className="space-y-3">
+      <Tabs
+        items={[
+          { id: 'requests', label: t('leave.tabAllRequests', 'Requests') },
+          { id: 'set-days', label: t('leave.tabSetDays', 'Set leave days') },
+        ]}
+        value={tab}
+        onChange={(id) => setTab(id as Tab)}
+      />
 
       {tab === 'requests' && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap gap-2">
-            {STATUS_FILTERS.map((s) => (
-              <button
-                key={s}
-                onClick={() => setStatusFilter(s)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                  statusFilter === s ? 'bg-brand-teal text-white' : 'bg-white border border-gray-200 text-gray-600 hover:border-gray-300'
-                }`}
-              >
-                {s === 'all' ? t('leave.statusAll') : s}
-              </button>
-            ))}
-          </div>
+        <div className="space-y-2.5">
+          <Tabs
+            items={statusTabs}
+            value={statusFilter}
+            onChange={(id) => setStatusFilter(id as LeaveStatus | 'all')}
+          />
 
           {loadingRequests ? (
-            <div className="flex justify-center py-12"><LoadingSpinner /></div>
+            <div className="flex justify-center py-12">
+              <LoadingSpinner />
+            </div>
           ) : (
-            <LeaveReviewList
-              requests={requests ?? []}
-              onChanged={refetchRequests}
-              showBranch
-            />
+            <LeaveReviewList requests={requests ?? []} onChanged={refetchRequests} showBranch />
           )}
         </div>
       )}
 
-      {tab === 'set-days' && (
-        loadingBalances ? (
-          <div className="flex justify-center py-12"><LoadingSpinner /></div>
-        ) : (balances ?? []).length === 0 ? (
-          <div className="bg-white rounded-2xl p-10 text-center border border-gray-100">
-            <p className="text-gray-500 text-sm">{t('leave.noStaffYet')}</p>
+      {tab === 'set-days' &&
+        (loadingBalances ? (
+          <div className="flex justify-center py-12">
+            <LoadingSpinner />
           </div>
+        ) : (balances ?? []).length === 0 ? (
+          <Panel>
+            <EmptyState
+              title={t('leave.noStaffYet', 'No staff yet')}
+              description={t(
+                'leave.noStaffYetHint',
+                'Add staff to a branch and their leave balances appear here.',
+              )}
+            />
+          </Panel>
         ) : (
-          <LeaveBalanceEditor
-            employees={balances ?? []}
-            scope="pharmacy"
-            year={CURRENT_YEAR}
-            onChanged={refetchBalances}
-          />
-        )
-      )}
+          <LeaveBalanceEditor employees={balances ?? []} scope="pharmacy" year={CURRENT_YEAR} onChanged={refetchBalances} />
+        ))}
     </div>
   );
 }

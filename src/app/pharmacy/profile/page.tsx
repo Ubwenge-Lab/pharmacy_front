@@ -173,7 +173,6 @@ export default function PharmacyProfilePage() {
         <Panel className="p-4 text-center">
           <div className="relative mx-auto mb-3 w-fit">
             {logoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
               <img src={logoUrl} alt={ownerName || 'Pharmacy logo'} className="h-20 w-20 rounded-full object-cover" />
             ) : (
               <div className="grid h-20 w-20 place-items-center rounded-full bg-action font-display text-xl italic text-white">

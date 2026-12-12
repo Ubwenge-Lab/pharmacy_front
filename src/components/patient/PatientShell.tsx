@@ -63,6 +63,10 @@ export function PatientNav({ variant }: { variant: 'rail' | 'tabs' }) {
   const pathname = usePathname();
   const { getItemCount } = useCart();
   const { unreadCount } = useUnreadNotifications('patient');
+  // Both hooks lived inside the `variant === 'rail'` branch, so the number of
+  // hooks called changed with the prop. Hoisted here.
+  const { user, logout } = useAuth();
+  const router = useRouter();
   const cartCount = getItemCount();
 
   const isActive = (href: string) =>
@@ -74,8 +78,6 @@ export function PatientNav({ variant }: { variant: 'rail' | 'tabs' }) {
     id === 'cart' && cartCount > 0 ? cartCount : id === 'notifications' && unreadCount > 0 ? unreadCount : 0;
 
   if (variant === 'rail') {
-    const { logout } = useAuth();
-    const router = useRouter();
     return (
       <nav aria-label={t('patient.portal') !== 'patient.portal' ? t('patient.portal') : 'Patient portal'} className="flex h-full flex-col">
         <Link href="/patient/dashboard" className="flex min-h-[64px] items-center gap-2.5 border-b border-rule px-4">

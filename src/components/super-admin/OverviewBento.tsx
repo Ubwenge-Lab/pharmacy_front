@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import * as React from 'react';
 import {
   Button,
@@ -222,7 +224,7 @@ export function OverviewBento({
             <span className={cn('text-[10.5px]', pendingTotal > 0 ? 'text-on-invert/55' : 'text-muted')}>
               {pendingTotal > 5 ? `${pendingTotal - 5} more` : 'Nothing older than today'}
             </span>
-            <a
+            <Link
               href="/super-admin/pharmacies"
               className={cn(
                 'text-[11px] font-semibold underline underline-offset-2',
@@ -230,7 +232,7 @@ export function OverviewBento({
               )}
             >
               Open approvals
-            </a>
+            </Link>
           </div>
         </div>
       </section>

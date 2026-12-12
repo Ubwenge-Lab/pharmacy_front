@@ -97,7 +97,6 @@ export default function PatientDashboard() {
         setMapLoading(false);
       }
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const liveOrders = useMemo(

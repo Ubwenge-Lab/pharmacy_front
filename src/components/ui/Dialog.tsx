@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { createPortal } from 'react-dom';
 import { cn } from './cn';
 import { isTopOverlay, popOverlay, pushOverlay } from './overlayStack';
 
@@ -47,9 +48,12 @@ export function Dialog({ open, onClose, title, description, children, footer, cl
     };
   }, [open, onClose, overlayId]);
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
-  return (
+  // Portalled to <body>: any ancestor with a transform, filter or backdrop-filter
+  // becomes the containing block for position:fixed, which parked this panel off
+  // the top of the viewport when it was mounted inside the blurred topbar.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
       <div className="absolute inset-0 bg-[#0B1310]/50" onClick={onClose} aria-hidden />
       <div
@@ -61,7 +65,8 @@ export function Dialog({ open, onClose, title, description, children, footer, cl
         tabIndex={-1}
         className={cn(
           'relative w-full rounded-t-tile border border-rule bg-tile p-4 outline-none',
-          'sm:max-w-[440px] sm:rounded-tile',
+          'max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain',
+          'sm:max-w-[440px] sm:max-h-[min(90dvh,44rem)] sm:rounded-tile',
           'shadow-[0_24px_60px_-24px_rgba(11,19,16,0.5)]',
           className,
         )}
@@ -77,6 +82,7 @@ export function Dialog({ open, onClose, title, description, children, footer, cl
         {children && <div className="mt-3">{children}</div>}
         {footer && <div className="mt-4 flex justify-end gap-2">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -10,6 +10,7 @@ import { useCart } from '@/context/CartContext';
 import { MinusIcon, PlusIcon, ShoppingBagIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { formatCurrency } from '@/lib/currency';
 import { Button, Dialog, EmptyState, Panel } from '@/components/ui';
+import { PageHeading } from '@/components/patient/PatientShell';
 
 /**
  * The cart.
@@ -55,23 +56,19 @@ export default function CartPage() {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-[11.5px] text-muted">
-          <span className="font-semibold text-ink">
-            {itemCount} {itemCount === 1 ? 'item' : 'items'}
-          </span>
-          {pharmacyName && (
-            <>
-              {' · '}
-              {pharmacyName}
-            </>
-          )}
-        </p>
-        <Button size="sm" variant="quiet" onClick={() => setConfirmClear(true)}>
-          <TrashIcon className="h-3.5 w-3.5" aria-hidden />
-          {t('cart.clearCart', 'Clear cart')}
-        </Button>
-      </div>
+      <PageHeading
+        title={t('cart.title', 'Cart')}
+        lede={
+          `${itemCount} ${itemCount === 1 ? t('cart.item', 'item') : t('cart.items', 'items')}` +
+          (pharmacyName ? ` · ${pharmacyName}` : '')
+        }
+        action={
+          <Button size="sm" variant="quiet" onClick={() => setConfirmClear(true)}>
+            <TrashIcon className="h-3.5 w-3.5" aria-hidden />
+            {t('cart.clearCart', 'Clear cart')}
+          </Button>
+        }
+      />
 
       <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
         <Panel className="divide-y divide-rule overflow-hidden">

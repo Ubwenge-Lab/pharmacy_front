@@ -4,7 +4,6 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
-import SupportBot from '@/components/shared/SupportBot';
 import { PatientNav, PatientTopbar } from '@/components/patient/PatientShell';
 
 /**
@@ -49,7 +48,6 @@ export default function PatientLayout({ children }: { children: React.ReactNode 
       </div>
 
       <PatientNav variant="tabs" />
-      <SupportBot />
     </div>
   );
 }

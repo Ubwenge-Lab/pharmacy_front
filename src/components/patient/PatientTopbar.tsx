@@ -7,6 +7,7 @@ import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import UserAccountBlock from '@/components/shared/UserAccountBlock';
 import { useCart } from '@/context/CartContext';
 import { useUnreadNotifications } from '@/hooks/useUnreadNotifications';
+import SupportButton from '@/components/patient/SupportButton';
 
 interface PatientTopbarProps {
   onMenuClick?: () => void;
@@ -35,6 +36,10 @@ export default function PatientTopbar({ onMenuClick }: PatientTopbarProps) {
       </div>
 
       <div className="flex items-center gap-2 lg:gap-3">
+        {/* Support lives here, not in a floating bubble: above a bottom dock there
+            is no corner of a phone screen that stays clear of content. */}
+        <SupportButton />
+
         <LanguageSwitcher />
 
         <Link href="/patient/cart">

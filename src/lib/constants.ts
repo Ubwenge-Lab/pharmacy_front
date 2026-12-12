@@ -55,6 +55,11 @@ export const ITEMS_PER_PAGE = 5;
 export const SUPPORT_EMAIL: string =
   process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? 'info@ubwengelab.rw';
 
+// Set NEXT_PUBLIC_SUPPORT_PHONE to override. Kept separate from the email so a
+// number change does not require touching the support dialog.
+export const SUPPORT_PHONE: string =
+  process.env.NEXT_PUBLIC_SUPPORT_PHONE ?? '+250788000000';
+
 // ── Order status groups ────────────────────────────────────────────────────
 // Orders that are still in-flight (patient "active" count, filters, etc.)
 // Used in: patient/orders/page, patient/dashboard/page

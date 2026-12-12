@@ -13,6 +13,7 @@ import { ArrowLeftIcon, CheckCircleIcon, DocumentTextIcon, MapPinIcon } from '@h
 import { PaymentMethod } from '@/types';
 import { formatCurrency } from '@/lib/currency';
 import { Button, Field, Input, Panel, Tag } from '@/components/ui';
+import { PageHeading } from '@/components/patient/PatientShell';
 
 /**
  * Checkout.
@@ -64,11 +65,27 @@ export default function CheckoutPage() {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
 
-      const { url, fileName, fileType } = uploadRes.data;
+      // Several endpoints in this API wrap their payload in { data: … }. Reading
+      // the top level blindly created a prescription with fileUrl: undefined.
+      const upload = (uploadRes.data as unknown as { data?: Record<string, string> })?.data ?? uploadRes.data;
+      const { url, fileName, fileType } = upload as { url?: string; fileName?: string; fileType?: string };
+
+      if (!url) {
+        throw new Error(t('form.uploadFailed', 'The file uploaded but no address came back. Try again.'));
+      }
 
       const prescriptionRes = await api.post('/prescriptions', { fileUrl: url, fileName, fileType });
+      const created =
+        (prescriptionRes.data as unknown as { data?: Record<string, unknown> })?.data ?? prescriptionRes.data;
 
-      setPrescriptionId(prescriptionRes.data.prescription?.id || prescriptionRes.data.id);
+      const createdId =
+        (created as { prescription?: { id?: string } })?.prescription?.id ?? (created as { id?: string })?.id;
+
+      if (!createdId) {
+        throw new Error(t('form.prescriptionFailed', 'The prescription was not saved. Try again.'));
+      }
+
+      setPrescriptionId(createdId);
       setPrescriptionUploaded(true);
       toast.success(t('success.prescriptionUploaded', 'Prescription uploaded'));
     } catch (error: unknown) {
@@ -113,9 +130,16 @@ export default function CheckoutPage() {
       if (prescriptionId) orderPayload.prescriptionId = prescriptionId;
 
       const res = await api.post('/orders', orderPayload);
+      const created = (res.data as unknown as { data?: Record<string, unknown> })?.data ?? res.data;
+      const orderId = (created as { id?: string })?.id;
+
       clearCart();
       toast.success(t('success.orderPlaced', 'Order placed'));
-      router.push(`/patient/orders/${res.data.id}`);
+
+      // A wrapped payload used to send the patient to /patient/orders/undefined
+      // with an empty cart and no way back to the order they had just paid for.
+      if (orderId) router.push(`/patient/orders/${orderId}`);
+      else router.push('/patient/orders');
     } catch (error: unknown) {
       toast.error(getErrorMessage(error));
     } finally {
@@ -149,6 +173,13 @@ export default function CheckoutPage() {
         <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden />
         {t('checkout2.backToCart', 'Back to cart')}
       </button>
+
+      <PageHeading
+        title={t('checkout2.title', 'Checkout')}
+        lede={`${items.reduce((n, i) => n + i.quantity, 0)} ${
+          items.reduce((n, i) => n + i.quantity, 0) === 1 ? t('cart.item', 'item') : t('cart.items', 'items')
+        }${items[0]?.pharmacyName ? ` · ${items[0].pharmacyName}` : ''}`}
+      />
 
       <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
         <div className="space-y-2.5">

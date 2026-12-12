@@ -30,6 +30,7 @@ import {
 import { useCart } from '@/context/CartContext';
 import { useUnreadNotifications } from '@/hooks/useUnreadNotifications';
 import { cn } from '@/components/ui';
+import SupportButton from '@/components/patient/SupportButton';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 
 const DESTINATIONS = [
@@ -185,6 +186,7 @@ export function PatientTopbar({ title }: { title?: React.ReactNode }) {
         <span className="truncate font-display text-[15px] leading-none text-ink">{title ?? 'E-Vuze'}</span>
       </Link>
       <div className="flex shrink-0 items-center gap-1">
+        <SupportButton />
         <LanguageSwitcher />
       </div>
     </header>

@@ -36,6 +36,8 @@ interface SupportBotProps {
   onClose?: () => void;
   /** Force the floating trigger on or off. Defaults to on only when uncontrolled. */
   showTrigger?: boolean;
+  /** @deprecated wave 2 spelling of showTrigger; the pharmacy shells still pass it. */
+  hideTrigger?: boolean;
 }
 
 const CATEGORIES = [
@@ -48,7 +50,7 @@ const CATEGORIES = [
 
 type Category = (typeof CATEGORIES)[number]['value'];
 
-export default function SupportBot({ open: openProp, onOpen, onClose, showTrigger }: SupportBotProps) {
+export default function SupportBot({ open: openProp, onOpen, onClose, showTrigger, hideTrigger }: SupportBotProps) {
   const { t } = useTranslation();
   const { user } = useAuth();
 
@@ -58,7 +60,7 @@ export default function SupportBot({ open: openProp, onOpen, onClose, showTrigge
   const open = openProp ?? internalOpen;
   const requestOpen = onOpen ?? (() => setInternalOpen(true));
   const requestClose = onClose ?? (() => setInternalOpen(false));
-  const withTrigger = showTrigger ?? openProp === undefined;
+  const withTrigger = hideTrigger ? false : (showTrigger ?? openProp === undefined);
 
   const [form, setForm] = useState({
     name: '',

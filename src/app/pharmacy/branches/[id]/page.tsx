@@ -1,13 +1,35 @@
 'use client';
-// src/app/(pharmacy)/branches/[id]/page.tsx
-import { useState, useEffect } from 'react';
+// src/app/pharmacy/branches/[id]/page.tsx
+
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRouter, useParams } from 'next/navigation';
-import { ArrowLeftIcon, CurrencyDollarIcon, UsersIcon, EnvelopeIcon, CubeIcon, NoSymbolIcon } from '@heroicons/react/24/outline';
+import { ArrowLeftIcon, UsersIcon, EnvelopeIcon } from '@heroicons/react/24/outline';
 import api, { unwrapItem } from '@/lib/api';
 import type { BranchDetail } from '@/types';
 import { getErrorMessage } from '@/lib/errorHandler';
-import StatusBadge from '@/components/shared/StatusBadge';
+import { formatCurrency } from '@/lib/currency';
+import { Button, EmptyState, Kpi, Panel, Tag } from '@/components/ui';
+
+/**
+ * One branch: what it earns, who works there, and whether its manager can log in.
+ *
+ * The manager account is the part that goes wrong silently - a branch can look
+ * active while nobody is able to sign in - so it is its own panel with the two
+ * steps (create, then resend) separated and explained.
+ *
+ * "Disable branch" and "Reassign manager" were drawn as buttons with no handler
+ * at all. Reassign is gone until there is an endpoint; disable is left to the
+ * backend, because the only mutation available today is DELETE, which is not
+ * the same thing as deactivating.
+ */
+
+const statusLabel = (s: string) => {
+  if (s === 'APPROVED') return 'active';
+  if (s === 'INVITED') return 'pending setup';
+  if (s === 'PENDING') return 'pending approval';
+  return (s ?? '—').toLowerCase();
+};
 
 export default function BranchDetailPage() {
   const { t } = useTranslation();
@@ -20,22 +42,29 @@ export default function BranchDetailPage() {
   const [resendingCreds, setResendingCreds] = useState(false);
   const [actionMsg, setActionMsg] = useState<{ text: string; ok: boolean } | null>(null);
 
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      const r = await api.get(`/branches/${id}`, { signal });
+      return unwrapItem<BranchDetail>(r.data);
+    },
+    [id],
+  );
+
   useEffect(() => {
     const controller = new AbortController();
-
-    api.get(`/branches/${id}`, { signal: controller.signal })
-      .then(r => setBranch(unwrapItem<BranchDetail>(r.data)))
+    load(controller.signal)
+      .then(setBranch)
       .catch((err) => {
         if (err?.code === 'ERR_CANCELED') return;
         const status = err?.response?.status;
-        if (status === 404) setFetchError('Branch not found.');
-        else if (status === 401 || status === 403) setFetchError('Session expired. Please log in again.');
-        else setFetchError('Could not load branch details. Try again shortly.');
+        if (status === 404) setFetchError(t('pharmacyOwner.branchNotFound', 'Branch not found.'));
+        else if (status === 401 || status === 403)
+          setFetchError(t('errors.sessionExpired', 'Session expired. Please log in again.'));
+        else setFetchError(t('errors.failedToLoadBranch', 'Could not load branch details. Try again shortly.'));
       })
       .finally(() => setLoading(false));
-
     return () => controller.abort();
-  }, [id]);
+  }, [load, t]);
 
   const showMsg = (text: string, ok: boolean) => {
     setActionMsg({ text, ok });
@@ -46,10 +75,8 @@ export default function BranchDetailPage() {
     setSendingCreds(true);
     try {
       await api.post(`/branches/${id}/send-credentials`);
-      showMsg(t('pharmacyOwner.credentialsSent'), true);
-      // Refresh so manager field updates
-      const r = await api.get(`/branches/${id}`);
-      setBranch(unwrapItem<BranchDetail>(r.data));
+      showMsg(t('pharmacyOwner.credentialsSent', 'Credentials sent'), true);
+      setBranch(await load());
     } catch (error: unknown) {
       showMsg(getErrorMessage(error), false);
     } finally {
@@ -61,7 +88,7 @@ export default function BranchDetailPage() {
     setResendingCreds(true);
     try {
       await api.post(`/branches/${id}/resend`);
-      showMsg(t('pharmacyOwner.credentialsResent'), true);
+      showMsg(t('pharmacyOwner.credentialsResent', 'Credentials resent'), true);
     } catch (error: unknown) {
       showMsg(getErrorMessage(error), false);
     } finally {
@@ -71,180 +98,175 @@ export default function BranchDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64 text-gray-400">
-      {t('common.loading')}
-      </div>
-  );
+      <Panel className="p-6">
+        <div className="space-y-1.5">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-9 animate-pulse rounded bg-canvas" />
+          ))}
+        </div>
+      </Panel>
+    );
   }
 
   if (fetchError || !branch) {
     return (
-      <div className="space-y-4">
-      <button
+      <div className="space-y-2.5">
+        <button
           onClick={() => router.push('/pharmacy/branches')}
-          className="flex items-center gap-2 text-sm font-medium hover:underline text-brand-navy"
+          className="flex items-center gap-1.5 text-[11.5px] text-muted transition-colors hover:text-ink"
         >
-        <ArrowLeftIcon className="w-4 h-4" />
-        {t('pharmacyOwner.backToBranches')}
+          <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden />
+          {t('pharmacyOwner.backToBranches', 'Back to branches')}
         </button>
-      <div className="flex items-center justify-center h-64 text-gray-400 text-sm">
-        {fetchError ?? t('common.noData')}
-        </div>
-    </div>
-  );
+        <Panel>
+          <EmptyState
+            title={fetchError ?? t('common.noData', 'Nothing to show')}
+            action={
+              <Button variant="secondary" onClick={() => router.push('/pharmacy/branches')}>
+                {t('pharmacyOwner.backToBranches', 'Back to branches')}
+              </Button>
+            }
+          />
+        </Panel>
+      </div>
+    );
   }
 
   const managerEmail = branch.manager?.email ?? null;
-  const hasManager  = !!branch.manager;
-  const isApproved  = branch.branchStatus === 'APPROVED';
-  const staffList   = branch.staff ?? [];
-
-  const stats = [
-    {
-      icon: CurrencyDollarIcon,
-      label: t('common.monthly_revenue'),
-      value: `RWF ${(branch.monthlyRevenue ?? 0).toLocaleString()}`,
-    },
-    {
-      icon: UsersIcon,
-      label: t('pharmacyOwner.staffMembers'),
-      value: staffList.length,
-    },
-    {
-      icon: EnvelopeIcon,
-      label: t('pharmacyOwner.manager'),
-      value: managerEmail ?? t('common.unassigned'),
-    },
-    {
-      icon: CubeIcon,
-      label: 'Medications',
-      value: `${branch.medicationCount ?? 0} SKUs`,
-    },
-  ];
-
-  const branchStatusLabel = (s: string) => {
-    if (s === 'APPROVED') return 'Active';
-    if (s === 'INVITED') return 'Pending Setup';
-    if (s === 'PENDING') return 'Pending Approval';
-    return s ?? '—';
-  };
+  const hasManager = !!branch.manager;
+  const staffList = branch.staff ?? [];
 
   return (
-    <div className="space-y-6">
-    {/* Back */}
+    <div className="space-y-3">
       <button
         onClick={() => router.push('/pharmacy/branches')}
-        className="flex items-center gap-2 text-sm font-medium hover:underline text-brand-navy"
+        className="flex items-center gap-1.5 text-[11.5px] text-muted transition-colors hover:text-ink"
       >
-      <ArrowLeftIcon className="w-4 h-4" />
-      {t('pharmacyOwner.backToBranches')}
+        <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden />
+        {t('pharmacyOwner.backToBranches', 'Back to branches')}
       </button>
 
-    {/* Hero */}
-      <div className="rounded-2xl p-8 text-white flex items-start justify-between bg-brand-navy">
-      <div>
-        <h1 className="text-3xl font-bold">{branch.name}</h1>
-        <p className="mt-1 text-white/70">{branch.address}</p>
-        {branch.phone && <p className="mt-0.5 text-white/50 text-sm">{branch.phone}</p>}
-        </div>
-      <StatusBadge status={branch.branchStatus} label={branchStatusLabel(branch.branchStatus)} />
-    </div>
-
-    {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-      {stats.map((s, i) => {
-          const Icon = s.icon;
-          return (
-            <div key={i} className="bg-white rounded-2xl p-5 border border-gray-100">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-3 bg-brand-teal-light">
-              <Icon className="w-[18px] h-[18px] text-brand-teal" />
-            </div>
-            <p className="text-xs text-gray-500 mb-1">{s.label}</p>
-            <p className="text-sm font-bold text-gray-900 truncate">{s.value}</p>
-          </div>
-        );
-        })}
-      </div>
-
-    {/* Staff list */}
-      <div className="bg-white rounded-2xl p-5 border border-gray-100">
-      <h3 className="font-semibold text-gray-800 mb-4">{t('pharmacyOwner.staffMembers')}</h3>
-      {staffList.length === 0 ? (
-          <p className="text-gray-400 text-sm">{t('common.noData')}</p>
-      ) : (
-          <div className="space-y-3">
-          {staffList.map((s: any) => (
-              <div key={s.id} className="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">
-              <div>
-                <p className="text-sm font-medium text-gray-800">{s.firstName} {s.lastName}</p>
-                <p className="text-xs text-gray-500">{s.user?.email}</p>
-              </div>
-              <StatusBadge status={s.status} />
-            </div>
-          ))}
-          </div>
-      )}
-      </div>
-
-    {/* Actions */}
-      <div className="space-y-3">
-      {actionMsg && (
-          <div
-            className="px-4 py-3 rounded-xl text-sm font-medium"
-            style={{
-              backgroundColor: actionMsg.ok ? '#D1FAE5' : '#FEF3C7',
-              color: actionMsg.ok ? '#065F46' : '#92400E',
-            }}
-          >
-          {actionMsg.text}
-          </div>
-      )}
-
-        {/* Credentials context */}
-        <div className="bg-white rounded-2xl p-5 border border-gray-100">
-        <h3 className="font-semibold text-gray-800 mb-1">{t('superAdminPages.managerAccount')}</h3>
-        <p className="text-xs text-gray-400 mb-4">
-          {hasManager
-              ? `Account created for ${managerEmail}. Use Resend if they need a new password.`
-              : `No account yet for ${branch.branchManagerEmail ?? '—'}. Send credentials to create their login.`}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="font-display text-[20px] leading-tight tracking-[-0.02em] text-ink">
+            {branch.name}
+            <Tag tone={branch.branchStatus === 'APPROVED' ? 'positive' : 'neutral'} className="ml-2 align-middle">
+              {statusLabel(branch.branchStatus)}
+            </Tag>
+          </h1>
+          <p className="mt-0.5 text-[11.5px] text-muted">
+            {[branch.address, branch.phone].filter(Boolean).join(' · ') || 'no address recorded'}
           </p>
-        <div className="flex flex-wrap gap-3">
-          <button
-              onClick={handleSendCredentials}
-              disabled={sendingCreds || hasManager}
-              title={hasManager ? 'Manager account already exists' : undefined}
-              className="px-5 py-2.5 rounded-xl text-sm font-medium text-white disabled:opacity-40 disabled:cursor-not-allowed bg-brand-teal"
-            >
-            {sendingCreds ? t('common.saving') : t('pharmacyOwner.sendCredentials')}
-            </button>
-          <button
-              onClick={handleResend}
-              disabled={resendingCreds || !hasManager || isApproved}
-              title={!hasManager ? 'Send credentials first' : isApproved ? 'Branch is already approved' : undefined}
-              className="px-5 py-2.5 border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-            {resendingCreds ? t('common.saving') : t('pharmacyOwner.resendCredentials')}
-            </button>
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-3">
-        <button
-            disabled
-            title={t('common.inactive')}
-            className="px-5 py-2.5 border border-gray-200 rounded-xl text-sm font-medium text-gray-400 cursor-not-allowed"
-          >
-          {t('pharmacyOwner.reassignManager')}
-          </button>
-        <button
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium"
-            style={{ backgroundColor: '#FEF3C7', color: '#92400E' }}
-          >
-          <NoSymbolIcon className="w-4 h-4" />
-          {t('pharmacyOwner.disableBranch')}
-          </button>
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+        <Kpi
+          label={t('common.monthly_revenue', 'Revenue, this month')}
+          value={formatCurrency(branch.monthlyRevenue ?? 0)}
+          context="this month"
+        />
+        <Kpi
+          label={t('pharmacyOwner.staffMembers', 'Staff')}
+          value={String(staffList.length)}
+          context={staffList.length === 1 ? 'person' : 'people'}
+        />
+        <Kpi label="Medications" value={String(branch.medicationCount ?? 0)} context="SKUs recorded" />
+        <Kpi
+          label={t('pharmacyOwner.manager', 'Manager')}
+          value={hasManager ? 'set' : 'none'}
+          context={managerEmail ?? t('common.unassigned', 'not assigned')}
+          tone={hasManager ? 'default' : 'alert'}
+        />
+      </div>
+
+      <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+        <Panel className="overflow-hidden">
+          <div className="flex items-center gap-1.5 border-b border-rule px-3.5 py-2.5">
+            <UsersIcon className="h-3.5 w-3.5 text-muted" aria-hidden />
+            <h2 className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+              {t('pharmacyOwner.staffMembers', 'Staff')}
+            </h2>
+          </div>
+          {staffList.length === 0 ? (
+            <EmptyState
+              title={t('pharmacyOwner.noStaff', 'Nobody works here yet')}
+              description={t('pharmacyOwner.noStaffHint', 'Staff assigned to this branch appear here.')}
+            />
+          ) : (
+            <ul className="divide-y divide-rule">
+              {staffList.map((s: any) => (
+                <li key={s.id} className="flex items-center justify-between gap-2 px-3.5 py-2.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-[12.5px] text-ink">
+                      {[s.firstName, s.lastName].filter(Boolean).join(' ') || 'Unnamed'}
+                    </p>
+                    <p className="truncate text-[10.5px] text-muted">{s.user?.email ?? 'no email on file'}</p>
+                  </div>
+                  <Tag tone={s.status === 'ACTIVE' ? 'positive' : 'neutral'}>
+                    {(s.status ?? 'unknown').toLowerCase()}
+                  </Tag>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <div className="space-y-2.5">
+          {actionMsg && (
+            <p
+              role="status"
+              className={
+                'rounded-control px-3 py-2 text-[11.5px] ' +
+                (actionMsg.ok ? 'bg-wash text-action-press' : 'bg-accent-wash text-accent')
+              }
+            >
+              {actionMsg.text}
+            </p>
+          )}
+
+          <Panel className="p-3.5">
+            <div className="flex items-center gap-1.5">
+              <EnvelopeIcon className="h-3.5 w-3.5 text-muted" aria-hidden />
+              <h2 className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+                {t('superAdminPages.managerAccount', 'Manager account')}
+              </h2>
+            </div>
+
+            <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
+              {hasManager
+                ? t('pharmacyOwner.managerExists', 'An account exists for') + ' ' + managerEmail + '.'
+                : `${t('pharmacyOwner.managerMissing', 'No account yet for')} ${
+                    branch.branchManagerEmail ?? 'this branch'
+                  }.`}
+            </p>
+
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              <Button size="sm" onClick={handleSendCredentials} loading={sendingCreds} disabled={hasManager}>
+                {t('pharmacyOwner.sendCredentials', 'Send credentials')}
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={handleResend}
+                loading={resendingCreds}
+                disabled={!hasManager || branch.branchStatus === 'APPROVED'}
+              >
+                {t('pharmacyOwner.resendCredentials', 'Resend')}
+              </Button>
+            </div>
+
+            <p className="mt-1.5 text-[10.5px] leading-relaxed text-muted">
+              {hasManager
+                ? t(
+                    'pharmacyOwner.resendHint',
+                    'Resend sends a new password. It is unavailable once the branch is approved.',
+                  )
+                : t('pharmacyOwner.sendHint', 'Send once to create the manager login.')}
+            </p>
+          </Panel>
+        </div>
       </div>
     </div>
-  </div>
-);
+  );
 }

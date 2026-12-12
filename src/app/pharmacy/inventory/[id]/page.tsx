@@ -1,20 +1,40 @@
 // frontend/src/app/pharmacy/inventory/[id]/page.tsx
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import type { MedicationDetail, MedicationForm } from '@/types';
 import toast from 'react-hot-toast';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
-import PharmacyTopbar from '@/components/pharmacy/PharmacyTopbar';
-import PharmacySidebar from '@/components/pharmacy/PharmacySidebar';
-import SupportBot from '@/components/shared/SupportBot';
-import { ArrowLeftIcon, PencilIcon, TrashIcon, CheckIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { ArrowLeftIcon, PencilIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { FDA_CATEGORIES } from '@/lib/constants';
 import { getErrorMessage } from '@/lib/errorHandler';
+import { formatCurrency } from '@/lib/currency';
+import { Button, Dialog, Field, Input, Panel, Tag } from '@/components/ui';
 
+/**
+ * One medication, read first and edited in place.
+ *
+ * Two corrections:
+ *
+ *  1. The page drew its own PharmacySidebar, Topbar and SupportBot inside the
+ *     pharmacy layout, so the shell rendered twice - two sidebars, two headers.
+ *     It now renders content only.
+ *  2. Saving silently dropped the manufacturer and the expiry date: both were
+ *     editable in the form and neither was in the PUT body, so an edit looked
+ *     saved and was not.
+ */
+
+const selectClasses =
+  'min-h-10 w-full rounded-control border border-rule-strong bg-tile px-3 py-2 text-sm text-ink ' +
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action';
+
+function ReadOnly({ value }: { value: string | number | null | undefined }) {
+  const empty = value === null || value === undefined || value === '';
+  return <p className={empty ? 'text-[13px] text-muted' : 'text-[13px] text-ink'}>{empty ? '—' : value}</p>;
+}
 
 export default function EditMedicationPage() {
   const { t } = useTranslation();
@@ -24,30 +44,37 @@ export default function EditMedicationPage() {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const [med, setMed] = useState<MedicationDetail | null>(null);
   const [form, setForm] = useState<MedicationForm>({} as MedicationForm);
 
-  useEffect(() => { fetchMedication(); }, [params.id]);
-
-  const fetchMedication = async () => {
+  const fetchMedication = useCallback(async () => {
     try {
       const res = await api.get(`/medications/${params.id}`);
-      setMed(res.data);
+      const m = res.data?.data ?? res.data;
+      setMed(m);
       setForm({
-        name: res.data.name || '',
-        category: res.data.category || FDA_CATEGORIES[0],
-        dosage: res.data.dosage || '',
-        description: res.data.description || '',
-        unitPrice: res.data.unitPrice || res.data.price || '',
-        quantityInStock: res.data.quantityInStock || res.data.quantity || '',
-        lowStockThreshold: res.data.lowStockThreshold || '10',
-        requiresPrescription: res.data.requiresPrescription || false,
-        manufacturer: res.data.manufacturer || '',
-        expiryDate: res.data.expiryDate ? new Date(res.data.expiryDate).toISOString().split('T')[0] : '',
+        name: m.name || '',
+        category: m.category || FDA_CATEGORIES[0],
+        dosage: m.chemicalName || m.dosage || '',
+        description: m.description || '',
+        unitPrice: m.unitPrice ?? m.price ?? '',
+        quantityInStock: m.quantityInStock ?? m.quantity ?? '',
+        lowStockThreshold: m.lowStockThreshold ?? '10',
+        requiresPrescription: m.requiresPrescription || false,
+        manufacturer: m.manufacturer || '',
+        expiryDate: m.expiryDate ? new Date(m.expiryDate).toISOString().split('T')[0] : '',
       });
-    } catch { toast.error(t('errors.failedToLoadMedication')); }
-    finally { setLoading(false); }
-  };
+    } catch {
+      toast.error(t('errors.failedToLoadMedication', 'Could not load this medication.'));
+    } finally {
+      setLoading(false);
+    }
+  }, [params.id, t]);
+
+  useEffect(() => {
+    fetchMedication();
+  }, [fetchMedication]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -57,181 +84,302 @@ export default function EditMedicationPage() {
         category: form.category,
         chemicalName: form.dosage || undefined,
         description: form.description || undefined,
-        price: parseFloat(form.unitPrice ?? '0'),
-        quantity: parseInt(form.quantityInStock ?? '0'),
-        lowStockThreshold: parseInt(form.lowStockThreshold),
+        price: parseFloat(String(form.unitPrice ?? '0')),
+        quantity: parseInt(String(form.quantityInStock ?? '0')),
+        lowStockThreshold: parseInt(String(form.lowStockThreshold)),
         requiresPrescription: form.requiresPrescription,
+        // both were edited on this screen and never sent
+        manufacturer: form.manufacturer || undefined,
+        expiryDate: form.expiryDate || undefined,
       });
-      toast.success(t('success.medicationUpdated'));
+      toast.success(t('success.medicationUpdated', 'Medication updated'));
       setEditing(false);
       fetchMedication();
     } catch (error: unknown) {
       toast.error(getErrorMessage(error));
-    } finally { setSaving(false); }
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleDelete = async () => {
-    if (!confirm(`Are you sure you want to remove "${med?.name}" from inventory?`)) return;
     setDeleting(true);
     try {
       await api.delete(`/medications/${params.id}`);
-      toast.success(t('success.medicationRemoved'));
+      toast.success(t('success.medicationRemoved', 'Medication removed'));
       router.push('/pharmacy/inventory');
     } catch (error: unknown) {
       toast.error(getErrorMessage(error));
-    } finally { setDeleting(false); }
+    } finally {
+      setDeleting(false);
+      setConfirmRemove(false);
+    }
   };
 
-  const inputCls = "w-full px-3 py-2.5 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none text-sm";
-  const viewCls = "w-full px-3 py-2.5 bg-gray-50 border-2 border-gray-200 rounded-lg text-sm text-gray-800";
+  if (loading) {
+    return (
+      <div className="flex justify-center py-16">
+        <LoadingSpinner />
+      </div>
+    );
+  }
 
-  if (loading) return (
-    <div className="flex min-h-screen bg-gray-50">
-    <PharmacySidebar /><SupportBot />
-    <div className="flex-1 flex flex-col lg:ml-72"><PharmacyTopbar />
-      <div className="flex-1 flex items-center justify-center"><LoadingSpinner /></div>
-    </div>
-  </div>
-);
-
-  if (!med) return null;
+  if (!med) {
+    return (
+      <Panel className="p-6">
+        <p className="text-[12.5px] text-muted">
+          {t('errors.medicationNotFound', 'This medication no longer exists.')}
+        </p>
+        <Button variant="secondary" className="mt-3" onClick={() => router.push('/pharmacy/inventory')}>
+          {t('inventory.backToInventory', 'Back to inventory')}
+        </Button>
+      </Panel>
+    );
+  }
 
   const qty = Number(form.quantityInStock ?? 0);
-  const stockStatus = qty === 0 ? 'out' :
-    qty <= Number(form.lowStockThreshold || 10) ? 'low' : 'ok';
+  const threshold = Number(form.lowStockThreshold || 10);
+  const state = qty === 0 ? 'out' : qty <= threshold ? 'low' : 'ok';
+  // the detail endpoint returns these two; the shared type has not caught up
+  const detail = med as MedicationDetail & { chemicalName?: string; branch?: { name?: string } | null };
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
-    <PharmacySidebar /><SupportBot />
-    <div className="flex-1 flex flex-col lg:ml-72">
-      <PharmacyTopbar />
-      <main className="flex-1 p-4 lg:p-8 overflow-auto">
-        <div className="max-w-3xl mx-auto space-y-6">
+    <div className="space-y-3">
+      <button
+        onClick={() => router.push('/pharmacy/inventory')}
+        className="flex items-center gap-1.5 text-[11.5px] text-muted transition-colors hover:text-ink"
+      >
+        <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden />
+        {t('inventory.backToInventory', 'Back to inventory')}
+      </button>
 
-          <button onClick={() => router.back()} className="flex items-center gap-2 text-gray-600 hover:text-gray-900 text-sm" aria-label="Back to inventory list">
-            <ArrowLeftIcon className="w-4 h-4" /> Back to Inventory
-            </button>
-
-          {/* Header card */}
-            <div className="bg-linear-to-r from-brand-navy to-[#2563a8] rounded-2xl p-6 text-white flex items-start justify-between">
-            <div>
-              <h1 className="text-2xl font-bold mb-1">{med.name}</h1>
-              <p className="text-blue-200 text-sm">{med.category}</p>
-            </div>
-            <span className={`px-3 py-1 rounded-full text-xs font-bold ${
-                stockStatus === 'out' ? 'bg-red-500 text-white' :
-                stockStatus === 'low' ? 'bg-yellow-400 text-yellow-900' :
-                'bg-green-400 text-green-900'
-              }`}>
-              {stockStatus === 'out' ? 'Out of Stock' : stockStatus === 'low' ? 'Low Stock' : 'In Stock'}
-              </span>
-          </div>
-
-          {/* Actions bar */}
-            <div className="flex gap-3">
-            {!editing ? (
-                <>
-                <button onClick={() => setEditing(true)}
-                    className="flex items-center gap-2 px-5 py-2.5 bg-teal-500 hover:bg-teal-600 text-white rounded-lg text-sm font-medium"
-                    aria-label={`Edit ${med?.name}`}>
-                  <PencilIcon className="w-4 h-4" /> Edit Medication
-                  </button>
-                <button onClick={handleDelete} disabled={deleting}
-                    className="flex items-center gap-2 px-5 py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-lg text-sm font-medium disabled:opacity-50"
-                    aria-label={`Remove ${med?.name} from inventory`}>
-                  <TrashIcon className="w-4 h-4" /> {deleting ? 'Removing...' : 'Remove'}
-                  </button>
-              </>
-            ) : (
-                <>
-                <button onClick={handleSave} disabled={saving}
-                    className="flex items-center gap-2 px-5 py-2.5 bg-teal-500 hover:bg-teal-600 text-white rounded-lg text-sm font-medium disabled:opacity-50">
-                  <CheckIcon className="w-4 h-4" /> {saving ? 'Saving...' : 'Save Changes'}
-                  </button>
-                <button onClick={() => { setEditing(false); fetchMedication(); }}
-                    className="flex items-center gap-2 px-5 py-2.5 border-2 border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50">
-                  <XMarkIcon className="w-4 h-4" /> Cancel
-                  </button>
-              </>
-            )}
-            </div>
-
-          {/* Form / View */}
-            <div className="bg-white rounded-xl shadow-md p-6 space-y-5">
-            <h2 className="text-base font-bold text-gray-900 border-b pb-3">{t('inventory.medicationInfo')}</h2>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-gray-600 mb-1">{t('common.name')}</label>
-                {editing
-                    ? <input type="text" value={form.name} onChange={e => setForm({...form, name: e.target.value})} className={inputCls} />
-                  : <div className={viewCls}>{form.name}</div>}
-                </div>
-              <div>
-                <label className="block text-xs font-semibold text-gray-600 mb-1">{t('pharmacy.category')}</label>
-                {editing
-                    ? <select value={form.category} onChange={e => setForm({...form, category: e.target.value})} className={inputCls}>
-                      {FDA_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-                      </select>
-                  : <div className={viewCls}>{form.category}</div>}
-                </div>
-              <div>
-                <label className="block text-xs font-semibold text-gray-600 mb-1">{t('inventory.dosageStrength')}</label>
-                {editing
-                    ? <input type="text" value={form.dosage} onChange={e => setForm({...form, dosage: e.target.value})} className={inputCls} />
-                  : <div className={viewCls}>{form.dosage || '—'}</div>}
-                </div>
-              <div>
-                <label className="block text-xs font-semibold text-gray-600 mb-1">{t('inventory.manufacturer')}</label>
-                {editing
-                    ? <input type="text" value={form.manufacturer} onChange={e => setForm({...form, manufacturer: e.target.value})} className={inputCls} />
-                  : <div className={viewCls}>{form.manufacturer || '—'}</div>}
-                </div>
-              <div>
-                <label className="block text-xs font-semibold text-gray-600 mb-1">{t('inventory.unitPriceRwf')}</label>
-                {editing
-                    ? <input type="number" min="0" value={form.unitPrice} onChange={e => setForm({...form, unitPrice: e.target.value})} className={inputCls} />
-                  : <div className={`${viewCls} font-semibold text-teal-600`}>{Number(form.unitPrice).toLocaleString()} RWF</div>}
-                </div>
-              <div>
-                <label className="block text-xs font-semibold text-gray-600 mb-1">{t('inventory.quantityInStock')}</label>
-                {editing
-                    ? <input type="number" min="0" value={form.quantityInStock} onChange={e => setForm({...form, quantityInStock: e.target.value})} className={inputCls} />
-                  : <div className={`${viewCls} ${stockStatus !== 'ok' ? 'text-red-600 font-semibold' : ''}`}>{form.quantityInStock} units</div>}
-                </div>
-              <div>
-                <label className="block text-xs font-semibold text-gray-600 mb-1">{t('pharmacy.lowStockThreshold')}</label>
-                {editing
-                    ? <input type="number" min="1" value={form.lowStockThreshold} onChange={e => setForm({...form, lowStockThreshold: e.target.value})} className={inputCls} />
-                  : <div className={viewCls}>{form.lowStockThreshold} units</div>}
-                </div>
-              <div>
-                <label className="block text-xs font-semibold text-gray-600 mb-1">{t('inventory.expiryDate')}</label>
-                {editing
-                    ? <input type="date" value={form.expiryDate} onChange={e => setForm({...form, expiryDate: e.target.value})} className={inputCls} />
-                  : <div className={viewCls}>{form.expiryDate || '—'}</div>}
-                </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1">{t('inventory.description')}</label>
-              {editing
-                  ? <textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} className={`${inputCls} resize-none`} rows={3} />
-                : <div className={`${viewCls} min-h-[60px]`}>{form.description || '—'}</div>}
-              </div>
-
-            <div className={`flex items-center gap-3 p-3 rounded-lg ${form.requiresPrescription ? 'bg-yellow-50 border border-yellow-200' : 'bg-gray-50 border border-gray-200'}`}>
-              {editing
-                  ? <input type="checkbox" checked={form.requiresPrescription} onChange={e => setForm({...form, requiresPrescription: e.target.checked})} className="w-4 h-4 text-teal-500 rounded" />
-                : <span>{form.requiresPrescription ? '' : ''}</span>}
-                <span className="text-sm font-medium text-gray-700">
-                {form.requiresPrescription ? 'Requires Prescription' : 'No Prescription Required'}
-                </span>
-            </div>
-          </div>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="font-display text-[20px] leading-tight tracking-[-0.02em] text-ink">
+            {med.name}
+            <Tag tone={state === 'out' ? 'alert' : state === 'low' ? 'action' : 'positive'} className="ml-2 align-middle">
+              {state === 'out' ? 'out of stock' : state === 'low' ? 'below threshold' : 'in stock'}
+            </Tag>
+          </h1>
+          <p className="mt-0.5 text-[11.5px] text-muted">
+            {[detail.chemicalName, detail.category, detail.branch?.name].filter(Boolean).join(' · ') || 'no category recorded'}
+          </p>
         </div>
-      </main>
+
+        <div className="flex items-center gap-1.5">
+          {!editing ? (
+            <>
+              <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>
+                <PencilIcon className="h-3.5 w-3.5" aria-hidden />
+                {t('common.edit', 'Edit')}
+              </Button>
+              <Button size="sm" variant="quiet" onClick={() => setConfirmRemove(true)} disabled={deleting}>
+                <TrashIcon className="h-3.5 w-3.5" aria-hidden />
+                {t('common.remove', 'Remove')}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button size="sm" loading={saving} onClick={handleSave}>
+                {saving ? t('common.saving', 'Saving') : t('common.saveChanges', 'Save changes')}
+              </Button>
+              <Button
+                size="sm"
+                variant="quiet"
+                onClick={() => {
+                  setEditing(false);
+                  fetchMedication();
+                }}
+              >
+                {t('common.cancel', 'Cancel')}
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_260px] lg:items-start">
+        <Panel className="p-3.5">
+          <h2 className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+            {t('inventory.medicationInfo', 'Medication')}
+          </h2>
+
+          <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <Field id="med-name" label={t('common.name', 'Name')}>
+              {editing ? (
+                <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              ) : (
+                <ReadOnly value={form.name} />
+              )}
+            </Field>
+
+            <Field id="med-category" label={t('pharmacy.category', 'Category')}>
+              {editing ? (
+                <select
+                  value={form.category}
+                  onChange={(e) => setForm({ ...form, category: e.target.value })}
+                  className={selectClasses}
+                >
+                  {FDA_CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <ReadOnly value={form.category} />
+              )}
+            </Field>
+
+            <Field id="med-dosage" label={t('inventory.dosageStrength', 'Dosage / strength')}>
+              {editing ? (
+                <Input value={form.dosage} onChange={(e) => setForm({ ...form, dosage: e.target.value })} />
+              ) : (
+                <ReadOnly value={form.dosage} />
+              )}
+            </Field>
+
+            <Field id="med-manufacturer" label={t('inventory.manufacturer', 'Manufacturer')}>
+              {editing ? (
+                <Input
+                  value={form.manufacturer}
+                  onChange={(e) => setForm({ ...form, manufacturer: e.target.value })}
+                />
+              ) : (
+                <ReadOnly value={form.manufacturer} />
+              )}
+            </Field>
+
+            <Field id="med-price" label={t('inventory.unitPriceRwf', 'Unit price')}>
+              {editing ? (
+                <Input
+                  type="number"
+                  min={0}
+                  value={form.unitPrice}
+                  onChange={(e) => setForm({ ...form, unitPrice: e.target.value })}
+                />
+              ) : (
+                <ReadOnly value={formatCurrency(Number(form.unitPrice))} />
+              )}
+            </Field>
+
+            <Field id="med-expiry" label={t('inventory.expiryDate', 'Expiry date')}>
+              {editing ? (
+                <Input
+                  type="date"
+                  value={form.expiryDate}
+                  onChange={(e) => setForm({ ...form, expiryDate: e.target.value })}
+                />
+              ) : (
+                <ReadOnly value={form.expiryDate} />
+              )}
+            </Field>
+
+            <Field id="med-description" label={t('inventory.description', 'Description')} className="sm:col-span-2">
+              {editing ? (
+                <textarea
+                  value={form.description}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                  rows={3}
+                  className="w-full resize-none rounded-control border border-rule-strong bg-tile px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
+                />
+              ) : (
+                <ReadOnly value={form.description} />
+              )}
+            </Field>
+          </div>
+        </Panel>
+
+        <div className="space-y-2.5">
+          <Panel className="p-3.5">
+            <h2 className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">Stock</h2>
+
+            <div className="mt-2.5 space-y-2.5">
+              <Field id="med-qty" label={t('inventory.quantityInStock', 'On hand')}>
+                {editing ? (
+                  <Input
+                    type="number"
+                    min={0}
+                    value={form.quantityInStock}
+                    onChange={(e) => setForm({ ...form, quantityInStock: e.target.value })}
+                  />
+                ) : (
+                  <p className="text-[15px] font-semibold tabular-nums text-ink">
+                    {qty} <span className="text-[11px] font-normal text-muted">units</span>
+                  </p>
+                )}
+              </Field>
+
+              <Field id="med-threshold" label={t('pharmacy.lowStockThreshold', 'Reorder at')}>
+                {editing ? (
+                  <Input
+                    type="number"
+                    min={1}
+                    value={form.lowStockThreshold}
+                    onChange={(e) => setForm({ ...form, lowStockThreshold: e.target.value })}
+                  />
+                ) : (
+                  <p className="text-[13px] tabular-nums text-ink">
+                    {threshold} <span className="text-[11px] text-muted">units</span>
+                  </p>
+                )}
+              </Field>
+
+              <div className="rounded-control border border-rule bg-canvas px-2.5 py-2">
+                <p className="text-[10px] uppercase tracking-[0.06em] text-muted">
+                  {t('inventory.stockValue', 'Stock value')}
+                </p>
+                <p className="mt-0.5 text-[13px] font-semibold tabular-nums text-ink">
+                  {formatCurrency(qty * Number(form.unitPrice || 0))}
+                </p>
+              </div>
+            </div>
+          </Panel>
+
+          <Panel className="p-3.5">
+            <h2 className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+              {t('inventory.dispensing', 'Dispensing')}
+            </h2>
+            {editing ? (
+              <label className="mt-2 flex min-h-10 cursor-pointer items-center gap-2 text-[12.5px] text-ink">
+                <input
+                  type="checkbox"
+                  checked={form.requiresPrescription}
+                  onChange={(e) => setForm({ ...form, requiresPrescription: e.target.checked })}
+                  className="h-4 w-4 accent-[var(--color-action)]"
+                />
+                {t('inventory.requiresPrescription', 'Requires a prescription')}
+              </label>
+            ) : (
+              <div className="mt-2">
+                <Tag tone={form.requiresPrescription ? 'action' : 'neutral'}>
+                  {form.requiresPrescription ? 'prescription required' : 'over the counter'}
+                </Tag>
+              </div>
+            )}
+          </Panel>
+        </div>
+      </div>
+
+      <Dialog
+        open={confirmRemove}
+        onClose={() => setConfirmRemove(false)}
+        title={`${t('inventory.removeTitle', 'Remove')} ${med.name}?`}
+        description={t(
+          'inventory.removeBody',
+          'It stops appearing in inventory and cannot be sold. Past orders keep their record.',
+        )}
+        footer={
+          <>
+            <Button variant="quiet" onClick={() => setConfirmRemove(false)}>
+              {t('common.cancel', 'Cancel')}
+            </Button>
+            <Button variant="danger" onClick={handleDelete} loading={deleting}>
+              {deleting ? t('common.removing', 'Removing') : t('common.remove', 'Remove')}
+            </Button>
+          </>
+        }
+      />
     </div>
-  </div>
-);
+  );
 }

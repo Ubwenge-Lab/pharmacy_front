@@ -1,45 +1,70 @@
 'use client';
-import { useState, useEffect, useRef } from 'react';
+
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CameraIcon, DocumentTextIcon, PencilIcon, ExclamationCircleIcon } from '@heroicons/react/24/outline';
+import {
+  CameraIcon,
+  DocumentTextIcon,
+  ExclamationCircleIcon,
+  PencilIcon,
+} from '@heroicons/react/24/outline';
 import api, { unwrapItem } from '@/lib/api';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '@/lib/errorHandler';
 import type { PharmacyProfile } from '@/types';
+import { Button, EmptyState, Field, Input, Panel, Tag } from '@/components/ui';
 
-const BLUE = '#1B72C8';
+/**
+ * The pharmacy's own record.
+ *
+ * Three things were wrong here beyond the paint:
+ *
+ *  1. "Cancel" left the edited name in the field - it only turned the editor off,
+ *     so the screen showed a value that had never been saved.
+ *  2. The approval badge was hard-coded green: a pharmacy awaiting approval was
+ *     told it was approved.
+ *  3. A failed profile load rendered a page of dashes with no explanation.
+ */
 
-function getInitials(name: string = '') {
-  return name
+const getInitials = (name = '') =>
+  name
     .split(/\s+/)
-    .filter(w => !/^(dr|mr|mrs|ms|prof)\.?$/i.test(w))
+    .filter((w) => !/^(dr|mr|mrs|ms|prof)\.?$/i.test(w))
     .slice(0, 2)
-    .map(w => w[0]?.toUpperCase() ?? '')
+    .map((w) => w[0]?.toUpperCase() ?? '')
     .join('');
-}
+
+const formatDate = (d: string) =>
+  new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
 export default function PharmacyProfilePage() {
   const { t } = useTranslation();
   const [profile, setProfile] = useState<PharmacyProfile | null>(null);
   const [ownerName, setOwnerName] = useState('');
+  const [savedName, setSavedName] = useState('');
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
-  // Profile picture state
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    api.get('/pharmacies/profile/me')
-      .then(r => {
+    api
+      .get('/pharmacies/profile/me')
+      .then((r) => {
         const d = unwrapItem<PharmacyProfile>(r.data);
+        // Do NOT fall back to the pharmacy name: presenting a business name as
+        // the owner's name is a different claim, and it read as one on screen.
+        const name = d?.representativeName ?? d?.ownerName ?? '';
         setProfile(d);
-        setOwnerName(d?.representativeName ?? d?.ownerName ?? d?.name ?? '');
+        setOwnerName(name);
+        setSavedName(name);
         setLogoUrl(d?.logoUrl ?? null);
       })
-      .catch(() => { })
+      .catch(() => setFailed(true))
       .finally(() => setLoading(false));
   }, []);
 
@@ -47,29 +72,23 @@ export default function PharmacyProfilePage() {
     setSaving(true);
     try {
       await api.put('/pharmacies/profile/me', { representativeName: ownerName });
+      setSavedName(ownerName);
       setEditing(false);
       toast.success(t('common.changesSaved', 'Changes saved'));
     } catch (err) {
       toast.error(getErrorMessage(err));
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
-  };
-
-  // ── Profile picture upload ──────────────────────────────────────────────
-  const handlePhotoClick = () => {
-    // Programmatically open the hidden file input
-    fileInputRef.current?.click();
   };
 
   const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    // Reset the input so the same file can be re-selected after an error
     e.target.value = '';
     if (!file) return;
 
-    // Client-side validation: images only, max 5 MB
-    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-    if (!allowedTypes.includes(file.type)) {
+    const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    if (!allowed.includes(file.type)) {
       toast.error(t('upload.invalidImageType', 'Please upload a JPEG, PNG, or WebP image.'));
       return;
     }
@@ -80,7 +99,6 @@ export default function PharmacyProfilePage() {
 
     setUploadingPhoto(true);
     try {
-      // Step 1: Upload file → base64 data URI via the shared upload endpoint
       const formData = new FormData();
       formData.append('file', file);
       const uploadRes = await api.post('/upload/medication-image', formData, {
@@ -89,10 +107,7 @@ export default function PharmacyProfilePage() {
       const newLogoUrl: string = uploadRes.data?.url;
       if (!newLogoUrl) throw new Error('Upload response missing url');
 
-      // Step 2: Persist the URL on the pharmacy profile
       await api.put('/pharmacies/profile/me', { logoUrl: newLogoUrl });
-
-      // Step 3: Update local state so the avatar reflects immediately
       setLogoUrl(newLogoUrl);
       toast.success(t('pharmacyOwner.photoUpdated', 'Profile photo updated.'));
     } catch (err) {
@@ -101,279 +116,224 @@ export default function PharmacyProfilePage() {
       setUploadingPhoto(false);
     }
   };
-  // ────────────────────────────────────────────────────────────────────────
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64 text-gray-400">
-        {t('common.loading')}
-      </div>
+      <Panel className="p-6">
+        <div className="space-y-1.5">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-9 animate-pulse rounded bg-canvas" />
+          ))}
+        </div>
+      </Panel>
+    );
+  }
+
+  if (failed || !profile) {
+    return (
+      <Panel>
+        <EmptyState
+          title={t('pharmacyOwner.profileUnavailable', 'Could not load your profile')}
+          description={t('pharmacyOwner.profileUnavailableHint', 'Reload the page, or sign out and back in.')}
+        />
+      </Panel>
     );
   }
 
   const initials = getInitials(ownerName);
-  const licenseDate = profile?.dateOfIncorporation ? new Date(profile.dateOfIncorporation) : null;
+  const licenseDate = profile.dateOfIncorporation ? new Date(profile.dateOfIncorporation) : null;
   const isExpired = licenseDate ? licenseDate < new Date() : false;
+  const status = (profile as PharmacyProfile & { pharmacyStatus?: string }).pharmacyStatus;
 
-  const registrationRows = [
-    { label: t('pharmacyOwner.pharmacyName'), value: profile?.name ?? '—' },
-    { label: t('pharmacyOwner.registrationNumber'), value: profile?.rdbCertificate ? 'On file' : '—' },
+  const registrationRows: { label: string; value: string; alert?: boolean }[] = [
     {
-      label: t('pharmacyOwner.approvalDate'),
-      value: profile?.approvedAt
-        ? new Date(profile.approvedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-        : '—',
+      label: t('pharmacyOwner.registrationNumber', 'RDB certificate'),
+      value: profile.rdbCertificate ? t('common.onFile', 'on file') : '—',
     },
     {
-      label: t('pharmacyOwner.licenseExpiry'),
-      value: licenseDate
-        ? licenseDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) +
-        (isExpired ? ` — ${t('pharmacyOwner.expired')}` : '')
-        : '—',
-      expired: isExpired,
+      label: t('pharmacyOwner.approvalDate', 'Approved on'),
+      value: profile.approvedAt ? formatDate(profile.approvedAt) : '—',
     },
-    { label: t('common.address'), value: profile?.address ?? '—' },
-    { label: t('common.phone'), value: profile?.phone ?? '—' },
+    {
+      label: t('pharmacyOwner.licenseExpiry', 'Incorporated'),
+      value: licenseDate ? formatDate(profile.dateOfIncorporation as string) + (isExpired ? ' · expired' : '') : '—',
+      alert: isExpired,
+    },
   ];
 
   const docs = [
-    profile?.pharmacyLicense ? { label: t('pharmacyOwner.pharmacyLicense'), value: profile.pharmacyLicense } : null,
-    profile?.rdbCertificate  ? { label: t('pharmacyOwner.nationalId'),       value: profile.rdbCertificate  } : null,
+    profile.pharmacyLicense ? { label: t('pharmacyOwner.pharmacyLicense', 'Pharmacy licence'), value: profile.pharmacyLicense } : null,
+    profile.rdbCertificate ? { label: t('pharmacyOwner.nationalId', 'RDB certificate'), value: profile.rdbCertificate } : null,
   ].filter(Boolean) as { label: string; value: string }[];
 
   return (
-    <div className="space-y-6">
-
-      {/* Hero */}
-      <div
-        className="rounded-2xl p-6 lg:p-8"
-        style={{ background: 'linear-gradient(135deg, #EBF5FF 0%, #DBEAFE 100%)' }}
-      >
-        <h1 className="text-3xl lg:text-4xl font-bold text-brand-navy">
-          {t('pharmacyOwner.myProfileTitle')}
-        </h1>
-        <p className="mt-1 text-sm text-gray-500">{t('pharmacyOwner.pharmacyOwnerBreadcrumb')}</p>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-
-        {/* Left: User card */}
-        <div className="bg-white rounded-2xl p-6 border border-gray-100 flex flex-col items-center text-center">
-
-          {/* Avatar with working upload button */}
-          <div className="relative mb-3">
+    <div className="space-y-3">
+      <div className="grid gap-2.5 lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start">
+        {/* Identity */}
+        <Panel className="p-4 text-center">
+          <div className="relative mx-auto mb-3 w-fit">
             {logoUrl ? (
-              <img
-                src={logoUrl}
-                alt={ownerName || 'Profile photo'}
-                className="w-20 h-20 rounded-full object-cover select-none"
-              />
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={logoUrl} alt={ownerName || 'Pharmacy logo'} className="h-20 w-20 rounded-full object-cover" />
             ) : (
-              <div
-                className="w-20 h-20 rounded-full flex items-center justify-center text-white text-xl font-bold select-none"
-                style={{ background: 'linear-gradient(135deg, #3BAAEF 0%, #1B72C8 100%)' }}
-              >
+              <div className="grid h-20 w-20 place-items-center rounded-full bg-action font-display text-xl italic text-white">
                 {initials || '?'}
               </div>
             )}
 
-            {/* Hidden file input — triggered by the camera button below */}
             <input
               ref={fileInputRef}
               type="file"
               accept="image/jpeg,image/jpg,image/png,image/webp"
               className="hidden"
-              aria-hidden="true"
               onChange={handlePhotoChange}
             />
-
-            {/* Camera button */}
             <button
-              onClick={handlePhotoClick}
+              onClick={() => fileInputRef.current?.click()}
               disabled={uploadingPhoto}
-              className="absolute bottom-0 right-0 w-7 h-7 rounded-full flex items-center justify-center text-white shadow-md transition-opacity hover:opacity-90 disabled:opacity-60 bg-brand-navy"
-              aria-label={t('pharmacyOwner.clickToUpdatePhoto')}
-              title={t('pharmacyOwner.clickToUpdatePhoto')}
+              className="absolute bottom-0 right-0 grid h-7 w-7 place-items-center rounded-full border border-rule bg-tile text-muted shadow-sm transition-colors hover:text-ink disabled:opacity-60"
+              aria-label={t('pharmacyOwner.clickToUpdatePhoto', 'Change photo')}
+              title={t('pharmacyOwner.clickToUpdatePhoto', 'Change photo')}
             >
-              {uploadingPhoto ? (
-                <svg className="animate-spin h-3 w-3 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-              ) : (
-                <CameraIcon className="w-[13px] h-[13px]" />
-              )}
+              <CameraIcon className="h-3.5 w-3.5" aria-hidden />
             </button>
           </div>
 
-          <h3 className="font-bold text-gray-900 text-base leading-snug">{ownerName || '—'}</h3>
-          <p className="text-sm text-gray-500 mt-0.5">{t('pharmacyOwner.role')}</p>
+          <p className="font-display text-[15px] leading-tight text-ink">{profile.name || '—'}</p>
+          <p className="mt-0.5 text-[11px] text-muted">{t('pharmacyOwner.role', 'Pharmacy owner')}</p>
 
-          <span
-            className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold"
-            style={{ backgroundColor: '#D1FAE5', color: '#065F46' }}
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block" />
-            {t('pharmacyOwner.approved')}
-          </span>
-
-          {/* Pharmacy details */}
-          <div className="w-full mt-5 pt-4 border-t border-gray-100 space-y-3 text-left">
-            <div>
-              <p className="text-xs text-gray-400 mb-0.5">Pharmacy</p>
-              <p className="text-sm font-medium text-gray-800">{profile?.name ?? '—'}</p>
+          {status && (
+            <div className="mt-2 flex justify-center">
+              <Tag tone={status === 'APPROVED' ? 'positive' : status === 'REJECTED' ? 'alert' : 'neutral'}>
+                {status.toLowerCase()}
+              </Tag>
             </div>
-            <div>
-              <p className="text-xs text-gray-400 mb-0.5">{t('common.phone')}</p>
-              <p className="text-sm font-medium text-gray-800">{profile?.phone ?? '—'}</p>
-            </div>
-            <div>
-              <p className="text-xs text-gray-400 mb-0.5">{t('common.address')}</p>
-              <p className="text-sm font-medium text-gray-800">{profile?.address ?? '—'}</p>
-            </div>
-          </div>
-        </div>
+          )}
 
-        {/* Right: Info cards */}
-        <div className="lg:col-span-2 space-y-5">
+          <dl className="mt-3.5 space-y-2 border-t border-rule pt-3 text-left">
+            {[
+              { k: t('pharmacyOwner.ownerName', 'Representative'), v: savedName || '— not recorded' },
+              { k: t('common.phone', 'Phone'), v: profile.phone },
+              { k: t('common.address', 'Address'), v: profile.address },
+            ].map(({ k, v }) => (
+              <div key={k}>
+                <dt className="text-[9.5px] uppercase tracking-[0.06em] text-muted">{k}</dt>
+                <dd className="text-[12px] text-ink">{v || '—'}</dd>
+              </div>
+            ))}
+          </dl>
+        </Panel>
 
-          {/* Personal Information */}
-          <div className="bg-white rounded-2xl p-6 border border-gray-100">
-            <div className="flex items-center justify-between mb-5">
-              <h3 className="font-semibold text-gray-900">{t('pharmacyOwner.personalInformation')}</h3>
+        <div className="space-y-2.5">
+          <Panel className="p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+                {t('pharmacyOwner.personalInformation', 'Account')}
+              </h2>
               {!editing ? (
-                <button
-                  onClick={() => setEditing(true)}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-medium transition-opacity hover:opacity-90"
-                  style={{ background: 'linear-gradient(135deg, #3BAAEF 0%, #1B72C8 100%)' }}
-                >
-                  <PencilIcon className="w-[13px] h-[13px]" />
-                  {t('pharmacyOwner.editProfile')}
-                </button>
+                <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>
+                  <PencilIcon className="h-3.5 w-3.5" aria-hidden />
+                  {t('pharmacyOwner.editName', 'Edit name')}
+                </Button>
               ) : (
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setEditing(false)}
-                    className="px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition-colors"
+                <div className="flex gap-1.5">
+                  <Button
+                    size="sm"
+                    variant="quiet"
+                    onClick={() => {
+                      setOwnerName(savedName);
+                      setEditing(false);
+                    }}
                   >
-                    {t('common.cancel')}
-                  </button>
-                  <button
-                    onClick={handleSave}
-                    disabled={saving}
-                    className="px-3 py-1.5 rounded-lg text-white text-sm font-medium disabled:opacity-60 transition-opacity"
-                    style={{ background: 'linear-gradient(135deg, #3BAAEF 0%, #1B72C8 100%)' }}
-                  >
-                    {saving ? t('common.saving') : t('common.saveChanges')}
-                  </button>
+                    {t('common.cancel', 'Cancel')}
+                  </Button>
+                  <Button size="sm" loading={saving} onClick={handleSave}>
+                    {saving ? t('common.saving', 'Saving') : t('common.saveChanges', 'Save changes')}
+                  </Button>
                 </div>
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4">
-              <div>
-                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">
-                  {t('pharmacyOwner.ownerName')}
-                </p>
+            <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <Field id="owner-name" label={t('pharmacyOwner.ownerName', 'Representative')}>
                 {editing ? (
-                  <input
-                    value={ownerName}
-                    onChange={e => setOwnerName(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2"
-                    style={{ '--tw-ring-color': BLUE } as React.CSSProperties}
-                  />
+                  <Input value={ownerName} onChange={(e) => setOwnerName(e.target.value)} autoFocus />
                 ) : (
-                  <p className="text-sm font-medium text-gray-800">{ownerName || '—'}</p>
+                  <p className="text-[13px] text-ink">{savedName || '—'}</p>
                 )}
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">
-                  {t('pharmacyOwner.emailAddress')}
-                </p>
-                <p className="text-sm font-medium text-gray-800">{profile?.email ?? '—'}</p>
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">
-                  {t('common.phone')}
-                </p>
-                <p className="text-sm font-medium text-gray-800">{profile?.phone ?? '—'}</p>
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">
-                  Role
-                </p>
-                <p className="text-sm font-medium text-gray-800">{t('pharmacyOwner.role')}</p>
-              </div>
-            </div>
-          </div>
+              </Field>
 
-          {/* Registration Details */}
-          <div className="bg-white rounded-2xl p-6 border border-gray-100">
-            <div className="flex items-center justify-between mb-5">
-              <h3 className="font-semibold text-gray-900">{t('pharmacyOwner.registrationDetails')}</h3>
-              <span
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold"
-                style={{ backgroundColor: '#D1FAE5', color: '#065F46' }}
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block" />
-                {t('pharmacyOwner.approved')}
-              </span>
+              <div>
+                <p className="text-[11px] font-semibold text-ink">{t('pharmacyOwner.emailAddress', 'Email')}</p>
+                <p className="mt-1 text-[13px] text-ink">{profile.email ?? '—'}</p>
+              </div>
+
+              <div>
+                <p className="text-[11px] font-semibold text-ink">{t('common.role', 'Role')}</p>
+                <p className="mt-1 text-[13px] text-ink">{t('pharmacyOwner.role', 'Pharmacy owner')}</p>
+              </div>
             </div>
-            <div className="space-y-0">
-              {registrationRows.map(({ label, value, expired }) => (
-                <div
-                  key={label}
-                  className="flex justify-between py-2.5 border-b border-gray-50 last:border-0"
-                >
-                  <p className="text-sm text-gray-500">{label}</p>
-                  <p
-                    className="text-sm font-medium text-right max-w-[55%]"
-                    style={{ color: expired ? '#EF4444' : '#111827' }}
-                  >
+
+            <p className="mt-2 text-[10.5px] leading-relaxed text-muted">
+              {t(
+                'pharmacyOwner.nameOnlyHint',
+                'Only the representative name can be changed here. Email and phone are set at registration.',
+              )}
+            </p>
+          </Panel>
+
+          <Panel className="p-3.5">
+            <h2 className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+              {t('pharmacyOwner.registrationDetails', 'Registration')}
+            </h2>
+            <dl className="mt-2 divide-y divide-rule">
+              {registrationRows.map(({ label, value, alert }) => (
+                <div key={label} className="flex items-baseline justify-between gap-3 py-1.5">
+                  <dt className="text-[11.5px] text-muted">{label}</dt>
+                  <dd className={'max-w-[58%] text-right text-[12px] ' + (alert ? 'text-accent' : 'text-ink')}>
                     {value}
-                  </p>
+                  </dd>
                 </div>
               ))}
-            </div>
-          </div>
+            </dl>
+          </Panel>
         </div>
       </div>
 
-      {/* Submitted Documents — full width */}
-      <div className="bg-white rounded-2xl p-6 border border-gray-100">
-        <h3 className="font-semibold text-gray-900 mb-4">{t('pharmacyOwner.submittedDocuments')}</h3>
-        <div className="space-y-3">
-          {docs.length === 0 && (
-            <p className="text-sm text-gray-400 py-2">{t('staffPages.noDocOnFile')}</p>
-          )}
-          {docs.map(doc => (
-            <div
-              key={doc.label}
-              className="flex items-center justify-between p-4 rounded-xl border border-gray-100 bg-gray-50/50"
-            >
-              <div className="flex items-center gap-3">
-                <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: '#EBF4FF' }}
-                >
-                  <DocumentTextIcon className="w-[18px] h-[18px] text-brand-navy" />
-                </div>
-                <div>
-                  <p className="text-xs text-gray-400 font-medium">{doc.label}</p>
-                  <p className="text-sm font-semibold text-gray-800 mt-0.5">{doc.value}</p>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+      <Panel className="p-3.5">
+        <h2 className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+          {t('pharmacyOwner.submittedDocuments', 'Documents on file')}
+        </h2>
 
-        {/* Warning notice */}
-        <div className="mt-4 flex items-start gap-2 px-4 py-3 rounded-xl bg-amber-50 border border-amber-200">
-          <ExclamationCircleIcon className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-          <p className="text-sm text-amber-700">{t('pharmacyOwner.documentsNotice')}</p>
-        </div>
-      </div>
+        {docs.length === 0 ? (
+          <p className="mt-2 text-[11.5px] text-muted">{t('staffPages.noDocOnFile', 'No documents on file.')}</p>
+        ) : (
+          <ul className="mt-2 space-y-1.5">
+            {docs.map((doc) => (
+              <li
+                key={doc.label}
+                className="flex items-center gap-2.5 rounded-control border border-rule bg-canvas px-2.5 py-2"
+              >
+                <DocumentTextIcon className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+                <div className="min-w-0">
+                  <p className="text-[10px] uppercase tracking-[0.06em] text-muted">{doc.label}</p>
+                  <p className="truncate text-[12px] text-ink">{doc.value}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
 
+        <div className="mt-2.5 flex items-start gap-2 rounded-control bg-canvas px-2.5 py-2">
+          <ExclamationCircleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" aria-hidden />
+          <p className="text-[11px] leading-relaxed text-muted">
+            {t(
+              'pharmacyOwner.documentsNotice',
+              'Documents cannot be changed here. Contact the E-Vuze team to replace one.',
+            )}
+          </p>
+        </div>
+      </Panel>
     </div>
   );
 }

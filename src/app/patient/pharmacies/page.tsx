@@ -7,16 +7,29 @@ import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import api from '@/lib/api';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
-import { MapPinIcon, PhoneIcon, BuildingStorefrontIcon } from '@heroicons/react/24/outline';
+import { BuildingStorefrontIcon, MapPinIcon, PhoneIcon } from '@heroicons/react/24/outline';
+import { PageHeading } from '@/components/patient/PatientShell';
+import { EmptyState, Input, Panel, Tag } from '@/components/ui';
+
+/**
+ * Pharmacies the patient can order from.
+ *
+ * Three things were wrong beyond the paint:
+ *
+ *  1. The status chip printed the raw enum ("APPROVED") and defaulted to it when
+ *     the API said nothing - so an unknown status was shown as approved.
+ *  2. The arrow beside "View details" was the literal characters "<>".
+ *  3. The Search button did nothing: the list filters as you type, so the button
+ *     was a control with no effect.
+ */
 
 interface Pharmacy {
   id: string;
   name: string;
-  address: string;
-  phone: string;
+  address?: string;
+  phone?: string;
   status?: string;
-  latitude?: number;
-  longitude?: number;
+  pharmacyStatus?: string;
   _count?: { medications: number };
 }
 
@@ -25,127 +38,122 @@ export default function BrowsePharmaciesPage() {
   const router = useRouter();
   const [pharmacies, setPharmacies] = useState<Pharmacy[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [failed, setFailed] = useState(false);
+  const [query, setQuery] = useState('');
 
-  useEffect(() => { fetchPharmacies(); }, []);
+  useEffect(() => {
+    api
+      .get('/pharmacies')
+      .then((res) => {
+        const body = res.data?.data ?? res.data;
+        setPharmacies(Array.isArray(body) ? body : []);
+      })
+      .catch(() => setFailed(true))
+      .finally(() => setLoading(false));
+  }, []);
 
-  const fetchPharmacies = async () => {
-    try {
-      setLoading(true);
-      const res = await api.get('/pharmacies');
-      setPharmacies(res.data);
-    } catch {
-      // Pharmacy list stays empty on failure
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const filteredPharmacies = useMemo(
-    () => pharmacies.filter((pharmacy) =>
-      pharmacy.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      pharmacy.address.toLowerCase().includes(searchQuery.toLowerCase())
-    ),
-    [pharmacies, searchQuery]
-  );
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return pharmacies;
+    return pharmacies.filter(
+      (p) =>
+        (p.name ?? '').toLowerCase().includes(q) ||
+        (p.address ?? '').toLowerCase().includes(q),
+    );
+  }, [pharmacies, query]);
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-      <LoadingSpinner />
-    </div>
-  );
+      <div className="flex justify-center py-16">
+        <LoadingSpinner />
+      </div>
+    );
   }
 
   return (
-    <div className="flex-1 p-6 overflow-auto">
-    <div className="max-w-7xl mx-auto space-y-6">
-      {/* Header */}
-        <div className="bg-[#EBF5FF] rounded-2xl p-8">
-        <h1 className="text-3xl sm:text-4xl font-bold mb-2 text-[#1E3A5F]">
-           {t('patient.browsePharmacies')}
-          </h1>
-        <p className="text-gray-500 text-lg">{t('patient.findPharmaciesNearYou')}</p>
+    <div className="space-y-3">
+      <PageHeading
+        title={t('patient.browsePharmacies', 'Pharmacies')}
+        lede={t('patient.findPharmaciesNearYou', 'Every pharmacy approved to dispense through E-Vuze.')}
+      />
+
+      <div className="relative">
+        <BuildingStorefrontIcon className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
+        <Input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t('patient.searchPharmacies', 'Search by name or address')}
+          aria-label={t('patient.searchPharmacies', 'Search pharmacies')}
+          className="pl-8"
+        />
       </div>
 
-      {/* Search Bar */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
-        <div className="flex gap-3">
-          <div className="flex-1 relative">
-            <input
-              type="text"
-              placeholder={t('patient.searchPharmacies')}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full px-5 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 focus:outline-none focus:border-[#2563EB] transition-colors"
-            />
-          </div>
-          <button className="px-6 py-3 rounded-xl border-2 border-gray-800 text-gray-800 font-semibold bg-white hover:bg-gray-50 transition-colors">
-            {t('common.search')}
-          </button>
-        </div>
-      </div>
+      <p className="text-[11px] text-muted">
+        {filtered.length} {filtered.length === 1 ? 'pharmacy' : 'pharmacies'}
+        {query && ` · matching “${query}”`}
+      </p>
 
-      <div className="text-gray-600 dark:text-gray-400 text-sm">
-        {filteredPharmacies.length} {t('patient.pharmaciesFound')}
-        </div>
-
-      {filteredPharmacies.length === 0 ? (
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-12 text-center">
-          <BuildingStorefrontIcon className="w-16 h-16 mx-auto mb-4 text-gray-300" />
-          <p className="text-gray-500 text-lg">
-            {searchQuery ? t('patient.noPharmaciesMatch') : t('patient.noPharmaciesAvailable')}
-          </p>
-        </div>
+      {failed ? (
+        <Panel>
+          <EmptyState
+            title={t('patient.pharmaciesUnavailable', 'Could not load pharmacies')}
+            description={t('patient.pharmaciesUnavailableHint', 'Pull to refresh, or try again in a moment.')}
+          />
+        </Panel>
+      ) : filtered.length === 0 ? (
+        <Panel>
+          <EmptyState
+            icon={<BuildingStorefrontIcon className="h-7 w-7" aria-hidden />}
+            title={
+              query
+                ? t('patient.noPharmaciesMatch', 'No pharmacy matches that')
+                : t('patient.noPharmaciesAvailable', 'No pharmacies are listed yet')
+            }
+            description={
+              query
+                ? t('patient.noPharmaciesMatchHint', 'Try a different name or the area it is in.')
+                : t('patient.noPharmaciesAvailableHint', 'Approved pharmacies appear here.')
+            }
+          />
+        </Panel>
       ) : (
-        <div className="space-y-4">
-          {filteredPharmacies.map((pharmacy) => (
-            <div
-              key={pharmacy.id}
-              onClick={() => router.push(`/patient/pharmacies/${pharmacy.id}`)}
-              className="bg-white rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-all cursor-pointer p-5"
-            >
-              <div className="flex items-center gap-4">
-                {/* Icon */}
-                <div className="w-14 h-14 bg-blue-50 rounded-xl flex items-center justify-center shrink-0">
-                  <svg className="w-7 h-7 text-[#1E3A5F]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-                      d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-                  </svg>
-                </div>
-
-                {/* Info */}
-                <div className="flex-1 min-w-0">
-                  <h3 className="font-bold text-gray-900 text-base mb-1">{pharmacy.name}</h3>
-                  <div className="flex items-start gap-1.5 text-gray-500 text-sm mb-0.5">
-                    <MapPinIcon className="w-4 h-4 shrink-0 mt-0.5" />
-                    <span>{pharmacy.address}</span>
+        <ul className="space-y-2">
+          {filtered.map((pharmacy) => {
+            const status = pharmacy.pharmacyStatus ?? pharmacy.status;
+            const open = status?.toUpperCase() === 'APPROVED';
+            return (
+              <li key={pharmacy.id}>
+                <button
+                  onClick={() => router.push(`/patient/pharmacies/${pharmacy.id}`)}
+                  className="w-full rounded-tile border border-rule bg-tile p-3.5 text-left transition-colors hover:border-muted"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="min-w-0 text-[13px] font-semibold text-ink">{pharmacy.name}</p>
+                    {status && <Tag tone={open ? 'positive' : 'neutral'}>{open ? 'open' : status.toLowerCase()}</Tag>}
                   </div>
-                  <div className="flex items-center gap-1.5 text-gray-500 text-sm">
-                    <PhoneIcon className="w-4 h-4 shrink-0" />
-                    <span>{pharmacy.phone}</span>
-                  </div>
-                </div>
 
-                {/* Right: badge + button */}
-                <div className="flex flex-col items-end gap-2 shrink-0">
-                  <span className="inline-flex items-center px-3 py-1 rounded-full border border-green-500 text-green-600 text-xs font-semibold uppercase tracking-wide">
-                    {pharmacy.status || 'APPROVED'}
-                  </span>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); router.push(`/patient/pharmacies/${pharmacy.id}`); }}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#1E3A5F] text-[#1E3A5F] text-sm font-medium hover:bg-blue-50 transition-colors"
-                  >
-                    {t('patient.viewDetails')}
-                    <span className="text-xs font-bold">&lt;&gt;</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+                  <p className="mt-1 flex items-start gap-1.5 text-[11.5px] text-muted">
+                    <MapPinIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                    <span>{pharmacy.address || 'no address recorded'}</span>
+                  </p>
+
+                  <div className="mt-0.5 flex items-center justify-between gap-2">
+                    <p className="flex items-center gap-1.5 text-[11.5px] text-muted">
+                      <PhoneIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                      <span>{pharmacy.phone || 'no phone recorded'}</span>
+                    </p>
+                    {typeof pharmacy._count?.medications === 'number' && (
+                      <span className="shrink-0 text-[10.5px] text-muted">
+                        {pharmacy._count.medications} medications
+                      </span>
+                    )}
+                  </div>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       )}
-      </div>
-  </div>
-);
+    </div>
+  );
 }

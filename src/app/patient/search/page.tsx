@@ -22,6 +22,8 @@ import { fetchNearbyPharmacies, fetchPharmacyLocations } from '@/services/pharma
 import { PharmacyLocation, DEFAULT_CENTER, DEFAULT_ZOOM } from '@/features/map/pharmacyData';
 import { useGeolocation } from '@/hooks/useGeolocation';
 import { Medication } from '@/types';
+import { PageHeading } from '@/components/patient/PatientShell';
+import { Button, Input, Panel, Tabs } from '@/components/ui';
 
 // Leaflet must never touch SSR – dynamic import is mandatory
 const MapView = dynamic(() => import('@/components/map/MapView'), {
@@ -85,7 +87,7 @@ export default function SearchPage() {
   const routes = (geoStatus === 'success' && coords && mapPharmacies.length > 0)
     ? mapPharmacies.slice(0, 3).filter(p => p.latitude && p.longitude).map(p => ({
         points: [coords, [p.latitude!, p.longitude!]] as [number, number][],
-        color: '#1E4D8C',
+        color: 'var(--color-action)',
         weight: 3,
         dashed: true
       }))
@@ -97,13 +99,17 @@ export default function SearchPage() {
     if (!q) return;
 
     if (activeTab === 'pharmacies') {
+      const q2 = q.toLowerCase();
       const filtered = allPharmacies.filter(
         (p) =>
-          p.name.toLowerCase().includes(q.toLowerCase()) ||
-          p.address.toLowerCase().includes(q.toLowerCase())
+          (p.name ?? '').toLowerCase().includes(q2) ||
+          (p.address ?? '').toLowerCase().includes(q2),
       );
-      setMapPharmacies(filtered.length ? filtered : allPharmacies);
-      if (!filtered.length) toast('No pharmacies matched.', { icon: '🔍' });
+      // Showing the full list when nothing matched told the patient their search
+      // had worked. An empty result is an answer.
+      setMapPharmacies(filtered);
+      if (!filtered.length) toast.error(t('search.noPharmaciesMatched', 'No pharmacy matches that search.'));
+      setViewMode('list');
       return;
     }
 
@@ -147,10 +153,10 @@ export default function SearchPage() {
   // ── Header slot for MapLayout ──
   const mapHeader = (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h3 className="text-lg font-bold text-gray-800 dark:text-gray-100">
+      <h3 className="text-lg font-bold text-ink ">
         {geoStatus === 'success' ? t('search.pharmaciesNearYou') : t('search.allPharmacies')}
         <span
-          className="ml-2 text-sm font-normal px-2 py-0.5 rounded-full bg-brand-navy/10 text-brand-navy"
+          className="ml-2 text-sm font-normal px-2 py-0.5 rounded-full bg-wash text-action"
         >
           {mapPharmacies.length}
         </span>
@@ -160,14 +166,14 @@ export default function SearchPage() {
         <button
           onClick={() => setViewMode('map')}
           title="Map view"
-          className={`p-2.5 rounded-xl transition-all ${viewMode === 'map' ? 'bg-brand-teal text-white' : 'bg-gray-200 text-gray-500'}`}
+          className={`p-2.5 rounded-control transition-all ${viewMode === 'map' ? 'bg-action text-white' : 'bg-canvas text-muted'}`}
         >
           <MapIcon className="w-5 h-5" />
         </button>
         <button
           onClick={() => setViewMode('list')}
           title="List view"
-          className={`p-2.5 rounded-xl transition-all ${viewMode === 'list' ? 'bg-brand-teal text-white' : 'bg-gray-200 text-gray-500'}`}
+          className={`p-2.5 rounded-control transition-all ${viewMode === 'list' ? 'bg-action text-white' : 'bg-canvas text-muted'}`}
         >
           <ListBulletIcon className="w-5 h-5" />
         </button>
@@ -176,55 +182,43 @@ export default function SearchPage() {
   );
 
   return (
-    <div className="space-y-6">
-      {/* Page header */}
-      <div
-        className="rounded-2xl shadow-xl p-8 text-white"
-        style={{ background: 'linear-gradient(135deg, var(--color-brand-navy), var(--color-brand-navy-dark))' }}
-      >
-        <h1 className="text-3xl sm:text-4xl font-bold mb-2">{t('patient.findPharmacyAndMedicine')}</h1>
-        <p className="text-blue-100 text-lg">{t('search.searchNearby')}</p>
-      </div>
+    <div className="space-y-3">
+      <PageHeading
+        title={t('patient.findPharmacyAndMedicine', 'Find a pharmacy or medicine')}
+        lede={t('search.searchNearby', 'Search your area, or browse every pharmacy on E-Vuze.')}
+      />
 
       {/* Search bar */}
-      <form onSubmit={handleSearch} className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-4">
-        <div className="flex gap-3">
-          <div className="flex-1 relative">
-            <MagnifyingGlassIcon className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              type="text"
-              placeholder={
-                activeTab === 'pharmacies'
-                  ? t('search.searchPharmaciesPlaceholder')
-                  : t('search.searchPlaceholder')
-              }
+      <Panel className="p-2.5">
+        <form onSubmit={handleSearch} className="flex gap-2">
+          <div className="relative flex-1">
+            <MagnifyingGlassIcon className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
+            <Input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-12 pr-4 py-3 border-2 border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-xl outline-none focus:ring-2 transition-all"
-              style={{ '--tw-ring-color': '#2D9B8A' } as React.CSSProperties}
+              placeholder={
+                activeTab === 'pharmacies'
+                  ? t('search.searchPharmaciesPlaceholder', 'Pharmacy name or area')
+                  : t('search.searchPlaceholder', 'Medicine name')
+              }
+              aria-label={t('common.search', 'Search')}
+              className="pl-8"
             />
           </div>
-          <button
-            type="submit"
-            className="px-6 py-3 rounded-xl text-white font-semibold transition-all shadow-lg hover:opacity-90 whitespace-nowrap bg-brand-teal"
-          >
-            {t('common.search')}
-          </button>
-        </div>
-      </form>
+          <Button type="submit" className="shrink-0">
+            {t('common.search', 'Search')}
+          </Button>
+        </form>
+      </Panel>
 
-      {/* Tab bar */}
-      <div className="flex gap-3 flex-wrap">
-        {(['pharmacies', 'medications'] as const).map((tab) => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={`px-6 py-3 rounded-xl font-semibold transition-all ${activeTab === tab ? 'bg-brand-navy text-white' : 'bg-gray-200 text-gray-700'}`}
-          >
-            {tab === 'pharmacies' ? t('pharmacies.pharmacies') : t('medications.medications')}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        items={[
+          { id: 'pharmacies', label: t('pharmacies.pharmacies', 'Pharmacies') },
+          { id: 'medications', label: t('medications.medications', 'Medicines') },
+        ]}
+        value={activeTab}
+        onChange={(id) => setActiveTab(id as 'pharmacies' | 'medications')}
+      />
 
       {/* ── PHARMACIES TAB ── */}
       {activeTab === 'pharmacies' && (
@@ -238,14 +232,13 @@ export default function SearchPage() {
           {/* "Find Near Me" prompt */}
           {geoStatus !== 'success' && geoStatus !== 'denied' && (
             <div
-              className="rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-white"
-              style={{ background: 'linear-gradient(135deg, var(--color-brand-teal), #207a6c)' }}
+              className="flex flex-col items-start justify-between gap-3 rounded-tile border border-rule bg-wash p-3.5 sm:flex-row sm:items-center"
             >
               <div className="flex items-center gap-3">
-                <MapPinIcon className="w-8 h-8 shrink-0" />
+                <MapPinIcon className="h-6 w-6 shrink-0 text-action" aria-hidden />
                 <div>
-                  <p className="font-bold text-lg">{t('search.findNearMe')}</p>
-                  <p className="text-sm opacity-90">
+                  <p className="text-[13px] font-semibold text-ink">{t('search.findNearMe')}</p>
+                  <p className="text-[11.5px] text-muted">
                     {t('search.locationAccessDesc')}
                   </p>
                 </div>
@@ -253,7 +246,7 @@ export default function SearchPage() {
               <button
                 onClick={requestLocation}
                 disabled={geoStatus === 'loading'}
-                className="shrink-0 px-6 py-2.5 bg-white font-bold text-sm rounded-xl transition-all hover:bg-gray-50 disabled:opacity-60 text-brand-teal"
+                className="shrink-0 px-6 py-2.5 bg-tile font-bold text-sm rounded-control transition-all hover:bg-canvas disabled:opacity-60 text-action"
               >
                 {geoStatus === 'loading' ? t('search.locating') : t('search.useMyLocation')}
               </button>
@@ -321,24 +314,24 @@ export default function SearchPage() {
           {!medLoading && searched && medications.length > 0 && (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {medications.map((med) => (
-                <div key={med.id} className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg hover:shadow-xl transition-all overflow-hidden">
+                <div key={med.id} className="bg-tile  rounded-tile shadow-lg hover:shadow-xl transition-all overflow-hidden">
                   <div className="p-6 space-y-4">
                     <div>
-                      <h3 className="font-bold text-xl text-gray-800 dark:text-gray-100 mb-1">{med.name}</h3>
-                      <p className="text-sm text-gray-500">{t('search.availableAt')} {med.pharmacy?.name}</p>
+                      <h3 className="font-bold text-xl text-ink  mb-1">{med.name}</h3>
+                      <p className="text-sm text-muted">{t('search.availableAt')} {med.pharmacy?.name}</p>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-2xl font-bold text-brand-navy">
+                      <span className="text-2xl font-bold text-action">
                         RWF {med.price?.toLocaleString()}
                       </span>
-                      <span className={`px-3 py-1 rounded-full text-xs font-semibold ${med.quantity > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>
+                      <span className={`px-3 py-1 rounded-full text-xs font-semibold ${med.quantity > 0 ? 'bg-wash text-action-press' : 'bg-accent-wash text-accent'}`}>
                         {med.quantity > 0 ? `${t('inventory.inStock')} (${med.quantity})` : t('inventory.outOfStock')}
                       </span>
                     </div>
                     <button
                       onClick={() => handleAddToCart(med)}
                       disabled={med.quantity === 0}
-                      className="w-full py-3 rounded-xl text-white font-semibold transition-all disabled:opacity-40 bg-brand-teal"
+                      className="w-full py-3 rounded-control text-white font-semibold transition-all disabled:opacity-40 bg-action"
                     >
                       {t('medications.addToCart')}
                     </button>
@@ -348,15 +341,15 @@ export default function SearchPage() {
             </div>
           )}
           {!medLoading && searched && medications.length === 0 && (
-            <div className="bg-white dark:bg-gray-800 rounded-2xl p-12 text-center shadow">
+            <div className="bg-tile  rounded-tile p-12 text-center shadow">
               <p className="text-5xl mb-3">💊</p>
-              <p className="text-gray-500 text-lg">{t('search.noMedicationsFound')}</p>
+              <p className="text-muted text-lg">{t('search.noMedicationsFound')}</p>
             </div>
           )}
           {!searched && (
-            <div className="bg-white dark:bg-gray-800 rounded-2xl p-12 text-center shadow">
+            <div className="bg-tile  rounded-tile p-12 text-center shadow">
               <p className="text-5xl mb-3">🔍</p>
-              <p className="text-gray-500 text-lg">{t('search.enterMedicationName')}</p>
+              <p className="text-muted text-lg">{t('search.enterMedicationName')}</p>
             </div>
           )}
         </>

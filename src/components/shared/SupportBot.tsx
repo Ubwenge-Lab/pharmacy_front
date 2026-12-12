@@ -17,6 +17,9 @@ interface SupportBotProps {
   open?: boolean;
   onOpen?: () => void;
   onClose?: () => void;
+  /** When the shell offers support from its own toolbar, the floating button would
+   *  only duplicate it - and it sat on top of the last table column. */
+  hideTrigger?: boolean;
 }
 
 /**
@@ -29,7 +32,7 @@ interface SupportBotProps {
  * The floating button also sat exactly on top of the phone bottom dock, so it
  * lifts clear of it on small screens.
  */
-export default function SupportBot({ open: openProp, onOpen, onClose }: SupportBotProps) {
+export default function SupportBot({ open: openProp, onOpen, onClose, hideTrigger = false }: SupportBotProps) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const firstName = user?.profile?.firstName ?? user?.email?.split('@')[0] ?? 'there';
@@ -78,13 +81,15 @@ export default function SupportBot({ open: openProp, onOpen, onClose }: SupportB
 
   return (
     <>
-      <button
-        onClick={handleOpen}
-        className="fixed bottom-24 right-4 z-40 grid h-12 w-12 place-items-center rounded-full bg-action text-white shadow-[0_10px_24px_-10px_rgba(27,33,28,0.6)] transition-colors hover:bg-action-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action sm:bottom-6 sm:right-6"
-        aria-label={t('supportBot.contactSupport', 'Contact support')}
-      >
-        <ChatBubbleOvalLeftEllipsisIcon className="h-5 w-5" aria-hidden />
-      </button>
+      {!hideTrigger && (
+        <button
+          onClick={handleOpen}
+          className="fixed bottom-24 right-4 z-40 grid h-12 w-12 place-items-center rounded-full bg-action text-white shadow-[0_10px_24px_-10px_rgba(27,33,28,0.6)] transition-colors hover:bg-action-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action sm:bottom-6 sm:right-6"
+          aria-label={t('supportBot.contactSupport', 'Contact support')}
+        >
+          <ChatBubbleOvalLeftEllipsisIcon className="h-5 w-5" aria-hidden />
+        </button>
+      )}
 
       <Dialog
         open={isOpen}
@@ -92,7 +97,9 @@ export default function SupportBot({ open: openProp, onOpen, onClose }: SupportB
         title={
           ticketRef
             ? t('supportBot.messageSent', 'Message sent')
-            : `${t('supportBot.hello', 'Hello')} ${firstName}`
+            : firstName && !/\d/.test(firstName)
+              ? `${t('supportBot.hello', 'Hello')} ${firstName}`
+              : t('supportBot.contactSupport', 'Contact support')
         }
         description={
           ticketRef

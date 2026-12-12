@@ -54,10 +54,13 @@ export default function PharmacyLayout({ children }: { children: React.ReactNode
         onToggleCollapsed={toggleCollapsed}
       />
 
-      <SupportBot open={supportOpen} onOpen={() => setSupportOpen(true)} onClose={() => setSupportOpen(false)} />
+      <SupportBot open={supportOpen} onOpen={() => setSupportOpen(true)} onClose={() => setSupportOpen(false)} hideTrigger />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <PharmacyTopbar onMenuClick={() => setSidebarOpen(true)} />
+        <PharmacyTopbar
+          onMenuClick={() => setSidebarOpen(true)}
+          onSupport={() => setSupportOpen(true)}
+        />
         <main className="flex-1 overflow-auto px-4 pb-20 pt-4 lg:px-6 lg:pb-16 lg:pt-5">
           <div className="mx-auto max-w-[1180px]">{children}</div>
         </main>

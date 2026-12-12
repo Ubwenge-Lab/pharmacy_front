@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import {
   Bars3Icon,
   BellIcon,
+  ChatBubbleOvalLeftEllipsisIcon,
   UserCircleIcon,
   ArrowRightOnRectangleIcon,
 } from '@heroicons/react/24/outline';
@@ -18,9 +19,10 @@ import { useUnreadNotifications } from '@/hooks/useUnreadNotifications';
 
 interface PharmacyTopbarProps {
   onMenuClick?: () => void;
+  onSupport?: () => void;
 }
 
-export default function PharmacyTopbar({ onMenuClick }: PharmacyTopbarProps) {
+export default function PharmacyTopbar({ onMenuClick, onSupport }: PharmacyTopbarProps) {
   const { t } = useTranslation();
   const { user, logout } = useAuth();
   const router = useRouter();
@@ -96,6 +98,17 @@ export default function PharmacyTopbar({ onMenuClick }: PharmacyTopbarProps) {
           </div>
 
           <ThemeToggle />
+
+          {onSupport && (
+            <button
+              onClick={onSupport}
+              className="grid h-9 w-9 place-items-center rounded-control text-muted transition-colors hover:bg-canvas hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
+              aria-label={t('supportBot.contactSupport', 'Contact support')}
+              title={t('supportBot.contactSupport', 'Contact support')}
+            >
+              <ChatBubbleOvalLeftEllipsisIcon className="h-[18px] w-[18px]" aria-hidden />
+            </button>
+          )}
 
           <Link
             href="/pharmacy/notifications"

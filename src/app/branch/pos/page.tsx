@@ -369,7 +369,7 @@ export default function POSPage() {
 
   <div className="flex gap-3">
   <button onClick={handlePrint}
-  className="flex-1 flex items-center justify-center gap-2 bg-gray-800 hover:bg-gray-900 text-white py-3 rounded-control font-medium transition-colors">
+  className="flex-1 flex items-center justify-center gap-2 bg-ink hover:bg-action-press text-white py-3 rounded-control font-medium transition-colors">
   <PrinterIcon className="w-5 h-5" /> Print Receipt
   </button>
   <button onClick={clearCart}
@@ -427,7 +427,7 @@ export default function POSPage() {
   placeholder="Search medications..."
   value={search}
   onChange={e => setSearch(e.target.value)}
-  className="w-full pl-10 pr-4 py-2.5 rounded-control border border-rule bg-tile text-sm focus:outline-none focus:ring-2 focus:ring-brand-teal"
+  className="w-full pl-10 pr-4 py-2.5 rounded-control border border-rule bg-tile text-sm focus:outline-none focus:ring-2 focus:ring-action"
   />
   </div>
 
@@ -526,13 +526,13 @@ export default function POSPage() {
   placeholder="Customer name (opt.)"
   value={patientName}
   onChange={e => setPatientName(e.target.value)}
-  className="text-xs px-3 py-2 rounded-lg border border-rule bg-canvas text-ink focus:outline-none focus:ring-1 focus:ring-brand-teal"
+  className="text-xs px-3 py-2 rounded-lg border border-rule bg-canvas text-ink focus:outline-none focus:ring-1 focus:ring-action"
   />
   <input
   placeholder="Phone (opt.)"
   value={patientPhone}
   onChange={e => setPatientPhone(e.target.value)}
-  className="text-xs px-3 py-2 rounded-lg border border-rule bg-canvas text-ink focus:outline-none focus:ring-1 focus:ring-brand-teal"
+  className="text-xs px-3 py-2 rounded-lg border border-rule bg-canvas text-ink focus:outline-none focus:ring-1 focus:ring-action"
   />
   </div>
 
@@ -545,7 +545,7 @@ export default function POSPage() {
   placeholder="0"
   value={discount || ''}
   onChange={e => setDiscount(parseFloat(e.target.value) || 0)}
-  className="flex-1 text-xs px-3 py-2 rounded-lg border border-rule bg-canvas text-ink focus:outline-none focus:ring-1 focus:ring-brand-teal"
+  className="flex-1 text-xs px-3 py-2 rounded-lg border border-rule bg-canvas text-ink focus:outline-none focus:ring-1 focus:ring-action"
   />
   <span className="text-xs text-muted">RWF</span>
   </div>
@@ -591,7 +591,7 @@ export default function POSPage() {
   placeholder="Amount received"
   value={amountReceived}
   onChange={e => setAmountReceived(e.target.value)}
-  className="flex-1 text-sm px-3 py-2.5 rounded-control border border-rule bg-tile text-ink focus:outline-none focus:ring-2 focus:ring-brand-teal font-semibold"
+  className="flex-1 text-sm px-3 py-2.5 rounded-control border border-rule bg-tile text-ink focus:outline-none focus:ring-2 focus:ring-action font-semibold"
   />
   </div>
 
@@ -639,7 +639,7 @@ export default function POSPage() {
   value={scanInput}
   onChange={e => setScanInput(e.target.value)}
   placeholder='{"id":"…","hash":"…"} or prescription id'
-  className="w-full px-3 py-2 rounded-control border border-rule bg-canvas text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-teal"
+  className="w-full px-3 py-2 rounded-control border border-rule bg-canvas text-sm font-mono focus:outline-none focus:ring-2 focus:ring-action"
   />
   <button
   onClick={handleScanRx}

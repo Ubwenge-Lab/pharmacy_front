@@ -158,7 +158,7 @@ export default function OrderDetailsPage() {
       </button>
 
     {/* Order Header */}
-      <div className="bg-linear-to-r from-action-press to-action rounded-tile shadow-xl p-8 text-white">
+      <div className="bg-action rounded-tile shadow-xl p-8 text-white">
       <div className="flex justify-between items-start flex-wrap gap-4">
         <div>
           <h1 className="text-3xl font-bold mb-2">
@@ -190,7 +190,7 @@ export default function OrderDetailsPage() {
       )}
 
         {order.status === 'CANCELLED' && order.cancellationReason && (
-          <div className="mt-6 bg-accent-wash0/20 backdrop-blur-sm rounded-control p-4 border border-red-300/30">
+          <div className="mt-6 bg-accent-wash/20 backdrop-blur-sm rounded-control p-4 border border-accent/40/30">
           <p className="text-sm font-semibold mb-1">{t('orders2.cancellationReason')}</p>
           <p className="text-sm text-white/90">{order.cancellationReason}</p>
         </div>
@@ -228,7 +228,7 @@ export default function OrderDetailsPage() {
                 {t('orders.quantity')}: {item.quantity} × {formatCurrency(Number(item.price ?? 0))}
                 </p>
             </div>
-            <p className="font-bold text-lg bg-linear-to-r from-action-press to-action bg-clip-text text-transparent">
+            <p className="font-bold text-lg text-action">
               {formatCurrency(Number(item.price ?? 0) * Number(item.quantity ?? 0))}
               </p>
           </div>
@@ -249,7 +249,7 @@ export default function OrderDetailsPage() {
     )}
 
       {/* Payment Summary */}
-      <div className="bg-linear-to-br from-action-press/5 to-action/5  rounded-tile shadow-lg p-6">
+      <div className="bg-canvas  rounded-tile shadow-lg p-6">
       <h2 className="font-bold text-xl mb-4 text-ink ">{t('orders.paymentSummary')}</h2>
       <div className="space-y-3">
         <div className="flex justify-between text-ink ">
@@ -267,7 +267,7 @@ export default function OrderDetailsPage() {
         )}
           <div className="border-t-2 border-rule-strong pt-3 flex justify-between font-bold text-xl">
           <span className="text-ink ">{t('orders.total')}</span>
-          <span className="bg-linear-to-r from-action-press to-action bg-clip-text text-transparent">
+          <span className="text-action">
             {formatCurrency(Number(order.total ?? 0))}
             </span>
         </div>
@@ -356,7 +356,7 @@ export default function OrderDetailsPage() {
             value={cancellationReason}
             onChange={(e) => setCancellationReason(e.target.value)}
             placeholder={t('orders2.cancellationReason')}
-            className="w-full px-4 py-3 border-2 border-rule-strong   rounded-control focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none transition-all resize-none"
+            className="w-full px-4 py-3 border-2 border-rule-strong   rounded-control focus:ring-2 focus:ring-accent focus:border-transparent outline-none transition-all resize-none"
             rows={3}
           />
         <button

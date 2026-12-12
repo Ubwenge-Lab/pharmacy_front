@@ -621,7 +621,7 @@ export default function AddMedicationPage() {
                           ))}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-gray-50">
+                      <tbody className="divide-y divide-rule">
                         {parsedRows.map((row, idx) => (
                           <tr key={idx} className={row._errors.length > 0 ? 'bg-accent-wash' : 'hover:bg-canvas'}>
                             <td className="px-3 py-2.5 text-muted">{idx + 1}</td>

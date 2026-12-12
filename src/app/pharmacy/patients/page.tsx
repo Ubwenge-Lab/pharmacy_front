@@ -401,9 +401,9 @@ export default function PharmacyPatientsPage() {
               <div key={order.id} className="flex items-center justify-between p-5 border border-rule rounded-tile hover:shadow-sm transition-shadow">
                 <div className="flex items-center gap-5">
                   <div className={`p-2.5 rounded-full ${
-                    order.status === 'COMPLETED' ? 'text-action bg-wash border border-green-100' :
+                    order.status === 'COMPLETED' ? 'text-action bg-wash border border-action/30' :
                     order.status === 'ACCEPTED' ? 'text-action bg-wash border border-action/30' :
-                    'text-accent bg-accent-wash border border-orange-100'
+                    'text-accent bg-accent-wash border border-accent/30'
                   }`}>
                     {order.status === 'COMPLETED' ? <CheckBadgeIcon className="w-6 h-6" /> :
                      order.status === 'ACCEPTED' ? <CheckCircleIcon className="w-6 h-6" /> :
@@ -656,7 +656,7 @@ export default function PharmacyPatientsPage() {
                         <p className="font-extrabold text-ink text-base">{patient.firstName} {patient.lastName}</p>
                         <div className="flex items-center gap-2 mt-1">
                           {patient.memberStatus === 'VIP' ? (
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-wash border border-purple-100 text-action font-bold">
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-wash border border-rule text-action font-bold">
                               {t('patientPageUI.statusVip') || 'VIP'}
                             </span>
                           ) : patient.memberStatus === 'NEW' ? (
@@ -665,7 +665,7 @@ export default function PharmacyPatientsPage() {
                             </span>
                           ) : null}
                           
-                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-wash border border-green-100 text-action-press font-bold">
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-wash border border-action/30 text-action-press font-bold">
                             {t('patientPageUI.statusActive') || 'Active'}
                           </span>
                         </div>

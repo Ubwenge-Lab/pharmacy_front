@@ -234,14 +234,14 @@ export default function DirectPrescriptionUploadPage() {
   placeholder="Patient name (e.g., John Mugisha)"
   value={walkInName}
   onChange={e => setWalkInName(e.target.value)}
-  className="w-full px-4 py-2.5 rounded-control border border-rule bg-canvas text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand-teal"
+  className="w-full px-4 py-2.5 rounded-control border border-rule bg-canvas text-sm text-ink focus:outline-none focus:ring-2 focus:ring-action"
   />
   <input
   type="tel"
   placeholder="Phone (e.g., 2567XXXXXXXX) — optional"
   value={walkInPhone}
   onChange={e => setWalkInPhone(e.target.value)}
-  className="w-full px-4 py-2.5 rounded-control border border-rule bg-canvas text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand-teal"
+  className="w-full px-4 py-2.5 rounded-control border border-rule bg-canvas text-sm text-ink focus:outline-none focus:ring-2 focus:ring-action"
   />
   <p className="text-xs text-muted">
   A guest patient record is created automatically — no registration needed.
@@ -270,7 +270,7 @@ export default function DirectPrescriptionUploadPage() {
   placeholder="Search by name, phone, or MRN..."
   value={patientSearch}
   onChange={e => handleSearchChange(e.target.value)}
-  className="w-full pl-9 pr-4 py-2.5 rounded-control border border-rule bg-canvas text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand-teal"
+  className="w-full pl-9 pr-4 py-2.5 rounded-control border border-rule bg-canvas text-sm text-ink focus:outline-none focus:ring-2 focus:ring-action"
   />
   </div>
   {searchResults.length > 0 && (
@@ -353,7 +353,7 @@ export default function DirectPrescriptionUploadPage() {
   placeholder="E.g., patient presents with fever, doctor's name, date of prescription..."
   value={notes}
   onChange={e => setNotes(e.target.value)}
-  className="w-full px-4 py-3 rounded-control border border-rule bg-canvas text-sm text-ink resize-none focus:outline-none focus:ring-2 focus:ring-brand-teal"
+  className="w-full px-4 py-3 rounded-control border border-rule bg-canvas text-sm text-ink resize-none focus:outline-none focus:ring-2 focus:ring-action"
   />
   </div>
 

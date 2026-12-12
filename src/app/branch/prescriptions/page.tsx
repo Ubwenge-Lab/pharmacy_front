@@ -234,7 +234,7 @@ export default function PrescriptionQueuePage() {
   placeholder="Medication name *"
   value={it.name}
   onChange={(e) => updateEditable(idx, { name: e.target.value })}
-  className="col-span-4 px-3 py-2 rounded-lg border border-rule bg-canvas text-sm focus:outline-none focus:ring-2 focus:ring-brand-teal"
+  className="col-span-4 px-3 py-2 rounded-lg border border-rule bg-canvas text-sm focus:outline-none focus:ring-2 focus:ring-action"
   />
   <input
   placeholder="Dosage"

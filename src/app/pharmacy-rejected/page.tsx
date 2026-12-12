@@ -171,7 +171,7 @@ export default function PharmacyRejectedPage() {
   value={formData.name}
   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
   required
-  className="w-full px-4 py-3 border-2 border-rule-strong rounded-control focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none"
+  className="w-full px-4 py-3 border-2 border-rule-strong rounded-control focus:ring-2 focus:ring-accent focus:border-transparent outline-none"
   />
   </div>
 
@@ -184,7 +184,7 @@ export default function PharmacyRejectedPage() {
   value={formData.representativeName}
   onChange={(e) => setFormData({ ...formData, representativeName: e.target.value })}
   required
-  className="w-full px-4 py-3 border-2 border-rule-strong rounded-control focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none"
+  className="w-full px-4 py-3 border-2 border-rule-strong rounded-control focus:ring-2 focus:ring-accent focus:border-transparent outline-none"
   />
   </div>
 
@@ -197,7 +197,7 @@ export default function PharmacyRejectedPage() {
   value={formData.phone}
   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
   required
-  className="w-full px-4 py-3 border-2 border-rule-strong rounded-control focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none"
+  className="w-full px-4 py-3 border-2 border-rule-strong rounded-control focus:ring-2 focus:ring-accent focus:border-transparent outline-none"
   />
   </div>
 
@@ -210,7 +210,7 @@ export default function PharmacyRejectedPage() {
   value={formData.dateOfIncorporation}
   onChange={(e) => setFormData({ ...formData, dateOfIncorporation: e.target.value })}
   required
-  className="w-full px-4 py-3 border-2 border-rule-strong rounded-control focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none"
+  className="w-full px-4 py-3 border-2 border-rule-strong rounded-control focus:ring-2 focus:ring-accent focus:border-transparent outline-none"
   />
   </div>
   </div>
@@ -224,7 +224,7 @@ export default function PharmacyRejectedPage() {
   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
   required
   rows={3}
-  className="w-full px-4 py-3 border-2 border-rule-strong rounded-control focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none"
+  className="w-full px-4 py-3 border-2 border-rule-strong rounded-control focus:ring-2 focus:ring-accent focus:border-transparent outline-none"
   />
   </div>
 

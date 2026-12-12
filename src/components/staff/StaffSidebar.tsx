@@ -35,7 +35,7 @@ export default function StaffSidebar({ open = false, onClose }: StaffSidebarProp
 
   return (
     <aside
-      className={`fixed inset-y-0 left-0 z-40 flex flex-col w-64 transition-transform duration-300 bg-brand-navy ${open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
+      className={`fixed inset-y-0 left-0 z-40 flex flex-col w-64 transition-transform duration-300 bg-action-press ${open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
     >
       {/* Header */}
       <div className="px-6 py-7 border-b border-white/10 flex items-center justify-between shrink-0">
@@ -43,7 +43,7 @@ export default function StaffSidebar({ open = false, onClose }: StaffSidebarProp
           <p className="text-white text-2xl font-bold tracking-tight">E-Vuze</p>
           <p className="text-white/60 text-sm mt-0.5">{t('staff.portal')}</p>
         </div>
-        <button onClick={onClose} className="lg:hidden p-1 rounded-lg hover:bg-white/10" aria-label="Close sidebar">
+        <button onClick={onClose} className="lg:hidden p-1 rounded-lg hover:bg-tile/10" aria-label="Close sidebar">
           <XMarkIcon className="w-[18px] h-[18px] text-white/70" />
         </button>
       </div>
@@ -54,7 +54,7 @@ export default function StaffSidebar({ open = false, onClose }: StaffSidebarProp
           const active = isActive(href);
           return (
             <Link key={href + label} href={href} onClick={onClose}
-              className={`flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all ${active ? 'text-white shadow-md bg-brand-teal' : 'text-white/70 hover:text-white hover:bg-white/10'}`}
+              className={`flex items-center justify-between px-4 py-3 rounded-control text-sm font-medium transition-all ${active ? 'text-white shadow-md bg-action' : 'text-white/70 hover:text-white hover:bg-tile/10'}`}
             >
               <div className="flex items-center gap-3">
                 <Icon className="w-[18px] h-[18px]" />
@@ -75,7 +75,7 @@ export default function StaffSidebar({ open = false, onClose }: StaffSidebarProp
             localStorage.clear();
             logout();
           }}
-          className="flex items-center gap-3 w-full px-4 py-3 rounded-xl text-white/70 hover:text-white hover:bg-white/10 text-sm font-medium"
+          className="flex items-center gap-3 w-full px-4 py-3 rounded-control text-white/70 hover:text-white hover:bg-tile/10 text-sm font-medium"
         >
           <ArrowRightOnRectangleIcon className="w-[18px] h-[18px]" />
           {t('common.logout')}

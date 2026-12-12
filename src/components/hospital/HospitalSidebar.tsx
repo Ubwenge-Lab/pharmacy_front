@@ -26,8 +26,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 
-const NAVY = '#1E3A5F';
-const TEAL = '#38BDF8';
+const NAVY = 'var(--color-action-press)';
+const TEAL = 'var(--color-action)';
 
 const DOCTOR_NAV = [
   { href: '/hospital/doctor/dashboard',     icon: LayoutDashboard, labelKey: 'hospital.dashboard' },
@@ -113,7 +113,7 @@ export default function HospitalSidebar({ portalType, open = false, onClose }: P
           <p className="text-white text-2xl font-bold tracking-tight">E-Vuze</p>
           <p className="text-white/60 text-sm mt-0.5">{t(PORTAL_LABEL_KEY[portalType])}</p>
         </div>
-        <button onClick={onClose} className="lg:hidden p-1 rounded-lg hover:bg-white/10" aria-label="Close sidebar">
+        <button onClick={onClose} className="lg:hidden p-1 rounded-lg hover:bg-tile/10" aria-label="Close sidebar">
           <X size={18} className="text-white/70" />
         </button>
       </div>
@@ -127,8 +127,8 @@ export default function HospitalSidebar({ portalType, open = false, onClose }: P
               key={href}
               href={href}
               onClick={onClose}
-              className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${
-                active ? 'text-white shadow-md' : 'text-white/70 hover:text-white hover:bg-white/10'
+              className={`flex items-center gap-3 px-4 py-3 rounded-control text-sm font-medium transition-all ${
+                active ? 'text-white shadow-md' : 'text-white/70 hover:text-white hover:bg-tile/10'
               }`}
               style={active ? { backgroundColor: TEAL } : {}}
             >
@@ -143,7 +143,7 @@ export default function HospitalSidebar({ portalType, open = false, onClose }: P
       <div className="px-4 pb-5 shrink-0">
         <button
           onClick={logout}
-          className="flex items-center gap-3 w-full px-4 py-3 rounded-xl text-white/70 hover:text-white hover:bg-white/10 text-sm font-medium"
+          className="flex items-center gap-3 w-full px-4 py-3 rounded-control text-white/70 hover:text-white hover:bg-tile/10 text-sm font-medium"
         >
           <LogOut size={18} />
           {t('hospital.signOut')}

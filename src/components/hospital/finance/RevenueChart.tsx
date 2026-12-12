@@ -57,19 +57,19 @@ export default function RevenueChart({
   const ChartComponent = variant === 'bar' ? BarChart : LineChart;
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 flex flex-col gap-4">
+    <div className="bg-tile rounded-tile border border-rule shadow-sm p-6 flex flex-col gap-4">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <h2 className="text-base font-semibold text-slate-900">{title}</h2>
-        <div className="flex items-center bg-slate-100 rounded-full p-0.5 gap-0.5">
+        <h2 className="text-base font-semibold text-ink">{title}</h2>
+        <div className="flex items-center bg-canvas rounded-full p-0.5 gap-0.5">
           {PERIODS.map((p) => (
             <button
               key={p}
               onClick={() => handlePeriod(p)}
               className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
                 period === p
-                  ? 'bg-brand-navy text-white shadow-sm'
-                  : 'text-slate-500 hover:text-slate-800'
+                  ? 'bg-action-press text-white shadow-sm'
+                  : 'text-muted hover:text-ink'
               }`}
             >
               {p}
@@ -88,12 +88,12 @@ export default function RevenueChart({
                 dataKey="label"
                 axisLine={false}
                 tickLine={false}
-                tick={{ fontSize: 11, fill: '#94a3b8' }}
+                tick={{ fontSize: 11, fill: 'var(--color-muted)' }}
               />
               <YAxis
                 axisLine={false}
                 tickLine={false}
-                tick={{ fontSize: 11, fill: '#94a3b8' }}
+                tick={{ fontSize: 11, fill: 'var(--color-muted)' }}
                 tickFormatter={fmtRWF}
                 width={45}
               />
@@ -102,7 +102,7 @@ export default function RevenueChart({
                 contentStyle={{ borderRadius: 12, border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}
               />
               {showExpenses && <Legend />}
-              <Bar dataKey="revenue" fill="#1E4D8C" radius={[4, 4, 0, 0]} name="Revenue" />
+              <Bar dataKey="revenue" fill="var(--color-action)" radius={[4, 4, 0, 0]} name="Revenue" />
               {showExpenses && (
                 <Bar dataKey="expenses" fill="#93c5fd" radius={[4, 4, 0, 0]} name="Expenses" />
               )}
@@ -114,12 +114,12 @@ export default function RevenueChart({
                 dataKey="label"
                 axisLine={false}
                 tickLine={false}
-                tick={{ fontSize: 11, fill: '#94a3b8' }}
+                tick={{ fontSize: 11, fill: 'var(--color-muted)' }}
               />
               <YAxis
                 axisLine={false}
                 tickLine={false}
-                tick={{ fontSize: 11, fill: '#94a3b8' }}
+                tick={{ fontSize: 11, fill: 'var(--color-muted)' }}
                 tickFormatter={fmtRWF}
                 width={45}
               />
@@ -131,9 +131,9 @@ export default function RevenueChart({
               <Line
                 type="monotone"
                 dataKey="revenue"
-                stroke="#1E4D8C"
+                stroke="var(--color-action)"
                 strokeWidth={2.5}
-                dot={{ r: 3, fill: '#1E4D8C' }}
+                dot={{ r: 3, fill: 'var(--color-action)' }}
                 name="Revenue"
               />
               {showExpenses && (

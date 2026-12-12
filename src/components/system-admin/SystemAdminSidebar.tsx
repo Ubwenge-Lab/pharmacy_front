@@ -50,13 +50,13 @@ export default function SystemAdminSidebar({ open = false, onClose, collapsed = 
         ${open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
         lg:translate-x-0 lg:min-h-screen lg:sticky lg:top-0 lg:self-start
       `}
-      style={{ backgroundColor: '#0F172A', color: '#CBD5E1' }}
+      style={{ backgroundColor: 'var(--color-ink)', color: '#CBD5E1' }}
     >
       {/* Brand header */}
       <div className={`shrink-0 ${collapsed ? 'lg:p-3' : 'p-6'}`}>
         <div className={`flex items-center justify-between mb-8 ${collapsed ? 'lg:flex-col lg:gap-3 lg:justify-center lg:mb-4' : ''}`}>
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl overflow-hidden flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-control overflow-hidden flex items-center justify-center shrink-0">
               <Image
                 src="/E-Vuze Logo.svg"
                 alt="E-Vuze"
@@ -67,14 +67,14 @@ export default function SystemAdminSidebar({ open = false, onClose, collapsed = 
             </div>
             <div className={collapsed ? 'lg:hidden' : ''}>
               <h1 className="text-xl font-bold text-white">E-Vuze</h1>
-              <p className="text-xs" style={{ color: '#94A3B8' }}>Engineer Portal</p>
+              <p className="text-xs" style={{ color: 'var(--color-muted)' }}>Engineer Portal</p>
             </div>
           </div>
           <div className="flex items-center gap-1">
             <button
               onClick={onClose}
               className="lg:hidden p-1 rounded-lg transition-colors"
-              style={{ color: '#94A3B8' }}
+              style={{ color: 'var(--color-muted)' }}
               aria-label="Close sidebar"
             >
               <XMarkIcon className="w-5 h-5" />
@@ -82,7 +82,7 @@ export default function SystemAdminSidebar({ open = false, onClose, collapsed = 
             <button
               onClick={onToggleCollapsed}
               className="hidden lg:flex p-1.5 rounded-lg transition-colors"
-              style={{ color: '#94A3B8' }}
+              style={{ color: 'var(--color-muted)' }}
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
@@ -103,13 +103,13 @@ export default function SystemAdminSidebar({ open = false, onClose, collapsed = 
             return (
               <Link key={item.name} href={item.href} onClick={onClose} title={collapsed ? item.name : undefined}>
                 <div
-                  className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${collapsed ? 'lg:justify-center lg:px-0' : ''}`}
+                  className={`flex items-center gap-3 px-4 py-3 rounded-control transition-all duration-200 ${collapsed ? 'lg:justify-center lg:px-0' : ''}`}
                   style={isActive
-                    ? { background: 'linear-gradient(135deg, #10B981, #34D399)', color: '#FFFFFF' }
-                    : { color: '#94A3B8' }
+                    ? { background: 'var(--color-action)', color: '#FFFFFF' }
+                    : { color: 'var(--color-muted)' }
                   }
                   onMouseEnter={e => { if (!isActive) { (e.currentTarget as HTMLDivElement).style.backgroundColor = 'rgba(255,255,255,0.08)'; (e.currentTarget as HTMLDivElement).style.color = '#FFFFFF'; } }}
-                  onMouseLeave={e => { if (!isActive) { (e.currentTarget as HTMLDivElement).style.backgroundColor = ''; (e.currentTarget as HTMLDivElement).style.color = '#94A3B8'; } }}
+                  onMouseLeave={e => { if (!isActive) { (e.currentTarget as HTMLDivElement).style.backgroundColor = ''; (e.currentTarget as HTMLDivElement).style.color = 'var(--color-muted)'; } }}
                 >
                   <Icon className="w-5 h-5 shrink-0" />
                   <span className={`font-medium text-sm ${collapsed ? 'lg:hidden' : ''}`}>{item.name}</span>
@@ -125,7 +125,7 @@ export default function SystemAdminSidebar({ open = false, onClose, collapsed = 
         <button
           onClick={handleLogout}
           title={collapsed ? t('common.logout') : undefined}
-          className={`flex items-center gap-3 w-full px-4 py-3 rounded-xl transition-all duration-200 ${collapsed ? 'lg:justify-center lg:px-0' : ''}`}
+          className={`flex items-center gap-3 w-full px-4 py-3 rounded-control transition-all duration-200 ${collapsed ? 'lg:justify-center lg:px-0' : ''}`}
           style={{ color: '#F87171' }}
           onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.backgroundColor = 'rgba(239,68,68,0.1)'; }}
           onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.backgroundColor = ''; }}

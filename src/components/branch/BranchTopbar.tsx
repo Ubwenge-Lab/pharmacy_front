@@ -21,18 +21,18 @@ export default function BranchTopbar({ pharmacyName = 'E-Vuze Pharmacy', onMenuC
   const isStaff = user?.role === 'PHARMACIST' || user?.role === 'CASHIER' || user?.role === 'NURSE';
 
   return (
-    <header className="sticky top-0 z-30 h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 lg:px-6">
+    <header className="sticky top-0 z-30 h-16 bg-tile border-b border-rule flex items-center justify-between px-4 lg:px-6">
       <div className="flex items-center gap-3">
         <button
           onClick={onMenuClick}
-          className="lg:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
+          className="lg:hidden p-2 rounded-lg hover:bg-canvas transition-colors"
           aria-label="Open sidebar"
         >
-          <Bars3Icon className="w-[18px] h-[18px] text-gray-600" />
+          <Bars3Icon className="w-[18px] h-[18px] text-muted" />
         </button>
         <div>
-          <p className="text-base font-semibold text-brand-teal">{pharmacyName}</p>
-          <p className="text-xs text-gray-500 hidden sm:block">{isStaff ? t('branch.counter') : t('branch.portal')}</p>
+          <p className="text-base font-semibold text-action">{pharmacyName}</p>
+          <p className="text-xs text-muted hidden sm:block">{isStaff ? t('branch.counter') : t('branch.portal')}</p>
         </div>
       </div>
 
@@ -41,10 +41,10 @@ export default function BranchTopbar({ pharmacyName = 'E-Vuze Pharmacy', onMenuC
         <LanguageSwitcher />
 
         <Link href="/branch/notifications">
-          <button className="relative p-2 rounded-full hover:bg-gray-100" aria-label="Notifications">
-            <BellIcon className="w-[18px] h-[18px] text-gray-600" />
+          <button className="relative p-2 rounded-full hover:bg-canvas" aria-label="Notifications">
+            <BellIcon className="w-[18px] h-[18px] text-muted" />
             {unreadCount > 0 && (
-              <span className="absolute top-1 right-1 w-2 h-2 rounded-full" style={{ backgroundColor: '#EF4444' }} />
+              <span className="absolute top-1 right-1 w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--color-accent)' }} />
             )}
           </button>
         </Link>

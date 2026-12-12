@@ -14,33 +14,33 @@ interface StatusStyle {
 }
 
 const STATUS_STYLES: Record<string, StatusStyle> = {
-  PENDING:          { classes: 'bg-amber-50 text-amber-700 border-amber-200',       dot: 'bg-amber-500'   },
-  ACCEPTED:         { classes: 'bg-blue-50 text-blue-700 border-blue-200',          dot: 'bg-blue-500'    },
-  PREPARING:        { classes: 'bg-purple-50 text-purple-700 border-purple-200',    dot: 'bg-purple-500'  },
-  OUT_FOR_DELIVERY: { classes: 'bg-cyan-50 text-cyan-700 border-cyan-200',          dot: 'bg-cyan-500'    },
-  READY_FOR_PICKUP: { classes: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' },
-  DELIVERED:        { classes: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' },
-  COMPLETED:        { classes: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' },
-  CANCELLED:        { classes: 'bg-red-50 text-red-700 border-red-200',             dot: 'bg-red-500'     },
-  REJECTED:         { classes: 'bg-red-50 text-red-700 border-red-200',             dot: 'bg-red-500'     },
-  APPROVED:         { classes: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' },
-  CLOCKED_OUT:      { classes: 'bg-blue-50 text-blue-700 border-blue-200',          dot: 'bg-blue-500'    },
-  ACTIVE:           { classes: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' },
-  INACTIVE:         { classes: 'bg-gray-100 text-gray-600 border-gray-200',         dot: 'bg-gray-400'    },
-  IN_STOCK:         { classes: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' },
-  LOW_STOCK:        { classes: 'bg-amber-50 text-amber-700 border-amber-200',       dot: 'bg-amber-500'   },
-  OUT_OF_STOCK:     { classes: 'bg-red-50 text-red-700 border-red-200',             dot: 'bg-red-500'     },
-  OPEN:             { classes: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' },
-  CLOSED:           { classes: 'bg-red-50 text-red-700 border-red-200',             dot: 'bg-red-500'     },
+  PENDING:          { classes: 'bg-accent-wash text-accent border-accent/30',       dot: 'bg-accent-wash'   },
+  ACCEPTED:         { classes: 'bg-wash text-action border-action/30',          dot: 'bg-wash'    },
+  PREPARING:        { classes: 'bg-canvas text-muted border-rule',    dot: 'bg-canvas'  },
+  OUT_FOR_DELIVERY: { classes: 'bg-wash text-action border-action/30',          dot: 'bg-wash'    },
+  READY_FOR_PICKUP: { classes: 'bg-wash text-action border-action/30', dot: 'bg-wash' },
+  DELIVERED:        { classes: 'bg-wash text-action border-action/30', dot: 'bg-wash' },
+  COMPLETED:        { classes: 'bg-wash text-action border-action/30', dot: 'bg-wash' },
+  CANCELLED:        { classes: 'bg-accent-wash text-accent border-accent/30',             dot: 'bg-accent-wash'     },
+  REJECTED:         { classes: 'bg-accent-wash text-accent border-accent/30',             dot: 'bg-accent-wash'     },
+  APPROVED:         { classes: 'bg-wash text-action border-action/30', dot: 'bg-wash' },
+  CLOCKED_OUT:      { classes: 'bg-wash text-action border-action/30',          dot: 'bg-wash'    },
+  ACTIVE:           { classes: 'bg-wash text-action border-action/30', dot: 'bg-wash' },
+  INACTIVE:         { classes: 'bg-canvas text-muted border-rule',         dot: 'bg-muted'    },
+  IN_STOCK:         { classes: 'bg-wash text-action border-action/30', dot: 'bg-wash' },
+  LOW_STOCK:        { classes: 'bg-accent-wash text-accent border-accent/30',       dot: 'bg-accent-wash'   },
+  OUT_OF_STOCK:     { classes: 'bg-accent-wash text-accent border-accent/30',             dot: 'bg-accent-wash'     },
+  OPEN:             { classes: 'bg-wash text-action border-action/30', dot: 'bg-wash' },
+  CLOSED:           { classes: 'bg-accent-wash text-accent border-accent/30',             dot: 'bg-accent-wash'     },
   // Finance / Invoice statuses
-  PAID:              { classes: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' },
-  UNPAID:            { classes: 'bg-red-50 text-red-700 border-red-200',             dot: 'bg-red-500'     },
-  INSURANCE_PENDING: { classes: 'bg-blue-50 text-blue-700 border-blue-200',          dot: 'bg-blue-500'    },
+  PAID:              { classes: 'bg-wash text-action border-action/30', dot: 'bg-wash' },
+  UNPAID:            { classes: 'bg-accent-wash text-accent border-accent/30',             dot: 'bg-accent-wash'     },
+  INSURANCE_PENDING: { classes: 'bg-wash text-action border-action/30',          dot: 'bg-wash'    },
 };
 
 const DEFAULT_STYLE: StatusStyle = {
-  classes: 'bg-gray-100 text-gray-600 border-gray-200',
-  dot:     'bg-gray-400',
+  classes: 'bg-canvas text-muted border-rule',
+  dot:     'bg-muted',
 };
 
 interface StatusBadgeProps {

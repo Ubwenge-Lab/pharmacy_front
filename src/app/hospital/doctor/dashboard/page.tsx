@@ -34,16 +34,16 @@ interface BackendNotification {
 
 const STATUS_MAP: Record<string, { bg: string; color: string }> = {
   PENDING:  { bg: 'var(--color-wash)', color: 'var(--color-action)' },
-  CONFIRMED:  { bg: '#FEF3C7', color: 'var(--color-accent)' },
+  CONFIRMED:  { bg: 'var(--color-accent-wash)', color: 'var(--color-accent)' },
   SCHEDULED:  { bg: 'var(--color-wash)', color: 'var(--color-action)' },
-  READY_FOR_DOCTOR: { bg: '#F3E8FF', color: '#7C3AED' },
+  READY_FOR_DOCTOR: { bg: 'var(--color-wash)', color: 'var(--color-action)' },
   COMPLETED:  { bg: 'var(--color-wash)', color: 'var(--color-action)' },
   CANCELLED:  { bg: 'var(--color-accent-wash)', color: 'var(--color-accent)' },
   ARRIVED:  { bg: 'var(--color-wash)', color: 'var(--color-action)' },
   NO_SHOW:  { bg: 'var(--color-canvas)', color: 'var(--color-muted)' },
-  UNDER_REVIEW:  { bg: 'var(--color-accent-wash)', color: '#C2410C' },
- 'UNDER REVIEW':  { bg: 'var(--color-accent-wash)', color: '#C2410C' },
- 'FOLLOW-UP':  { bg: 'var(--color-accent-wash)', color: '#B91C1C' },
+  UNDER_REVIEW:  { bg: 'var(--color-accent-wash)', color: 'var(--color-accent)' },
+ 'UNDER REVIEW':  { bg: 'var(--color-accent-wash)', color: 'var(--color-accent)' },
+ 'FOLLOW-UP':  { bg: 'var(--color-accent-wash)', color: 'var(--color-accent)' },
 };
 
 const PRIORITY_CLASSES: Record<string, string> = {
@@ -159,11 +159,15 @@ export default function HospitalDoctorDashboardPage() {
 
   // ── Derived display values ─────────────────────────────────────────────────
 
+  // Seed data names doctors "Doctor0 0"; strip the numeric suffix so the greeting
+  // does not address a person by a database artefact.
+  const displayName = (doctorName || '').replace(/[\d\s]+$/, '').trim() || 'Doctor';
+
   const overviewCards = [
-  { title: stats?.totalAppointments.thisMonth ?? 0, label: t('hospital.totalAppointments', 'Total Appointments'), icon: CalendarIcon,  borderColor: '#E0F2FE', iconColor: 'var(--color-action)', iconBg: 'var(--color-wash)' },
-  { title: stats?.totalPatients  ?? 0, label: t('hospital.totalPatients'),  icon: UsersIcon,  borderColor: '#DCFCE7', iconColor: '#04802D', iconBg: 'var(--color-wash)' },
-  { title: stats?.totalDoctors  ?? 0, label: t('hospital.totalDoctors', 'Total Doctors'),  icon: UserPlusIcon,  borderColor: '#FEE2E2', iconColor: '#FF0000', iconBg: 'var(--color-accent-wash)' },
-  { title: stats ? `${stats.totalRevenue.toLocaleString()} RWF` : 0, label: t('hospital.totalRevenue', 'Total Revenue'), icon: BanknotesIcon, borderColor: '#F3E8FF', iconColor: '#92009F', iconBg: '#F3E8FF' },
+  { title: stats?.totalAppointments.thisMonth ?? 0, label: t('hospital.totalAppointments', 'Total Appointments'), icon: CalendarIcon,  borderColor: 'var(--color-rule)', iconColor: 'var(--color-action)', iconBg: 'var(--color-wash)' },
+  { title: stats?.totalPatients  ?? 0, label: t('hospital.totalPatients'),  icon: UsersIcon,  borderColor: 'var(--color-rule)', iconColor: 'var(--color-action)', iconBg: 'var(--color-wash)' },
+  { title: stats?.totalDoctors  ?? 0, label: t('hospital.totalDoctors', 'Total Doctors'),  icon: UserPlusIcon,  borderColor: 'var(--color-rule)', iconColor: 'var(--color-accent)', iconBg: 'var(--color-accent-wash)' },
+  { title: stats ? `${stats.totalRevenue.toLocaleString()} RWF` : 0, label: t('hospital.totalRevenue', 'Total Revenue'), icon: BanknotesIcon, borderColor: 'var(--color-rule)', iconColor: 'var(--color-accent)', iconBg: 'var(--color-accent-wash)' },
   ];
 
   // Weekly chart from GET /hospitals/:id/dashboard/weekly-revenue
@@ -214,15 +218,9 @@ export default function HospitalDoctorDashboardPage() {
 
   {/* Hero */}
   <div className="rounded-tile relative overflow-hidden w-full" style={{ background: 'var(--color-wash)', padding: '28px 48px' }}>
-  <svg
-  className="absolute right-0 top-1/2 -translate-y-1/2 opacity-10 pointer-events-none hidden sm:block sm:w-48 md:w-64 lg:w-96 xl:w-[500px]"
-  viewBox="0 0 320 140" fill="none" preserveAspectRatio="xMidYMid meet"
-  >
-  <polyline points="0,70 55,70 80,15 108,125 135,30 162,105 188,70 320,70" stroke="var(--color-action)" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
   <div className="relative z-10">
-  <h1 className="text-4xl sm:text-5xl font-black mb-3" style={{ color: '#1a3470' }}>
-  {getGreeting()}, {loadingStats ? 'Doctor.' : `${doctorName}.`}
+  <h1 className="font-display text-3xl leading-tight tracking-[-0.02em] text-ink sm:text-4xl">
+  {getGreeting()}, {loadingStats ? 'Doctor.' : `${displayName}.`}
   </h1>
   <p className="text-lg" style={{ color: 'var(--color-action)' }}>{t('hospital.welcomeMessage')}</p>
   <Link
@@ -285,7 +283,7 @@ export default function HospitalDoctorDashboardPage() {
   <svg className="w-full h-full overflow-visible" viewBox="0 0 600 160" preserveAspectRatio="none">
   <polyline fill="none" stroke="var(--color-action)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" points={weeklyPath} />
   {weeklyCoords.map((pt, i) => (
-  <circle key={i} cx={pt.x} cy={pt.y} r="5" fill="#FFF" stroke="#A855F7" strokeWidth="2" />
+  <circle key={i} cx={pt.x} cy={pt.y} r="5" fill="var(--color-tile)" stroke="var(--color-action)" strokeWidth="2" />
   ))}
   </svg>
   </div>
@@ -318,7 +316,7 @@ export default function HospitalDoctorDashboardPage() {
   const patientName  = `${row.patient?.firstName ?? ''} ${row.patient?.lastName ?? ''}`.trim();
   const condition  = row.reason ?? row.type ?? 'N/A';
   const activeStatus = row.status ?? 'PENDING';
-  const styleMeta  = STATUS_MAP[activeStatus] ?? { bg: 'var(--color-canvas)', color: '#374151' };
+  const styleMeta  = STATUS_MAP[activeStatus] ?? { bg: 'var(--color-canvas)', color: 'var(--color-ink)' };
   return (
   <tr key={row.id ?? idx} className="hover:bg-canvas/60 transition-colors">
   <td className="py-4 px-2 font-semibold text-muted text-xs tracking-wide uppercase">{patientName || '—'}</td>

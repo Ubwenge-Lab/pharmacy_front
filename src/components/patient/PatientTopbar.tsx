@@ -63,7 +63,7 @@ export default function PatientTopbar({ onMenuClick }: PatientTopbarProps) {
           >
             <BellIcon className="h-[18px] w-[18px] text-muted" />
             {unreadCount > 0 && (
-              <span className="absolute top-1 right-1 w-2 h-2 rounded-full" style={{ backgroundColor: '#EF4444' }} />
+              <span className="absolute top-1 right-1 w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--color-accent)' }} />
             )}
           </button>
         </Link>

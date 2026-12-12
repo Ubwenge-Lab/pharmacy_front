@@ -27,11 +27,11 @@ export default function LoadingSpinner({ size = 'md' }: { size?: 'sm' | 'md' | '
     <div className="flex items-center justify-center" role="status" aria-label="Loading">
       <div className={`relative ${RING[size]}`}>
         {/* Spinning brand ring */}
-        <div className="absolute inset-0 rounded-full animate-spin border-2 border-brand-teal/20 border-t-brand-teal" />
+        <div className="absolute inset-0 rounded-full animate-spin border-2 border-action/20 border-t-action" />
         {/* Soft outer halo for depth on flat backgrounds */}
-        <div className="absolute -inset-1 rounded-full bg-brand-navy/5 animate-pulse" />
+        <div className="absolute -inset-1 rounded-full bg-action-press/5 animate-pulse" />
         {/* Logo chip */}
-        <div className={`absolute inset-0 m-auto ${CHIP[size]} rounded-full bg-white shadow-md flex items-center justify-center overflow-hidden`}>
+        <div className={`absolute inset-0 m-auto ${CHIP[size]} rounded-full bg-tile shadow-md flex items-center justify-center overflow-hidden`}>
           <Image
             src="/E-Vuze Logo.svg"
             alt="E-Vuze"

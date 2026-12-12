@@ -22,25 +22,25 @@ export default function BranchLayout({ children }: { children: React.ReactNode }
   const { collapsed, toggle: toggleCollapsed } = useSidebarCollapsed();
 
   useEffect(() => {
-    if (loading) return;
-    if (!user || !BRANCH_PORTAL_ROLES.includes(user.role)) { router.push('/login'); return; }
-    const isStandalone = STANDALONE_PAGES.some(p => pathname.startsWith(p));
-    if (user.requiresPasswordChange && !isStandalone) {
-      router.push('/branch/change-password');
-      return;
-    }
-    const branchStatus = user.branchStatus;
-    if ((branchStatus === 'INVITED' || branchStatus === 'PENDING') && !isStandalone) {
-      router.push('/branch/pending-approval');
-    }
+  if (loading) return;
+  if (!user || !BRANCH_PORTAL_ROLES.includes(user.role)) { router.push('/login'); return; }
+  const isStandalone = STANDALONE_PAGES.some(p => pathname.startsWith(p));
+  if (user.requiresPasswordChange && !isStandalone) {
+  router.push('/branch/change-password');
+  return;
+  }
+  const branchStatus = user.branchStatus;
+  if ((branchStatus === 'INVITED' || branchStatus === 'PENDING') && !isStandalone) {
+  router.push('/branch/pending-approval');
+  }
   }, [user, loading, router, pathname]);
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <LoadingSpinner />
-      </div>
-    );
+  return (
+  <div className="min-h-screen flex items-center justify-center">
+  <LoadingSpinner />
+  </div>
+  );
   }
 
   if (!user || !BRANCH_PORTAL_ROLES.includes(user.role)) return null;
@@ -49,16 +49,16 @@ export default function BranchLayout({ children }: { children: React.ReactNode }
   if (isStandalone) return <>{children}</>;
 
   return (
-    <div className="flex min-h-screen bg-gray-50 dark:bg-gray-900">
-      {sidebarOpen && (
-        <div className="fixed inset-0 bg-black/50 z-30 lg:hidden" onClick={() => setSidebarOpen(false)} />
-      )}
-      <BranchSidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} onOpenSupport={() => setSupportOpen(true)} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
-      <div className={`flex-1 min-w-0 transition-all duration-300 ${collapsed ? 'lg:ml-20' : 'lg:ml-64'}`}>
-        <BranchTopbar onMenuClick={() => setSidebarOpen(true)} />
-        <main className="p-4 lg:p-6">{children}</main>
-      </div>
-      <SupportBot open={supportOpen} onClose={() => setSupportOpen(false)} />
-    </div>
+  <div className="flex min-h-screen bg-canvas">
+  {sidebarOpen && (
+  <div className="fixed inset-0 bg-black/50 z-30 lg:hidden" onClick={() => setSidebarOpen(false)} />
+  )}
+  <BranchSidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} onOpenSupport={() => setSupportOpen(true)} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
+  <div className={`flex-1 min-w-0 transition-all duration-300 ${collapsed ? 'lg:ml-20' : 'lg:ml-64'}`}>
+  <BranchTopbar onMenuClick={() => setSidebarOpen(true)} />
+  <main className="p-4 lg:p-6">{children}</main>
+  </div>
+  <SupportBot open={supportOpen} onClose={() => setSupportOpen(false)} />
+  </div>
   );
 }

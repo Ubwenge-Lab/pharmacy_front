@@ -24,138 +24,138 @@ export default function BranchPendingApprovalPage() {
 
   // Read branchStatus from user object (set during login)
   useEffect(() => {
-    if (user?.branchStatus) {
-      setBranchStatus(user.branchStatus);
-    }
+  if (user?.branchStatus) {
+  setBranchStatus(user.branchStatus);
+  }
   }, [user]);
 
   const handleUpload = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!file) {
-      toast.error(t('form.pleaseSelectFile'));
-      return;
-    }
-    setUploading(true);
-    try {
-      // Step 1: Upload file to S3 via POST /upload/license (multipart)
-      const formData = new FormData();
-      formData.append('file', file);
-      const uploadRes = await api.post('/upload/license', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      const { url } = uploadRes.data;
+  e.preventDefault();
+  if (!file) {
+  toast.error(t('form.pleaseSelectFile'));
+  return;
+  }
+  setUploading(true);
+  try {
+  // Step 1: Upload file to S3 via POST /upload/license (multipart)
+  const formData = new FormData();
+  formData.append('file', file);
+  const uploadRes = await api.post('/upload/license', formData, {
+  headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  const { url } = uploadRes.data;
 
-      // Step 2: Link license URL to branch via PUT /auth/branch/upload-license
-      await api.put('/auth/branch/upload-license', { pharmacyLicense: url });
+  // Step 2: Link license URL to branch via PUT /auth/branch/upload-license
+  await api.put('/auth/branch/upload-license', { pharmacyLicense: url });
 
-      toast.success(t('success.licenseUploaded'));
-      setBranchStatus('PENDING');
-    } catch (error: unknown) {
-      toast.error(getErrorMessage(error));
-    } finally {
-      setUploading(false);
-    }
+  toast.success(t('success.licenseUploaded'));
+  setBranchStatus('PENDING');
+  } catch (error: unknown) {
+  toast.error(getErrorMessage(error));
+  } finally {
+  setUploading(false);
+  }
   };
 
   const isPending = branchStatus === 'PENDING';
 
   return (
-    <div className="min-h-screen bg-linear-to-br from-emerald-50 to-teal-100 flex items-center justify-center p-4">
-    <div className="w-full max-w-md">
-      <div className="bg-white rounded-2xl shadow-xl p-8 relative">
-        <div className="absolute top-6 right-6">
-          <LanguageSwitcher />
-        </div>
-        {/* Status icon */}
-          <div className="text-center mb-8">
-          <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 ${
-              isPending ? 'bg-yellow-100' : 'bg-emerald-100'
-            }`}>
-            {isPending
-                ? <ClockIcon className="w-8 h-8 text-yellow-600" />
-              : <CloudArrowUpIcon className="w-8 h-8 text-emerald-600" />
-            }
-            </div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            {isPending ? t('pendingApproval.underReview') : t('pendingApproval.uploadBranchLicense')}
-            </h1>
-          <p className="text-sm text-gray-500 mt-2">
-            {isPending
-                ? t('pendingApproval.submittedDescription')
-                : t('pendingApproval.uploadDescription')
-              }
-            </p>
-        </div>
+  <div className="min-h-screen bg-canvas  flex items-center justify-center p-4">
+  <div className="w-full max-w-md">
+  <div className="bg-tile rounded-tile shadow-lg p-8 relative">
+  <div className="absolute top-6 right-6">
+  <LanguageSwitcher />
+  </div>
+  {/* Status icon */}
+  <div className="text-center mb-8">
+  <div className={`w-16 h-16 rounded-tile flex items-center justify-center mx-auto mb-4 ${
+  isPending ? 'bg-accent-wash' : 'bg-wash'
+  }`}>
+  {isPending
+  ? <ClockIcon className="w-8 h-8 text-accent" />
+  : <CloudArrowUpIcon className="w-8 h-8 text-action" />
+  }
+  </div>
+  <h1 className="text-2xl font-bold text-ink">
+  {isPending ? t('pendingApproval.underReview') : t('pendingApproval.uploadBranchLicense')}
+  </h1>
+  <p className="text-sm text-muted mt-2">
+  {isPending
+  ? t('pendingApproval.submittedDescription')
+  : t('pendingApproval.uploadDescription')
+  }
+  </p>
+  </div>
 
-        {isPending ? (
-            // Waiting state
-            <div className="bg-yellow-50 border border-yellow-100 rounded-xl p-4 text-center">
-            <p className="text-yellow-800 font-medium text-sm">
-              {t('pendingApproval.approvalTime')}
-              </p>
-            <p className="text-yellow-600 text-xs mt-1">
-              {t('pendingApproval.notifyOnApproval')}
-              </p>
-          </div>
-        ) : (
-            // Upload form
-            <form onSubmit={handleUpload} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-2">
-                {t('pendingApproval.licenseLabel')}
-                </label>
-              <div
-                  className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-all ${
-                    file
-                      ? 'border-emerald-400 bg-emerald-50'
-                      : 'border-gray-300 hover:border-emerald-400 hover:bg-emerald-50'
-                  }`}
-                  onClick={() => document.getElementById('license-input')?.click()}
-                >
-                <CloudArrowUpIcon className={`w-8 h-8 mx-auto mb-2 ${file ? 'text-emerald-500' : 'text-gray-400'}`} />
-                {file ? (
-                    <>
-                    <p className="text-sm font-medium text-emerald-700">{file.name}</p>
-                    <p className="text-xs text-emerald-500 mt-1">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
-                  </>
-                ) : (
-                    <>
-                    <p className="text-sm text-gray-500">{t('pendingApproval.clickToSelectFile')}</p>
-                    <p className="text-xs text-gray-400 mt-1">{t('pendingApproval.fileTypes')}</p>
-                  </>
-                )}
-                </div>
-              <input
-                  id="license-input"
-                  type="file"
-                  accept=".pdf,.png,.jpg,.jpeg"
-                  className="hidden"
-                  onChange={e => setFile(e.target.files?.[0] || null)}
-                />
-            </div>
+  {isPending ? (
+  // Waiting state
+  <div className="bg-accent-wash border border-accent/30 rounded-control p-4 text-center">
+  <p className="text-accent font-medium text-sm">
+  {t('pendingApproval.approvalTime')}
+  </p>
+  <p className="text-accent text-xs mt-1">
+  {t('pendingApproval.notifyOnApproval')}
+  </p>
+  </div>
+  ) : (
+  // Upload form
+  <form onSubmit={handleUpload} className="space-y-4">
+  <div>
+  <label className="block text-xs font-semibold text-ink mb-2">
+  {t('pendingApproval.licenseLabel')}
+  </label>
+  <div
+  className={`border-2 border-dashed rounded-control p-6 text-center cursor-pointer transition-all ${
+  file
+  ? 'border-action/30 bg-wash'
+  : 'border-rule-strong hover:border-action/30 hover:bg-wash'
+  }`}
+  onClick={() => document.getElementById('license-input')?.click()}
+  >
+  <CloudArrowUpIcon className={`w-8 h-8 mx-auto mb-2 ${file ? 'text-action' : 'text-muted'}`} />
+  {file ? (
+  <>
+  <p className="text-sm font-medium text-action">{file.name}</p>
+  <p className="text-xs text-action mt-1">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
+  </>
+  ) : (
+  <>
+  <p className="text-sm text-muted">{t('pendingApproval.clickToSelectFile')}</p>
+  <p className="text-xs text-muted mt-1">{t('pendingApproval.fileTypes')}</p>
+  </>
+  )}
+  </div>
+  <input
+  id="license-input"
+  type="file"
+  accept=".pdf,.png,.jpg,.jpeg"
+  className="hidden"
+  onChange={e => setFile(e.target.files?.[0] || null)}
+  />
+  </div>
 
-            <button
-                type="submit"
-                disabled={!file || uploading}
-                className="w-full text-white py-3 rounded-xl font-semibold transition-all disabled:opacity-50 flex items-center justify-center gap-2 bg-brand-teal"
-              >
-              {uploading ? (
-                  <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> {t('pendingApproval.uploading')}</>
-              ) : (
-                  <><CheckCircleIcon className="w-5 h-5" /> {t('pendingApproval.submitLicense')}</>
-              )}
-              </button>
-          </form>
-        )}
+  <button
+  type="submit"
+  disabled={!file || uploading}
+  className="w-full text-white py-3 rounded-control font-semibold transition-all disabled:opacity-50 flex items-center justify-center gap-2 bg-action"
+  >
+  {uploading ? (
+  <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> {t('pendingApproval.uploading')}</>
+  ) : (
+  <><CheckCircleIcon className="w-5 h-5" /> {t('pendingApproval.submitLicense')}</>
+  )}
+  </button>
+  </form>
+  )}
 
-          <button
-            onClick={logout}
-            className="w-full mt-4 text-sm text-gray-400 hover:text-gray-600 transition-colors"
-          >
-          {t('common.logout')}
-          </button>
-      </div>
-    </div>
+  <button
+  onClick={logout}
+  className="w-full mt-4 text-sm text-muted hover:text-muted transition-colors"
+  >
+  {t('common.logout')}
+  </button>
+  </div>
+  </div>
   </div>
 );
 }

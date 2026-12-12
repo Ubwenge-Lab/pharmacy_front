@@ -11,29 +11,29 @@ export default function HospitalAdminLayout({ children }: { children: React.Reac
   const { userName, roleLabel, hospitalName } = useHospitalAdminUser();
 
   return (
-    <HospitalGuard allowedRole="HOSPITAL_ADMIN">
-      <div className="flex min-h-screen bg-gray-50">
-        {sidebarOpen && (
-          <div
-            className="fixed inset-0 bg-black/50 z-30 lg:hidden"
-            onClick={() => setSidebarOpen(false)}
-          />
-        )}
-        <HospitalSidebar
-          portalType="admin"
-          open={sidebarOpen}
-          onClose={() => setSidebarOpen(false)}
-        />
-        <div className="flex-1 lg:ml-64 min-w-0">
-          <HospitalTopbar
-            userName={userName}
-            roleLabel={roleLabel}
-            hospitalName={hospitalName}
-            onMenuClick={() => setSidebarOpen(true)}
-          />
-          <main className="p-4 lg:p-6">{children}</main>
-        </div>
-      </div>
-    </HospitalGuard>
+  <HospitalGuard allowedRole="HOSPITAL_ADMIN">
+  <div className="flex min-h-screen bg-canvas">
+  {sidebarOpen && (
+  <div
+  className="fixed inset-0 bg-black/50 z-30 lg:hidden"
+  onClick={() => setSidebarOpen(false)}
+  />
+  )}
+  <HospitalSidebar
+  portalType="admin"
+  open={sidebarOpen}
+  onClose={() => setSidebarOpen(false)}
+  />
+  <div className="flex-1 lg:ml-64 min-w-0">
+  <HospitalTopbar
+  userName={userName}
+  roleLabel={roleLabel}
+  hospitalName={hospitalName}
+  onMenuClick={() => setSidebarOpen(true)}
+  />
+  <main className="p-4 lg:p-6">{children}</main>
+  </div>
+  </div>
+  </HospitalGuard>
   );
 }

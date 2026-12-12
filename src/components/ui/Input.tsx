@@ -17,6 +17,12 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
   },
 );
 
+export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement>>(
+  function Textarea({ className, rows = 3, ...rest }, ref) {
+    return <textarea ref={ref} rows={rows} className={cn(inputClasses, 'resize-none', className)} {...rest} />;
+  },
+);
+
 export interface FieldProps {
   id: string;
   label: string;

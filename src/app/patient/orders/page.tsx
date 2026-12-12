@@ -189,7 +189,7 @@ function OrderDetailDialog({ order, onClose }: { order: any; onClose: () => void
 
           {order.status === 'CANCELLED' && order.cancellationReason && (
             <div className="px-6 py-4">
-              <div className="bg-accent-wash  border border-red-200  rounded-tile p-4">
+              <div className="bg-accent-wash  border border-accent/30  rounded-tile p-4">
                 <p className="text-xs font-bold text-accent  uppercase tracking-wide mb-1">{t('orders.cancellationReason')}</p>
                 <p className="text-sm text-accent ">{order.cancellationReason}</p>
               </div>
@@ -432,8 +432,8 @@ export default function OrdersPage() {
             onClick={() => setFilter('pending')}
             className={`relative flex flex-col items-center justify-center gap-1.5 py-4 px-3 rounded-tile border-2 transition-all duration-200 ${
               filter === 'pending'
-                ? 'border-amber-500 bg-accent text-white shadow-lg scale-[1.02]'
-                : 'border-rule  bg-tile  text-ink  hover:border-amber-400 hover:shadow-md'
+                ? 'border-accent bg-accent text-white shadow-lg scale-[1.02]'
+                : 'border-rule  bg-tile  text-ink  hover:border-accent/60 hover:shadow-md'
             }`}
           >
             <ClockIcon className={`w-6 h-6 ${filter === 'pending' ? 'text-white' : 'text-accent'}`} />
@@ -449,8 +449,8 @@ export default function OrdersPage() {
             onClick={() => setFilter('completed')}
             className={`relative flex flex-col items-center justify-center gap-1.5 py-4 px-3 rounded-tile border-2 transition-all duration-200 ${
               filter === 'completed'
-                ? 'border-emerald-500 bg-action text-white shadow-lg scale-[1.02]'
-                : 'border-rule  bg-tile  text-ink  hover:border-emerald-400 hover:shadow-md'
+                ? 'border-action bg-action text-white shadow-lg scale-[1.02]'
+                : 'border-rule  bg-tile  text-ink  hover:border-action/60 hover:shadow-md'
             }`}
           >
             <CheckCircleIcon className={`w-6 h-6 ${filter === 'completed' ? 'text-white' : 'text-action'}`} />

@@ -92,7 +92,7 @@ export default function AuditLogsPage() {
   <select
   value={outcomeFilter}
   onChange={(e) => setOutcomeFilter(e.target.value)}
-  className="px-3 py-2 rounded-lg border border-rule bg-tile text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand-teal"
+  className="px-3 py-2 rounded-lg border border-rule bg-tile text-sm text-ink focus:outline-none focus:ring-2 focus:ring-action"
   >
   <option value="">All outcomes</option>
   <option value="SUCCESS">Success</option>
@@ -101,7 +101,7 @@ export default function AuditLogsPage() {
   <select
   value={limit}
   onChange={(e) => setLimit(parseInt(e.target.value))}
-  className="px-3 py-2 rounded-lg border border-rule bg-tile text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand-teal"
+  className="px-3 py-2 rounded-lg border border-rule bg-tile text-sm text-ink focus:outline-none focus:ring-2 focus:ring-action"
   >
   <option value={50}>50 rows</option>
   <option value={100}>100 rows</option>

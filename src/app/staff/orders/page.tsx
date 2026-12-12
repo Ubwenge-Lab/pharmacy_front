@@ -327,7 +327,7 @@ export default function StaffOrdersPage() {
               onChange={e => setRejectReason(e.target.value)}
               rows={4}
               placeholder={t('checkout2.rejectReasonPlaceholder')}
-              className="w-full px-4 py-3 border-2 border-rule-strong rounded-control text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none resize-none"
+              className="w-full px-4 py-3 border-2 border-rule-strong rounded-control text-sm focus:ring-2 focus:ring-accent focus:border-transparent outline-none resize-none"
             />
             <div className="flex gap-3 mt-4">
               <button

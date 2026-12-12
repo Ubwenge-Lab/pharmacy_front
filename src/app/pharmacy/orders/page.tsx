@@ -6,25 +6,24 @@ import { useTranslation } from 'react-i18next';
 import api, { unwrapData } from '@/lib/api';
 import { formatCurrency } from '@/lib/currency';
 import { useFetch } from '@/hooks/useFetch';
-import { Button, EmptyState, Kpi, Panel, Pagination, Table, Tabs, Tag, Td, Th, Tr } from '@/components/ui';
+import { Button, EmptyState, Input, Kpi, Panel, Pagination, Table, Tabs, Tag, Td, Th, Tr } from '@/components/ui';
 import { MagnifyingGlassIcon, ShoppingBagIcon } from '@heroicons/react/24/outline';
 
 /**
- * Orders across every branch, read-only.
+ * Orders across every branch.
  *
- * Three corrections to how this list used to behave:
+ * Corrections to how this list behaved:
  *
- *  1. The status tabs were only PENDING / ACCEPTED / READY_FOR_CHECKOUT / COMPLETED /
- *     REJECTED, so DELIVERED and CANCELLED orders were counted in "All" but reachable
- *     from no tab. Every status the API returns now gets a tab.
- *  2. The API returns a `patient` object, but the row read `patientName` and `staffName`,
- *     which never exist - every customer showed a dash. The row is built from the real
- *     fields, and "Handled by" says "not assigned" instead of implying nobody served it.
- *  3. Two branches hold orders, so without the branch in the row two orders for the same
- *     customer looked like a duplicate. Branch is a column, and the readable order number
- *     is shown instead of a truncated UUID.
+ *  1. The row read `patientName` and `staffName`, which the API never returns -
+ *     every customer showed a dash. It now reads the real `patient` / `staff`.
+ *  2. The status tabs covered six of the statuses, so DELIVERED and CANCELLED
+ *     orders counted in "All" but were reachable from no tab.
+ *  3. Eight columns repeated what the row already said: "Handled by" was empty on
+ *     every order, "Actions" duplicated the clickable row, and the date had a
+ *     column of its own. Five columns now, with the date under the order number
+ *     and the handler under the customer - where it belongs.
  *
- * Pending sorts first; within a status, newest first.
+ * Pending sorts first; within a status, newest first. The whole row opens the order.
  */
 
 interface OrderRow {
@@ -37,7 +36,6 @@ interface OrderRow {
   type?: string | null;
   patient?: { firstName?: string; lastName?: string; phone?: string } | null;
   staff?: { firstName?: string; lastName?: string } | null;
-  staffName?: string | null;
 }
 
 interface Branch {
@@ -74,10 +72,7 @@ const patientName = (o: OrderRow) => {
   return name || 'Walk-in / unknown';
 };
 
-const staffName = (o: OrderRow) => {
-  if (o.staffName) return o.staffName;
-  return [o.staff?.firstName, o.staff?.lastName].filter(Boolean).join(' ') || null;
-};
+const staffName = (o: OrderRow) => [o.staff?.firstName, o.staff?.lastName].filter(Boolean).join(' ') || null;
 
 export default function PharmacyOrdersPage() {
   const { t } = useTranslation();
@@ -104,8 +99,8 @@ export default function PharmacyOrdersPage() {
   const branches = data?.branches ?? [];
 
   const branchName = useMemo(() => {
-    const map = new Map(branches.map((b) => [b.id, b.name ?? `branch ${b.id.slice(-4)}`]));
-    return (o: OrderRow) => (o.branchId ? map.get(o.branchId) ?? `branch ${o.branchId.slice(-4)}` : 'no branch recorded');
+    const map = new Map(branches.map((b) => [b.id, b.name ?? 'unnamed branch']));
+    return (o: OrderRow) => (o.branchId ? map.get(o.branchId) ?? 'branch not in your list' : 'no branch recorded');
   }, [branches]);
 
   const counts = useMemo(() => {
@@ -143,10 +138,11 @@ export default function PharmacyOrdersPage() {
 
   const pageRows = visible.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const pending = (counts.PENDING ?? 0) + (counts.ACCEPTED ?? 0) + (counts.PREPARING ?? 0);
-  const ready = (counts.READY_FOR_PICKUP ?? 0) + (counts.OUT_FOR_DELIVERY ?? 0) + (counts.READY_FOR_CHECKOUT ?? 0);
+  const ready =
+    (counts.READY_FOR_PICKUP ?? 0) + (counts.OUT_FOR_DELIVERY ?? 0) + (counts.READY_FOR_CHECKOUT ?? 0);
   const completed = (counts.COMPLETED ?? 0) + (counts.DELIVERED ?? 0);
   const cancelled = (counts.CANCELLED ?? 0) + (counts.REJECTED ?? 0);
-  const value = orders
+  const revenue = orders
     .filter((o) => o.status === 'COMPLETED' || o.status === 'DELIVERED')
     .reduce((sum, o) => sum + Number(o.total ?? 0), 0);
 
@@ -161,23 +157,26 @@ export default function PharmacyOrdersPage() {
   }
 
   return (
-    <div className="space-y-2.5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-[22px] leading-tight tracking-[-0.02em] text-ink">
-            {t('pharmacyOwner.orderOverviewTitle', 'Order overview')}
-          </h1>
-          <p className="mt-0.5 text-[11.5px] text-muted">
-            {t('pharmacyOwner.orderOverviewSubtitle', 'Every order placed at your branches, decisions first.')}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+    <div className="space-y-3">
+      {/* The topbar already names the section; the toolbar carries state instead of repeating it. */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[11.5px] text-muted">
+          <span className="font-semibold text-ink">{visible.length}</span>{' '}
+          {visible.length === 1 ? 'order' : 'orders'}
+          {pending > 0 && (
+            <>
+              {' · '}
+              <span className="font-semibold text-accent">{pending}</span> waiting on you
+            </>
+          )}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
             <MagnifyingGlassIcon
               className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted"
               aria-hidden
             />
-            <input
+            <Input
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
@@ -185,7 +184,7 @@ export default function PharmacyOrdersPage() {
               }}
               placeholder={t('pharmacyOwner.searchOrders', 'Order number, customer, phone')}
               aria-label="Search orders"
-              className="h-8 w-[240px] rounded-control border border-rule bg-tile pl-8 pr-2.5 text-[12px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
+              className="h-9 w-[240px] pl-8 text-[12px]"
             />
           </div>
           {branches.length > 1 && (
@@ -196,7 +195,7 @@ export default function PharmacyOrdersPage() {
                 setPage(1);
               }}
               aria-label={t('pharmacyOwner.allBranches', 'Branches')}
-              className="h-8 rounded-control border border-rule bg-tile px-2 text-[12px] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
+              className="h-9 rounded-control border border-rule-strong bg-tile px-2 text-[12px] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
             >
               <option value="">{t('pharmacyOwner.allBranches', 'All branches')}</option>
               {branches.map((b) => (
@@ -218,7 +217,11 @@ export default function PharmacyOrdersPage() {
         />
         <Kpi label="Ready" value={String(ready)} context="for pickup or delivery" />
         <Kpi label="Completed + delivered" value={String(completed)} context={`${cancelled} cancelled`} />
-        <Kpi label="Revenue, completed" value={formatCurrency(value)} context="all time, completed + delivered" />
+        <Kpi
+          label="Revenue, completed"
+          value={formatCurrency(revenue)}
+          context="all time, completed + delivered"
+        />
       </div>
 
       <Tabs
@@ -263,65 +266,63 @@ export default function PharmacyOrdersPage() {
                 <tr>
                   <Th>Order</Th>
                   <Th>Customer</Th>
-                  <Th>Branch</Th>
+                  <Th className="hidden md:table-cell">Branch</Th>
                   <Th>Status</Th>
                   <Th className="text-right">Total</Th>
-                  <Th>Handled by</Th>
-                  <Th>Placed</Th>
-                  <Th className="text-right">Actions</Th>
                 </tr>
               </thead>
               <tbody>
-                {pageRows.map((o) => (
-                  <Tr key={o.id} onClick={() => router.push(`/pharmacy/orders/${o.id}`)} className="cursor-pointer">
-                    <Td>
-                      <p className="whitespace-nowrap font-mono text-[12px] font-semibold text-ink">
-                        {o.orderNumber || `#${o.id.slice(0, 8)}`}
-                      </p>
-                      <p className="text-[10px] uppercase tracking-[0.06em] text-muted">
-                        {o.type ? o.type.toLowerCase() : 'order'}
-                      </p>
-                    </Td>
-                    <Td>
-                      <p className="whitespace-nowrap text-[12.5px] text-ink">{patientName(o)}</p>
-                      {o.patient?.phone && (
-                        <p className="whitespace-nowrap text-[10.5px] tabular-nums text-muted">{o.patient.phone}</p>
-                      )}
-                    </Td>
-                    <Td className="whitespace-nowrap text-[11.5px] text-muted">{branchName(o)}</Td>
-                    <Td>
-                      <Tag tone={statusTone(o.status)}>{statusLabel(o.status)}</Tag>
-                    </Td>
-                    <Td className="whitespace-nowrap text-right text-[12px] tabular-nums text-ink">
-                      {formatCurrency(o.total)}
-                    </Td>
-                    <Td className="max-w-[16ch] truncate text-[11.5px] text-muted">{staffName(o) ?? 'not assigned'}</Td>
-                    <Td className="whitespace-nowrap text-[11px] tabular-nums text-muted">
-                      {o.createdAt
-                        ? new Date(o.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-                        : '\u2014'}
-                    </Td>
-                    <Td className="text-right">
-                      <Button
-                        size="sm"
-                        variant="quiet"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          router.push(`/pharmacy/orders/${o.id}`);
-                        }}
-                      >
-                        {t('common.view', 'View')}
-                      </Button>
-                    </Td>
-                  </Tr>
-                ))}
+                {pageRows.map((o) => {
+                  const handler = staffName(o);
+                  return (
+                    <Tr
+                      key={o.id}
+                      onClick={() => router.push(`/pharmacy/orders/${o.id}`)}
+                      className="cursor-pointer"
+                    >
+                      <Td>
+                        <p className="whitespace-nowrap font-mono text-[12px] font-semibold text-ink">
+                          {o.orderNumber || `#${o.id.slice(0, 8)}`}
+                        </p>
+                        <p className="mt-0.5 whitespace-nowrap text-[10px] uppercase tracking-[0.06em] text-muted">
+                          {o.type ? o.type.toLowerCase() : 'order'}
+                          {o.createdAt && (
+                            <>
+                              {' · '}
+                              {new Date(o.createdAt).toLocaleDateString('en-GB', {
+                                day: 'numeric',
+                                month: 'short',
+                                year: 'numeric',
+                              })}
+                            </>
+                          )}
+                        </p>
+                      </Td>
+                      <Td>
+                        <p className="whitespace-nowrap text-[12.5px] text-ink">{patientName(o)}</p>
+                        <p className="mt-0.5 whitespace-nowrap text-[10.5px] text-muted">
+                          {o.patient?.phone ?? 'no phone recorded'}
+                          {handler && <span className="hidden sm:inline"> · served by {handler}</span>}
+                        </p>
+                      </Td>
+                      <Td className="hidden whitespace-nowrap text-[11.5px] text-muted md:table-cell">
+                        {branchName(o)}
+                      </Td>
+                      <Td>
+                        <Tag tone={statusTone(o.status)}>{statusLabel(o.status)}</Tag>
+                      </Td>
+                      <Td className="whitespace-nowrap text-right text-[12px] tabular-nums text-ink">
+                        {formatCurrency(o.total)}
+                      </Td>
+                    </Tr>
+                  );
+                })}
               </tbody>
             </Table>
             <Pagination page={page} pageSize={PAGE_SIZE} total={visible.length} onChange={setPage} />
           </>
         )}
       </Panel>
-      <div className="h-10" aria-hidden />
     </div>
   );
 }

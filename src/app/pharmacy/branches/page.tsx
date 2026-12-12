@@ -1,282 +1,336 @@
 'use client';
-// src/app/(pharmacy)/branches/page.tsx
-import { useState, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
-import { useRouter } from 'next/navigation';
-import { MagnifyingGlassIcon, PlusIcon, XMarkIcon } from '@heroicons/react/24/outline';
-import StatusBadge from '@/components/shared/StatusBadge';
-import { api, unwrapData } from '@/lib/api';
-import { useAuth } from '@/context/AuthContext';
+
+import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { useTranslation } from 'react-i18next';
+import toast from 'react-hot-toast';
+import api, { unwrapData } from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
+import { getErrorMessage } from '@/lib/errorHandler';
+import { Button, Dialog, EmptyState, Field, Input, Panel, PanelHeader, Table, Tag, Td, Th, Tr } from '@/components/ui';
+import { BuildingStorefrontIcon, PlusIcon } from '@heroicons/react/24/outline';
 
 const LocationPicker = dynamic(() => import('@/components/shared/LocationPicker'), { ssr: false });
 
+/**
+ * Branches, and the one thing that goes stale about them: whether a manager
+ * account exists at all.
+ *
+ * The add flow keeps its endpoint sequence (create, then send credentials) but
+ * now reports which of the two steps worked. Before, a failed invite was a toast
+ * that vanished and an owner could believe a manager had been invited when they
+ * had not - the branch just sat there with nobody able to log in.
+ *
+ * The list endpoint carries no revenue, so the "Revenue, this month" column is
+ * filled from GET /branches/:id, one call per branch. Where that call fails the
+ * cell stays a dash rather than a zero.
+ */
+
+interface Branch {
+  id: string;
+  name?: string;
+  address?: string;
+  phone?: string;
+  branchStatus?: string;
+  branchManagerEmail?: string | null;
+  manager?: { email?: string } | null;
+  staffCount?: number;
+  monthlyRevenue?: number;
+}
+
+type BranchState = 'no-manager' | 'pending' | 'active';
+
+const stateOf = (b: Branch): BranchState => (b.manager ? (b.branchStatus === 'APPROVED' ? 'active' : 'pending') : 'no-manager');
+
+const statusLabel = (b: Branch) => {
+  if (b.manager) return b.branchStatus === 'APPROVED' ? 'active' : 'invite pending';
+  return 'no manager';
+};
+
+const emptyForm = {
+  name: '',
+  address: '',
+  phone: '',
+  branchManagerEmail: '',
+  latitude: undefined as number | undefined,
+  longitude: undefined as number | undefined,
+};
+
 export default function BranchManagementPage() {
   const { t } = useTranslation();
-  const router = useRouter();
   const { user } = useAuth();
-  const [branches, setBranches] = useState<any[]>([]);
-  const [search, setSearch]     = useState('');
-  const [loading, setLoading]   = useState(true);
-  const [showModal, setShowModal] = useState(false);
-  const [form, setForm]          = useState({ name: '', address: '', phone: '', branchManagerEmail: '', latitude: undefined as number | undefined, longitude: undefined as number | undefined });
+  const [branches, setBranches] = useState<Branch[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState(emptyForm);
   const [submitting, setSubmitting] = useState(false);
-  const [fetchError, setFetchError] = useState(false);
-  const [createError, setCreateError] = useState('');
-  const [createSuccess, setCreateSuccess] = useState('');
+  const [formError, setFormError] = useState('');
+  const [query, setQuery] = useState('');
 
-  const load = async (silent = false) => {
-    if (!silent) setLoading(true);
-    setFetchError(false);
+  const load = async () => {
+    setLoading(true);
+    setError(null);
     try {
       const res = await api.get('/branches/my-branches');
-      setBranches(unwrapData(res.data));
-    } catch {
-      setFetchError(true);
+      const rows = unwrapData<Branch>(res.data);
+      setBranches(rows);
+      const details = await Promise.allSettled(rows.map((b) => api.get(`/branches/${b.id}`)));
+      setBranches(
+        rows.map((b, index) => {
+          const d = details[index];
+          if (d && d.status === 'fulfilled') {
+            const body = (d.value.data?.data ?? d.value.data) as { monthlyRevenue?: number; staff?: unknown[] };
+            return { ...b, monthlyRevenue: body?.monthlyRevenue, staffCount: body?.staff?.length };
+          }
+          return b;
+        }),
+      );
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
-  useEffect(() => { load(false); }, []);
+  useEffect(() => {
+    load();
+  }, []);
 
-  const filtered = branches.filter(b =>
-  !search ||
-    b.name?.toLowerCase().includes(search.toLowerCase()) ||
-    b.address?.toLowerCase().includes(search.toLowerCase())
-  );
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const rows = q
+      ? branches.filter((b) =>
+          [b.name, b.address, b.manager?.email, b.branchManagerEmail]
+            .filter(Boolean)
+            .some((v) => String(v).toLowerCase().includes(q)),
+        )
+      : [...branches];
+    const rank: Record<BranchState, number> = { 'no-manager': 0, pending: 1, active: 2 };
+    return rows.sort((a, b) => rank[stateOf(a)] - rank[stateOf(b)]);
+  }, [branches, query]);
 
-  const handleAdd = async () => {
-    setCreateError('');
+  const noManager = branches.filter((b) => stateOf(b) === 'no-manager').length;
+
+  const submit = async () => {
+    setFormError('');
     const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!form.name.trim() || !form.address.trim() || !form.phone.trim()) {
+      setFormError('Name, address and phone are required.');
+      return;
+    }
     if (!emailRe.test(form.branchManagerEmail)) {
-      setCreateError(t('pharmacyOwner.enterValidEmail', 'Please enter a valid email address.'));
+      setFormError(t('pharmacyOwner.enterValidEmail', 'Please enter a valid email address.'));
+      return;
+    }
+    if (form.latitude === undefined || form.longitude === undefined) {
+      setFormError('Pin the branch on the map so it appears in patient search.');
       return;
     }
     if (user?.email && form.branchManagerEmail.toLowerCase() === user.email.toLowerCase()) {
-      setCreateError(t('pharmacyOwner.sameAsOwnerEmail', 'Branch manager email cannot be the same as your own account email.'));
+      setFormError(t('pharmacyOwner.sameAsOwnerEmail', 'Branch manager email cannot be the same as your own account email.'));
       return;
     }
     setSubmitting(true);
     try {
       const res = await api.post('/branches/create', form);
-      const branchId = res.data?.id;
-
-      setShowModal(false);
-      setForm({ name: '', address: '', phone: '', branchManagerEmail: '', latitude: undefined, longitude: undefined });
-      // Auto-send manager invite email
-      if (branchId) {
-        try {
-          await api.post(`/branches/${branchId}/send-credentials`);
-          setCreateSuccess(t('pharmacyOwner.branchCreatedInviteSent', 'Branch created and invite email sent to manager.'));
-        } catch {
-          setCreateSuccess(t('pharmacyOwner.branchCreatedInviteFailed', 'Branch created, but invite email could not be sent. Use "Send Credentials" from branch details.'));
-        }
-      } else {
-        setCreateSuccess(t('pharmacyOwner.branchCreatedSuccess', 'Branch created successfully.'));
+      const branchId = res.data?.id ?? res.data?.data?.id;
+      try {
+        await api.post(`/branches/${branchId}/send-credentials`);
+        toast.success(t('pharmacyOwner.branchCreatedInviteSent', 'Branch created and the manager invite went out.'));
+      } catch {
+        toast.error(
+          t(
+            'pharmacyOwner.branchCreatedInviteFailed',
+            'Branch created, but the invite could not be sent. Open the branch and use Send credentials.',
+          ),
+          { duration: 8000 },
+        );
       }
-      setTimeout(() => setCreateSuccess(''), 6000);
-      load(true);
-    } catch {
-      setCreateError(t('pharmacyOwner.createError'));
+      setOpen(false);
+      setForm(emptyForm);
+      load();
+    } catch (err) {
+      setFormError(getErrorMessage(err));
+    } finally {
+      setSubmitting(false);
     }
-    setSubmitting(false);
-  };
-
-  const branchStatusLabel = (s: string) => {
-    if (s === 'APPROVED') return 'Active';
-    if (s === 'INVITED') return 'Pending Setup';
-    if (s === 'PENDING') return 'Pending Approval';
-    return s ?? '—';
   };
 
   return (
-    <div className="space-y-6">
-    {createSuccess && (
-        <div
-          className="px-4 py-3 rounded-xl text-sm font-medium"
-          style={createSuccess.includes('could not')
-            ? { backgroundColor: '#FEF3C7', color: '#92400E' }
-            : { backgroundColor: '#D1FAE5', color: '#065F46' }}
-        >
-          {createSuccess}
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-[22px] leading-tight tracking-[-0.02em] text-ink">
+            {t('pharmacyOwner.branchManagementTitle', 'Branches')}
+          </h1>
+          <p className="mt-0.5 text-[11.5px] text-muted">
+            {t('pharmacyOwner.branchManagementSubtitle', 'Each branch has its own manager account, staff and stock.')}
+          </p>
         </div>
-    )}
-
-      {/* Hero */}
-      <div className="rounded-2xl p-8 text-white" style={{ backgroundColor: '#E0F2FE' }}>
-      <h1 className="text-3xl font-bold text-[#1E3A8A]">{t('pharmacyOwner.branchManagementTitle')}</h1>
-      <p className="mt-1 text-[#35BAF5]">{t('pharmacyOwner.branchManagementSubtitle')}</p>
-    </div>
-
-    {/* Toolbar */}
-      <div className="flex items-center justify-between gap-3">
-      <div className="relative flex-1 max-w-sm">
-        <MagnifyingGlassIcon className="w-4 h-4 absolute left-3 top-3 text-gray-400" />
-        <input
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder={t('pharmacyOwner.searchBranches')}
-            className="w-full pl-9 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
-          />
-      </div>
-      <button
-          onClick={() => { setShowModal(true); setCreateError(''); }}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-sm font-medium"
-          style={{ background: 'linear-gradient(to right, #0284C7, #38BDF8)' }}
+        <Button
+          size="sm"
+          onClick={() => {
+            setOpen(true);
+            setFormError('');
+          }}
         >
-        <PlusIcon className="w-4 h-4" />
-        {t('pharmacyOwner.addBranch')}
-        </button>
-    </div>
+          <PlusIcon className="h-3.5 w-3.5" aria-hidden />
+          {t('pharmacyOwner.addBranch', 'Add branch')}
+        </Button>
+      </div>
 
-    {/* Table */}
-      <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
-      <table className="w-full">
-        <thead>
-          <tr className="border-b border-gray-100">
-            {[
-                t('pharmacyOwner.branchName'),
-                t('pharmacyOwner.location'),
-                t('pharmacyOwner.manager'),
-                t('pharmacyOwner.monthlyRevenuCol'),
-                t('common.status'),
-                t('common.actions'),
-              ].map(h => (
-                <th key={h} className="px-5 py-3.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                {h}
-                </th>
-            ))}
-            </tr>
-        </thead>
-        <tbody>
-          {loading ? (
-              <tr><td colSpan={6} className="py-12 text-center text-gray-400">{t('common.loading')}</td></tr>
-          ) : fetchError ? (
-              <tr><td colSpan={6} className="py-12 text-center text-gray-400 text-sm">{t('errors.failedToLoadBranches')}</td></tr>
-          ) : filtered.length === 0 ? (
-              <tr><td colSpan={6} className="py-12 text-center text-gray-400">{t('common.noData')}</td></tr>
-          ) : (
-              filtered.map((b: any) => {
-                return (
-                  <tr key={b.id} className="border-b border-gray-50 hover:bg-gray-50/50">
-                  <td className="px-5 py-4 text-sm font-semibold text-gray-800">{b.name}</td>
-                  <td className="px-5 py-4 text-sm text-gray-500">{b.address}</td>
-                  <td className="px-5 py-4 text-sm">
-                    {b.manager?.email
-                        ? <span className="font-medium text-brand-teal">{b.manager.email}</span>
-                      : <span className="text-[#D3CC00] font-medium">{t('common.unassigned')}</span>
-                    }
-                    </td>
-                  <td className="px-5 py-4 text-sm text-gray-400">—</td>
-                  <td className="px-5 py-4">
-                    <StatusBadge status={b.branchStatus} label={branchStatusLabel(b.branchStatus)} />
-                  </td>
-                  <td className="px-5 py-4">
-                    <button
-                        onClick={() => router.push(`/pharmacy/branches/${b.id}`)}
-                        className="text-sm font-medium hover:underline text-brand-navy"
-                      >
-                      {t('common.viewDetails')}
-                      </button>
-                  </td>
-                </tr>
-              );
-              })
-            )}
-          </tbody>
-      </table>
-    </div>
+      {noManager > 0 && (
+        <div className="rounded-control border border-alert/40 bg-accent-wash px-3 py-2">
+          <p className="text-[11.5px] leading-snug text-accent">
+            {noManager} branch{noManager === 1 ? ' has' : 'es have'} no manager account yet. Nothing can be sold there until one
+            is created.
+          </p>
+        </div>
+      )}
 
-    {/* Add Branch Modal */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-        <div className="bg-white rounded-2xl p-6 w-full max-w-2xl shadow-2xl max-h-[90vh] overflow-y-auto">
-          <div className="flex items-center justify-between mb-5">
-            <h2 className="text-lg font-bold text-gray-900">{t('pharmacyOwner.addBranch')}</h2>
-            <button 
-              onClick={() => setShowModal(false)} 
-              className="text-gray-400 hover:text-gray-600"
-              aria-label={t('common.close') || 'Close'}
-            >
-              <XMarkIcon className="w-5 h-5" />
-            </button>
-          </div>
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                {t('pharmacyOwner.branchName')} *
-                </label>
-              <input
-                  value={form.name}
-                  onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-                  className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
-                />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                {t('pharmacyOwner.location')} *
-                </label>
-              <input
-                  value={form.address}
-                  onChange={e => setForm(f => ({ ...f, address: e.target.value }))}
-                  className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
-                />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Manager Email *
-              </label>
-              <input
-                type="email"
-                value={form.branchManagerEmail}
-                onChange={e => setForm(f => ({ ...f, branchManagerEmail: e.target.value }))}
-                placeholder="manager@example.com"
-                className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                {t('common.phone')} *
-              </label>
-              <input
-                value={form.phone}
-                onChange={e => setForm(f => ({ ...f, phone: e.target.value }))}
-                placeholder="e.g. +250788000000"
-                className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
-              />
-            </div>
-
-            <LocationPicker
-              latitude={form.latitude}
-              longitude={form.longitude}
-              onChange={(lat, lng) => setForm(f => ({ ...f, latitude: lat, longitude: lng }))}
-              required={true}
-              label="Pin Branch Location"
-              height="240px"
+      <Panel className="overflow-hidden">
+        <PanelHeader
+          title={`${branches.length} branch${branches.length === 1 ? '' : 'es'}`}
+          action={
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t('pharmacyOwner.searchBranches', 'Name, address or manager')}
+              aria-label="Search branches"
+              className="h-7 w-[200px] rounded-control border border-rule bg-tile px-2 text-[11.5px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
             />
+          }
+        />
+        {loading ? (
+          <div className="space-y-1.5 p-3">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-11 animate-pulse rounded bg-canvas" />
+            ))}
           </div>
-          {createError && (
-              <p className="mt-4 text-sm" style={{ color: '#92400E' }}>{createError}</p>
-          )}
-            <div className="flex gap-3 mt-4">
-            <button
-                onClick={() => { setShowModal(false); setCreateError(''); }}
-                className="flex-1 py-2.5 border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50"
-              >
-              {t('common.cancel')}
-              </button>
-            <button
-                onClick={handleAdd}
-                disabled={submitting || !form.name || !form.address || !form.phone || !form.branchManagerEmail || form.latitude === undefined || form.longitude === undefined}
-                className="flex-1 py-2.5 rounded-xl text-sm font-medium text-white disabled:opacity-60"
-                style={{ background: 'linear-gradient(to right, #0284C7, #38BDF8)' }}
-              >
-              {submitting ? t('common.saving') : t('common.add')}
-              </button>
+        ) : error ? (
+          <div className="p-4">
+            <p className="text-[12px] text-alert">{error}</p>
+            <Button size="sm" variant="secondary" className="mt-2" onClick={load}>
+              Try again
+            </Button>
           </div>
+        ) : visible.length === 0 ? (
+          <EmptyState
+            icon={<BuildingStorefrontIcon className="h-7 w-7" aria-hidden />}
+            title={query ? 'No branch matches' : 'No branches yet'}
+            description={
+              query ? 'Try part of a name, an address or a manager email.' : 'Add a branch to give it a manager, staff and stock.'
+            }
+            action={
+              query ? undefined : (
+                <Button size="sm" onClick={() => setOpen(true)}>
+                  Add branch
+                </Button>
+              )
+            }
+          />
+        ) : (
+          <Table>
+            <thead>
+              <tr>
+                <Th>Branch</Th>
+                <Th>Manager</Th>
+                <Th className="text-right">Staff</Th>
+                <Th className="text-right">Revenue, this month</Th>
+                <Th>State</Th>
+                <Th className="text-right">Actions</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((b) => (
+                <Tr key={b.id}>
+                  <Td>
+                    <p className="text-[12.5px] font-semibold text-ink">{b.name}</p>
+                    <p className="truncate text-[10.5px] text-muted">
+                      {[b.address, b.phone].filter(Boolean).join(' · ') || 'no address recorded'}
+                    </p>
+                  </Td>
+                  <Td className="text-[11.5px] text-muted">{b.manager?.email ?? b.branchManagerEmail ?? 'nobody assigned'}</Td>
+                  <Td className="text-right text-[12px] tabular-nums text-ink">{b.staffCount ?? '\u2014'}</Td>
+                  <Td className="whitespace-nowrap text-right text-[12px] tabular-nums text-ink">
+                    {b.monthlyRevenue === undefined ? '\u2014' : `${Number(b.monthlyRevenue).toLocaleString()} RWF`}
+                  </Td>
+                  <Td>
+                    <Tag tone={stateOf(b) === 'no-manager' ? 'alert' : stateOf(b) === 'active' ? 'positive' : 'neutral'}>
+                      {statusLabel(b)}
+                    </Tag>
+                  </Td>
+                  <Td className="text-right">
+                    <Button size="sm" variant="quiet" onClick={() => (window.location.href = `/pharmacy/branches/${b.id}`)}>
+                      Open
+                    </Button>
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+      </Panel>
+
+      <Dialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title={t('pharmacyOwner.addBranch', 'Add a branch')}
+        description="The manager receives a login invite. The pin places the branch in patient search."
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setOpen(false)}>
+              {t('common.cancel', 'Cancel')}
+            </Button>
+            <Button loading={submitting} onClick={submit}>
+              {t('common.add', 'Add branch')}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <Field id="br-name" label={t('pharmacyOwner.branchName', 'Branch name')}>
+            <Input
+              value={form.name}
+              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+              placeholder="e.g. Remera branch"
+            />
+          </Field>
+          <Field id="br-address" label={t('pharmacyOwner.location', 'Address')}>
+            <Input
+              value={form.address}
+              onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
+              placeholder="Street, sector, district"
+            />
+          </Field>
+          <Field id="br-phone" label={t('common.phone', 'Phone')}>
+            <Input
+              value={form.phone}
+              onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
+              placeholder="+250 7xx xxx xxx"
+            />
+          </Field>
+          <Field id="br-manager" label="Manager email" hint="Must not be your own address.">
+            <Input
+              type="email"
+              value={form.branchManagerEmail}
+              onChange={(e) => setForm((f) => ({ ...f, branchManagerEmail: e.target.value }))}
+              placeholder="manager@example.com"
+            />
+          </Field>
+          <LocationPicker
+            latitude={form.latitude}
+            longitude={form.longitude}
+            onChange={(lat, lng) => setForm((f) => ({ ...f, latitude: lat, longitude: lng }))}
+            required
+            label="Pin the branch"
+            height="200px"
+            lazy
+          />
+          {formError && <p className="text-[11.5px] text-alert">{formError}</p>}
         </div>
-      </div>
-    )}
+      </Dialog>
     </div>
-);
+  );
 }

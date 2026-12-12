@@ -69,8 +69,8 @@ export default function HospitalTopbar({ userName, roleLabel, hospitalName, onMe
 
         <div className="flex items-center gap-2">
           <div
-            className="w-9 h-9 rounded-full flex items-center justify-center text-white text-sm font-semibold shrink-0"
-            style={{ backgroundColor: '#00A2E8' }}
+            className="w-9 h-9 rounded-full flex items-center justify-center bg-action text-white text-white text-sm font-semibold shrink-0"
+            style={{ backgroundColor: 'bg-action' }}
           >
             {initials}
           </div>

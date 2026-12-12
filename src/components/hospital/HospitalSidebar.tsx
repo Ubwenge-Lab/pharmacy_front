@@ -26,8 +26,6 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 
-const NAVY = 'var(--color-action-press)';
-const TEAL = 'var(--color-action)';
 
 const DOCTOR_NAV = [
   { href: '/hospital/doctor/dashboard',     icon: LayoutDashboard, labelKey: 'hospital.dashboard' },
@@ -104,49 +102,59 @@ export default function HospitalSidebar({ portalType, open = false, onClose }: P
 
   return (
     <aside
-      className={`fixed inset-y-0 left-0 z-40 flex flex-col w-64 transition-transform duration-300 ${open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
-      style={{ backgroundColor: NAVY }}
+      className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-rule bg-tile transition-transform duration-300 lg:w-[56px] ${
+        open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+      }`}
     >
-      {/* Header */}
-      <div className="px-6 py-7 border-b border-white/10 flex items-center justify-between shrink-0">
-        <div>
-          <p className="text-white text-2xl font-bold tracking-tight">E-Vuze</p>
-          <p className="text-white/60 text-sm mt-0.5">{t(PORTAL_LABEL_KEY[portalType])}</p>
-        </div>
-        <button onClick={onClose} className="lg:hidden p-1 rounded-lg hover:bg-tile/10" aria-label="Close sidebar">
-          <X size={18} className="text-white/70" />
+      {/* Brand: full lockup in the mobile drawer, mark only on the rail */}
+      <div className="flex h-14 shrink-0 items-center justify-between border-b border-rule px-4 lg:justify-center lg:px-0">
+        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-control bg-action font-display text-[13px] text-white">
+          E
+        </span>
+        <span className="ml-2 min-w-0 flex-1 lg:hidden">
+          <span className="block truncate text-[13px] font-semibold text-ink">E-Vuze</span>
+          <span className="block truncate text-[10px] text-muted">{t(PORTAL_LABEL_KEY[portalType])}</span>
+        </span>
+        <button
+          onClick={onClose}
+          className="rounded-control p-1.5 text-muted hover:bg-canvas lg:hidden"
+          aria-label={t('common.close', 'Close')}
+        >
+          <X size={16} />
         </button>
       </div>
 
-      {/* Nav */}
-      <nav className="flex-1 px-4 py-5 space-y-1 overflow-y-auto">
+      <nav className="flex-1 space-y-0.5 overflow-y-auto py-3 lg:px-2">
         {nav.map(({ href, icon: Icon, labelKey }) => {
           const active = isActive(href);
+          const label = t(labelKey);
           return (
             <Link
               key={href}
               href={href}
               onClick={onClose}
-              className={`flex items-center gap-3 px-4 py-3 rounded-control text-sm font-medium transition-all ${
-                active ? 'text-white shadow-md' : 'text-white/70 hover:text-white hover:bg-tile/10'
+              title={label}
+              aria-label={label}
+              className={`flex items-center gap-3 rounded-control px-3 py-2 text-[12.5px] transition-colors lg:justify-center lg:px-0 ${
+                active ? 'bg-wash font-semibold text-action' : 'text-muted hover:bg-canvas hover:text-ink'
               }`}
-              style={active ? { backgroundColor: TEAL } : {}}
             >
-              <Icon size={18} />
-              {t(labelKey)}
+              <Icon size={17} className="shrink-0" />
+              <span className="truncate lg:hidden">{label}</span>
             </Link>
           );
         })}
       </nav>
 
-      {/* Logout */}
-      <div className="px-4 pb-5 shrink-0">
+      <div className="pb-3 lg:px-2">
         <button
           onClick={logout}
-          className="flex items-center gap-3 w-full px-4 py-3 rounded-control text-white/70 hover:text-white hover:bg-tile/10 text-sm font-medium"
+          title={t('hospital.signOut', 'Sign out')}
+          aria-label={t('hospital.signOut', 'Sign out')}
+          className="flex w-full items-center gap-3 rounded-control px-3 py-2 text-[12.5px] text-muted transition-colors hover:bg-canvas hover:text-ink lg:justify-center lg:px-0"
         >
-          <LogOut size={18} />
-          {t('hospital.signOut')}
+          <LogOut size={17} className="shrink-0" />
+          <span className="truncate lg:hidden">{t('hospital.signOut', 'Sign out')}</span>
         </button>
       </div>
     </aside>

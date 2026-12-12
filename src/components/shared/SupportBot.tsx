@@ -85,8 +85,7 @@ export default function SupportBot({ open: openProp, onOpen, onClose }: SupportB
       {/* Floating button */}
       <button
         onClick={handleOpen}
-        className="fixed bottom-6 right-6 w-14 h-14 text-white rounded-full shadow-lg flex items-center justify-center transition-all hover:scale-110"
-        style={{ zIndex: 1200, background: 'linear-gradient(135deg, var(--color-brand-navy), var(--color-brand-teal))' }}
+        className="fixed bottom-24 right-4 z-40 grid h-12 w-12 place-items-center rounded-full bg-action text-white shadow-[0_10px_24px_-10px_rgba(27,33,28,0.6)] transition-colors hover:bg-action-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action sm:bottom-6 sm:right-6"
         aria-label={t('supportBot.contactSupport')}
       >
         <ChatBubbleOvalLeftEllipsisIcon className="w-6 h-6" />

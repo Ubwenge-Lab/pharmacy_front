@@ -625,8 +625,8 @@ export default function AddMedicationPage() {
                         {parsedRows.map((row, idx) => (
                           <tr key={idx} className={row._errors.length > 0 ? 'bg-accent-wash' : 'hover:bg-canvas'}>
                             <td className="px-3 py-2.5 text-muted">{idx + 1}</td>
-                            <td className="px-3 py-2.5 font-medium text-ink max-w-[140px] truncate">{row.name || <span className="text-red-400 italic">—</span>}</td>
-                            <td className="px-3 py-2.5 text-muted max-w-[120px] truncate">{row.category || <span className="text-red-400 italic">—</span>}</td>
+                            <td className="px-3 py-2.5 font-medium text-ink max-w-[140px] truncate">{row.name || <span className="text-accent italic">—</span>}</td>
+                            <td className="px-3 py-2.5 text-muted max-w-[120px] truncate">{row.category || <span className="text-accent italic">—</span>}</td>
                             <td className="px-3 py-2.5 text-right text-ink">{row.price}</td>
                             <td className="px-3 py-2.5 text-right text-ink">{row.quantity}</td>
                             <td className="px-3 py-2.5 text-right text-muted">{row.lowStockThreshold}</td>

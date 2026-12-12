@@ -115,49 +115,48 @@ export default function StaffOrdersPage() {
 
       {/* ── Hero ── */}
       <div
-        className="rounded-2xl px-8 py-10"
-        style={{ background: 'linear-gradient(135deg, #DBEAFE 0%, #EFF6FF 100%)' }}
+        className="rounded-tile px-8 py-10 border border-rule bg-wash"
       >
-        <h1 className="text-3xl font-extrabold text-gray-900">{t('staffPages.orderOverview')}</h1>
-        <p className="mt-1 text-gray-500 text-sm">{t('staffPages.orderOverviewSubtitle')}</p>
+        <h1 className="text-3xl font-extrabold text-ink">{t('staffPages.orderOverview')}</h1>
+        <p className="mt-1 text-muted text-sm">{t('staffPages.orderOverviewSubtitle')}</p>
       </div>
 
       {/* ── 4 Stat Cards ── */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {/* Total */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 flex flex-col items-center text-center border-b-4 border-b-blue-400">
-          <div className="w-10 h-10 rounded-full flex items-center justify-center bg-blue-100 mb-2">
-            <ShoppingCartIcon className="w-5 h-5 text-blue-500" />
+        <div className="bg-tile rounded-tile border border-rule shadow-sm p-5 flex flex-col items-center text-center">
+          <div className="w-10 h-10 rounded-full flex items-center justify-center bg-wash mb-2">
+            <ShoppingCartIcon className="w-5 h-5 text-action" />
           </div>
-          <p className="text-xs text-gray-500 font-medium">{t('orders2.orderTotal')}</p>
-          <p className="text-3xl font-bold text-gray-900 mt-1">{orders.length}</p>
+          <p className="text-xs text-muted font-medium">{t('orders2.orderTotal')}</p>
+          <p className="text-3xl font-bold text-ink mt-1">{orders.length}</p>
         </div>
 
         {/* Pending */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 flex flex-col items-center text-center border-b-4 border-b-orange-400">
-          <div className="w-10 h-10 rounded-full flex items-center justify-center bg-orange-100 mb-2">
-            <ClockIcon className="w-5 h-5 text-orange-500" />
+        <div className="bg-tile rounded-tile border border-rule shadow-sm p-5 flex flex-col items-center text-center">
+          <div className="w-10 h-10 rounded-full flex items-center justify-center bg-accent-wash mb-2">
+            <ClockIcon className="w-5 h-5 text-accent" />
           </div>
-          <p className="text-xs text-orange-500 font-medium">{t('orders2.orderPending')}</p>
-          <p className="text-3xl font-bold text-orange-500 mt-1">{pendingCount}</p>
+          <p className="text-xs text-accent font-medium">{t('orders2.orderPending')}</p>
+          <p className="text-3xl font-bold text-accent mt-1">{pendingCount}</p>
         </div>
 
         {/* Active */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 flex flex-col items-center text-center border-b-4 border-b-green-400">
-          <div className="w-10 h-10 rounded-full flex items-center justify-center bg-green-100 mb-2">
-            <BoltIcon className="w-5 h-5 text-green-500" />
+        <div className="bg-tile rounded-tile border border-rule shadow-sm p-5 flex flex-col items-center text-center">
+          <div className="w-10 h-10 rounded-full flex items-center justify-center bg-wash mb-2">
+            <BoltIcon className="w-5 h-5 text-action" />
           </div>
-          <p className="text-xs text-green-500 font-medium">{t('orders2.orderActive')}</p>
-          <p className="text-3xl font-bold text-green-500 mt-1">{activeCount}</p>
+          <p className="text-xs text-action font-medium">{t('orders2.orderActive')}</p>
+          <p className="text-3xl font-bold text-action mt-1">{activeCount}</p>
         </div>
 
         {/* Completed */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 flex flex-col items-center text-center border-b-4 border-b-purple-400">
-          <div className="w-10 h-10 rounded-full flex items-center justify-center bg-purple-100 mb-2">
-            <CheckCircleIcon className="w-5 h-5 text-purple-500" />
+        <div className="bg-tile rounded-tile border border-rule shadow-sm p-5 flex flex-col items-center text-center">
+          <div className="w-10 h-10 rounded-full flex items-center justify-center bg-canvas mb-2">
+            <CheckCircleIcon className="w-5 h-5 text-muted" />
           </div>
-          <p className="text-xs text-purple-500 font-medium">{t('orders2.orderCompleted')}</p>
-          <p className="text-3xl font-bold text-purple-500 mt-1">{completedCount}</p>
+          <p className="text-xs text-muted font-medium">{t('orders2.orderCompleted')}</p>
+          <p className="text-3xl font-bold text-muted mt-1">{completedCount}</p>
         </div>
       </div>
 
@@ -169,8 +168,8 @@ export default function StaffOrdersPage() {
             onClick={() => setFilter(s)}
             className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
               filter === s
-                ? 'bg-brand-teal text-white shadow-sm'
-                : 'bg-white border border-gray-200 text-gray-600 hover:border-gray-300'
+                ? 'bg-action text-white shadow-sm'
+                : 'bg-tile border border-rule text-muted hover:border-rule-strong'
             }`}
           >
             {s === 'all' ? t('orders2.orderAll') : s.replace(/_/g, ' ')}
@@ -180,9 +179,9 @@ export default function StaffOrdersPage() {
 
       {/* ── Orders list ── */}
       {filtered.length === 0 ? (
-        <div className="bg-white rounded-2xl p-12 text-center border border-gray-100">
-          <ShoppingCartIcon className="w-12 h-12 text-gray-200 mx-auto mb-3" />
-          <p className="text-gray-500 font-medium">{t('pharmacy.noOrders')}</p>
+        <div className="bg-tile rounded-tile p-12 text-center border border-rule">
+          <ShoppingCartIcon className="w-12 h-12 text-muted/60 mx-auto mb-3" />
+          <p className="text-muted font-medium">{t('pharmacy.noOrders')}</p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -191,74 +190,74 @@ export default function StaffOrdersPage() {
             const nextStatuses = NEXT_STATUSES[order.status] ?? [];
             const isUpdating  = updatingId === order.id;
             return (
-              <div key={order.id} className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm">
+              <div key={order.id} className="bg-tile rounded-tile border border-rule overflow-hidden shadow-sm">
 
                 {/* Row header */}
                 <button
-                  className="w-full flex items-center justify-between px-5 py-4 hover:bg-gray-50 transition-colors text-left"
+                  className="w-full flex items-center justify-between px-5 py-4 hover:bg-canvas transition-colors text-left"
                   onClick={() => setExpanded(isExpanded ? null : order.id)}
                   aria-expanded={isExpanded}
                   aria-label={`${isExpanded ? 'Collapse' : 'Expand'} order for ${order.patient.firstName} ${order.patient.lastName}`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-blue-50">
-                      <ShoppingCartIcon className="w-4 h-4 text-blue-400" />
+                    <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-wash">
+                      <ShoppingCartIcon className="w-4 h-4 text-action" />
                     </div>
                     <div>
-                      <p className="font-semibold text-gray-900 text-sm leading-tight">
+                      <p className="font-semibold text-ink text-sm leading-tight">
                         {order.patient.firstName} {order.patient.lastName}
                       </p>
-                      <p className="text-xs text-gray-400 mt-0.5">
+                      <p className="text-xs text-muted mt-0.5">
                         {formatDate(order.createdAt)} · {order.type} · {(order.orderItems ?? []).length} item{(order.orderItems ?? []).length !== 1 ? 's' : ''}
                       </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
-                    <p className="text-sm font-bold text-gray-900 hidden sm:block">{formatCurrency(order.total)}</p>
+                    <p className="text-sm font-bold text-ink hidden sm:block">{formatCurrency(order.total)}</p>
                     <StatusBadge status={order.status} />
-                    <ChevronDownIcon className={`w-4 h-4 text-gray-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                    <ChevronDownIcon className={`w-4 h-4 text-muted transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                   </div>
                 </button>
 
                 {/* Expanded details */}
                 {isExpanded && (
-                  <div className="border-t border-gray-100 px-5 py-4 space-y-4">
+                  <div className="border-t border-rule px-5 py-4 space-y-4">
 
                     {/* Items */}
                     <div>
-                      <p className="text-xs font-bold text-gray-800 uppercase tracking-wider mb-2">
+                      <p className="text-xs font-bold text-ink uppercase tracking-wider mb-2">
                         {t('orders2.items')}
                       </p>
                       <div className="space-y-1.5">
                         {(order.orderItems ?? []).map((item, i) => (
                           <div key={i} className="flex items-center justify-between text-sm">
-                            <span className="text-gray-600">
+                            <span className="text-muted">
                               {item.medication.name}
-                              <span className="text-gray-400 text-xs ml-1">x{item.quantity}</span>
+                              <span className="text-muted text-xs ml-1">x{item.quantity}</span>
                             </span>
-                            <span className="text-gray-700 font-medium">{formatCurrency(item.price * item.quantity)}</span>
+                            <span className="text-ink font-medium">{formatCurrency(item.price * item.quantity)}</span>
                           </div>
                         ))}
                       </div>
-                      <div className="flex justify-between text-sm font-bold mt-3 pt-3 border-t border-gray-100">
-                        <span className="text-gray-700">{t('cart.total')}</span>
-                        <span className="text-brand-teal">{formatCurrency(order.total)}</span>
+                      <div className="flex justify-between text-sm font-bold mt-3 pt-3 border-t border-rule">
+                        <span className="text-ink">{t('cart.total')}</span>
+                        <span className="text-action">{formatCurrency(order.total)}</span>
                       </div>
                     </div>
 
                     {/* Patient contact */}
                     {order.patient.phone && (
                       <div>
-                        <p className="text-xs font-bold text-gray-800 uppercase tracking-wider mb-1">
+                        <p className="text-xs font-bold text-ink uppercase tracking-wider mb-1">
                           {t('orders2.patientContact')}
                         </p>
-                        <p className="text-sm text-gray-600">{order.patient.phone}</p>
+                        <p className="text-sm text-muted">{order.patient.phone}</p>
                       </div>
                     )}
 
                     {/* Prescription */}
                     {order.prescription && (
-                      <div className="px-3 py-2 rounded-lg bg-blue-50 text-sm text-blue-700">
+                      <div className="px-3 py-2 rounded-lg bg-wash text-sm text-action">
                         {t('staffPages.prescriptionAttachedStatus')}{' '}
                         <span className="font-semibold">{order.prescription.status}</span>
                       </div>
@@ -267,7 +266,7 @@ export default function StaffOrdersPage() {
                     {/* Update status */}
                     {(nextStatuses.length > 0 || ['PENDING', 'ACCEPTED', 'PREPARING'].includes(order.status)) && (
                       <div>
-                        <p className="text-xs font-bold text-gray-800 uppercase tracking-wider mb-2">
+                        <p className="text-xs font-bold text-ink uppercase tracking-wider mb-2">
                           {t('orders2.updateStatus')}
                         </p>
                         <div className="flex flex-wrap gap-2">
@@ -278,12 +277,12 @@ export default function StaffOrdersPage() {
                                   key={s}
                                   onClick={() => handleStatusUpdate(order.id, s)}
                                   disabled={isUpdating}
-                                  className={`px-4 py-2 rounded-xl text-sm font-medium transition-all disabled:opacity-50 ${
+                                  className={`px-4 py-2 rounded-control text-sm font-medium transition-all disabled:opacity-50 ${
                                     i === 0
                                       ? 'text-white'
-                                      : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
+                                      : 'bg-tile border border-rule text-ink hover:bg-canvas'
                                   }`}
-                                  style={i === 0 ? { background: 'linear-gradient(93.49deg, #0284C7 0%, #38BDF8 102.32%)' } : {}}
+                                  
                                 >
                                   {isUpdating
                                     ? t('orders2.updating')
@@ -301,7 +300,7 @@ export default function StaffOrdersPage() {
                                   setShowRejectModal(true);
                                 }}
                                 disabled={isUpdating}
-                                className="px-4 py-2 rounded-xl text-sm font-medium text-white bg-red-500 hover:bg-red-600 transition-all disabled:opacity-50"
+                                className="px-4 py-2 rounded-control text-sm font-medium text-white bg-accent-wash hover:bg-accent-wash transition-all disabled:opacity-50"
                               >
                                 {t('orders2.rejectOrder', 'Reject / Cancel Order')}
                               </button>
@@ -321,26 +320,26 @@ export default function StaffOrdersPage() {
       {/* ── Reject modal ── */}
       {showRejectModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-md">
-            <h3 className="text-lg font-bold text-gray-900 mb-3">{t('orders2.rejectOrder')}</h3>
+          <div className="bg-tile rounded-tile shadow-lg p-6 w-full max-w-md">
+            <h3 className="text-lg font-bold text-ink mb-3">{t('orders2.rejectOrder')}</h3>
             <textarea
               value={rejectReason}
               onChange={e => setRejectReason(e.target.value)}
               rows={4}
               placeholder={t('checkout2.rejectReasonPlaceholder')}
-              className="w-full px-4 py-3 border-2 border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none resize-none"
+              className="w-full px-4 py-3 border-2 border-rule-strong rounded-control text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none resize-none"
             />
             <div className="flex gap-3 mt-4">
               <button
                 onClick={() => { setShowRejectModal(false); setRejectingOrderId(null); setRejectReason(''); }}
-                className="flex-1 py-2.5 border-2 border-gray-300 text-gray-700 rounded-lg text-sm font-medium"
+                className="flex-1 py-2.5 border-2 border-rule-strong text-ink rounded-lg text-sm font-medium"
               >
                 {t('common.cancel')}
               </button>
               <button
                 onClick={handleRejectOrder}
                 disabled={!!updatingId || !rejectReason.trim()}
-                className="flex-1 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium disabled:opacity-50"
+                className="flex-1 py-2.5 bg-accent-wash hover:bg-accent-wash text-white rounded-lg text-sm font-medium disabled:opacity-50"
               >
                 {t('staffPages.confirmRejection')}
               </button>

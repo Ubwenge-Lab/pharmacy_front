@@ -107,7 +107,7 @@ function OrderDetailDialog({ order, onClose }: { order: any; onClose: () => void
       <div className="relative bg-tile  w-full sm:max-w-2xl sm:rounded-tile rounded-t-3xl shadow-lg flex flex-col max-h-[92vh] sm:max-h-[88vh] overflow-hidden">
 
         {/* Header */}
-        <div className="relative bg-linear-to-r from-action-press to-action p-6 text-white shrink-0">
+        <div className="relative bg-action p-6 text-white shrink-0">
           <button
             onClick={onClose}
             className="absolute top-4 right-4 p-2 rounded-full bg-tile/20 hover:bg-tile/30 transition-colors"
@@ -150,7 +150,7 @@ function OrderDetailDialog({ order, onClose }: { order: any; onClose: () => void
               <div className="relative">
                 <div className="absolute top-4 left-4 right-4 h-0.5 bg-rule " />
                 <div
-                  className="absolute top-4 left-4 h-0.5 bg-linear-to-r from-action-press to-action transition-all duration-700"
+                  className="absolute top-4 left-4 h-0.5 bg-action transition-all duration-700"
                   style={{ width: currentStepIndex >= 0 ? `${(currentStepIndex / (statusSteps.length - 1)) * (100 - 8)}%` : '0%' }}
                 />
                 <div className="relative flex justify-between">
@@ -163,7 +163,7 @@ function OrderDetailDialog({ order, onClose }: { order: any; onClose: () => void
                         <div
                           className={`w-8 h-8 rounded-full flex items-center justify-center border-2 transition-all ${
                             done
-                              ? 'bg-linear-to-br from-action-press to-action border-transparent'
+                              ? 'bg-action border-transparent'
                               : 'bg-tile  border-rule-strong '
                           } ${current ? 'ring-4 ring-action/30 scale-110' : ''}`}
                         >
@@ -200,7 +200,7 @@ function OrderDetailDialog({ order, onClose }: { order: any; onClose: () => void
           <div className="px-6 py-5">
             <h3 className="text-xs font-bold text-muted uppercase tracking-widest mb-3">{t('form.pharmacy')}</h3>
             <div className="flex items-start gap-4">
-              <div className="w-11 h-11 bg-linear-to-br from-action-press to-action rounded-tile flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 bg-action rounded-tile flex items-center justify-center shrink-0">
                 <BuildingStorefrontIcon className="w-6 h-6 text-white" />
               </div>
               <div className="flex-1 min-w-0">
@@ -229,7 +229,7 @@ function OrderDetailDialog({ order, onClose }: { order: any; onClose: () => void
             <div className="space-y-3">
               {order.orderItems?.map((item: any) => (
                 <div key={item.id} className="flex items-center gap-3 bg-canvas  rounded-tile p-3.5">
-                  <div className="w-10 h-10 bg-linear-to-br from-blue-100 to-teal-100   rounded-control flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 bg-wash   rounded-control flex items-center justify-center shrink-0">
                     <CubeIcon className="w-5 h-5 text-ink " />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -273,7 +273,7 @@ function OrderDetailDialog({ order, onClose }: { order: any; onClose: () => void
           {/* Payment Summary */}
           <div className="px-6 py-5">
             <h3 className="text-xs font-bold text-muted uppercase tracking-widest mb-3">{t('orders.paymentSummary')}</h3>
-            <div className="bg-linear-to-br from-blue-50 to-teal-50   rounded-tile p-4 space-y-2.5">
+            <div className="bg-canvas   rounded-tile p-4 space-y-2.5">
               <div className="flex justify-between items-center text-sm">
                 <span className="text-muted ">{t('orders.subtotal')}</span>
                 <span className="font-medium text-ink ">{formatCurrency(Number(order.subtotal ?? 0))}</span>
@@ -292,7 +292,7 @@ function OrderDetailDialog({ order, onClose }: { order: any; onClose: () => void
               )}
               <div className="border-t border-rule  pt-2.5 flex justify-between items-center">
                 <span className="font-bold text-ink ">{t('common.total')}</span>
-                <span className="text-xl font-extrabold bg-linear-to-r from-action-press to-action bg-clip-text text-transparent">
+                <span className="text-xl font-extrabold text-action">
                   {formatCurrency(Number(order.total ?? 0))} RWF
                 </span>
               </div>
@@ -351,7 +351,7 @@ function OrderDetailDialog({ order, onClose }: { order: any; onClose: () => void
           </button>
           <Link
             href={`/patient/orders/${order.id}`}
-            className="flex-1 py-3.5 rounded-tile font-bold text-sm text-white bg-linear-to-r from-action-press to-action hover:opacity-90 transition-opacity text-center flex items-center justify-center"
+            className="flex-1 py-3.5 rounded-tile font-bold text-sm text-white bg-action hover:opacity-90 transition-opacity text-center flex items-center justify-center"
           >
             {t('orders2.manageOrder', 'Manage Order')}
           </Link>
@@ -432,7 +432,7 @@ export default function OrdersPage() {
             onClick={() => setFilter('pending')}
             className={`relative flex flex-col items-center justify-center gap-1.5 py-4 px-3 rounded-tile border-2 transition-all duration-200 ${
               filter === 'pending'
-                ? 'border-amber-500 bg-linear-to-br from-amber-500 to-amber-600 text-white shadow-lg scale-[1.02]'
+                ? 'border-amber-500 bg-accent text-white shadow-lg scale-[1.02]'
                 : 'border-rule  bg-tile  text-ink  hover:border-amber-400 hover:shadow-md'
             }`}
           >
@@ -449,7 +449,7 @@ export default function OrdersPage() {
             onClick={() => setFilter('completed')}
             className={`relative flex flex-col items-center justify-center gap-1.5 py-4 px-3 rounded-tile border-2 transition-all duration-200 ${
               filter === 'completed'
-                ? 'border-emerald-500 bg-linear-to-br from-emerald-500 to-emerald-600 text-white shadow-lg scale-[1.02]'
+                ? 'border-emerald-500 bg-action text-white shadow-lg scale-[1.02]'
                 : 'border-rule  bg-tile  text-ink  hover:border-emerald-400 hover:shadow-md'
             }`}
           >

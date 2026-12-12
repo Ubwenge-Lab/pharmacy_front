@@ -63,7 +63,7 @@ export default function StaffAttendancePage() {
     <div className="max-w-2xl mx-auto space-y-6">
 
       {/* Hero */}
-      <div className="rounded-2xl p-6 lg:p-8 text-white bg-brand-navy">
+      <div className="rounded-tile p-6 lg:p-8 text-white bg-action-press">
         <h1 className="text-2xl lg:text-3xl font-bold">{t('attendance.myAttendance')}</h1>
         <p className="mt-1 text-white/70">{t('attendance.yourShiftHistory')}</p>
       </div>
@@ -77,7 +77,7 @@ export default function StaffAttendancePage() {
         ].map(s => (
           <div
             key={s.label}
-            className={`rounded-2xl p-5 text-center ${s.dark ? 'bg-brand-navy' : 'bg-brand-teal'}`}
+            className={`rounded-tile p-5 text-center ${s.dark ? 'bg-action-press' : 'bg-action'}`}
           >
             <p className="text-2xl font-bold text-white">{s.value}</p>
             <p className="text-xs text-white/70 mt-1">{s.label}</p>
@@ -87,50 +87,50 @@ export default function StaffAttendancePage() {
 
       {/* Records */}
       {records.length === 0 ? (
-        <div className="bg-white rounded-xl p-12 text-center shadow-sm border border-gray-100">
-          <ClockIcon className="w-12 h-12 text-gray-200 mx-auto mb-4" />
-          <p className="text-gray-500">{t('attendance.noRecordsYet')}</p>
-          <p className="text-gray-400 text-sm mt-1">{t('attendance.firstShiftMessage')}</p>
+        <div className="bg-tile rounded-control p-12 text-center shadow-sm border border-rule">
+          <ClockIcon className="w-12 h-12 text-muted/60 mx-auto mb-4" />
+          <p className="text-muted">{t('attendance.noRecordsYet')}</p>
+          <p className="text-muted text-sm mt-1">{t('attendance.firstShiftMessage')}</p>
         </div>
       ) : (
         <div className="space-y-3">
           {records.map((record) => (
-            <div key={record.id} className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+            <div key={record.id} className="bg-tile rounded-control shadow-sm border border-rule p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1">
                   <div className="flex items-center gap-3 mb-2">
-                    <p className="font-semibold text-gray-900 text-sm">{formatDate(record.clockInTime)}</p>
+                    <p className="font-semibold text-ink text-sm">{formatDate(record.clockInTime)}</p>
                     <StatusBadge status={record.status} label={t(STATUS_KEYS[record.status] || 'attendance.statusPending')} />
                   </div>
 
-                  <div className="flex gap-6 text-sm text-gray-600">
+                  <div className="flex gap-6 text-sm text-muted">
                     <div>
-                      <span className="text-xs text-gray-400">{t('attendance.in')}</span> {formatTime(record.clockInTime)}
+                      <span className="text-xs text-muted">{t('attendance.in')}</span> {formatTime(record.clockInTime)}
                       {record.clockInApprover && (
-                        <span className="text-xs ml-1 text-brand-teal">
+                        <span className="text-xs ml-1 text-action">
                           {record.clockInApprover.firstName}
                         </span>
                       )}
                     </div>
                     {record.clockOutTime && (
                       <div>
-                        <span className="text-xs text-gray-400">{t('attendance.out')}</span> {formatTime(record.clockOutTime)}
+                        <span className="text-xs text-muted">{t('attendance.out')}</span> {formatTime(record.clockOutTime)}
                         {record.clockOutApprover && (
-                          <span className="text-xs ml-1 text-brand-teal">
+                          <span className="text-xs ml-1 text-action">
                             {record.clockOutApprover.firstName}
                           </span>
                         )}
                       </div>
                     )}
                     {record.totalHours && (
-                      <div className="font-medium text-brand-navy">
+                      <div className="font-medium text-ink">
                         {record.totalHours.toFixed(1)}h
                       </div>
                     )}
                   </div>
 
                   {record.rejectionReason && (
-                    <p className="text-xs text-red-500 mt-1">{t('attendance.rejectionLabel')} {record.rejectionReason}</p>
+                    <p className="text-xs text-accent mt-1">{t('attendance.rejectionLabel')} {record.rejectionReason}</p>
                   )}
                 </div>
               </div>

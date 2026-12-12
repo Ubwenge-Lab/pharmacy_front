@@ -54,8 +54,8 @@ interface EditForm {
 function ReadField({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">{label}</p>
-      <div className="px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-800 font-medium">
+      <p className="text-[10px] font-semibold text-muted uppercase tracking-wider mb-1">{label}</p>
+      <div className="px-3 py-2.5 bg-canvas border border-rule rounded-lg text-sm text-ink font-medium">
         {value}
       </div>
     </div>
@@ -69,12 +69,12 @@ function EditField({
 }) {
   return (
     <div>
-      <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">{label}</p>
+      <p className="text-[10px] font-semibold text-muted uppercase tracking-wider mb-1">{label}</p>
       <input
         value={value}
         onChange={e => onChange(e.target.value)}
         disabled={disabled}
-        className="w-full px-3 py-2.5 bg-white border-2 border-blue-300 rounded-lg text-sm text-gray-800 font-medium outline-none focus:border-blue-500 disabled:bg-gray-50 disabled:border-gray-200 disabled:text-gray-500"
+        className="w-full px-3 py-2.5 bg-tile border-2 border-action/30 rounded-lg text-sm text-ink font-medium outline-none focus:border-action/30 disabled:bg-canvas disabled:border-rule disabled:text-muted"
       />
     </div>
   );
@@ -135,7 +135,7 @@ export default function StaffProfilePage() {
   };
 
   if (loading) return <div className="flex justify-center py-20"><LoadingSpinner /></div>;
-  if (!profile) return <div className="text-center py-20 text-gray-500">{t('profile2.profileNotFound')}</div>;
+  if (!profile) return <div className="text-center py-20 text-muted">{t('profile2.profileNotFound')}</div>;
 
   const initials    = `${profile.firstName[0] ?? ''}${profile.lastName[0] ?? ''}`.toUpperCase();
   const memberSince = new Date(profile.createdAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
@@ -166,11 +166,10 @@ export default function StaffProfilePage() {
 
       {/* ── Hero ── */}
       <div
-        className="rounded-2xl px-8 py-8"
-        style={{ background: 'linear-gradient(135deg, #DBEAFE 0%, #EFF6FF 100%)' }}
+        className="rounded-tile px-8 py-8 border border-rule bg-wash"
       >
-        <h1 className="text-3xl font-extrabold text-gray-900">{t('profile2.myProfile')}</h1>
-        <p className="mt-1 text-gray-500 text-sm">
+        <h1 className="text-3xl font-extrabold text-ink">{t('profile2.myProfile')}</h1>
+        <p className="mt-1 text-muted text-sm">
           {profile.branch.pharmacy.name} / {roleLabel}
         </p>
       </div>
@@ -179,21 +178,21 @@ export default function StaffProfilePage() {
       <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-5 items-start">
 
         {/* ── Left: Identity card ── */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 flex flex-col items-center text-center">
+        <div className="bg-tile rounded-tile border border-rule shadow-sm p-6 flex flex-col items-center text-center">
           <div
             className="w-20 h-20 rounded-full flex items-center justify-center text-white text-2xl font-bold mb-3 relative"
-            style={{ background: 'linear-gradient(135deg, #0284C7 0%, #38BDF8 100%)' }}
+            style={{ background: 'var(--color-action)' }}
           >
             {initials}
-            <span className="absolute bottom-0 right-0 w-6 h-6 bg-white rounded-full flex items-center justify-center border-2 border-white shadow">
-              <span className="w-3.5 h-3.5 rounded-full bg-blue-400 flex items-center justify-center">
+            <span className="absolute bottom-0 right-0 w-6 h-6 bg-tile rounded-full flex items-center justify-center border-2 border-white shadow">
+              <span className="w-3.5 h-3.5 rounded-full bg-wash flex items-center justify-center">
                 <EyeIcon className="w-2 h-2 text-white" />
               </span>
             </span>
           </div>
 
-          <p className="font-bold text-gray-900 text-base">{profile.firstName} {profile.lastName}</p>
-          <p className="text-gray-400 text-sm mt-0.5">{roleLabel}</p>
+          <p className="font-bold text-ink text-base">{profile.firstName} {profile.lastName}</p>
+          <p className="text-muted text-sm mt-0.5">{roleLabel}</p>
 
           <StatusBadge
             status={isApproved ? 'ACTIVE' : profile.status}
@@ -203,17 +202,17 @@ export default function StaffProfilePage() {
 
           <div className="mt-5 w-full space-y-3 text-sm">
             <div>
-              <p className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold">{t('form.pharmacy')}</p>
-              <p className="font-semibold text-gray-800 mt-0.5">{profile.branch.pharmacy.name}</p>
+              <p className="text-[10px] text-muted uppercase tracking-wider font-semibold">{t('form.pharmacy')}</p>
+              <p className="font-semibold text-ink mt-0.5">{profile.branch.pharmacy.name}</p>
             </div>
             <div>
-              <p className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold">{t('form.branch')}</p>
-              <p className="font-semibold text-gray-800 mt-0.5">{profile.branch.name}</p>
+              <p className="text-[10px] text-muted uppercase tracking-wider font-semibold">{t('form.branch')}</p>
+              <p className="font-semibold text-ink mt-0.5">{profile.branch.name}</p>
             </div>
             {(profile.phone || profile.branch.phone) && (
               <div>
-                <p className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold">{t('form.phone')}</p>
-                <p className="font-semibold text-gray-800 mt-0.5">{profile.phone || profile.branch.phone}</p>
+                <p className="text-[10px] text-muted uppercase tracking-wider font-semibold">{t('form.phone')}</p>
+                <p className="font-semibold text-ink mt-0.5">{profile.phone || profile.branch.phone}</p>
               </div>
             )}
           </div>
@@ -223,16 +222,16 @@ export default function StaffProfilePage() {
         <div className="space-y-5">
 
           {/* Personal Information */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+          <div className="bg-tile rounded-tile border border-rule shadow-sm p-6">
             <div className="flex items-center justify-between mb-5">
-              <h2 className="font-bold text-gray-900 text-base">{t('profile2.personalInfo')}</h2>
+              <h2 className="font-bold text-ink text-base">{t('profile2.personalInfo')}</h2>
 
               {isEditing ? (
                 <div className="flex items-center gap-2">
                   <button
                     onClick={handleCancel}
                     disabled={saving}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs font-semibold border border-rule text-muted hover:bg-canvas disabled:opacity-50"
                   >
                     <XMarkIcon className="w-3.5 h-3.5" />
                     {t('common.cancel')}
@@ -240,8 +239,8 @@ export default function StaffProfilePage() {
                   <button
                     onClick={handleSave}
                     disabled={saving}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-xs font-semibold disabled:opacity-50 transition-opacity hover:opacity-90"
-                    style={{ background: 'linear-gradient(93.49deg, #0284C7 0%, #38BDF8 102.32%)' }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-control text-white text-xs font-semibold disabled:opacity-50 transition-opacity hover:opacity-90"
+                    style={{ background: 'var(--color-action)' }}
                   >
                     {saving
                       ? <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -252,8 +251,8 @@ export default function StaffProfilePage() {
               ) : (
                 <button
                   onClick={handleEdit}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-xs font-semibold transition-opacity hover:opacity-90"
-                  style={{ background: 'linear-gradient(93.49deg, #0284C7 0%, #38BDF8 102.32%)' }}
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-control px-3 py-2 text-white text-xs font-semibold transition-opacity hover:opacity-90 bg-action"
+                  style={{ background: 'var(--color-action)' }}
                 >
                   <PencilSquareIcon className="w-3.5 h-3.5" />
                   {t('pharmacyOwner.editProfile')}
@@ -281,29 +280,29 @@ export default function StaffProfilePage() {
           </div>
 
           {/* Registration Details */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+          <div className="bg-tile rounded-tile border border-rule shadow-sm p-6">
             <div className="flex items-center justify-between mb-5">
-              <h2 className="font-bold text-gray-900 text-base">{t('pharmacyOwner.registrationDetails')}</h2>
+              <h2 className="font-bold text-ink text-base">{t('pharmacyOwner.registrationDetails')}</h2>
               <StatusBadge
                 status={isApproved ? 'APPROVED' : 'PENDING'}
                 label={isApproved ? t('pharmacyOwner.approved') : t('branch.pending')}
               />
             </div>
 
-            <div className="space-y-0 text-sm divide-y divide-gray-50">
+            <div className="space-y-0 text-sm divide-y divide-rule">
               {[
                 { label: t('pharmacyOwner.pharmacyName'), value: profile.branch.pharmacy.name },
                 { label: t('form.branch'),                value: profile.branch.name },
                 { label: t('staffMgmt.memberSince'),      value: memberSince },
               ].map(({ label, value }) => (
                 <div key={label} className="flex items-center justify-between py-2.5">
-                  <p className="text-gray-400 font-medium">{label}</p>
-                  <p className="font-semibold text-gray-800">{value}</p>
+                  <p className="text-muted font-medium">{label}</p>
+                  <p className="font-semibold text-ink">{value}</p>
                 </div>
               ))}
               <div className="flex items-center justify-between py-2.5">
-                <p className="text-gray-400 font-medium">{t('staffPages.licenseStatus')}</p>
-                <p className={`font-semibold ${isApproved ? 'text-gray-800' : 'text-orange-500'}`}>
+                <p className="text-muted font-medium">{t('staffPages.licenseStatus')}</p>
+                <p className={`font-semibold ${isApproved ? 'text-ink' : 'text-accent'}`}>
                   {isApproved ? t('staffPages.licenseValid') : t('staffPages.actionRequired')}
                 </p>
               </div>
@@ -311,29 +310,29 @@ export default function StaffProfilePage() {
           </div>
 
           {/* Submitted Documents */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-            <h2 className="font-bold text-gray-900 text-base mb-4">{t('pharmacyOwner.submittedDocuments')}</h2>
+          <div className="bg-tile rounded-tile border border-rule shadow-sm p-6">
+            <h2 className="font-bold text-ink text-base mb-4">{t('pharmacyOwner.submittedDocuments')}</h2>
 
             <div className="space-y-3">
               {documents.length === 0 && (
-                <p className="text-sm text-gray-400 py-2">{t('staffPages.noDocOnFile')}</p>
+                <p className="text-sm text-muted py-2">{t('staffPages.noDocOnFile')}</p>
               )}
               {documents.map(({ label, expiry, url, icon: Icon }) => (
-                <div key={label} className="flex items-center justify-between p-3 rounded-xl border border-gray-100 bg-gray-50/50">
+                <div key={label} className="flex items-center justify-between p-3 rounded-control border border-rule bg-canvas/50">
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-blue-50">
-                      <Icon className="w-5 h-5 text-blue-400" />
+                    <div className="w-9 h-9 rounded-control flex items-center justify-center bg-wash">
+                      <Icon className="w-5 h-5 text-action" />
                     </div>
                     <div>
-                      <p className="text-sm font-semibold text-gray-800">{label}</p>
-                      <p className="text-xs text-gray-400 mt-0.5">{expiry}</p>
+                      <p className="text-sm font-semibold text-ink">{label}</p>
+                      <p className="text-xs text-muted mt-0.5">{expiry}</p>
                     </div>
                   </div>
                   {url && (
                     <button
                       type="button"
                       onClick={() => openFile(url)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-blue-200 text-blue-500 text-xs font-semibold hover:bg-blue-50 transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-action/30 text-action text-xs font-semibold hover:bg-wash transition-colors"
                     >
                       <EyeIcon className="w-3.5 h-3.5" />
                       {t('common.view')}
@@ -343,23 +342,23 @@ export default function StaffProfilePage() {
               ))}
             </div>
 
-            <div className="mt-4 flex items-start gap-2 px-4 py-3 rounded-xl bg-yellow-50 border border-yellow-100">
-              <ExclamationCircleIcon className="w-4 h-4 text-yellow-500 shrink-0 mt-0.5" />
-              <p className="text-xs text-yellow-700">
+            <div className="mt-4 flex items-start gap-2 px-4 py-3 rounded-control bg-accent-wash border border-accent/30">
+              <ExclamationCircleIcon className="w-4 h-4 text-accent shrink-0 mt-0.5" />
+              <p className="text-xs text-accent">
                 {t('pharmacyOwner.documentsNotice')}
               </p>
             </div>
           </div>
 
           {/* ── Permissions panel ───────────────────────────────────────── */}
-          <div className="bg-white rounded-2xl border border-gray-100 p-6 mt-0">
+          <div className="bg-tile rounded-tile border border-rule p-6 mt-0">
             <div className="flex items-center gap-2 mb-4">
               <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: '#F0F7F6' }}>
                 <ShieldCheckIcon className="w-4 h-4" style={{ color: '#2D9B8A' }} />
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-gray-800">{t('staffMgmt.permissions')}</h3>
-                <p className="text-xs text-gray-400">
+                <h3 className="text-sm font-semibold text-ink">{t('staffMgmt.permissions')}</h3>
+                <p className="text-xs text-muted">
                   {permsLoading
                     ? t('common.loading')
                     : `${permissions.length} ${t('staffMgmt.selected')}`}
@@ -370,9 +369,9 @@ export default function StaffProfilePage() {
             {permsLoading ? (
               <div className="flex justify-center py-4"><LoadingSpinner /></div>
             ) : permissions.length === 0 ? (
-              <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-gray-50 border border-gray-100">
-                <LockClosedIcon className="w-4 h-4 text-gray-400 shrink-0" />
-                <p className="text-xs text-gray-500">{t('staffMgmt.noPermissionsAssigned', 'No permissions assigned yet. Contact your branch manager.')}</p>
+              <div className="flex items-center gap-2 px-4 py-3 rounded-control bg-canvas border border-rule">
+                <LockClosedIcon className="w-4 h-4 text-muted shrink-0" />
+                <p className="text-xs text-muted">{t('staffMgmt.noPermissionsAssigned', 'No permissions assigned yet. Contact your branch manager.')}</p>
               </div>
             ) : (
               // Group permissions by category for a cleaner read
@@ -387,13 +386,13 @@ export default function StaffProfilePage() {
                   'Staff & Settings': ['VIEW_STAFF','MANAGE_STAFF','MANAGE_BRANCH_SETTINGS'],
                 };
                 const groupColors: Record<string, { bg: string; text: string; dot: string }> = {
-                  Orders:             { bg: 'bg-blue-50',   text: 'text-blue-700',   dot: 'bg-blue-400'   },
-                  Inventory:          { bg: 'bg-teal-50',   text: 'text-teal-700',   dot: 'bg-teal-400'   },
-                  Payments:           { bg: 'bg-green-50',  text: 'text-green-700',  dot: 'bg-green-400'  },
-                  Prescriptions:      { bg: 'bg-violet-50', text: 'text-violet-700', dot: 'bg-violet-400' },
-                  Analytics:          { bg: 'bg-amber-50',  text: 'text-amber-700',  dot: 'bg-amber-400'  },
-                  Customers:          { bg: 'bg-pink-50',   text: 'text-pink-700',   dot: 'bg-pink-400'   },
-                  'Staff & Settings': { bg: 'bg-gray-100',  text: 'text-gray-700',   dot: 'bg-gray-400'   },
+                  Orders:             { bg: 'bg-wash',   text: 'text-action',   dot: 'bg-wash'   },
+                  Inventory:          { bg: 'bg-wash',   text: 'text-action',   dot: 'bg-wash'   },
+                  Payments:           { bg: 'bg-wash',  text: 'text-action',  dot: 'bg-wash'  },
+                  Prescriptions:      { bg: 'bg-canvas', text: 'text-muted', dot: 'bg-canvas' },
+                  Analytics:          { bg: 'bg-accent-wash',  text: 'text-accent',  dot: 'bg-accent-wash'  },
+                  Customers:          { bg: 'bg-accent-wash',   text: 'text-accent',   dot: 'bg-accent-wash'   },
+                  'Staff & Settings': { bg: 'bg-canvas',  text: 'text-ink',   dot: 'bg-muted'   },
                 };
                 return (
                   <div className="space-y-3">
@@ -403,7 +402,7 @@ export default function StaffProfilePage() {
                       const c = groupColors[groupName];
                       return (
                         <div key={groupName}>
-                          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1.5">
+                          <p className="text-[10px] font-semibold text-muted uppercase tracking-wider mb-1.5">
                             {groupName}
                           </p>
                           <div className="flex flex-wrap gap-1.5">

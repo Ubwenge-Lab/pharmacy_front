@@ -364,7 +364,7 @@ export default function CashierPOSModal({
                     <span
                       className={`px-2.5 py-1 rounded-full text-xs font-medium ${
                         verifyStatus === 'confirmed'
-                          ? 'bg-teal-50 text-teal-700'
+                          ? 'bg-wash text-action-press'
                           : 'bg-amber-50 text-amber-700'
                       }`}
                     >
@@ -431,7 +431,7 @@ export default function CashierPOSModal({
                       />
                       <div className="flex justify-between text-sm rounded-lg bg-gray-50 px-3 py-2">
                         <span className="text-gray-400">{t('cashier.change')}</span>
-                        <span className={`font-semibold ${change > 0 ? 'text-teal-600' : 'text-gray-700'}`}>
+                        <span className={`font-semibold ${change > 0 ? 'text-action' : 'text-gray-700'}`}>
                           {formatCurrency(change)}
                         </span>
                       </div>

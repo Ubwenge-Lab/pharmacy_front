@@ -45,7 +45,7 @@ export default function StaffLeavePage() {
   return (
     <div className="max-w-4xl mx-auto space-y-5 p-4 lg:p-6">
       {/* Hero */}
-      <div className="rounded-2xl p-6 lg:p-8 text-white bg-brand-navy">
+      <div className="rounded-tile p-6 lg:p-8 text-white bg-action-press">
         <h1 className="text-2xl lg:text-3xl font-bold">{t('leave.pageTitle')}</h1>
         <p className="mt-1 text-white/70">{t('leave.pageSubtitle')}</p>
       </div>
@@ -64,7 +64,7 @@ export default function StaffLeavePage() {
             key={tKey}
             onClick={() => setTab(tKey)}
             className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
-              tab === tKey ? 'bg-brand-teal text-white' : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+              tab === tKey ? 'bg-action text-white' : 'bg-tile border border-rule text-muted hover:bg-canvas'
             }`}
           >
             {tKey === 'request' ? t('leave.tabRequest') : t('leave.tabHistory')}

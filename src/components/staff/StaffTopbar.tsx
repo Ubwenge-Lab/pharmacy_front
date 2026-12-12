@@ -27,7 +27,7 @@ export default function StaffTopbar({
             <Bars3Icon className="w-5 h-5 text-gray-600" />
           </button>
           <div>
-            <h2 className="text-lg font-semibold text-violet-700">{t('topbar.staffPortal')}</h2>
+            <h2 className="font-display text-[15px] tracking-[-0.01em] text-ink">{t('topbar.staffPortal')}</h2>
             <p className="text-xs text-gray-500 hidden sm:block">{t('topbar.eVuzeHealthcare')}</p>
           </div>
         </div>

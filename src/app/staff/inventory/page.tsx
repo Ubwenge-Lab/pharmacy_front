@@ -60,16 +60,16 @@ export default function StaffInventoryPage() {
     const qty = med.quantity ?? 0;
     const threshold = med.lowStockThreshold ?? 10;
     if (qty === 0) return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-red-100 text-red-700 text-xs font-semibold rounded-full">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-accent-wash text-accent text-xs font-semibold rounded-full">
         Out of Stock
       </span>
     );
     if (qty <= threshold) return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-yellow-100 text-yellow-700 text-xs font-semibold rounded-full">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-accent-wash text-accent text-xs font-semibold rounded-full">
         <ExclamationTriangleIcon className="w-3 h-3" /> Low
       </span>
     );
-    return <span className="inline-flex px-2 py-0.5 bg-green-100 text-green-700 text-xs font-semibold rounded-full">{t('inventory.inStock')}</span>;
+    return <span className="inline-flex px-2 py-0.5 bg-wash text-action text-xs font-semibold rounded-full">{t('inventory.inStock')}</span>;
   };
 
   const summaryStats = {
@@ -82,35 +82,35 @@ export default function StaffInventoryPage() {
   return (
     <div className="space-y-6">
 
-      <div className="rounded-2xl p-6 lg:p-8 text-white bg-brand-navy">
+      <div className="rounded-tile p-6 lg:p-8 text-white bg-action-press">
         <h1 className="text-2xl lg:text-3xl font-bold">{t('staff.inventory')}</h1>
         <p className="mt-1 text-white/70">{t('staff.inventorySubtitle')}</p>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
-          { label: t('inventory.totalItems'),  value: summaryStats.total,      textClass: 'text-brand-navy' },
-          { label: t('inventory.categories'),  value: summaryStats.categories,  textClass: 'text-brand-teal' },
-          { label: t('inventory.lowStock'),    value: summaryStats.lowStock,    textClass: 'text-amber-800' },
-          { label: t('inventory.outOfStock'), value: summaryStats.outOfStock,  textClass: 'text-red-800' },
+          { label: t('inventory.totalItems'),  value: summaryStats.total,      textClass: 'text-ink' },
+          { label: t('inventory.categories'),  value: summaryStats.categories,  textClass: 'text-action' },
+          { label: t('inventory.lowStock'),    value: summaryStats.lowStock,    textClass: 'text-accent' },
+          { label: t('inventory.outOfStock'), value: summaryStats.outOfStock,  textClass: 'text-accent' },
         ].map(s => (
-          <div key={s.label} className="bg-white rounded-xl p-4 border border-gray-100">
+          <div key={s.label} className="bg-tile rounded-control p-4 border border-rule">
             <p className={`text-2xl font-bold ${s.textClass}`}>{s.value}</p>
-            <p className="text-xs text-gray-500 mt-0.5">{s.label}</p>
+            <p className="text-xs text-muted mt-0.5">{s.label}</p>
           </div>
         ))}
       </div>
 
-      <div className="bg-white rounded-xl p-4 flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between border border-gray-100">
+      <div className="bg-tile rounded-control p-4 flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between border border-rule">
         <div className="relative w-full sm:w-72">
-          <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
           <input type="text" placeholder={t('inventory.searchBranchPlaceholder')}
             value={searchTerm} onChange={e => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-4 py-2.5 border border-gray-200 rounded-lg text-sm outline-none focus:border-teal-400" />
+            className="w-full pl-9 pr-4 py-2.5 border border-rule rounded-lg text-sm outline-none focus:border-action/30" />
         </div>
 
         <select value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}
-          className="w-full sm:w-52 px-3 py-2.5 border border-gray-200 rounded-lg text-sm outline-none">
+          className="w-full sm:w-52 px-3 py-2.5 border border-rule rounded-lg text-sm outline-none">
           <option value="All Categories">{t('inventory.allCategories')}</option>
           {FDA_CATEGORIES.filter(c => c !== 'All Categories').map(c => <option key={c} value={c}>{t('medicationCategories.' + c) || c}</option>)}
         </select>
@@ -118,7 +118,7 @@ export default function StaffInventoryPage() {
         <div className="flex gap-2 shrink-0">
           {(['ALL', 'LOW', 'OUT'] as const).map(f => (
             <button key={f} onClick={() => setStockFilter(f)}
-              className={`px-3 py-2 rounded-lg text-xs font-medium transition-all ${stockFilter === f ? 'bg-brand-teal text-white' : 'bg-gray-100 text-gray-700'}`}>
+              className={`px-3 py-2 rounded-lg text-xs font-medium transition-all ${stockFilter === f ? 'bg-action text-white' : 'bg-canvas text-ink'}`}>
               {f === 'ALL' ? t('inventory.stockAll') : f === 'LOW' ? t('inventory.stockLow') : t('inventory.stockOut')}
             </button>
           ))}
@@ -127,7 +127,7 @@ export default function StaffInventoryPage() {
         {!isCashier && (
           <PermissionGate permission="ADD_MEDICATION">
             <button onClick={() => router.push('/staff/inventory/add')}
-              className="flex items-center gap-1.5 px-4 py-2.5 text-white rounded-lg text-sm font-medium shrink-0 bg-brand-teal">
+              className="flex items-center gap-1.5 px-4 py-2.5 text-white rounded-lg text-sm font-medium shrink-0 bg-action">
               <PlusIcon className="w-4 h-4" /> {t('staff.addMedication')}
             </button>
           </PermissionGate>
@@ -137,17 +137,17 @@ export default function StaffInventoryPage() {
       {loading ? (
         <div className="flex justify-center py-16"><LoadingSpinner /></div>
       ) : filtered.length === 0 ? (
-        <div className="bg-white rounded-xl p-16 text-center border border-gray-100">
-          <p className="text-gray-500 font-medium">{t('errors.noMedicationsFound')}</p>
-          <p className="text-gray-400 text-sm mt-1">
+        <div className="bg-tile rounded-control p-16 text-center border border-rule">
+          <p className="text-muted font-medium">{t('errors.noMedicationsFound')}</p>
+          <p className="text-muted text-sm mt-1">
             {searchTerm || categoryFilter !== 'All Categories' ? t('inventory.adjustFilters') : t('inventory.addFirstMedication')}
           </p>
         </div>
       ) : (
-        <div className="bg-white rounded-xl overflow-hidden border border-gray-100">
+        <div className="bg-tile rounded-control overflow-hidden border border-rule">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-gray-50 border-b border-gray-100">
+              <thead className="bg-canvas border-b border-rule">
                 <tr>
                   {[
                     t('inventory.colMedication'),
@@ -159,41 +159,41 @@ export default function StaffInventoryPage() {
                     t('inventory.colStatus'),
                     ...(isCashier ? [] : [t('inventory.colActions')]),
                   ].map(h => (
-                    <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">{h}</th>
+                    <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-muted uppercase tracking-wide whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
+              <tbody className="divide-y divide-rule">
                 {filtered.map((med: any) => (
-                  <tr key={med.id} className="hover:bg-gray-50 transition-colors">
+                  <tr key={med.id} className="hover:bg-canvas transition-colors">
                     <td className="px-4 py-3">
-                      <p className="font-semibold text-gray-900">{med.name}</p>
-                      {med.description && <p className="text-xs text-gray-400 truncate max-w-40">{med.description}</p>}
+                      <p className="font-semibold text-ink">{med.name}</p>
+                      {med.description && <p className="text-xs text-muted truncate max-w-40">{med.description}</p>}
                     </td>
                     <td className="px-4 py-3">
-                      <span className="inline-block px-2 py-0.5 bg-blue-50 text-blue-700 text-xs rounded-full whitespace-nowrap">{med.category}</span>
+                      <span className="inline-block px-2 py-0.5 bg-wash text-action text-xs rounded-full whitespace-nowrap">{med.category}</span>
                     </td>
-                    <td className="px-4 py-3 font-semibold whitespace-nowrap text-brand-teal">
+                    <td className="px-4 py-3 font-semibold whitespace-nowrap text-action">
                       {Number(med.price ?? 0).toLocaleString()} RWF
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`font-bold ${(med.quantity ?? 0) === 0 ? 'text-red-600' : (med.quantity ?? 0) <= (med.lowStockThreshold ?? 10) ? 'text-yellow-600' : 'text-gray-800'}`}>
+                      <span className={`font-bold ${(med.quantity ?? 0) === 0 ? 'text-accent' : (med.quantity ?? 0) <= (med.lowStockThreshold ?? 10) ? 'text-accent' : 'text-ink'}`}>
                         {med.quantity ?? 0}
                       </span>
-                      <span className="text-gray-400 text-xs ml-1">{t('inventory.units')}</span>
+                      <span className="text-muted text-xs ml-1">{t('inventory.units')}</span>
                     </td>
-                    <td className="px-4 py-3 text-gray-500 text-xs">{med.lowStockThreshold ?? 10} units</td>
+                    <td className="px-4 py-3 text-muted text-xs">{med.lowStockThreshold ?? 10} units</td>
                     <td className="px-4 py-3">
                       {med.requiresPrescription
-                        ? <span className="px-2 py-0.5 bg-orange-100 text-orange-700 text-xs rounded-full">{t('inventory.required')}</span>
-                        : <span className="px-2 py-0.5 bg-gray-100 text-gray-500 text-xs rounded-full">{t('common.no')}</span>}
+                        ? <span className="px-2 py-0.5 bg-accent-wash text-accent text-xs rounded-full">{t('inventory.required')}</span>
+                        : <span className="px-2 py-0.5 bg-canvas text-muted text-xs rounded-full">{t('common.no')}</span>}
                     </td>
                     <td className="px-4 py-3">{stockBadge(med)}</td>
                     {!isCashier && (
                       <td className="px-4 py-3">
                         <PermissionGate permission="EDIT_MEDICATION" showLocked lockedMessage="No edit access">
                           <button onClick={() => router.push(`/staff/inventory/${med.id}`)}
-                            className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-brand-teal-light text-brand-teal"
+                            className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-action text-action"
                             aria-label={`Edit ${med.name}`}>
                             <PencilIcon className="w-3.5 h-3.5" /> Edit
                           </button>
@@ -205,8 +205,8 @@ export default function StaffInventoryPage() {
               </tbody>
             </table>
           </div>
-          <div className="px-4 py-3 border-t border-gray-100 bg-gray-50">
-            <p className="text-xs text-gray-500">
+          <div className="px-4 py-3 border-t border-rule bg-canvas">
+            <p className="text-xs text-muted">
               Showing <span className="font-semibold">{filtered.length}</span> of <span className="font-semibold">{medications.length}</span> medications
             </p>
           </div>

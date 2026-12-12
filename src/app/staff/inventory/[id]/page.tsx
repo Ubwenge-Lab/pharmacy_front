@@ -77,8 +77,8 @@ export default function StaffEditMedicationPage() {
     }
   };
 
-  const inputCls = "w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm outline-none focus:border-teal-400 transition-colors";
-  const labelCls = "block text-sm font-semibold text-gray-700 mb-1";
+  const inputCls = "w-full px-3 py-2.5 border border-rule rounded-lg text-sm outline-none focus:border-action/30 transition-colors";
+  const labelCls = "block text-sm font-semibold text-ink mb-1";
 
   if (loading) return <div className="flex justify-center py-20"><LoadingSpinner /></div>;
 
@@ -86,19 +86,19 @@ export default function StaffEditMedicationPage() {
     <div className="space-y-6 max-w-2xl mx-auto">
 
       <button onClick={() => router.push('/staff/inventory')}
-        className="flex items-center gap-2 text-sm font-medium hover:underline text-brand-navy">
+        className="flex items-center gap-2 text-sm font-medium hover:underline text-ink">
         <ArrowLeftIcon className="w-4 h-4" /> Back to Inventory
       </button>
 
-      <div className="rounded-2xl p-6 text-white bg-brand-navy">
+      <div className="rounded-tile p-6 text-white bg-action-press">
         <h1 className="text-2xl font-bold">{t('staff.editMedication')}</h1>
         <p className="mt-1 text-white/70">{med?.name}</p>
       </div>
 
-      <form onSubmit={handleSave} className="bg-white rounded-2xl p-6 border border-gray-100 space-y-5">
+      <form onSubmit={handleSave} className="bg-tile rounded-tile p-6 border border-rule space-y-5">
 
         <div>
-          <label className={labelCls}>Medication Name <span className="text-red-500">*</span></label>
+          <label className={labelCls}>Medication Name <span className="text-accent">*</span></label>
           <input type="text" required value={form.name}
             onChange={e => setForm((f: any) => ({ ...f, name: e.target.value }))}
             className={inputCls} />
@@ -112,7 +112,7 @@ export default function StaffEditMedicationPage() {
         </div>
 
         <div>
-          <label className={labelCls}>Category <span className="text-red-500">*</span></label>
+          <label className={labelCls}>Category <span className="text-accent">*</span></label>
           <select required value={form.category}
             onChange={e => setForm((f: any) => ({ ...f, category: e.target.value }))}
             className={inputCls}>
@@ -122,13 +122,13 @@ export default function StaffEditMedicationPage() {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className={labelCls}>Price (RWF) <span className="text-red-500">*</span></label>
+            <label className={labelCls}>Price (RWF) <span className="text-accent">*</span></label>
             <input type="number" required min="0" step="any" value={form.price}
               onChange={e => setForm((f: any) => ({ ...f, price: e.target.value }))}
               className={inputCls} />
           </div>
           <div>
-            <label className={labelCls}>Quantity (units) <span className="text-red-500">*</span></label>
+            <label className={labelCls}>Quantity (units) <span className="text-accent">*</span></label>
             <input type="number" required min="0" value={form.quantity}
               onChange={e => setForm((f: any) => ({ ...f, quantity: e.target.value }))}
               className={inputCls} />
@@ -153,16 +153,16 @@ export default function StaffEditMedicationPage() {
           <input type="checkbox" id="rx" checked={form.requiresPrescription}
             onChange={e => setForm((f: any) => ({ ...f, requiresPrescription: e.target.checked }))}
             className="w-4 h-4 rounded" />
-          <label htmlFor="rx" className="text-sm font-medium text-gray-700">{t('inventory.requiresPrescription')}</label>
+          <label htmlFor="rx" className="text-sm font-medium text-ink">{t('inventory.requiresPrescription')}</label>
         </div>
 
         <div className="flex gap-3 pt-2">
           <button type="button" onClick={() => router.push('/staff/inventory')}
-            className="flex-1 py-2.5 rounded-xl text-sm font-semibold border border-gray-200 text-gray-600 hover:bg-gray-50">
+            className="flex-1 py-2.5 rounded-control text-sm font-semibold border border-rule text-muted hover:bg-canvas">
             Cancel
           </button>
           <button type="submit" disabled={saving}
-            className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-white disabled:opacity-50 bg-brand-teal">
+            className="flex-1 py-2.5 rounded-control text-sm font-semibold text-white disabled:opacity-50 bg-action">
             {saving ? t('common.saving') : t('common.saveChanges')}
           </button>
         </div>

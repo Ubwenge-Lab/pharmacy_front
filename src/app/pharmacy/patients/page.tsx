@@ -403,7 +403,7 @@ export default function PharmacyPatientsPage() {
                   <div className={`p-2.5 rounded-full ${
                     order.status === 'COMPLETED' ? 'text-action bg-wash border border-green-100' :
                     order.status === 'ACCEPTED' ? 'text-action bg-wash border border-action/30' :
-                    'text-orange-500 bg-orange-50 border border-orange-100'
+                    'text-accent bg-accent-wash border border-orange-100'
                   }`}>
                     {order.status === 'COMPLETED' ? <CheckBadgeIcon className="w-6 h-6" /> :
                      order.status === 'ACCEPTED' ? <CheckCircleIcon className="w-6 h-6" /> :
@@ -660,7 +660,7 @@ export default function PharmacyPatientsPage() {
                               {t('patientPageUI.statusVip') || 'VIP'}
                             </span>
                           ) : patient.memberStatus === 'NEW' ? (
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-teal-50 border border-teal-100 text-teal-700 font-bold">
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-wash border border-action/30 text-action font-bold">
                               {t('patientPageUI.statusNew') || 'New'}
                             </span>
                           ) : null}

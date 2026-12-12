@@ -20,16 +20,16 @@ export default function PatientTopbar({ onMenuClick }: PatientTopbarProps) {
   const cartCount = getItemCount();
 
   return (
-    <header className="sticky top-0 z-30 h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 lg:px-6">
+    <header className="sticky top-0 z-30 h-14 border-b border-rule bg-canvas flex items-center justify-between px-4 lg:px-6">
       <div className="flex items-center gap-3">
         <button
           onClick={onMenuClick}
-          className="lg:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
+          className="lg:hidden rounded-control p-2 hover:bg-tile transition-colors"
           aria-label="Open sidebar"
         >
-          <Bars3Icon className="w-[18px] h-[18px] text-gray-600" />
+          <Bars3Icon className="h-[18px] w-[18px] text-muted" />
         </button>
-        <p className="text-base font-semibold text-brand-teal">
+        <p className="font-display text-[15px] tracking-[-0.01em] text-ink">
           {t('topbar.eVuzeHealthcare')}
         </p>
       </div>
@@ -39,12 +39,12 @@ export default function PatientTopbar({ onMenuClick }: PatientTopbarProps) {
 
         <Link href="/patient/cart">
           <button
-            className="relative p-2 rounded-full hover:bg-gray-100 transition-colors"
+            className="relative rounded-control p-2 hover:bg-tile transition-colors"
             aria-label="View shopping cart"
           >
-            <ShoppingCartIcon className="w-[18px] h-[18px] text-gray-600" />
+            <ShoppingCartIcon className="h-[18px] w-[18px] text-muted" />
             {cartCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold bg-brand-teal">
+              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold tabular-nums text-white">
                 {cartCount}
               </span>
             )}
@@ -53,10 +53,10 @@ export default function PatientTopbar({ onMenuClick }: PatientTopbarProps) {
 
         <Link href="/patient/notifications">
           <button
-            className="relative p-2 rounded-full hover:bg-gray-100 transition-colors"
+            className="relative rounded-control p-2 hover:bg-tile transition-colors"
             aria-label="Notifications"
           >
-            <BellIcon className="w-[18px] h-[18px] text-gray-600" />
+            <BellIcon className="h-[18px] w-[18px] text-muted" />
             {unreadCount > 0 && (
               <span className="absolute top-1 right-1 w-2 h-2 rounded-full" style={{ backgroundColor: '#EF4444' }} />
             )}

@@ -5,6 +5,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import Link from 'next/link';
+import PageHeader from '@/components/shell/PageHeader';
 import { api, unwrapData } from '@/lib/api';
 import {
   CalendarIcon,
@@ -135,10 +136,17 @@ export default function HospitalDoctorAppointmentsPage() {
   return (
   <div className="space-y-6">
   {/* Hero */}
-  <div className="rounded-tile p-8" style={{ background: 'var(--color-wash)' }}>
-  <h1 className="font-display text-[24px] tracking-[-0.02em]" style={{ color: 'var(--color-action-press)' }}>{t('hospital.doctorAppointmentsTitle', 'Appointments')}</h1>
-  <p className="mt-1 text-sm" style={{ color: 'var(--color-action)' }}>{t('hospital.doctorAppointmentsSubtitle', 'Manage and track patient appointments')}</p>
-  </div>
+  <PageHeader
+  eyebrow="Doctor · schedule"
+  title={t('hospital.doctorAppointmentsTitle', 'Appointments')}
+  lede={t('hospital.doctorAppointmentsSubtitle', 'Manage and track patient appointments')}
+  facts={[
+  { label: 'All', value: String(appointments.length) },
+  { label: 'Upcoming', value: String(appointments.filter(a => a.status === 'SCHEDULED').length) },
+  { label: 'Completed', value: String(appointments.filter(a => a.status === 'COMPLETED').length) },
+  { label: 'Cancelled', value: String(appointments.filter(a => a.status === 'CANCELLED').length) },
+  ]}
+  />
 
   {/* Error banner */}
   {error && (

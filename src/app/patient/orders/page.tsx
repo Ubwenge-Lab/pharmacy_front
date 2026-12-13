@@ -25,6 +25,7 @@ import {
 import { CheckCircleIcon as CheckCircleSolid } from '@heroicons/react/24/solid';
 import { formatCurrency } from '@/lib/currency';
 import { PageHeading } from '@/components/patient/PatientShell';
+import PageHeader from '@/components/shell/PageHeader';
 import type { TFunction } from 'i18next';
 
 type OrderStatus =
@@ -404,63 +405,38 @@ export default function OrdersPage() {
   return (
     <>
       <div className="space-y-3 pb-4">
-        <PageHeading
+        <PageHeader
+          eyebrow="Patient · orders"
           title={t('orders2.myOrders', 'My orders')}
           lede={t('orders2.trackManage', 'Track and manage your medication orders.')}
+          facts={[
+            { label: 'All orders', value: String(allCount) },
+            { label: 'In progress', value: String(pendingCount) },
+            { label: 'Completed', value: String(completedCount) },
+          ]}
         />
 
-        {/* Quick Action Filter Buttons */}
-        <div className="grid grid-cols-3 gap-3">
-          <button
-            onClick={() => setFilter('all')}
-            className={`relative flex flex-col items-center justify-center gap-1.5 py-4 px-3 rounded-tile border-2 transition-all duration-200 ${
-              filter === 'all'
-                ? 'border-action bg-action-press text-white shadow-sm scale-[1.02]'
-                : 'border-rule  bg-tile  text-ink  hover:border-action/40 hover:shadow-sm'
-            }`}
-          >
-            <ArchiveBoxIcon className={`w-6 h-6 ${filter === 'all' ? 'text-white' : 'text-ink '}`} />
-            <span className={`text-2xl font-extrabold leading-none ${filter === 'all' ? 'text-white' : 'text-ink '}`}>
-              {allCount}
-            </span>
-            <span className={`text-xs font-semibold ${filter === 'all' ? 'text-muted' : 'text-muted '}`}>
-              {t('orders2.orderAll')}
-            </span>
-          </button>
-
-          <button
-            onClick={() => setFilter('pending')}
-            className={`relative flex flex-col items-center justify-center gap-1.5 py-4 px-3 rounded-tile border-2 transition-all duration-200 ${
-              filter === 'pending'
-                ? 'border-accent bg-accent text-white shadow-sm scale-[1.02]'
-                : 'border-rule  bg-tile  text-ink  hover:border-accent/60 hover:shadow-sm'
-            }`}
-          >
-            <ClockIcon className={`w-6 h-6 ${filter === 'pending' ? 'text-white' : 'text-accent'}`} />
-            <span className={`text-2xl font-extrabold leading-none ${filter === 'pending' ? 'text-white' : 'text-ink '}`}>
-              {pendingCount}
-            </span>
-            <span className={`text-xs font-semibold ${filter === 'pending' ? 'text-white/80' : 'text-muted '}`}>
-              {t('orders2.orderActive')}
-            </span>
-          </button>
-
-          <button
-            onClick={() => setFilter('completed')}
-            className={`relative flex flex-col items-center justify-center gap-1.5 py-4 px-3 rounded-tile border-2 transition-all duration-200 ${
-              filter === 'completed'
-                ? 'border-action bg-action text-white shadow-sm scale-[1.02]'
-                : 'border-rule  bg-tile  text-ink  hover:border-action/60 hover:shadow-sm'
-            }`}
-          >
-            <CheckCircleIcon className={`w-6 h-6 ${filter === 'completed' ? 'text-white' : 'text-action'}`} />
-            <span className={`text-2xl font-extrabold leading-none ${filter === 'completed' ? 'text-white' : 'text-ink '}`}>
-              {completedCount}
-            </span>
-            <span className={`text-xs font-semibold ${filter === 'completed' ? 'text-white/80' : 'text-muted '}`}>
-              {t('orders2.orderCompleted')}
-            </span>
-          </button>
+        {/* Filters — chips, not metric tiles: the facts strip above already
+            carries the counts, so repeating them as large cards fights it. */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {([
+            ['all', `${t('orders2.orderAll', 'All')} ${allCount}`],
+            ['pending', `${t('orders2.orderActive', 'Active')} ${pendingCount}`],
+            ['completed', `${t('orders2.orderCompleted', 'Completed')} ${completedCount}`],
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              onClick={() => setFilter(key)}
+              className={`rounded-full border px-2.5 py-1 text-[10px] ${
+                filter === key ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+          <span className="ml-auto text-[10px] text-muted">
+            {orders.length} orders · newest first
+          </span>
         </div>
 
         {/* Section label */}

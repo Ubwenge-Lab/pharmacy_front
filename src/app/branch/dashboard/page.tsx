@@ -1,170 +1,227 @@
+// src/app/branch/dashboard/page.tsx
+
 'use client';
 
+import { useCallback, useMemo } from 'react';
+import api, { unwrapData } from '@/lib/api';
+import { formatCurrency } from '@/lib/currency';
 import { useFetch } from '@/hooks/useFetch';
-import { useCallback, useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import api from '@/lib/api';
-import toast from 'react-hot-toast';
-import { getErrorMessage } from '@/lib/errorHandler';
-import LoadingSpinner from '@/components/shared/LoadingSpinner';
+import { useAuth } from '@/context/AuthContext';
 import {
-  UserGroupIcon,
-  ClipboardDocumentCheckIcon,
-  CheckCircleIcon,
-  XCircleIcon,
-  ClockIcon,
-} from '@heroicons/react/24/outline';
+  DashShell,
+  DashHeader,
+  DashGrid,
+  Greeting,
+  Hero,
+  WorkList,
+  DarkCard,
+  RightColumn,
+  SplitCard,
+  CheckList,
+  type WorkRow,
+} from '@/components/dashboard/DashKit';
 
-interface AttendanceSummary {
-  total: number; pending: number; approved: number;
-  completed: number; rejected: number; totalHoursWorked: number;
+/**
+ * The branch manager's home.
+ *
+ * Every number here is one the API already returns:
+ *   - /pharmacies/dashboard/branch-stats gives this month's orders and revenue,
+ *     staff count, today's attendance and the low-stock count;
+ *   - /orders/pharmacy-orders gives the queue, which is what a manager acts on.
+ *
+ * The month figures are labelled as such — they are not "today", and the branch
+ * manager should not have to guess which window a number belongs to.
+ */
+
+interface BranchStats {
+  orderCount?: number;
+  revenue?: number;
+  lowStockCount?: number;
+  staffCount?: number;
+  attendanceCount?: number;
 }
-interface PendingAttendance {
-  id: string; status: string; clockInTime: string; clockOutTime?: string;
-  staff: { firstName: string; lastName: string; user: { email: string; role: string } };
+
+interface OrderRow {
+  id: string;
+  orderNumber?: string | null;
+  status: string;
+  total?: number;
+  paymentMethod?: string | null;
+  createdAt?: string;
+  patient?: { firstName?: string; lastName?: string } | null;
 }
+
+const OPEN = ['PENDING', 'ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'READY_FOR_CHECKOUT', 'OUT_FOR_DELIVERY'];
+const human = (s: string) => s.toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+const ref = (o: OrderRow) => `#${(o.orderNumber ?? o.id).replace(/[^A-Za-z0-9]/g, '').slice(-4).toUpperCase()}`;
+
+const ageLabel = (mins: number) =>
+  mins < 60 ? `${mins}m` : mins < 2880 ? `${Math.round(mins / 60)}h` : `${Math.round(mins / 1440)}d`;
+
+// branch-stats counts COMPLETED as settled; today must use the same definition
+// or the two figures contradict each other on the same screen.
+const SETTLED = ['COMPLETED'];
 
 export default function BranchDashboardPage() {
-  const { t } = useTranslation();
-  const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const { user } = useAuth();
 
-  const fetchDashboardData = useCallback(async (signal: AbortSignal) => {
-  const [summaryRes, clockInsRes, clockOutsRes, staffRes] = await Promise.all([
-  api.get('/attendance/summary',  { signal }),
-  api.get('/attendance/pending-clock-ins',  { signal }),
-  api.get('/attendance/pending-clock-outs', { signal }),
-  api.get('/staff',  { signal }),
-  ]);
-  return {
-  summary:  summaryRes.data,
-  pendingClockIns:  clockInsRes.data,
-  pendingClockOuts: clockOutsRes.data,
-  staffCount: Array.isArray(staffRes.data) ? staffRes.data.length : 0,
-  };
+  const load = useCallback(async (signal: AbortSignal) => {
+    const [stats, orders] = await Promise.all([
+      api.get<BranchStats>('/pharmacies/dashboard/branch-stats', { signal }),
+      api.get('/orders/pharmacy-orders', { signal }),
+    ]);
+    return { stats: stats.data, orders: unwrapData<OrderRow>(orders.data) };
   }, []);
 
-  const { data, loading, error, refetch } = useFetch<{
-  summary: AttendanceSummary | null;
-  pendingClockIns: PendingAttendance[];
-  pendingClockOuts: PendingAttendance[];
-  staffCount: number;
-  }>(fetchDashboardData, []);
+  const { data, loading, error, refetch } = useFetch(load, []);
 
-  const summary  = data?.summary ?? null;
-  const pendingClockIns  = data?.pendingClockIns  ?? [];
-  const pendingClockOuts = data?.pendingClockOuts ?? [];
-  const staffCount  = data?.staffCount ?? 0;
+  const orders = data?.orders ?? [];
+  const stats = data?.stats ?? {};
 
-  useEffect(() => { if (error) toast.error(t('errors.failedToLoadDashboard')); }, [error, t]);
-
-  const approveClockIn = async (id: string) => {
-  setActionLoading(id);
-  try { await api.put(`/attendance/${id}/approve-clock-in`, {}); toast.success(t('success.clockInApproved')); await refetch(); }
-  catch (e: unknown) { toast.error(getErrorMessage(e)); } finally { setActionLoading(null); }
-  };
-  const rejectClockIn = async (id: string) => {
-  setActionLoading(id + '-reject');
-  try { await api.put(`/attendance/${id}/reject-clock-in`, { reason: t('dashboard.rejectedByManager') }); toast.success(t('success.clockInRejected')); await refetch(); }
-  catch (e: unknown) { toast.error(getErrorMessage(e)); } finally { setActionLoading(null); }
-  };
-  const approveClockOut = async (id: string) => {
-  setActionLoading(id + '-out');
-  try { await api.put(`/attendance/${id}/approve-clock-out`, {}); toast.success(t('success.clockOutApproved')); await refetch(); }
-  catch (e: unknown) { toast.error(getErrorMessage(e)); } finally { setActionLoading(null); }
-  };
-  const rejectClockOut = async (id: string) => {
-  setActionLoading(id + '-out-reject');
-  try { await api.put(`/attendance/${id}/reject-clock-out`, { reason: t('dashboard.rejectedByManager') }); toast.success(t('success.clockOutRejected')); await refetch(); }
-  catch (e: unknown) { toast.error(getErrorMessage(e)); } finally { setActionLoading(null); }
-  };
-
-  const formatTime = (d: string) => new Date(d).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-  if (loading) return <div className="flex justify-center py-20"><LoadingSpinner /></div>;
-
-  const statCards = [
-  { label: t('dashboard.totalStaff'),  value: staffCount,  icon: UserGroupIcon,  accent: 'var(--color-action)' },
-  { label: t('dashboard.pendingApprovals'), value: pendingClockIns.length + pendingClockOuts.length,  icon: ClockIcon,  accent: 'var(--color-accent)' },
-  { label: t('dashboard.activeToday'),  value: summary?.approved ?? 0,  icon: ClipboardDocumentCheckIcon, accent: 'var(--color-action)' },
-  { label: t('dashboard.hoursWorked'),  value: `${(summary?.totalHoursWorked ?? 0).toFixed(1)}h`, icon: CheckCircleIcon,  accent: '#6366F1' },
-  ];
-
-  return (
-  <div className="space-y-5">
-  {/* Hero */}
-  <div className="rounded-tile p-6 bg-[#EBF4FF]">
-  <h1 className="text-2xl font-bold text-[var(--color-action-press)]">{t('dashboard.branchDashboard')}</h1>
-  <p className="text-sm font-medium text-[var(--color-action)] mt-1">{t('dashboard.todayOverview')}</p>
-  </div>
-
-  {/* Stat cards */}
-  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-  {statCards.map(s => {
-  const Icon = s.icon;
-  return (
-  <div key={s.label} className="bg-tile rounded-control border border-rule shadow-sm p-5">
-  <div className="w-10 h-10 rounded-control flex items-center justify-center mb-3" style={{ backgroundColor: s.accent + '18' }}>
-  <Icon className="w-5 h-5" style={{ color: s.accent }} />
-  </div>
-  <p className="text-2xl font-bold text-[var(--color-action-press)]">{s.value}</p>
-  <p className="text-xs text-muted mt-0.5">{s.label}</p>
-  </div>
+  const queue = useMemo(
+    () =>
+      orders
+        .filter((o) => OPEN.includes(o.status))
+        .sort((a, b) => new Date(a.createdAt ?? 0).getTime() - new Date(b.createdAt ?? 0).getTime()),
+    [orders],
   );
-  })}
-  </div>
 
-  {/* Pending tables */}
-  <div className="grid lg:grid-cols-2 gap-4">
-  {[
-  { title: t('dashboard.pendingClockIns'),  records: pendingClockIns,  timeKey: 'clockInTime',  approveAct: approveClockIn,  rejectAct: rejectClockIn  },
-  { title: t('dashboard.pendingClockOuts'), records: pendingClockOuts, timeKey: 'clockOutTime', approveAct: approveClockOut, rejectAct: rejectClockOut },
-  ].map(section => (
-  <div key={section.title} className="bg-tile rounded-tile border border-rule shadow-sm overflow-hidden">
-  <div className="px-5 py-4 border-b border-rule flex items-center justify-between">
-  <h2 className="font-bold text-ink text-sm">{section.title}</h2>
-  <span className="w-6 h-6 text-xs font-bold rounded-full flex items-center justify-center text-white" style={{ backgroundColor: 'var(--color-action)' }}>
-  {section.records.length}
-  </span>
-  </div>
-  {section.records.length === 0 ? (
-  <p className="px-5 py-10 text-center text-muted text-sm">No pending requests</p>
-  ) : (
-  <div className="overflow-x-auto">
-  <table className="w-full text-sm">
-  <thead className="bg-canvas/60">
-  <tr>
-  {[t('common.name'), t('form.role'), 'Time', t('common.actions')].map(h => (
-  <th key={h} className="text-left px-5 py-3 text-xs font-semibold text-muted uppercase tracking-wide">{h}</th>
-  ))}
-  </tr>
-  </thead>
-  <tbody className="divide-y divide-rule">
-  {section.records.map(r => (
-  <tr key={r.id} className="hover:bg-canvas/60 transition-colors">
-  <td className="px-5 py-3 font-semibold text-ink text-xs">{r.staff.firstName} {r.staff.lastName}</td>
-  <td className="px-5 py-3 text-xs text-muted capitalize">{r.staff.user.role.toLowerCase()}</td>
-  <td className="px-5 py-3 text-xs text-muted">{formatTime(r.clockInTime)}</td>
-  <td className="px-5 py-3">
-  <div className="flex gap-1.5">
-  <button onClick={() => section.approveAct(r.id)} disabled={!!actionLoading}
-  className="p-1.5 rounded-lg border border-action/30 text-action hover:bg-wash disabled:opacity-50 transition-colors">
-  <CheckCircleIcon className="w-4 h-4" />
-  </button>
-  <button onClick={() => section.rejectAct(r.id)} disabled={!!actionLoading}
-  className="p-1.5 rounded-lg border border-accent/30 text-accent hover:bg-accent-wash disabled:opacity-50 transition-colors">
-  <XCircleIcon className="w-4 h-4" />
-  </button>
-  </div>
-  </td>
-  </tr>
-  ))}
-  </tbody>
-  </table>
-  </div>
-  )}
-  </div>
-  ))}
-  </div>
-  </div>
+  const today = new Date().toISOString().slice(0, 10);
+  const todayOrders = orders.filter((o) => (o.createdAt ?? '').slice(0, 10) === today);
+  const todayRevenue = todayOrders
+    .filter((o) => SETTLED.includes(o.status))
+    .reduce((sum, o) => sum + Number(o.total ?? 0), 0);
+
+  const rows: WorkRow[] = queue.slice(0, 8).map((order) => ({
+    ref: ref(order),
+    title: [order.patient?.firstName, order.patient?.lastName].filter(Boolean).join(' ') || 'Patient not attached',
+    sub: `${human(order.status)} · ${order.paymentMethod ? human(order.paymentMethod) : 'no method'}`,
+    meta: formatCurrency(Number(order.total ?? 0)),
+    state: { text: human(order.status), tone: 'ok' as const },
+    highlight: queue[0]?.id === order.id,
+  }));
+
+  const oldest = queue[0];
+  const oldestMinutes = oldest ? Math.max(0, Math.round((Date.now() - new Date(oldest.createdAt ?? Date.now()).getTime()) / 60000)) : 0;
+
+  const shift = new Date().getHours() < 17 ? 'Day shift' : 'Evening shift';
+  const branchName = (user as { branchName?: string } | null)?.branchName ?? 'Your branch';
+
+  if (error) {
+    return (
+      <div className="rounded-tile border border-rule bg-tile p-6">
+        <p className="text-[13px] font-semibold text-ink">The branch view did not load.</p>
+        <p className="mt-1 text-[11.5px] text-muted">{error}</p>
+        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action">
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <DashShell>
+        <DashGrid>
+          <div className="col-span-12 h-[176px] animate-pulse rounded-tile bg-canvas lg:col-span-7" />
+          <div className="col-span-12 h-[176px] animate-pulse rounded-tile bg-canvas lg:col-span-5" />
+          <div className="col-span-12 h-[320px] animate-pulse rounded-tile bg-canvas lg:col-span-7" />
+          <div className="col-span-12 h-[320px] animate-pulse rounded-tile bg-canvas lg:col-span-5" />
+        </DashGrid>
+      </DashShell>
+    );
+  }
+
+  return (
+    <DashShell>
+      <DashHeader title="Branch dashboard" scope={branchName} action="New sale" href="/branch/pos" />
+
+      <DashGrid>
+        <Greeting
+          eyebrow={`${shift} · ${branchName}`}
+          title={
+            <>
+              Good {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'},{' '}
+              <span className="italic">{(user as { firstName?: string } | null)?.firstName ?? 'manager'}.</span>
+            </>
+          }
+          sentence={
+            queue.length > 0
+              ? `${queue.length} ${queue.length === 1 ? 'order is' : 'orders are'} open at the counter${oldest ? `, the oldest for ${ageLabel(oldestMinutes)}` : ''}.`
+              : 'Nothing is waiting. The counter is clear.'
+          }
+          chips={[
+            { text: `${stats.attendanceCount ?? 0} on shift` },
+            { text: `${queue.length} open` },
+            { text: `${stats.lowStockCount ?? 0} low stock`, tone: (stats.lowStockCount ?? 0) > 0 ? 'al' : 'wt' },
+            { text: `${stats.staffCount ?? 0} staff`, tone: 'wt' },
+          ]}
+        />
+
+        <Hero
+          label="This month"
+          badge={`${stats.orderCount ?? 0} orders`}
+          value={formatCurrency(Number(stats.revenue ?? 0)).replace(' RWF', '')}
+          caption="RWF settled this month"
+          metrics={[
+            { label: 'Today', value: formatCurrency(todayRevenue).replace(' RWF', '') },
+            { label: 'Open', value: String(queue.length) },
+            { label: 'Low stock', value: String(stats.lowStockCount ?? 0) },
+          ]}
+        />
+
+        <WorkList
+          title="Open orders"
+          meta={`${queue.length} waiting · ${formatCurrency(queue.reduce((s, o) => s + Number(o.total ?? 0), 0))}`}
+          action="View all"
+          href="/branch/orders"
+          columns={['Ref', 'Customer', 'Amount', 'State']}
+          rows={rows}
+          emptyTitle="Nothing open at this branch."
+          emptyBody="Orders appear here as soon as a patient checks out and stay until they are dispensed."
+          right
+        />
+
+        <RightColumn>
+          <DarkCard
+            label="Oldest waiting"
+            right={`${queue.length} open`}
+            title={oldest ? [oldest.patient?.firstName, oldest.patient?.lastName].filter(Boolean).join(' ') || 'Patient not attached' : ''}
+            sub={oldest ? `${ref(oldest)} · ${human(oldest.status)} · waiting ${ageLabel(oldestMinutes)}` : ''}
+            cells={[
+              { label: 'Amount', value: oldest ? formatCurrency(Number(oldest.total ?? 0)).replace(' RWF', '') : '—' },
+              { label: 'Waiting', value: oldest ? ageLabel(oldestMinutes) : '—' },
+              { label: 'Staff on', value: String(stats.attendanceCount ?? 0) },
+            ]}
+            cta="Open order"
+            href="/branch/orders"
+            empty="Nothing waiting. The next order will appear here."
+          />
+
+          <SplitCard
+            label="This month"
+            meta={`${stats.orderCount ?? 0} orders`}
+            segments={[
+              { width: 100, color: 'var(--color-action)' },
+            ]}
+            legend={[
+              { label: 'settled', value: formatCurrency(Number(stats.revenue ?? 0)) },
+              { label: 'today', value: formatCurrency(todayRevenue) },
+            ]}
+            footnote="The month figure is the branch's whole month; today is only what has settled since midnight."
+          />
+
+          <CheckList
+            label="Before you close"
+            badge={`${stats.lowStockCount ?? 0} low`}
+            rows={[
+              { label: 'Staff clocked in', value: `${stats.attendanceCount ?? 0}`, done: (stats.attendanceCount ?? 0) > 0 },
+              { label: 'Low stock lines', value: String(stats.lowStockCount ?? 0), done: (stats.lowStockCount ?? 0) === 0 },
+              { label: 'Open orders', value: String(queue.length), done: queue.length === 0 },
+            ]}
+          />
+        </RightColumn>
+      </DashGrid>
+    </DashShell>
   );
 }

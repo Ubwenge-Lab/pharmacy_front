@@ -1,111 +1,204 @@
+// src/app/super-admin/dashboard/page.tsx
+
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import api from '@/lib/api';
-import toast from 'react-hot-toast';
-import { useAuth } from '@/context/AuthContext';
-import { OverviewBento, type OverviewAnalytics, type PendingItem } from '@/components/super-admin/OverviewBento';
+import { useCallback, useMemo } from 'react';
+import api, { unwrapData } from '@/lib/api';
+import { useFetch } from '@/hooks/useFetch';
+import {
+  DashShell,
+  DashHeader,
+  DashGrid,
+  Greeting,
+  Hero,
+  WorkList,
+  DarkCard,
+  RightColumn,
+  SplitCard,
+  CheckList,
+  type WorkRow,
+} from '@/components/dashboard/DashKit';
 
 /**
- * The dashboard is an overview, not a workspace: it shows the state of the platform and
- * sends you to the queue where the work happens. The old page duplicated the approval
- * flow here - two modals, approve and reject handlers, and a location check - which meant
- * two places could perform the same irreversible action.
+ * The platform operator's home.
+ *
+ * /system-admin/stats gives uptime, active errors and today's audit volume;
+ * /pharmacies gives the tenant list. The approval queue is the PENDING slice of
+ * that list — there is no separate approvals endpoint, and this does not pretend
+ * there is one.
  */
 
-interface PendingPharmacy {
-  id: string;
-  name?: string;
-  createdAt?: string;
-  representativeName?: string;
+interface SystemStats {
+  systemUptime?: number;
+  activeErrors?: number;
+  auditLogsToday?: number;
 }
 
-interface PendingBranch {
+interface Pharmacy {
   id: string;
-  name?: string;
+  name: string;
+  status?: string;
   address?: string;
+  createdAt?: string;
 }
 
 export default function SuperAdminDashboardPage() {
-  const router = useRouter();
-  const { user } = useAuth();
-
-  const [analytics, setAnalytics] = useState<OverviewAnalytics | null>(null);
-  const [pendingPharmacies, setPendingPharmacies] = useState<PendingPharmacy[]>([]);
-  const [pendingBranches, setPendingBranches] = useState<PendingBranch[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [analyticsRes, pharmaciesRes, branchesRes] = await Promise.all([
-        api.get('/super-admin/analytics'),
-        api.get('/super-admin/pharmacies/pending').catch(() => ({ data: [] })),
-        api.get('/super-admin/branches/pending').catch(() => ({ data: [] })),
-      ]);
-
-      setAnalytics(analyticsRes.data);
-
-      const pharmRaw = Array.isArray(pharmaciesRes.data) ? pharmaciesRes.data : pharmaciesRes.data?.data;
-      const branchRaw = Array.isArray(branchesRes.data) ? branchesRes.data : branchesRes.data?.data;
-      setPendingPharmacies(Array.isArray(pharmRaw) ? pharmRaw : []);
-      setPendingBranches(Array.isArray(branchRaw) ? branchRaw : []);
-    } catch {
-      toast.error('Could not load the overview');
-    } finally {
-      setLoading(false);
-    }
+  const load = useCallback(async (signal: AbortSignal) => {
+    // Two calls with different guards: SUPER_ADMIN can read the tenant list but
+    // not necessarily the system counters. One failing must not blank the page.
+    const [stats, pharmacies] = await Promise.all([
+      api.get<SystemStats>('/system-admin/stats', { signal }).catch(() => ({ data: {} as SystemStats })),
+      api.get('/pharmacies', { signal }).catch(() => ({ data: [] })),
+    ]);
+    return {
+      stats: stats.data ?? {},
+      pharmacies: unwrapData<Pharmacy>(pharmacies.data),
+      statsUnavailable: !stats.data || Object.keys(stats.data ?? {}).length === 0,
+    };
   }, []);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  const { data, loading, error, refetch } = useFetch(load, []);
 
-  if (loading) {
-    return <p className="py-16 text-center text-[11.5px] text-muted">Loading overview…</p>;
-  }
+  const stats = data?.stats ?? {};
+  const statsUnavailable = data?.statsUnavailable ?? false;
+  const pharmacies = data?.pharmacies ?? [];
 
-  if (!analytics) {
+  const pending = useMemo(() => pharmacies.filter((p) => (p.status ?? '').toUpperCase() === 'PENDING'), [pharmacies]);
+  const live = useMemo(() => pharmacies.filter((p) => (p.status ?? '').toUpperCase() === 'APPROVED'), [pharmacies]);
+
+  const rows: WorkRow[] = useMemo(
+    () =>
+      pharmacies.slice(0, 8).map((pharmacy) => ({
+        ref: `#${pharmacy.id.slice(-4).toUpperCase()}`,
+        title: pharmacy.name,
+        sub: pharmacy.address ?? 'No address recorded',
+        meta: pharmacy.status ? pharmacy.status.toLowerCase() : 'unknown',
+        state: {
+          text: pharmacy.status ? pharmacy.status.toLowerCase() : 'unknown',
+          tone: (pharmacy.status ?? '').toUpperCase() === 'APPROVED' ? 'ok' : (pharmacy.status ?? '').toUpperCase() === 'PENDING' ? 'al' : 'wt',
+        },
+      })),
+    [pharmacies],
+  );
+
+  const uptimeMinutes = Math.round((stats.systemUptime ?? 0) / 60);
+
+  if (error) {
     return (
-      <div className="rounded-tile border border-rule bg-tile p-4">
-        <p className="text-[12px] text-alert">The overview could not be loaded.</p>
-        <button
-          onClick={load}
-          className="mt-2 text-[11.5px] font-semibold text-action underline underline-offset-2"
-        >
+      <div className="rounded-tile border border-rule bg-tile p-6">
+        <p className="text-[13px] font-semibold text-ink">The platform view did not load.</p>
+        <p className="mt-1 text-[11.5px] text-muted">{error}</p>
+        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action">
           Try again
         </button>
       </div>
     );
   }
 
-  const items: PendingItem[] = [
-    ...pendingPharmacies.map((p) => ({
-      id: p.id,
-      name: p.name || 'Unnamed pharmacy',
-      subtitle: p.createdAt
-        ? `Submitted ${new Date(p.createdAt).toLocaleDateString()}`
-        : p.representativeName,
-    })),
-    ...pendingBranches.map((b) => ({
-      id: `br-${b.id}`,
-      name: b.name || 'Unnamed branch',
-      subtitle: b.address || 'Branch awaiting approval',
-    })),
-  ];
-
-  const firstName = (user?.email ?? '').split('@')[0]?.split(/[._-]/)[0] ?? 'there';
-  const displayName = firstName ? firstName.charAt(0).toUpperCase() + firstName.slice(1) : 'there';
+  if (loading) {
+    return (
+      <DashShell>
+        <DashGrid>
+          <div className="col-span-12 h-[176px] animate-pulse rounded-tile bg-canvas lg:col-span-7" />
+          <div className="col-span-12 h-[176px] animate-pulse rounded-tile bg-canvas lg:col-span-5" />
+          <div className="col-span-12 h-[320px] animate-pulse rounded-tile bg-canvas lg:col-span-7" />
+          <div className="col-span-12 h-[320px] animate-pulse rounded-tile bg-canvas lg:col-span-5" />
+        </DashGrid>
+      </DashShell>
+    );
+  }
 
   return (
-    <OverviewBento
-      analytics={analytics}
-      userName={displayName}
-      pendingPharmacies={items.filter((i) => !i.id.startsWith('br-'))}
-      pendingBranches={items.filter((i) => i.id.startsWith('br-')).map((i) => ({ ...i, id: i.id.replace('br-', '') }))}
-      onReviewPharmacy={(id) => router.push(`/super-admin/pharmacies/${id}`)}
-      onReviewBranch={() => router.push('/super-admin/pharmacies')}
-    />
+    <DashShell>
+      <DashHeader title="Platform" scope="All regions" action="Review queue" href="/super-admin/pharmacies" />
+
+      <DashGrid>
+        <Greeting
+          eyebrow="Platform · Rwanda"
+          title={
+            <>
+              {live.length} {live.length === 1 ? 'pharmacy is' : 'pharmacies are'} live.
+            </>
+          }
+          sentence={
+            pending.length > 0
+              ? `${pending.length} ${pending.length === 1 ? 'account is' : 'accounts are'} waiting for approval.`
+              : 'No account is waiting for approval.'
+          }
+          chips={[
+            { text: `${live.length} live` },
+            { text: `${pending.length} awaiting approval`, tone: pending.length > 0 ? 'al' : 'wt' },
+            { text: `${stats.activeErrors ?? 0} active errors`, tone: (stats.activeErrors ?? 0) > 0 ? 'al' : 'wt' },
+            { text: `${stats.auditLogsToday ?? 0} audit events`, tone: 'wt' },
+          ]}
+        />
+
+        <Hero
+          label="Tenants"
+          badge={`${pharmacies.length} total`}
+          value={String(live.length)}
+          caption="pharmacies approved and live"
+          metrics={[
+            { label: 'Pending', value: String(pending.length) },
+            { label: 'Errors', value: String(stats.activeErrors ?? 0) },
+            { label: 'Uptime', value: `${uptimeMinutes}m` },
+          ]}
+        />
+
+        <WorkList
+          title="Accounts"
+          meta={`${pharmacies.length} registered`}
+          action="All accounts"
+          href="/super-admin/pharmacies"
+          columns={['Ref', 'Account', 'Region', 'State']}
+          rows={rows}
+          emptyTitle="No accounts registered."
+          emptyBody="Pharmacies and hospitals appear here once they sign up."
+          right
+        />
+
+        <RightColumn>
+          <DarkCard
+            label="Awaiting approval"
+            right={`${pending.length} pending`}
+            title={pending[0]?.name ?? ''}
+            sub={pending[0]?.address ?? (pending[0] ? 'No address recorded' : '')}
+            cells={[
+              { label: 'Pending', value: String(pending.length) },
+              { label: 'Live', value: String(live.length) },
+              { label: 'Errors', value: String(stats.activeErrors ?? 0) },
+            ]}
+            cta="Open review"
+            href="/super-admin/pharmacies"
+            empty="Nothing is waiting for approval."
+          />
+
+          <SplitCard
+            label="Tenant health"
+            meta={`${pharmacies.length} tenants`}
+            segments={[
+              { width: pharmacies.length ? Math.round((live.length / pharmacies.length) * 100) : 0, color: 'var(--color-action)' },
+              { width: pharmacies.length ? Math.round((pending.length / pharmacies.length) * 100) : 0, color: '#C9B37E' },
+            ]}
+            legend={[
+              { label: 'live', value: String(live.length) },
+              { label: 'pending', value: String(pending.length) },
+              { label: 'total', value: String(pharmacies.length) },
+            ]}
+            footnote="Only APPROVED accounts count as live; pending ones are excluded from the bar's first segment."
+          />
+
+          <CheckList
+            label="Ops checks"
+            badge={`${stats.activeErrors ?? 0} errors`}
+            rows={[
+              { label: 'Active errors', value: String(stats.activeErrors ?? 0), done: (stats.activeErrors ?? 0) === 0 },
+              { label: 'Approval queue', value: String(pending.length), done: pending.length === 0 },
+              { label: 'Audit events today', value: String(stats.auditLogsToday ?? 0), done: true },
+            ]}
+          />
+        </RightColumn>
+      </DashGrid>
+    </DashShell>
   );
 }

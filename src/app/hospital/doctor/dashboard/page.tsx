@@ -5,20 +5,24 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import Link from 'next/link';
-import { ArrowRightIcon, CalendarIcon, CheckCircleIcon, ClockIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
+import { ArrowRightIcon, CalendarIcon, CheckCircleIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { api } from '@/lib/api';
 import { useHospitalId, useHospitalDoctorUser, useHospitalDashboardStats } from '@/lib/hospital';
 
 /**
- * Doctor home — editorial bento.
+ * Doctor home — the approved dashboard layout.
  *
- * The reference is the dense layout we settled on before the frontend was
- * constrained by the API: a greeting card with the day in four chips, a large
- * figure card with a seven-day series and three sub-metrics, a dark card for what
- * must not be missed, and lists that carry status and money rather than plain rows.
+ * Structure, in reading order:
+ *   1. Greeting card: shift eyebrow, serif greeting, one sentence, the day as chips
+ *      under a hairline.
+ *   2. Clinic card: the hero figure, a seven-day bar strip and three metrics.
+ *   3. The work: a two-line-per-row list with status, waiting rows tinted.
+ *   4. The dark card: who is next, with ref / status / date beneath the name.
+ *   5. Status split, then the hospital totals.
  *
- * Cards whose data the API does not return are marked in the footer rather than
- * filled with invented numbers: average wait time and a thirty-day series.
+ * Two fields the reference shows are not in the API — average wait and room.
+ * They are replaced with values we do have (status, date) rather than invented,
+ * and the footer says so.
  */
 
 interface BackendAppointment {
@@ -40,7 +44,10 @@ interface BackendNotification {
   createdAt: string;
 }
 
-const TONE: Record<string, string> = {
+const WAITING = ['PENDING', 'CONFIRMED', 'SCHEDULED', 'READY_FOR_DOCTOR', 'IN_PROGRESS'];
+
+const STATE_PILL: Record<string, string> = {
+  WAITING: 'bg-accent-wash text-accent',
   PENDING: 'bg-accent-wash text-accent',
   CONFIRMED: 'bg-wash text-action',
   SCHEDULED: 'bg-wash text-action',
@@ -58,13 +65,19 @@ export default function HospitalDoctorDashboardPage() {
   const hospitalId = useHospitalId();
   const { userName: doctorName } = useHospitalDoctorUser();
 
-  const { stats, weeklyRevenue, loading: loadingStats, error: statsError } = useHospitalDashboardStats(hospitalId);
+  const { stats, loading: loadingStats, error: statsError } = useHospitalDashboardStats(hospitalId);
 
   const [appointments, setAppointments] = useState<BackendAppointment[]>([]);
   const [notifications, setNotifications] = useState<BackendNotification[]>([]);
   const [loadingAppts, setLoadingAppts] = useState(true);
   const [loadingNotes, setLoadingNotes] = useState(true);
 
+  const shift = () => {
+    const h = new Date().getHours();
+    if (h < 12) return t('hospital.shiftMorning', 'Morning shift');
+    if (h < 17) return t('hospital.shiftAfternoon', 'Afternoon shift');
+    return t('hospital.shiftEvening', 'Evening shift');
+  };
   const greeting = () => {
     const h = new Date().getHours();
     if (h < 12) return t('hospital.goodMorning', 'Good morning');
@@ -77,10 +90,9 @@ export default function HospitalDoctorDashboardPage() {
     try {
       const res = await api.get<BackendAppointment[] | { data: BackendAppointment[] }>('/appointments');
       const raw = Array.isArray(res.data) ? res.data : ((res.data as { data?: BackendAppointment[] })?.data ?? []);
-      const sorted = [...raw].sort(
-        (a, b) => new Date(b.scheduledAt || b.date).getTime() - new Date(a.scheduledAt || a.date).getTime(),
+      setAppointments(
+        [...raw].sort((a, b) => new Date(b.scheduledAt || b.date).getTime() - new Date(a.scheduledAt || a.date).getTime()),
       );
-      setAppointments(sorted.slice(0, 30));
     } catch {
       setAppointments([]);
     } finally {
@@ -112,47 +124,44 @@ export default function HospitalDoctorDashboardPage() {
   const unread = notifications.filter((n) => !n.isRead).length;
 
   const counts = useMemo(() => {
-    const by = (s: string) => appointments.filter((a) => a.status === s).length;
-    return {
-      total: appointments.length,
-      completed: by('COMPLETED'),
-      waiting: appointments.filter((a) => ['PENDING', 'CONFIRMED', 'SCHEDULED', 'READY_FOR_DOCTOR'].includes(a.status)).length,
-      cancelled: by('CANCELLED') + by('NO_SHOW'),
-    };
+    const waiting = appointments.filter((a) => WAITING.includes(a.status)).length;
+    const completed = appointments.filter((a) => a.status === 'COMPLETED').length;
+    const cancelled = appointments.filter((a) => ['CANCELLED', 'NO_SHOW'].includes(a.status)).length;
+    return { total: appointments.length, waiting, completed, cancelled };
   }, [appointments]);
 
-  const patients = useMemo(() => {
-    const seen = new Map<string, { name: string; visits: number; last: string }>();
-    for (const a of appointments) {
-      const name = [a.patient?.firstName, a.patient?.lastName].filter(Boolean).join(' ') || '—';
-      const cur = seen.get(name);
-      const when = a.scheduledAt || a.date;
-      if (cur) cur.visits += 1;
-      else seen.set(name, { name, visits: 1, last: when });
+  // seven-day strip from the appointment dates we actually have
+  const week = useMemo(() => {
+    const days: { label: string; count: number }[] = [];
+    for (let i = 6; i >= 0; i -= 1) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const key = d.toISOString().slice(0, 10);
+      days.push({
+        label: d.toLocaleDateString('en-GB', { weekday: 'short' }),
+        count: appointments.filter((a) => (a.scheduledAt || a.date).slice(0, 10) === key).length,
+      });
     }
-    return [...seen.values()].sort((a, b) => b.visits - a.visits).slice(0, 5);
+    return days;
   }, [appointments]);
+  const weekMax = Math.max(...week.map((d) => d.count), 1);
+
+  const nextUp = appointments.find((a) => WAITING.includes(a.status));
 
   const byStatus = stats?.appointmentsByStatus ?? { PENDING: 0, CONFIRMED: 0, COMPLETED: 0, CANCELLED: 0 };
-  const statusRows = [
+  const statusSplit = [
     { label: t('hospital.completed', 'Completed'), value: byStatus.COMPLETED ?? 0, tone: 'var(--color-action)' },
-    { label: t('hospital.active', 'Active'), value: (byStatus.PENDING ?? 0) + (byStatus.CONFIRMED ?? 0), tone: '#8FA79A' },
-    { label: t('hospital.cancelled', 'Cancelled'), value: byStatus.CANCELLED ?? 0, tone: 'var(--color-accent)' },
+    { label: t('hospital.active', 'Waiting'), value: (byStatus.PENDING ?? 0) + (byStatus.CONFIRMED ?? 0), tone: 'var(--color-accent)' },
+    { label: t('hospital.cancelled', 'Cancelled'), value: byStatus.CANCELLED ?? 0, tone: '#B9B0A0' },
   ];
-  const statusTotal = statusRows.reduce((n, r) => n + r.value, 0) || 1;
+  const splitTotal = statusSplit.reduce((n, s) => n + s.value, 0) || 1;
 
-  const weekTotal = weeklyRevenue.reduce((n, w) => n + (w.revenue ?? 0), 0);
-  const weekMax = Math.max(...weeklyRevenue.map((w) => w.revenue ?? 0), 1);
-
-  const nextUp = appointments.find((a) =>
-    ['PENDING', 'CONFIRMED', 'SCHEDULED', 'READY_FOR_DOCTOR', 'IN_PROGRESS'].includes(a.status),
-  );
-
-  const when = (iso: string) =>
-    new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const timeOf = (iso: string) =>
+    new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const dateOf = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
   return (
-    <div className="flex min-h-[calc(100vh-6.5rem)] flex-col gap-2.5">
+    <div className="flex flex-col gap-3">
 
       {statsError && (
         <div className="flex items-center justify-between gap-3 rounded-control border border-accent/30 bg-accent-wash px-3 py-2">
@@ -166,256 +175,271 @@ export default function HospitalDoctorDashboardPage() {
         </div>
       )}
 
-      <div className="grid flex-1 grid-cols-12 gap-2.5 lg:grid-rows-[auto_1fr]">
+      {/* ── Row 1 ─────────────────────────────────────────────────────────── */}
+      <div className="grid grid-cols-12 gap-3">
 
-        {/* 01 · Greeting, with the day summarised as chips */}
-        <section className="col-span-12 self-start rounded-tile border border-rule bg-tile p-4 lg:col-span-5">
-          <p className="text-[11px] text-muted">{greeting()},</p>
-          <h1 className="font-display text-[26px] leading-tight tracking-[-0.02em] text-ink">{displayName}.</h1>
-          <p className="mt-1.5 max-w-[42ch] text-[12px] leading-relaxed text-muted">
+        <section className="col-span-12 rounded-tile border border-rule bg-tile p-5 lg:col-span-7">
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">
+            {shift()} · {t('hospital.clinic', 'Clinic')}
+          </p>
+          <h1 className="mt-2 font-display text-[30px] leading-[1.15] tracking-[-0.02em] text-ink">
+            {greeting()}, <span className="italic">{displayName}.</span>
+          </h1>
+          <p className="mt-2 max-w-[52ch] text-[12.5px] leading-relaxed text-muted">
             {loadingAppts
               ? t('hospital.loadingDay', 'Reading your day…')
               : counts.waiting > 0
-                ? `${counts.waiting} ${t('hospital.waitingNow', 'waiting to be seen')}, ${counts.completed} ${t('hospital.seenToday', 'seen')}.`
+                ? `${counts.waiting} ${t('hospital.waitingSentence', 'patients are waiting to be seen, and your list has')} ${counts.total} ${t('hospital.bookings', 'bookings')}.`
                 : t('hospital.dayClear', 'Nothing waiting. Your list is clear.')}
           </p>
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            <Chip tone="action">{counts.waiting} {t('hospital.toSee', 'to see')}</Chip>
-            <Chip tone={unread > 0 ? 'accent' : 'muted'}>{unread} {t('hospital.unread', 'unread')}</Chip>
-            <Chip tone="muted">{counts.completed} {t('hospital.completedShort', 'done')}</Chip>
-            <Chip tone="muted">{counts.cancelled} {t('hospital.cancelledShort', 'cancelled')}</Chip>
+          <div className="mt-4 flex flex-wrap gap-2 border-t border-rule pt-3">
+            <Chip tone="ok">{counts.waiting} {t('hospital.waiting', 'waiting')}</Chip>
+            <Chip tone={unread > 0 ? 'al' : 'wt'}>{unread} {t('hospital.unread', 'unread')}</Chip>
+            <Chip tone="wt">{counts.completed} {t('hospital.seen', 'seen')}</Chip>
+            <Chip tone="wt">{counts.cancelled} {t('hospital.cancelled', 'cancelled')}</Chip>
           </div>
         </section>
 
-        {/* 02 · The figure card */}
-        <section className="col-span-12 rounded-tile border border-rule bg-tile p-4 lg:col-span-4">
+        <section className="col-span-12 rounded-tile border border-rule bg-tile p-5 lg:col-span-5">
           <div className="flex items-start justify-between">
-            <p className="text-[9.5px] font-semibold uppercase tracking-[0.12em] text-muted">
-              {t('hospital.appointmentsThisMonth', 'This month')}
+            <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">
+              {t('hospital.todaysClinic', "Today's clinic")}
             </p>
-            <p className="text-[10.5px] text-muted">{t('hospital.hospitalWide', 'hospital wide')}</p>
-          </div>
-          <p className="mt-1 font-display text-[34px] leading-none tracking-[-0.02em] tabular-nums text-ink">
-            {loadingStats ? '—' : (stats?.totalAppointments.thisMonth ?? 0).toLocaleString()}
-          </p>
-
-          <div className="mt-3 flex h-14 items-end gap-1.5">
-            {weeklyRevenue.length === 0
-              ? <p className="text-[11px] text-muted">{t('hospital.noSeries', 'No daily series returned.')}</p>
-              : weeklyRevenue.map((w, i) => (
-                  <div key={i} className="flex-1 rounded-t-[2px]"
-                       style={{ height: `${Math.max(8, Math.round(((w.revenue ?? 0) / weekMax) * 100))}%`,
-                                background: i === weeklyRevenue.length - 1 ? 'var(--color-action)' : 'var(--color-wash)' }} />
-                ))}
+            <span className="rounded-full bg-wash px-2 py-0.5 text-[10px] font-semibold text-action">
+              {t('hospital.live', 'live')}
+            </span>
           </div>
 
-          <div className="mt-3 grid grid-cols-3 gap-2 border-t border-rule pt-2.5">
-            <Stat label={t('hospital.patients', 'Patients')} value={stats?.totalPatients ?? 0} loading={loadingStats} />
-            <Stat label={t('hospital.doctors', 'Doctors')} value={stats?.totalDoctors ?? 0} loading={loadingStats} />
-            <Stat
-              label={t('hospital.revenue', 'Revenue · hospital')}
-              value={stats ? `${Math.round((stats.totalRevenue ?? 0) / 1000)}k` : 0}
-              loading={loadingStats}
-            />
+          <div className="mt-2 flex items-end justify-between gap-4">
+            <div>
+              <p className="font-display text-[40px] leading-none tracking-[-0.02em] tabular-nums text-ink">
+                {loadingAppts ? '—' : counts.total}
+              </p>
+              <p className="mt-1 text-[11px] text-muted">{t('hospital.totalBookings', 'total bookings')}</p>
+            </div>
+            <div className="flex h-14 flex-1 items-end justify-end gap-1.5">
+              {week.map((d, i) => (
+                <div
+                  key={d.label}
+                  title={`${d.label}: ${d.count}`}
+                  className="w-full max-w-[18px] rounded-t-[2px]"
+                  style={{
+                    height: `${Math.max(8, Math.round((d.count / weekMax) * 100))}%`,
+                    background: i === week.length - 1 ? 'var(--color-action)' : 'var(--color-wash)',
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-4 grid grid-cols-3 gap-2 border-t border-rule pt-3">
+            <Metric label={t('hospital.seen', 'Seen')} value={counts.completed} />
+            <Metric label={t('hospital.waiting', 'Waiting')} value={counts.waiting} />
+            <Metric label={t('hospital.cancelled', 'Cancelled')} value={counts.cancelled} />
           </div>
         </section>
+      </div>
 
-        {/* 03 · The card that must not be missed */}
-        <section className="col-span-12 rounded-tile border border-action bg-action p-4 text-white lg:col-span-3">
-          <div className="flex items-center justify-between">
-            <p className="text-[9.5px] font-semibold uppercase tracking-[0.12em] text-white/60">
-              {t('hospital.nextUp', 'Next up')}
-            </p>
-            <ClockIcon className="h-4 w-4 text-white/60" aria-hidden />
+      {/* ── Row 2 ─────────────────────────────────────────────────────────── */}
+      <div className="grid grid-cols-12 items-start gap-3">
+
+        <section className="col-span-12 overflow-hidden rounded-tile border border-rule bg-tile lg:col-span-7">
+          <div className="flex items-baseline justify-between border-b border-rule px-4 py-3">
+            <div className="flex items-baseline gap-2">
+              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">
+                {t('hospital.toBeSeen', 'To be seen')}
+              </p>
+              <span className="text-[11px] text-muted">
+                {counts.total} {t('hospital.booked', 'booked')} · {counts.waiting} {t('hospital.waiting', 'waiting')}
+              </span>
+            </div>
+            <Link href="/hospital/doctor/appointments" className="flex items-center gap-1 text-[11.5px] font-semibold text-action">
+              {t('hospital.viewAll', 'View all')} <ArrowRightIcon className="h-3 w-3" aria-hidden />
+            </Link>
           </div>
-          {nextUp ? (
-            <>
-              <p className="mt-2 font-display text-[19px] leading-tight">
-                {[nextUp.patient?.firstName, nextUp.patient?.lastName].filter(Boolean).join(' ') || '—'}
+
+          {loadingAppts ? (
+            <div className="space-y-2 p-4">{[0, 1, 2, 3].map((i) => <div key={i} className="h-9 animate-pulse rounded bg-canvas" />)}</div>
+          ) : appointments.length === 0 ? (
+            <div className="p-8 text-center">
+              <CalendarIcon className="mx-auto h-7 w-7 text-muted/60" aria-hidden />
+              <p className="mt-2 text-[13px] font-semibold text-ink">{t('hospital.noAppointmentsYet', 'No appointments on your list yet.')}</p>
+              <p className="mx-auto mt-1 max-w-[38ch] text-[11.5px] leading-relaxed text-muted">
+                {t('hospital.noAppointmentsHint', 'Booked patients appear here as soon as reception sends them.')}
               </p>
-              <p className="mt-0.5 text-[11.5px] text-white/70">
-                {when(nextUp.scheduledAt || nextUp.date)} · {human(nextUp.status)}
-              </p>
-              <p className="mt-2 line-clamp-2 text-[11.5px] leading-relaxed text-white/80">
-                {nextUp.reason || nextUp.type || t('hospital.noReason', 'No reason recorded')}
-              </p>
-              <Link href="/hospital/doctor/appointments"
-                    className="mt-3 inline-flex items-center gap-1.5 rounded-control bg-white/12 px-2.5 py-1.5 text-[11.5px] font-semibold text-white hover:bg-white/20">
-                {t('hospital.openList', 'Open list')} <ArrowRightIcon className="h-3 w-3" aria-hidden />
-              </Link>
-            </>
+            </div>
           ) : (
-            <p className="mt-3 text-[12px] leading-relaxed text-white/75">
-              {t('hospital.nothingWaiting', 'Nothing waiting. The next booking will appear here.')}
-            </p>
+            <table className="w-full">
+              <thead>
+                <tr>
+                  <Th w="78px">{t('hospital.ref', 'Ref')}</Th>
+                  <Th>{t('hospital.patientReason', 'Patient & reason')}</Th>
+                  <Th w="76px">{t('hospital.time', 'Time')}</Th>
+                  <Th right w="94px">{t('hospital.state', 'State')}</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {appointments.slice(0, 8).map((a) => {
+                  const name = [a.patient?.firstName, a.patient?.lastName].filter(Boolean).join(' ') || '—';
+                  const isWaiting = WAITING.includes(a.status);
+                  return (
+                    <tr key={a.id} className={isWaiting ? 'bg-wash/40' : ''}>
+                      <Td>
+                        <span className="font-display text-[12px] text-muted">
+                          #{a.id.slice(-4).toUpperCase()}
+                        </span>
+                      </Td>
+                      <Td>
+                        <span className="block text-[12px] font-semibold text-ink">{name}</span>
+                        <span className="block text-[10.5px] text-muted">{a.reason || a.type || '—'}</span>
+                      </Td>
+                      <Td muted>{timeOf(a.scheduledAt || a.date)}</Td>
+                      <Td right>
+                        <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${STATE_PILL[a.status] ?? 'bg-canvas text-muted'}`}>
+                          {human(a.status)}
+                        </span>
+                      </Td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           )}
         </section>
 
-        {/* 04 · The list — carries status, not just names */}
-        <section className="col-span-12 flex min-h-0 flex-col rounded-tile border border-rule bg-tile lg:col-span-8">
-          <div className="flex items-baseline justify-between border-b border-rule px-4 py-2.5">
-            <p className="text-[9.5px] font-semibold uppercase tracking-[0.12em] text-muted">
-              {t('hospital.recentAppointments', 'Recent appointments')}
-            </p>
-            <p className="text-[10.5px] text-muted">
-              {counts.total} {t('hospital.records', 'records')}
-            </p>
-          </div>
+        <div className="col-span-12 flex flex-col gap-3 lg:col-span-5">
+          {/* dark next-up card */}
+          <section className="rounded-tile border border-action bg-action p-4 text-white">
+            <div className="flex items-center justify-between">
+              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55">
+                {t('hospital.nextUp', 'Next up')}
+              </p>
+              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55">
+                {counts.waiting} {t('hospital.pending', 'pending')}
+              </p>
+            </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            {loadingAppts ? (
-              <div className="space-y-2 p-4">{[0, 1, 2, 3].map((i) => <div key={i} className="h-7 animate-pulse rounded bg-canvas" />)}</div>
-            ) : appointments.length === 0 ? (
-              <div className="grid h-full place-items-center p-8 text-center">
-                <div>
-                  <CalendarIcon className="mx-auto h-7 w-7 text-muted/60" aria-hidden />
-                  <p className="mt-2 text-[13px] font-semibold text-ink">{t('hospital.noAppointmentsYet', 'No appointments on your list yet.')}</p>
-                  <p className="mx-auto mt-1 max-w-[36ch] text-[11.5px] leading-relaxed text-muted">
-                    {t('hospital.noAppointmentsHint', 'Booked patients appear here as soon as reception sends them.')}
-                  </p>
+            {nextUp ? (
+              <>
+                <p className="mt-2 font-display text-[22px] leading-tight">
+                  {[nextUp.patient?.firstName, nextUp.patient?.lastName].filter(Boolean).join(' ') || '—'}
+                </p>
+                <p className="mt-0.5 text-[11.5px] text-white/75">
+                  {timeOf(nextUp.scheduledAt || nextUp.date)} · {nextUp.reason || nextUp.type || t('hospital.noReason', 'No reason recorded')}
+                </p>
+
+                <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/15 pt-3">
+                  <Cell label={t('hospital.ref', 'Ref')} value={`#${nextUp.id.slice(-4).toUpperCase()}`} />
+                  <Cell label={t('hospital.state', 'State')} value={human(nextUp.status)} />
+                  <Cell label={t('hospital.date', 'Date')} value={dateOf(nextUp.scheduledAt || nextUp.date)} />
                 </div>
-              </div>
+
+                <Link
+                  href="/hospital/doctor/appointments"
+                  className="mt-3 block rounded-control bg-white px-3 py-2 text-center text-[12px] font-semibold text-action"
+                >
+                  {t('hospital.openRecord', 'Open record')}
+                </Link>
+              </>
             ) : (
-              <table className="w-full">
-                <thead className="sticky top-0 bg-tile">
-                  <tr>
-                    <Th>{t('hospital.patient', 'Patient')}</Th>
-                    <Th>{t('hospital.reason', 'Reason')}</Th>
-                    <Th>{t('common.date', 'Date')}</Th>
-                    <Th right>{t('common.status', 'Status')}</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {appointments.map((a) => {
-                    const name = [a.patient?.firstName, a.patient?.lastName].filter(Boolean).join(' ') || '—';
-                    return (
-                      <tr key={a.id} className="border-t border-[#F3EEE3] hover:bg-canvas/60">
-                        <Td>{name}</Td>
-                        <Td muted>{a.reason || a.type || '—'}</Td>
-                        <Td muted>{when(a.scheduledAt || a.date)}</Td>
-                        <Td right>
-                          <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${TONE[a.status] ?? 'bg-canvas text-muted'}`}>
-                            {human(a.status)}
-                          </span>
-                        </Td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <p className="mt-3 text-[12.5px] leading-relaxed text-white/80">
+                {t('hospital.nothingWaiting', 'Nothing waiting. The next booking will appear here.')}
+              </p>
             )}
-          </div>
+          </section>
 
-          <div className="flex items-center justify-between border-t border-rule px-4 py-2 text-[10.5px] text-muted">
-            <span>{t('hospital.avgWaitUnknown', 'Average wait not recorded')}</span>
-            <span className={counts.cancelled > 0 ? 'text-accent' : ''}>
-              {counts.cancelled > 0
-                ? `${counts.cancelled} ${t('hospital.notSeen', 'not seen')}`
-                : t('hospital.allSeen', 'everyone seen')}
-            </span>
-          </div>
-        </section>
-
-        {/* 05 · Supporting column */}
-        <aside className="col-span-12 flex flex-col gap-2.5 lg:col-span-4">
-
-          <div className="rounded-tile border border-rule bg-tile p-3">
-            <p className="text-[9.5px] font-semibold uppercase tracking-[0.12em] text-muted">
-              {t('hospital.byStatus', 'Appointments by status')}
+          {/* status split */}
+          <section className="rounded-tile border border-rule bg-tile p-4">
+            <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">
+              {t('hospital.byStatus', 'By status')}
             </p>
-            <div className="mt-2 flex h-2 overflow-hidden rounded-full">
-              {statusRows.map((r) => (
-                <div key={r.label} style={{ width: `${(r.value / statusTotal) * 100}%`, background: r.tone }} />
+            <div className="mt-2.5 flex h-2 overflow-hidden rounded-full">
+              {statusSplit.map((s) => (
+                <div key={s.label} style={{ width: `${(s.value / splitTotal) * 100}%`, background: s.tone }} />
               ))}
             </div>
-            <div className="mt-2 space-y-1">
-              {statusRows.map((r) => (
-                <div key={r.label} className="flex items-center justify-between text-[11.5px]">
-                  <span className="flex items-center gap-1.5 text-muted">
-                    <span className="h-2 w-2 rounded-full" style={{ background: r.tone }} />
-                    {r.label}
-                  </span>
-                  <span className="tabular-nums text-ink">{r.value}</span>
-                </div>
+            <div className="mt-2.5 flex flex-wrap justify-between gap-2 text-[11px]">
+              {statusSplit.map((s) => (
+                <span key={s.label} className="flex items-center gap-1.5 text-muted">
+                  <span className="h-2 w-2 rounded-full" style={{ background: s.tone }} />
+                  <b className="font-semibold text-ink tabular-nums">{s.value}</b> {s.label}
+                </span>
               ))}
             </div>
-          </div>
 
-          <div className="rounded-tile border border-rule bg-tile">
-            <p className="border-b border-rule px-3 py-2 text-[9.5px] font-semibold uppercase tracking-[0.12em] text-muted">
-              {t('hospital.patients', 'Patients')}
-            </p>
-            {patients.length === 0 ? (
-              <p className="px-3 py-3 text-[11.5px] text-muted">{t('hospital.noPatients', 'No patients yet.')}</p>
-            ) : (
-              <ul className="divide-y divide-rule">
-                {patients.map((p) => (
-                  <li key={p.name} className="flex items-center justify-between px-3 py-2">
-                    <span className="truncate text-[11.5px] text-ink">{p.name}</span>
-                    <span className="shrink-0 text-[10.5px] tabular-nums text-muted">
-                      {p.visits} {p.visits === 1 ? t('hospital.visit', 'visit') : t('hospital.visits', 'visits')}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+            <div className="mt-3 grid grid-cols-2 gap-3 border-t border-rule pt-3">
+              <Cell label={t('hospital.patients', 'Patients')} value={loadingStats ? '—' : (stats?.totalPatients ?? 0)} />
+              <Cell label={t('hospital.doctors', 'Doctors')} value={loadingStats ? '—' : (stats?.totalDoctors ?? 0)} />
+            </div>
+          </section>
 
-          <div className="flex min-h-0 flex-1 flex-col rounded-tile border border-rule bg-tile">
-            <p className="border-b border-rule px-3 py-2 text-[9.5px] font-semibold uppercase tracking-[0.12em] text-muted">
+          {/* alerts */}
+          <section className="overflow-hidden rounded-tile border border-rule bg-tile">
+            <p className="border-b border-rule px-4 py-2.5 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">
               {t('hospital.alerts', 'Alerts')}
             </p>
-            {notifications.length === 0 ? (
-              <p className="px-3 py-3 text-[11.5px] text-muted">{t('hospital.noAlerts', 'Nothing new.')}</p>
+            {loadingNotes ? (
+              <div className="space-y-2 p-3">{[0, 1].map((i) => <div key={i} className="h-5 animate-pulse rounded bg-canvas" />)}</div>
+            ) : notifications.length === 0 ? (
+              <p className="px-4 py-4 text-[11.5px] text-muted">{t('hospital.noAlerts', 'Nothing new.')}</p>
             ) : (
-              <ul className="min-h-0 flex-1 divide-y divide-rule overflow-y-auto">
-                {notifications.slice(0, 5).map((n) => (
-                  <li key={n.id} className="flex items-start gap-2 px-3 py-2">
+              <ul className="divide-y divide-rule">
+                {notifications.slice(0, 4).map((n) => (
+                  <li key={n.id} className="flex items-start gap-2 px-4 py-2.5">
                     {n.isRead
                       ? <CheckCircleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted/50" aria-hidden />
                       : <ExclamationTriangleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />}
                     <div className="min-w-0">
                       <p className={n.isRead ? 'truncate text-[11.5px] text-muted' : 'truncate text-[11.5px] font-semibold text-ink'}>{n.title}</p>
-                      <p className="text-[10px] text-muted">{when(n.createdAt)}</p>
+                      <p className="text-[10px] text-muted">{dateOf(n.createdAt)}</p>
                     </div>
                   </li>
                 ))}
               </ul>
             )}
-          </div>
-        </aside>
+          </section>
+        </div>
       </div>
 
       <p className="text-[10px] text-muted">
-        {t('hospital.missingFields',
-          'Not shown because the API does not return them: average wait time, a thirty-day series, payment mix.',
+        {t(
+          'hospital.missingFields',
+          'Average wait and room are not returned by the API; the card shows status and date instead.',
         )}
       </p>
     </div>
   );
 }
 
-function Chip({ children, tone }: { children: React.ReactNode; tone: 'action' | 'accent' | 'muted' }) {
-  const map = {
-    action: 'bg-wash text-action',
-    accent: 'bg-accent text-white',
-    muted: 'bg-canvas text-muted',
-  };
+function Chip({ children, tone }: { children: React.ReactNode; tone: 'ok' | 'al' | 'wt' }) {
+  const map = { ok: 'bg-wash text-action', al: 'bg-accent-wash text-accent', wt: 'bg-canvas text-muted' };
   return <span className={`rounded-full px-2.5 py-1 text-[10.5px] font-semibold ${map[tone]}`}>{children}</span>;
 }
 
-function Stat({ label, value, loading }: { label: string; value: string | number; loading?: boolean }) {
+function Metric({ label, value }: { label: string; value: number }) {
   return (
     <div>
-      <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
-      <p className="mt-0.5 font-display text-[15px] leading-none tabular-nums text-ink">{loading ? '—' : value}</p>
+      <p className="font-display text-[17px] leading-none tabular-nums text-ink">{value}</p>
+      <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
     </div>
   );
 }
 
-function Th({ children, right }: { children: React.ReactNode; right?: boolean }) {
+function Cell({ label, value }: { label: string; value: string | number }) {
   return (
-    <th className={`px-4 py-2 text-[9.5px] font-semibold uppercase tracking-[0.1em] text-muted ${right ? 'text-right' : 'text-left'}`}>
+    <div>
+      <p className="text-[9px] font-semibold uppercase tracking-[0.1em] opacity-60">{label}</p>
+      <p className="mt-0.5 text-[12px] font-semibold tabular-nums">{value}</p>
+    </div>
+  );
+}
+
+function Th({ children, right, w }: { children: React.ReactNode; right?: boolean; w?: string }) {
+  return (
+    <th
+      style={{ width: w }}
+      className={`bg-[#FAF6EE] px-4 py-2 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted ${right ? 'text-right' : 'text-left'}`}
+    >
       {children}
     </th>
   );
@@ -423,7 +447,7 @@ function Th({ children, right }: { children: React.ReactNode; right?: boolean })
 
 function Td({ children, right, muted }: { children: React.ReactNode; right?: boolean; muted?: boolean }) {
   return (
-    <td className={`px-4 py-2.5 text-[12px] ${right ? 'text-right tabular-nums' : ''} ${muted ? 'text-muted' : 'text-ink'}`}>
+    <td className={`border-t border-[#F3EEE3] px-4 py-2.5 ${right ? 'text-right' : ''} ${muted ? 'text-[12px] text-muted' : ''}`}>
       {children}
     </td>
   );

@@ -87,6 +87,12 @@ interface Props {
   onClose?: () => void;
 }
 
+function groupOf(href: string): string {
+  if (href.endsWith('/dashboard')) return 'Overview';
+  if (href.includes('settings') || href.includes('notifications')) return 'Account';
+  return 'Clinic';
+}
+
 export default function HospitalSidebar({ portalType, open = false, onClose }: Props) {
   const pathname = usePathname();
   const { logout } = useAuth();
@@ -102,7 +108,7 @@ export default function HospitalSidebar({ portalType, open = false, onClose }: P
 
   return (
     <aside
-      className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-rule bg-tile transition-transform duration-300 lg:w-[56px] ${
+      className={`fixed inset-y-0 left-0 z-40 flex w-[236px] flex-col border-r border-rule bg-tile transition-transform duration-300 ${
         open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
       }`}
     >
@@ -111,42 +117,49 @@ export default function HospitalSidebar({ portalType, open = false, onClose }: P
         <span className="grid h-7 w-7 shrink-0 place-items-center rounded-control bg-action font-display text-[13px] text-white">
           E
         </span>
-        <span className="ml-2 min-w-0 flex-1 lg:hidden">
+        <span className="ml-2 min-w-0 flex-1">
           <span className="block truncate text-[13px] font-semibold text-ink">E-Vuze</span>
           <span className="block truncate text-[10px] text-muted">{t(PORTAL_LABEL_KEY[portalType])}</span>
         </span>
         <button
           onClick={onClose}
-          className="rounded-control p-1.5 text-muted hover:bg-canvas lg:hidden"
+          className="rounded-control p-1.5 text-muted hover:bg-canvas"
           aria-label={t('common.close', 'Close')}
         >
           <X size={16} />
         </button>
       </div>
 
-      <nav className="flex-1 space-y-0.5 overflow-y-auto py-3 lg:px-2">
-        {nav.map(({ href, icon: Icon, labelKey }) => {
+      <nav className="flex-1 overflow-y-auto py-2">
+        {nav.map(({ href, icon: Icon, labelKey }, index) => {
           const active = isActive(href);
           const label = t(labelKey);
+          const group = groupOf(href);
+          const prevGroup = index > 0 ? groupOf(nav[index - 1].href) : null;
           return (
-            <Link
-              key={href}
-              href={href}
-              onClick={onClose}
-              title={label}
-              aria-label={label}
-              className={`flex items-center gap-3 rounded-control px-3 py-2 text-[12.5px] transition-colors lg:justify-center lg:px-0 ${
-                active ? 'bg-wash font-semibold text-action' : 'text-muted hover:bg-canvas hover:text-ink'
-              }`}
-            >
-              <Icon size={17} className="shrink-0" />
-              <span className="truncate lg:hidden">{label}</span>
-            </Link>
+            <div key={href}>
+              {group !== prevGroup && (
+                <p className="px-4 pb-1 pt-3 text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+                  {t(`hospital.group_${group}`, group)}
+                </p>
+              )}
+              <Link
+                href={href}
+                onClick={onClose}
+                title={label}
+                className={`mx-2 flex items-center gap-2.5 rounded-control px-2.5 py-2 text-[12px] transition-colors ${
+                  active ? 'bg-wash font-semibold text-action' : 'text-muted hover:bg-canvas hover:text-ink'
+                }`}
+              >
+                <Icon size={15} className="shrink-0" />
+                <span className="truncate">{label}</span>
+              </Link>
+            </div>
           );
         })}
       </nav>
 
-      <div className="pb-3 lg:px-2">
+      <div className="border-t border-rule px-3 py-3">
         <button
           onClick={logout}
           title={t('hospital.signOut', 'Sign out')}

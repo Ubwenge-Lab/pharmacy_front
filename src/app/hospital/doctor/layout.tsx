@@ -57,7 +57,7 @@ export default function HospitalDoctorLayout({ children }: { children: React.Rea
   open={sidebarOpen}
   onClose={() => setSidebarOpen(false)}
   />
-  <div className="flex-1 lg:ml-[56px] min-w-0">
+  <div className="flex-1 lg:ml-[236px] min-w-0">
   <HospitalTopbar
   userName={userName}
   roleLabel={roleLabel}

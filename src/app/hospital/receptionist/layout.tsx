@@ -24,7 +24,7 @@ export default function HospitalReceptionistLayout({ children }: { children: Rea
   open={sidebarOpen}
   onClose={() => setSidebarOpen(false)}
   />
-  <div className="flex-1 lg:ml-[56px] min-w-0 flex flex-col">
+  <div className="flex-1 lg:ml-[236px] min-w-0 flex flex-col">
   <HospitalTopbar
   userName={userName}
   roleLabel={roleLabel}

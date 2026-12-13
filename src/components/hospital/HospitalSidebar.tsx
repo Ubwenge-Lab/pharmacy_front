@@ -111,7 +111,9 @@ export default function HospitalSidebar({ portalType, open = false, onClose, col
   const authUser = user as { firstName?: string; lastName?: string; email?: string } | null;
   const displayName =
     `${authUser?.firstName ?? ''} ${authUser?.lastName ?? ''}`.trim() ||
-    authUser?.email?.split('@')[0] ||
+    (authUser?.email?.split('@')[0]
+      ? authUser.email.split('@')[0].replace(/^./, (c) => c.toUpperCase())
+      : '') ||
     t(PORTAL_LABEL_KEY[portalType]);
 
   return (

@@ -1,336 +1,221 @@
+// src/app/pharmacy/branches/page.tsx
+
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import dynamic from 'next/dynamic';
-import { useTranslation } from 'react-i18next';
-import toast from 'react-hot-toast';
+import { useCallback, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import api, { unwrapData } from '@/lib/api';
-import { useAuth } from '@/context/AuthContext';
-import { getErrorMessage } from '@/lib/errorHandler';
-import { Button, Dialog, EmptyState, Field, Input, Panel, PanelHeader, Table, Tag, Td, Th, Tr } from '@/components/ui';
-import { BuildingStorefrontIcon, PlusIcon } from '@heroicons/react/24/outline';
-
-const LocationPicker = dynamic(() => import('@/components/shared/LocationPicker'), { ssr: false });
+import { useFetch } from '@/hooks/useFetch';
+import DataTable, { type Column } from '@/components/table/DataTable';
+import SlideOver from '@/components/overlay/SlideOver';
 
 /**
- * Branches, and the one thing that goes stale about them: whether a manager
- * account exists at all.
+ * Branches — family E, read-only.
  *
- * The add flow keeps its endpoint sequence (create, then send credentials) but
- * now reports which of the two steps worked. Before, a failed invite was a toast
- * that vanished and an owner could believe a manager had been invited when they
- * had not - the branch just sat there with nobody able to log in.
- *
- * The list endpoint carries no revenue, so the "Revenue, this month" column is
- * filled from GET /branches/:id, one call per branch. Where that call fails the
- * cell stays a dash rather than a zero.
+ * Same table and drawer as inventory, with two differences that are facts, not
+ * choices: there are only a couple of branches, and there is no update endpoint,
+ * so the drawer reports rather than edits. A disabled Save button would be a
+ * promise the API cannot keep.
  */
 
 interface Branch {
   id: string;
-  name?: string;
-  address?: string;
-  phone?: string;
-  branchStatus?: string;
-  branchManagerEmail?: string | null;
+  name: string;
+  address?: string | null;
+  phone?: string | null;
+  branchStatus?: string | null;
+  isActive?: boolean;
+  createdAt?: string;
   manager?: { email?: string } | null;
-  staffCount?: number;
-  monthlyRevenue?: number;
+  branchManagerEmail?: string | null;
+  latitude?: number;
+  longitude?: number;
 }
 
-type BranchState = 'no-manager' | 'pending' | 'active';
+const statusOf = (branch: Branch) => (branch.branchStatus ?? (branch.isActive ? 'APPROVED' : 'INACTIVE')).toUpperCase();
 
-const stateOf = (b: Branch): BranchState => (b.manager ? (b.branchStatus === 'APPROVED' ? 'active' : 'pending') : 'no-manager');
-
-const statusLabel = (b: Branch) => {
-  if (b.manager) return b.branchStatus === 'APPROVED' ? 'active' : 'invite pending';
-  return 'no manager';
+const STATUS_STYLE: Record<string, string> = {
+  APPROVED: 'bg-wash text-action',
+  PENDING: 'bg-[#F3EEE3] text-[#6B5A38]',
+  REJECTED: 'bg-accent-wash text-accent',
+  INACTIVE: 'bg-canvas text-muted',
 };
 
-const emptyForm = {
-  name: '',
-  address: '',
-  phone: '',
-  branchManagerEmail: '',
-  latitude: undefined as number | undefined,
-  longitude: undefined as number | undefined,
-};
+export default function BranchesPage() {
+  const [search, setSearch] = useState('');
+  const [activeId, setActiveId] = useState<string | null>(null);
 
-export default function BranchManagementPage() {
-  const { t } = useTranslation();
-  const { user } = useAuth();
-  const [branches, setBranches] = useState<Branch[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
-  const [form, setForm] = useState(emptyForm);
-  const [submitting, setSubmitting] = useState(false);
-  const [formError, setFormError] = useState('');
-  const [query, setQuery] = useState('');
-
-  const load = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await api.get('/branches/my-branches');
-      const rows = unwrapData<Branch>(res.data);
-      setBranches(rows);
-      const details = await Promise.allSettled(rows.map((b) => api.get(`/branches/${b.id}`)));
-      setBranches(
-        rows.map((b, index) => {
-          const d = details[index];
-          if (d && d.status === 'fulfilled') {
-            const body = (d.value.data?.data ?? d.value.data) as { monthlyRevenue?: number; staff?: unknown[] };
-            return { ...b, monthlyRevenue: body?.monthlyRevenue, staffCount: body?.staff?.length };
-          }
-          return b;
-        }),
-      );
-    } catch (err) {
-      setError(getErrorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    load();
+  const load = useCallback(async (signal: AbortSignal) => {
+    const res = await api.get('/branches/my-branches', { signal });
+    return { branches: unwrapData<Branch>(res.data) };
   }, []);
 
+  const { data, loading, error, refetch } = useFetch(load, []);
+  const branches = data?.branches ?? [];
+
   const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const rows = q
-      ? branches.filter((b) =>
-          [b.name, b.address, b.manager?.email, b.branchManagerEmail]
-            .filter(Boolean)
-            .some((v) => String(v).toLowerCase().includes(q)),
-        )
-      : [...branches];
-    const rank: Record<BranchState, number> = { 'no-manager': 0, pending: 1, active: 2 };
-    return rows.sort((a, b) => rank[stateOf(a)] - rank[stateOf(b)]);
-  }, [branches, query]);
+    const query = search.trim().toLowerCase();
+    return branches.filter((branch) => (query ? branch.name.toLowerCase().includes(query) : true));
+  }, [branches, search]);
 
-  const noManager = branches.filter((b) => stateOf(b) === 'no-manager').length;
+  const active = branches.find((branch) => branch.id === activeId) ?? null;
 
-  const submit = async () => {
-    setFormError('');
-    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!form.name.trim() || !form.address.trim() || !form.phone.trim()) {
-      setFormError('Name, address and phone are required.');
-      return;
-    }
-    if (!emailRe.test(form.branchManagerEmail)) {
-      setFormError(t('pharmacyOwner.enterValidEmail', 'Please enter a valid email address.'));
-      return;
-    }
-    if (form.latitude === undefined || form.longitude === undefined) {
-      setFormError('Pin the branch on the map so it appears in patient search.');
-      return;
-    }
-    if (user?.email && form.branchManagerEmail.toLowerCase() === user.email.toLowerCase()) {
-      setFormError(t('pharmacyOwner.sameAsOwnerEmail', 'Branch manager email cannot be the same as your own account email.'));
-      return;
-    }
-    setSubmitting(true);
-    try {
-      const res = await api.post('/branches/create', form);
-      const branchId = res.data?.id ?? res.data?.data?.id;
-      try {
-        await api.post(`/branches/${branchId}/send-credentials`);
-        toast.success(t('pharmacyOwner.branchCreatedInviteSent', 'Branch created and the manager invite went out.'));
-      } catch {
-        toast.error(
-          t(
-            'pharmacyOwner.branchCreatedInviteFailed',
-            'Branch created, but the invite could not be sent. Open the branch and use Send credentials.',
-          ),
-          { duration: 8000 },
+  const columns: Column<Branch>[] = [
+    {
+      key: 'name',
+      header: 'Branch',
+      sortValue: (branch) => branch.name,
+      cell: (branch) => (
+        <span className="block">
+          <span className="block text-[11.5px] font-semibold text-ink">{branch.name}</span>
+          <span className="block text-[9.5px] text-muted">{branch.address ?? 'No address recorded'}</span>
+        </span>
+      ),
+    },
+    {
+      key: 'manager',
+      header: 'Manager',
+      sortValue: (branch) => branch.manager?.email ?? branch.branchManagerEmail ?? '',
+      cell: (branch) => (
+        <span className="text-[11px] text-muted">{branch.manager?.email ?? branch.branchManagerEmail ?? 'Unassigned'}</span>
+      ),
+    },
+    {
+      key: 'phone',
+      header: 'Phone',
+      width: '140px',
+      cell: (branch) => <span className="text-[11px] tabular-nums text-muted">{branch.phone ?? '—'}</span>,
+    },
+    {
+      key: 'status',
+      header: 'State',
+      width: '104px',
+      numeric: true,
+      sortValue: (branch) => statusOf(branch),
+      cell: (branch) => {
+        const status = statusOf(branch);
+        return (
+          <span className={`inline-block rounded-full px-2 py-0.5 text-[9px] font-semibold ${STATUS_STYLE[status] ?? 'bg-canvas text-muted'}`}>
+            {status.toLowerCase()}
+          </span>
         );
-      }
-      setOpen(false);
-      setForm(emptyForm);
-      load();
-    } catch (err) {
-      setFormError(getErrorMessage(err));
-    } finally {
-      setSubmitting(false);
-    }
-  };
+      },
+    },
+  ];
+
+  if (error) {
+    return (
+      <div className="rounded-tile border border-rule bg-tile p-6">
+        <p className="text-[13px] font-semibold text-ink">Branches did not load.</p>
+        <p className="mt-1 text-[11.5px] text-muted">{error}</p>
+        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action">
+          Try again
+        </button>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-2.5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-[22px] leading-tight tracking-[-0.02em] text-ink">
-            {t('pharmacyOwner.branchManagementTitle', 'Branches')}
-          </h1>
-          <p className="mt-0.5 text-[11.5px] text-muted">
-            {t('pharmacyOwner.branchManagementSubtitle', 'Each branch has its own manager account, staff and stock.')}
-          </p>
+    <div className="flex h-[calc(100vh-104px)] min-h-[520px] flex-col">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
+        <div className="flex flex-wrap items-baseline gap-3">
+          <h1 className="font-display text-[24px] tracking-[-0.02em] text-ink">Branches</h1>
+          <span className="text-[11px] text-muted">
+            {branches.length} {branches.length === 1 ? 'branch' : 'branches'} ·{' '}
+            {branches.filter((branch) => statusOf(branch) === 'APPROVED').length} approved
+          </span>
         </div>
-        <Button
-          size="sm"
-          onClick={() => {
-            setOpen(true);
-            setFormError('');
-          }}
-        >
-          <PlusIcon className="h-3.5 w-3.5" aria-hidden />
-          {t('pharmacyOwner.addBranch', 'Add branch')}
-        </Button>
+        <label className="relative">
+          <MagnifyingGlassIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden />
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search branch…"
+            className="w-[200px] rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[11.5px] text-ink placeholder:text-muted/70"
+          />
+        </label>
       </div>
 
-      {noManager > 0 && (
-        <div className="rounded-control border border-alert/40 bg-accent-wash px-3 py-2">
-          <p className="text-[11.5px] leading-snug text-accent">
-            {noManager} branch{noManager === 1 ? ' has' : 'es have'} no manager account yet. Nothing can be sold there until one
-            is created.
-          </p>
-        </div>
-      )}
-
-      <Panel className="overflow-hidden">
-        <PanelHeader
-          title={`${branches.length} branch${branches.length === 1 ? '' : 'es'}`}
-          action={
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t('pharmacyOwner.searchBranches', 'Name, address or manager')}
-              aria-label="Search branches"
-              className="h-7 w-[200px] rounded-control border border-rule bg-tile px-2 text-[11.5px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
-            />
+      <div className="flex min-h-0 flex-1 overflow-hidden rounded-tile border border-rule bg-tile">
+        <DataTable
+          columns={columns}
+          rows={visible}
+          rowKey={(branch) => branch.id}
+          loading={loading}
+          onRowClick={(branch) => setActiveId(branch.id)}
+          activeKey={activeId ?? undefined}
+          emptyTitle="No branches yet."
+          emptyBody="A pharmacy starts with one branch; add another when you open a second counter."
+          footer={
+            <div className="flex items-center justify-between text-[10px] text-muted">
+              <span>Branch details are read-only here — there is no update endpoint yet.</span>
+              <span>
+                Showing {visible.length} of {branches.length}
+              </span>
+            </div>
           }
         />
-        {loading ? (
-          <div className="space-y-1.5 p-3">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="h-11 animate-pulse rounded bg-canvas" />
-            ))}
-          </div>
-        ) : error ? (
-          <div className="p-4">
-            <p className="text-[12px] text-alert">{error}</p>
-            <Button size="sm" variant="secondary" className="mt-2" onClick={load}>
-              Try again
-            </Button>
-          </div>
-        ) : visible.length === 0 ? (
-          <EmptyState
-            icon={<BuildingStorefrontIcon className="h-7 w-7" aria-hidden />}
-            title={query ? 'No branch matches' : 'No branches yet'}
-            description={
-              query ? 'Try part of a name, an address or a manager email.' : 'Add a branch to give it a manager, staff and stock.'
-            }
-            action={
-              query ? undefined : (
-                <Button size="sm" onClick={() => setOpen(true)}>
-                  Add branch
-                </Button>
-              )
-            }
-          />
-        ) : (
-          <Table>
-            <thead>
-              <tr>
-                <Th>Branch</Th>
-                <Th>Manager</Th>
-                <Th className="text-right">Staff</Th>
-                <Th className="text-right">Revenue, this month</Th>
-                <Th>State</Th>
-                <Th className="text-right">Actions</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((b) => (
-                <Tr key={b.id}>
-                  <Td>
-                    <p className="text-[12.5px] font-semibold text-ink">{b.name}</p>
-                    <p className="truncate text-[10.5px] text-muted">
-                      {[b.address, b.phone].filter(Boolean).join(' · ') || 'no address recorded'}
-                    </p>
-                  </Td>
-                  <Td className="text-[11.5px] text-muted">{b.manager?.email ?? b.branchManagerEmail ?? 'nobody assigned'}</Td>
-                  <Td className="text-right text-[12px] tabular-nums text-ink">{b.staffCount ?? '\u2014'}</Td>
-                  <Td className="whitespace-nowrap text-right text-[12px] tabular-nums text-ink">
-                    {b.monthlyRevenue === undefined ? '\u2014' : `${Number(b.monthlyRevenue).toLocaleString()} RWF`}
-                  </Td>
-                  <Td>
-                    <Tag tone={stateOf(b) === 'no-manager' ? 'alert' : stateOf(b) === 'active' ? 'positive' : 'neutral'}>
-                      {statusLabel(b)}
-                    </Tag>
-                  </Td>
-                  <Td className="text-right">
-                    <Button size="sm" variant="quiet" onClick={() => (window.location.href = `/pharmacy/branches/${b.id}`)}>
-                      Open
-                    </Button>
-                  </Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-        )}
-      </Panel>
 
-      <Dialog
-        open={open}
-        onClose={() => setOpen(false)}
-        title={t('pharmacyOwner.addBranch', 'Add a branch')}
-        description="The manager receives a login invite. The pin places the branch in patient search."
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setOpen(false)}>
-              {t('common.cancel', 'Cancel')}
-            </Button>
-            <Button loading={submitting} onClick={submit}>
-              {t('common.add', 'Add branch')}
-            </Button>
-          </>
-        }
-      >
-        <div className="space-y-3">
-          <Field id="br-name" label={t('pharmacyOwner.branchName', 'Branch name')}>
-            <Input
-              value={form.name}
-              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-              placeholder="e.g. Remera branch"
-            />
-          </Field>
-          <Field id="br-address" label={t('pharmacyOwner.location', 'Address')}>
-            <Input
-              value={form.address}
-              onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
-              placeholder="Street, sector, district"
-            />
-          </Field>
-          <Field id="br-phone" label={t('common.phone', 'Phone')}>
-            <Input
-              value={form.phone}
-              onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
-              placeholder="+250 7xx xxx xxx"
-            />
-          </Field>
-          <Field id="br-manager" label="Manager email" hint="Must not be your own address.">
-            <Input
-              type="email"
-              value={form.branchManagerEmail}
-              onChange={(e) => setForm((f) => ({ ...f, branchManagerEmail: e.target.value }))}
-              placeholder="manager@example.com"
-            />
-          </Field>
-          <LocationPicker
-            latitude={form.latitude}
-            longitude={form.longitude}
-            onChange={(lat, lng) => setForm((f) => ({ ...f, latitude: lat, longitude: lng }))}
-            required
-            label="Pin the branch"
-            height="200px"
-            lazy
-          />
-          {formError && <p className="text-[11.5px] text-alert">{formError}</p>}
-        </div>
-      </Dialog>
+        {active && (
+          <SlideOver
+            open
+            onClose={() => setActiveId(null)}
+            label="Branch"
+            title={active.name}
+            subtitle={active.address ?? undefined}
+            footer={
+              <div className="flex gap-2">
+                <button onClick={() => setActiveId(null)} className="flex-1 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action">
+                  Close
+                </button>
+                <Link
+                  href={`/pharmacy/branches/${active.id}`}
+                  className="flex-1 rounded-control bg-action px-3 py-1.5 text-center text-[11.5px] font-semibold text-white"
+                >
+                  Open full page
+                </Link>
+              </div>
+            }
+          >
+            <div className="flex flex-col gap-3">
+              <div className="grid grid-cols-2 gap-2">
+                <Field label="State" value={statusOf(active).toLowerCase()} />
+                <Field label="Phone" value={active.phone ?? '—'} />
+                <Field label="Manager" value={active.manager?.email ?? active.branchManagerEmail ?? 'Unassigned'} />
+                <Field
+                  label="Opened"
+                  value={active.createdAt ? new Date(active.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+                />
+              </div>
+
+              <div className="border-t border-rule pt-3">
+                <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Location</p>
+                <p className="mt-1 text-[11.5px] text-ink">{active.address ?? 'No address recorded'}</p>
+                {active.latitude !== undefined && active.longitude !== undefined && (
+                  <p className="mt-0.5 text-[10px] tabular-nums text-muted">
+                    {Number(active.latitude).toFixed(4)}, {Number(active.longitude).toFixed(4)}
+                  </p>
+                )}
+              </div>
+
+              <p className="border-t border-rule pt-3 text-[9.5px] leading-relaxed text-muted">
+                Editing a branch needs a <code className="text-ink">PUT /branches/:id</code> that does not exist yet. Until then
+                this panel reports, and the full page carries the actions that do exist.
+              </p>
+            </div>
+          </SlideOver>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Field({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-[8.5px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
+      <p className="mt-0.5 truncate text-[11.5px] font-semibold text-ink">{value}</p>
     </div>
   );
 }

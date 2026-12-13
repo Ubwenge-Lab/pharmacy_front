@@ -85,6 +85,8 @@ interface Props {
   portalType: 'doctor' | 'admin' | 'nurse' | 'receptionist';
   open?: boolean;
   onClose?: () => void;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
 
 function groupOf(href: string): string {
@@ -93,9 +95,9 @@ function groupOf(href: string): string {
   return 'Clinic';
 }
 
-export default function HospitalSidebar({ portalType, open = false, onClose }: Props) {
+export default function HospitalSidebar({ portalType, open = false, onClose, collapsed = false, onToggleCollapse }: Props) {
   const pathname = usePathname();
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   const { t } = useTranslation();
 
   const nav =
@@ -106,24 +108,38 @@ export default function HospitalSidebar({ portalType, open = false, onClose }: P
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/');
 
+  const authUser = user as { firstName?: string; lastName?: string; email?: string } | null;
+  const displayName =
+    `${authUser?.firstName ?? ''} ${authUser?.lastName ?? ''}`.trim() ||
+    authUser?.email?.split('@')[0] ||
+    t(PORTAL_LABEL_KEY[portalType]);
+
   return (
     <aside
-      className={`fixed inset-y-0 left-0 z-40 flex w-[236px] flex-col border-r border-rule bg-tile transition-transform duration-300 ${
-        open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-      }`}
+      className={`app-side fixed inset-y-0 left-0 z-40 flex flex-col border-r border-rule bg-tile transition-[width,transform] duration-300 ${
+        collapsed ? 'is-collapsed' : ''
+      } ${open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
     >
       {/* Brand: full lockup in the mobile drawer, mark only on the rail */}
-      <div className="flex h-14 shrink-0 items-center justify-between border-b border-rule px-4 lg:justify-center lg:px-0">
+      <div className={`flex h-14 shrink-0 items-center border-b border-rule ${collapsed ? 'lg:justify-center lg:px-2' : 'px-4'}`}>
         <span className="grid h-7 w-7 shrink-0 place-items-center rounded-control bg-action font-display text-[13px] text-white">
           E
         </span>
-        <span className="ml-2 min-w-0 flex-1">
+        <span className={`ml-2 min-w-0 flex-1 ${collapsed ? 'lg:hidden' : ''}`}>
           <span className="block truncate text-[13px] font-semibold text-ink">E-Vuze</span>
           <span className="block truncate text-[10px] text-muted">{t(PORTAL_LABEL_KEY[portalType])}</span>
         </span>
         <button
+          onClick={onToggleCollapse}
+          className="ml-auto hidden shrink-0 rounded-control border border-rule px-1.5 py-0.5 text-[10px] leading-none text-muted hover:text-ink lg:block"
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={collapsed ? 'Expand' : 'Collapse'}
+        >
+          {collapsed ? '»' : '«'}
+        </button>
+        <button
           onClick={onClose}
-          className="rounded-control p-1.5 text-muted hover:bg-canvas"
+          className="ml-auto rounded-control p-1.5 text-muted hover:bg-canvas lg:hidden"
           aria-label={t('common.close', 'Close')}
         >
           <X size={16} />
@@ -139,36 +155,47 @@ export default function HospitalSidebar({ portalType, open = false, onClose }: P
           return (
             <div key={href}>
               {group !== prevGroup && (
-                <p className="px-4 pb-1 pt-3 text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
-                  {t(`hospital.group_${group}`, group)}
-                </p>
+                <>
+                  <div className="rail-sep" aria-hidden />
+                  <p className={`px-4 pb-1 pt-3 text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted ${collapsed ? 'lg:hidden' : ''}`}>
+                    {t(`hospital.group_${group}`, group)}
+                  </p>
+                </>
               )}
               <Link
                 href={href}
                 onClick={onClose}
                 title={label}
                 className={`mx-2 flex items-center gap-2.5 rounded-control px-2.5 py-2 text-[12px] transition-colors ${
-                  active ? 'bg-wash font-semibold text-action' : 'text-muted hover:bg-canvas hover:text-ink'
-                }`}
+                  collapsed ? 'lg:justify-center lg:px-0' : ''
+                } ${active ? 'bg-wash font-semibold text-action' : 'text-muted hover:bg-canvas hover:text-ink'}`}
               >
                 <Icon size={15} className="shrink-0" />
-                <span className="truncate">{label}</span>
+                <span className={`truncate ${collapsed ? 'lg:hidden' : ''}`}>{label}</span>
               </Link>
             </div>
           );
         })}
       </nav>
 
-      <div className="border-t border-rule px-3 py-3">
-        <button
-          onClick={logout}
-          title={t('hospital.signOut', 'Sign out')}
-          aria-label={t('hospital.signOut', 'Sign out')}
-          className="flex w-full items-center gap-3 rounded-control px-3 py-2 text-[12.5px] text-muted transition-colors hover:bg-canvas hover:text-ink lg:justify-center lg:px-0"
-        >
-          <LogOut size={17} className="shrink-0" />
-          <span className="truncate lg:hidden">{t('hospital.signOut', 'Sign out')}</span>
-        </button>
+      <div className="border-t border-rule px-2 py-3">
+        <div className={`flex items-center gap-2 ${collapsed ? 'lg:justify-center' : ''}`}>
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-wash text-[9.5px] font-semibold text-action">
+            {(displayName || 'H').slice(0, 2).toUpperCase()}
+          </span>
+          <span className={`min-w-0 ${collapsed ? 'lg:hidden' : ''}`}>
+            <span className="block truncate text-[11.5px] font-semibold text-ink">{displayName}</span>
+            <span className="block truncate text-[9px] text-muted">{t(PORTAL_LABEL_KEY[portalType])}</span>
+          </span>
+          <button
+            onClick={logout}
+            title={t('hospital.signOut', 'Sign out')}
+            aria-label={t('hospital.signOut', 'Sign out')}
+            className={`ml-auto rounded p-1 text-muted hover:text-ink ${collapsed ? 'lg:hidden' : ''}`}
+          >
+            <LogOut size={16} />
+          </button>
+        </div>
       </div>
     </aside>
   );

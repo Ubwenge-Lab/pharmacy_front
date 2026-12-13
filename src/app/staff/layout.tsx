@@ -7,7 +7,6 @@ import StaffSidebar from '@/components/staff/StaffSidebar';
 import StaffTopbar from '@/components/staff/StaffTopbar';
 import SupportBot from '@/components/shared/SupportBot';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
-import './shell.css';
 
 const STAFF_ROLES = ['PHARMACIST', 'CASHIER', 'NURSE'];
 const STANDALONE_PAGES = ['/staff/change-password'];
@@ -76,7 +75,7 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
 
       <SupportBot open={supportOpen} onOpen={() => setSupportOpen(true)} onClose={() => setSupportOpen(false)} />
 
-      <div className={`staff-main min-w-0 transition-[margin] duration-300 ${collapsed ? 'is-collapsed' : ''}`}>
+      <div className={`app-main min-w-0 transition-[margin] duration-300 ${collapsed ? 'is-collapsed' : ''}`}>
         <StaffTopbar onMenuClick={() => setSidebarOpen(true)} />
         <main className="px-4 py-3 lg:px-6 lg:py-4">{children}</main>
       </div>

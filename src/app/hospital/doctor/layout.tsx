@@ -3,6 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import HospitalSidebar from '@/components/hospital/HospitalSidebar';
+import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed';
 import HospitalTopbar from '@/components/hospital/HospitalTopbar';
 import { api } from '@/lib/api';
 import { getCachedUser, isAuthenticated } from '@/lib/auth';
@@ -20,6 +21,7 @@ interface DoctorDashboardMeta {
 
 export default function HospitalDoctorLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { collapsed, toggle: toggleCollapsed } = useSidebarCollapsed();
   const [userName, setUserName] = useState('Doctor');
   const [roleLabel, setRoleLabel] = useState('Doctor');
   const [hospitalName, setHospitalName] = useState('');
@@ -56,8 +58,10 @@ export default function HospitalDoctorLayout({ children }: { children: React.Rea
   portalType="doctor"
   open={sidebarOpen}
   onClose={() => setSidebarOpen(false)}
+  collapsed={collapsed}
+  onToggleCollapse={toggleCollapsed}
   />
-  <div className="flex-1 lg:ml-[236px] min-w-0">
+  <div className={`app-main min-w-0 ${collapsed ? 'is-collapsed' : ''}`}>
   <HospitalTopbar
   userName={userName}
   roleLabel={roleLabel}

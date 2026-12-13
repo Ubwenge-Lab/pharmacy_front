@@ -89,3 +89,27 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+
+/* ── App shell (shared by every portal) ─────────────────────────────────── */
+/* Explicit widths rather than generated utilities: the collapse must not
+   depend on Tailwind emitting a conditional arbitrary value at build time. */
+
+.app-side { width: 236px; }
+.app-main { margin-left: 0; }
+
+@media (min-width: 1024px) {
+  .app-side { width: 236px; }
+  .app-side.is-collapsed { width: 64px; }
+  .app-main { margin-left: 236px; }
+  .app-main.is-collapsed { margin-left: 64px; }
+}
+
+/* group divider in the rail, so Overview / Work / Account stay legible */
+.rail-sep { display: none; }
+.app-side.is-collapsed .rail-sep {
+  display: block;
+  height: 1px;
+  margin: 8px 14px;
+  background: var(--color-rule, #E6E1D6);
+}

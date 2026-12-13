@@ -85,7 +85,7 @@ export default function StaffSidebar({ open = false, onClose, collapsed = false,
 
   return (
     <aside
-      className={`staff-side fixed inset-y-0 left-0 z-40 flex flex-col border-r border-rule bg-tile transition-[width,transform] duration-300 ${
+      className={`app-side fixed inset-y-0 left-0 z-40 flex flex-col border-r border-rule bg-tile transition-[width,transform] duration-300 ${
         collapsed ? 'is-collapsed' : ''
       } ${open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
     >

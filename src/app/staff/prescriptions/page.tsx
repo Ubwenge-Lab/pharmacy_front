@@ -59,6 +59,7 @@ function PrescriptionsInner() {
   const [tab, setTab] = useState<'open' | 'all'>('open');
   const [detail, setDetail] = useState<Prescription | null>(null);
   const [busy, setBusy] = useState(false);
+  const [scanFailed, setScanFailed] = useState(false);
 
   const load = useCallback(async (signal: AbortSignal) => {
     const res = await api.get('/prescriptions/branch', { signal });
@@ -94,6 +95,7 @@ function PrescriptionsInner() {
   }, [selectedId, visible, select]);
 
   useEffect(() => {
+    setScanFailed(false);
     if (!selectedId) {
       setDetail(null);
       return;
@@ -274,12 +276,50 @@ function PrescriptionsInner() {
                     </a>
                   )}
                 </div>
-                {selected.fileUrl ? (
+                {selected.fileUrl && !scanFailed ? (
                   isPdf ? (
-                    <iframe src={selected.fileUrl} title="Prescription scan" className="h-[320px] w-full bg-canvas" />
+                    <div className="flex flex-col items-center justify-center gap-2 px-4 py-10 text-center">
+                      <span className="grid h-10 w-10 place-items-center rounded-control border border-rule text-[10px] font-semibold text-muted">
+                        PDF
+                      </span>
+                      <p className="text-[12px] font-semibold text-ink">{selected.fileName ?? 'Prescription scan'}</p>
+                      <p className="max-w-[42ch] text-[11px] leading-relaxed text-muted">
+                        PDFs are opened in a new tab: an embedded frame cannot tell you when the file is missing, and a
+                        grey box is worse than a link.
+                      </p>
+                      <a
+                        href={selected.fileUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-1 rounded-control border border-rule px-3 py-1.5 text-[11px] font-semibold text-action"
+                      >
+                        Open scan
+                      </a>
+                    </div>
                   ) : (
-                    <img src={selected.fileUrl} alt="Prescription scan" className="max-h-[360px] w-full bg-canvas object-contain" />
+                    <img
+                      src={selected.fileUrl}
+                      alt="Prescription scan"
+                      onError={() => setScanFailed(true)}
+                      className="max-h-[360px] w-full bg-canvas object-contain"
+                    />
                   )
+                ) : selected.fileUrl && scanFailed ? (
+                  <div className="px-3 py-8 text-center">
+                    <p className="text-[12px] font-semibold text-ink">The scan could not be loaded.</p>
+                    <p className="mx-auto mt-1 max-w-[40ch] text-[11px] leading-relaxed text-muted">
+                      The file link does not resolve. Ask the patient or the prescriber to re-upload rather than dispensing
+                      from a document you cannot read.
+                    </p>
+                    <a
+                      href={selected.fileUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-2 inline-block text-[11px] font-semibold text-action underline"
+                    >
+                      Try opening the file
+                    </a>
+                  </div>
                 ) : (
                   <p className="px-3 py-8 text-center text-[11.5px] text-muted">No scan is attached to this prescription.</p>
                 )}

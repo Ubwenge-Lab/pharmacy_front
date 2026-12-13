@@ -25,10 +25,28 @@ type Role = 'PATIENT' | 'PHARMACY' | 'HOSPITAL';
 
 const KIGALI: [number, number] = [-1.9441, 30.0619];
 
-const ROLE_COPY: Record<Role, { title: string; line: string; tag: string }> = {
-  PATIENT: { title: 'Patient', line: 'Order medicine, see your prescriptions', tag: 'Personal' },
-  PHARMACY: { title: 'Pharmacy', line: 'Owner, pharmacist or branch manager', tag: 'Pharmacy' },
-  HOSPITAL: { title: 'Hospital or clinic', line: 'Doctors, nurses, reception, records', tag: 'Staff' },
+const ROLE_COPY: Record<Role, { title: string; line: string; tag: string; scope: string; scopeTag: string }> = {
+  PATIENT: {
+    title: 'Patient',
+    line: 'Order medicine, see your prescriptions',
+    tag: 'Personal',
+    scope: 'Patient portal access',
+    scopeTag: 'PERSONAL',
+  },
+  PHARMACY: {
+    title: 'Pharmacy',
+    line: 'Owner, pharmacist or branch manager',
+    tag: 'Pharmacy',
+    scope: 'Pharmacy workspace',
+    scopeTag: 'PHARMACY',
+  },
+  HOSPITAL: {
+    title: 'Hospital or clinic',
+    line: 'Doctors, nurses, reception, records',
+    tag: 'Staff',
+    scope: 'Hospital workspace',
+    scopeTag: 'STAFF',
+  },
 };
 
 export default function SignupPage() {
@@ -175,50 +193,50 @@ export default function SignupPage() {
         </>
       }
       lede="Your role decides what you can see. A pharmacy never reads a ward note; a patient never sees the dispensary."
+      scope={{
+        label: 'Selected access scope',
+        tag: ROLE_COPY[role].scopeTag,
+        title: ROLE_COPY[role].scope,
+        line:
+          role === 'PATIENT'
+            ? 'Order prescriptions, track deliveries, and review your own consultation summaries.'
+            : role === 'PHARMACY'
+              ? 'Stock, orders, branches and point of sale for one pharmacy.'
+              : 'Patients, ward, consultations and billing for one facility.',
+        steps: ['Choose role', 'Account details', 'Email verification'],
+        active: step === 'role' ? 0 : 1,
+      }}
       footLeft="Staff accounts are verified before first use"
-      footRight="Email verification · v2"
+      footRight={step === 'role' ? 'Step 1 of 3' : 'Step 2 of 3'}
     >
       {step === 'role' ? (
         <>
-          <h1>Who are you?</h1>
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+            <h1 style={{ marginBottom: 2 }}>Who are you?</h1>
+            <span className="auth-steppill">Step 1 of 2</span>
+          </div>
           <p className="auth-sub">Choose the one that matches your work. An administrator can change it later.</p>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginBottom: 14 }}>
+          <div style={{ marginBottom: 14 }}>
             {(['HOSPITAL', 'PHARMACY', ...(patientEnabled ? (['PATIENT'] as Role[]) : [])] as Role[]).map((option) => (
               <button
                 key={option}
                 type="button"
                 onClick={() => setRole(option)}
-                className={`auth-alt${role === option ? ' is-on' : ''}`}
-                style={
-                  role === option
-                    ? { borderColor: 'var(--color-action, #1F5D4C)', background: 'var(--color-wash, #EAF2EE)', justifyContent: 'flex-start', padding: '0 11px' }
-                    : { justifyContent: 'flex-start', padding: '0 11px' }
-                }
+                className={`auth-role${role === option ? ' is-on' : ''}`}
               >
-                <span
-                  aria-hidden
-                  style={{
-                    width: 13,
-                    height: 13,
-                    borderRadius: '50%',
-                    border: role === option ? '4px solid var(--color-action, #1F5D4C)' : '1px solid #CFC8BA',
-                    flex: '0 0 auto',
-                  }}
-                />
-                <span style={{ textAlign: 'left', minWidth: 0 }}>
-                  <b style={{ display: 'block', fontSize: 11.5 }}>{ROLE_COPY[option].title}</b>
-                  <span style={{ display: 'block', fontSize: 9.5, color: 'var(--color-muted, #5B6670)' }}>{ROLE_COPY[option].line}</span>
+                <span className="dot" aria-hidden />
+                <span className="body">
+                  <b>{ROLE_COPY[option].title}</b>
+                  <span>{ROLE_COPY[option].line}</span>
                 </span>
-                <span style={{ marginLeft: 'auto', fontSize: 8, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--color-muted, #5B6670)' }}>
-                  {ROLE_COPY[option].tag}
-                </span>
+                <span className="tag">{ROLE_COPY[option].tag}</span>
               </button>
             ))}
           </div>
 
           <button type="button" className="auth-btn" onClick={() => setStep('details')}>
-            Continue
+            Continue as {ROLE_COPY[role].title === 'Hospital or clinic' ? 'Hospital' : role === 'PHARMACY' ? 'Pharmacy' : 'Patient'}
           </button>
 
           <div className="auth-card-foot">

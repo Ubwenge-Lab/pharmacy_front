@@ -30,6 +30,9 @@ interface AuthShellProps {
   facts?: Array<[string, string]>;
   footLeft?: string;
   footRight?: string;
+  /** Small illustrative card in the panel. Copy only — it never shows real data. */
+  record?: { status: string; title: string; meta: string; steps: string[] };
+  version?: string;
   children: ReactNode;
 }
 
@@ -42,6 +45,8 @@ export default function AuthShell({
   facts,
   footLeft = 'Signed-in staff see only their facility',
   footRight = 'Facility-scoped',
+  record,
+  version = 'Email verification · v2',
   children,
 }: AuthShellProps) {
   return (
@@ -57,6 +62,25 @@ export default function AuthShell({
           <p className="auth-kicker">{kicker}</p>
           <h2 className="auth-headline">{headline}</h2>
           {lede && <p className="auth-lede">{lede}</p>}
+          {record && (
+            <div className="auth-record" aria-hidden>
+              <div className="auth-record-head">
+                <span>One shared record</span>
+                <span className="auth-chip">{record.status}</span>
+              </div>
+              <b>{record.title}</b>
+              <p>{record.meta}</p>
+              <div className="auth-steps">
+                {record.steps.map((step, index) => (
+                  <span key={step}>
+                    <b>{index + 1}.</b>
+                    {step}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
           {facts && facts.length > 0 && (
             <ul className="auth-facts">
               {facts.map(([label, value]) => (
@@ -85,7 +109,7 @@ export default function AuthShell({
         </div>
 
         <div className="auth-main">
-          <div style={{ width: '100%', maxWidth: 340 }}>
+          <div style={{ width: '100%', maxWidth: 322 }}>
             <div className="auth-card">
               {tab && (
                 <nav className="auth-tabs" aria-label="Sign in or create an account">
@@ -104,7 +128,7 @@ export default function AuthShell({
 
         <div className="auth-bottom">
           <span>MOH &amp; Rwanda FDA aligned</span>
-          <span>E-Vuze Auth · v2</span>
+          <span>{version}</span>
         </div>
       </div>
     </div>

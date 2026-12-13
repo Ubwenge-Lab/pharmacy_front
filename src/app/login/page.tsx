@@ -13,7 +13,6 @@ export const metadata: Metadata = {
 export default function LoginPage() {
   return (
     <AuthShell
-      tab="signin"
       kicker="Kigali · Rwanda"
       headline={
         <>
@@ -23,11 +22,12 @@ export default function LoginPage() {
         </>
       }
       lede="Pharmacies, hospitals and patients on one record — so a script never waits in the wrong queue."
-      facts={[
-        ['Patients', 'order and track their own medication'],
-        ['Pharmacy', 'stock, orders, and branches in one place'],
-        ['Hospital', 'patients, ward, and billing on the same record'],
-      ]}
+      record={{
+        status: 'Ready for pickup',
+        title: 'Amoxicillin 500mg · 21 capsules',
+        meta: 'RX-4082 · CHUK Cardiology — Kacyiru Pharmacy',
+        steps: ['Prescribed', 'Verified', 'Dispensed'],
+      }}
     >
       <LoginForm />
     </AuthShell>

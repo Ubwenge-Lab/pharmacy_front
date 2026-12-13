@@ -12,11 +12,14 @@ import DataTable, { type Column } from '@/components/table/DataTable';
 import SlideOver from '@/components/overlay/SlideOver';
 
 /**
- * Finance — family E, read-only.
+ * Finance.
  *
- * Invoices come from /hospitals/:id/invoices. The API has no invoice mutation,
- * so this screen reports and exports; a "mark paid" button would only change
- * the screen.
+ * Invoices from /hospitals/:id/invoices, with the three figures that explain
+ * them (billed, outstanding, collected) and two splits that answer the next
+ * question a finance lead asks: who pays, and what for.
+ *
+ * Read-only: the API has no invoice mutation. Export is CSV; printing uses the
+ * browser on the invoice panel rather than a fabricated PDF.
  */
 
 interface Invoice {
@@ -39,7 +42,7 @@ const TONE: Record<string, string> = {
   REFUNDED: 'bg-canvas text-muted',
 };
 
-const human = (value?: string) => (value ?? 'unknown').toLowerCase();
+const human = (value?: string) => (value ?? 'unknown').toLowerCase().replace(/_/g, ' ');
 const ref = (invoice: { id: string }) => `#INV-${invoice.id.slice(-4).toUpperCase()}`;
 
 export default function FinancePage() {
@@ -60,13 +63,28 @@ export default function FinancePage() {
   const totals = useMemo(() => {
     let billed = 0;
     let unpaid = 0;
+    let collected = 0;
+    let admission = 0;
+    let outpatient = 0;
+    let selfPay = 0;
+    let insurance = 0;
+
     invoices.forEach((invoice) => {
       const amount = Number(invoice.totalAmount ?? 0);
+      const paid = (invoice.paymentStatus ?? '').toUpperCase() === 'PAID';
       billed += amount;
-      if ((invoice.paymentStatus ?? '').toUpperCase() !== 'PAID') unpaid += amount;
+      if (paid) collected += amount;
+      else unpaid += amount;
+      if (invoice.admissionId) admission += amount;
+      else outpatient += amount;
+      if (invoice.insuranceCovered) insurance += amount;
+      else selfPay += amount;
     });
-    return { billed, unpaid };
+
+    return { billed, unpaid, collected, admission, outpatient, selfPay, insurance };
   }, [invoices]);
+
+  const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
 
   const visible = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -112,10 +130,7 @@ export default function FinancePage() {
           <span className="block text-[11.5px] font-semibold text-ink">
             {[invoice.patient?.firstName, invoice.patient?.lastName].filter(Boolean).join(' ') || 'Not attached'}
           </span>
-          <span className="block text-[9.5px] text-muted">
-            {invoice.admissionId ? 'Admission' : invoice.appointmentId ? 'Appointment' : 'Walk-in'}
-            {invoice.patient?.mrn ? ` · ${invoice.patient.mrn}` : ''}
-          </span>
+          <span className="block text-[9.5px] text-muted">{invoice.admissionId ? 'Admission' : invoice.appointmentId ? 'Appointment' : 'Walk-in'}</span>
         </span>
       ),
     },
@@ -185,129 +200,184 @@ export default function FinancePage() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-104px)] min-h-[560px] flex-col">
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
-        <div className="flex flex-wrap items-baseline gap-3">
-          <h1 className="font-display text-[24px] tracking-[-0.02em] text-ink">Finance</h1>
-          <span className="text-[11px] text-muted">
-            {invoices.length} invoices · {formatCurrency(totals.unpaid)} outstanding
-          </span>
+    <div className="flex h-[calc(100vh-104px)] min-h-[640px] gap-3">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-baseline gap-3">
+            <h1 className="font-display text-[24px] tracking-[-0.02em] text-ink">Finance</h1>
+            <span className="text-[11px] text-muted">{invoices.length} invoices</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="relative">
+              <MagnifyingGlassIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden />
+              <input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search invoice or patient…"
+                className="w-[210px] rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[11.5px] text-ink placeholder:text-muted/70"
+              />
+            </label>
+            <button onClick={exportCsv} className="rounded-control bg-action px-3 py-1.5 text-[11.5px] font-semibold text-white">
+              Export
+            </button>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="relative">
-            <MagnifyingGlassIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden />
-            <input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search invoice or patient…"
-              className="w-[210px] rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[11.5px] text-ink placeholder:text-muted/70"
+
+        {/* three figures */}
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <Kpi label="Total billed" value={formatCurrency(totals.billed)} note={`${invoices.length} invoices`} />
+          <Kpi
+            label="Outstanding"
+            value={formatCurrency(totals.unpaid)}
+            note={`${invoices.filter((i) => (i.paymentStatus ?? '').toUpperCase() !== 'PAID').length} open · ${formatCurrency(totals.selfPay)} self-pay`}
+            tone="accent"
+          />
+          <Kpi label="Collected" value={formatCurrency(totals.collected)} note={`${pct(totals.collected, totals.billed)}% collection rate`} />
+        </div>
+
+        <div className="flex min-h-0 flex-1 flex-col gap-3">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-tile border border-rule bg-tile">
+            <div className="flex items-center gap-1.5 border-b border-rule px-3 py-2">
+              {([
+                ['all', `All ${invoices.length}`],
+                ['unpaid', `Outstanding ${invoices.filter((i) => (i.paymentStatus ?? '').toUpperCase() !== 'PAID').length}`],
+                ['paid', `Paid ${invoices.filter((i) => (i.paymentStatus ?? '').toUpperCase() === 'PAID').length}`],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  onClick={() => setFilter(key)}
+                  className={`rounded-full border px-2.5 py-1 text-[10px] ${
+                    filter === key ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+              <span className="ml-auto text-[10px] text-muted">
+                Showing {visible.length} of {invoices.length}
+              </span>
+            </div>
+
+            <DataTable
+              columns={columns}
+              rows={visible}
+              rowKey={(invoice) => invoice.id}
+              loading={loading}
+              onRowClick={(invoice) => setActiveId(invoice.id)}
+              activeKey={activeId ?? undefined}
+              emptyTitle="No invoices yet."
+              emptyBody="Invoices appear here once an appointment or admission is billed."
             />
-          </label>
-          <button onClick={exportCsv} className="rounded-control border border-rule px-2.5 py-1.5 text-[11px] text-ink">
-            Export
-          </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <section className="rounded-tile border border-rule bg-tile p-4">
+              <div className="flex items-baseline justify-between">
+                <p className="font-display text-[13.5px] text-ink">By cover type</p>
+                <span className="text-[10px] text-muted">{formatCurrency(totals.billed)} total</span>
+              </div>
+              <Bar label="Self-pay" value={totals.selfPay} pct={pct(totals.selfPay, totals.billed)} color="var(--color-action)" />
+              <Bar label="Insurance" value={totals.insurance} pct={pct(totals.insurance, totals.billed)} color="#C9B37E" />
+            </section>
+
+            <section className="rounded-tile border border-rule bg-tile p-4">
+              <div className="flex items-baseline justify-between">
+                <p className="font-display text-[13.5px] text-ink">By encounter type</p>
+                <span className="text-[10px] text-muted">{invoices.length} invoices</span>
+              </div>
+              <Bar label="Inpatient admissions" value={totals.admission} pct={pct(totals.admission, totals.billed)} color="var(--color-action)" />
+              <Bar label="Outpatient visits" value={totals.outpatient} pct={pct(totals.outpatient, totals.billed)} color="#9DB3A7" />
+            </section>
+          </div>
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 overflow-hidden rounded-tile border border-rule bg-tile">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <div className="flex items-center gap-1.5 border-b border-rule px-3 py-2">
-            {([
-              ['all', `All ${invoices.length}`],
-              ['unpaid', 'Outstanding'],
-              ['paid', 'Paid'],
-            ] as const).map(([key, label]) => (
-              <button
-                key={key}
-                onClick={() => setFilter(key)}
-                className={`rounded-full border px-2.5 py-1 text-[10px] ${
-                  filter === key ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted'
-                }`}
-              >
-                {label}
+      {active && (
+        <SlideOver
+          open
+          onClose={() => setActiveId(null)}
+          label="Invoice summary"
+          title={ref(active)}
+          subtitle={[active.patient?.firstName, active.patient?.lastName].filter(Boolean).join(' ') || 'Patient not attached'}
+          footer={
+            <div className="flex flex-col gap-2">
+              <button onClick={exportCsv} className="rounded-control bg-action px-3 py-1.5 text-[11.5px] font-semibold text-white">
+                Export CSV
               </button>
-            ))}
-          </div>
+              <button onClick={() => window.print()} className="rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action">
+                Print
+              </button>
+            </div>
+          }
+        >
+          <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="Amount" value={formatCurrency(Number(active.totalAmount ?? 0))} />
+              <Field label="State" value={human(active.paymentStatus)} />
+              <Field label="Cover" value={active.insuranceCovered ? 'Insurance' : 'Self-pay'} />
+              <Field
+                label="Issued"
+                value={active.issuedAt ? new Date(active.issuedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+              />
+            </div>
 
-          <DataTable
-            columns={columns}
-            rows={visible}
-            rowKey={(invoice) => invoice.id}
-            loading={loading}
-            onRowClick={(invoice) => setActiveId(invoice.id)}
-            activeKey={activeId ?? undefined}
-            emptyTitle="No invoices yet."
-            emptyBody="Invoices appear here once an appointment or admission is billed."
-            footer={
-              <div className="flex items-center justify-between text-[10px] text-muted">
-                <span>
-                  {formatCurrency(totals.billed)} billed · {formatCurrency(totals.unpaid)} outstanding
-                </span>
-                <span>
-                  Showing {visible.length} of {invoices.length}
-                </span>
-              </div>
-            }
-          />
-        </div>
-
-        {active && (
-          <SlideOver
-            open
-            onClose={() => setActiveId(null)}
-            label="Invoice"
-            title={ref(active)}
-            subtitle={[active.patient?.firstName, active.patient?.lastName].filter(Boolean).join(' ') || 'Patient not attached'}
-            footer={
-              <div className="flex gap-2">
-                <button onClick={() => setActiveId(null)} className="flex-1 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action">
-                  Close
-                </button>
-                <button onClick={exportCsv} className="flex-1 rounded-control bg-action px-3 py-1.5 text-[11.5px] font-semibold text-white">
-                  Export
-                </button>
-              </div>
-            }
-          >
-            <div className="flex flex-col gap-3">
-              <div className="grid grid-cols-2 gap-2">
-                <Field label="Amount" value={formatCurrency(Number(active.totalAmount ?? 0))} />
-                <Field label="State" value={human(active.paymentStatus)} />
-                <Field label="Cover" value={active.insuranceCovered ? 'Insurance' : 'Self-pay'} />
-                <Field
-                  label="Issued"
-                  value={active.issuedAt ? new Date(active.issuedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
-                />
-              </div>
-
-              <div className="border-t border-rule pt-3">
-                <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Items</p>
-                {active.items && active.items.length > 0 ? (
-                  <div className="mt-1 flex flex-col gap-1">
-                    {active.items.map((item, index) => (
+            <div className="border-t border-rule pt-3">
+              <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Line items</p>
+              {active.items && active.items.length > 0 ? (
+                <div className="mt-1 flex flex-col gap-1">
+                  {active.items.map((item, index) => {
+                    const value = Number(item.total ?? Number(item.unitPrice ?? 0) * Number(item.quantity ?? 1));
+                    return (
                       <div key={item.id ?? index} className="flex items-baseline justify-between gap-2 text-[11px]">
                         <span className="min-w-0 truncate text-muted">{item.description ?? 'Line item'}</span>
-                        <span className="shrink-0 tabular-nums text-ink">
-                          {(() => {
-                            const value = Number(item.total ?? Number(item.unitPrice ?? 0) * Number(item.quantity ?? 1));
-                            return value > 0 ? formatCurrency(value) : '—';
-                          })()}
-                        </span>
+                        <span className="shrink-0 tabular-nums text-ink">{value > 0 ? formatCurrency(value) : '—'}</span>
                       </div>
-                    ))}
+                    );
+                  })}
+                  <div className="mt-1 flex items-baseline justify-between border-t border-rule pt-2 text-[12px] font-semibold text-ink">
+                    <span>Total</span>
+                    <span className="tabular-nums">{formatCurrency(Number(active.totalAmount ?? 0))}</span>
                   </div>
-                ) : (
-                  <p className="mt-1 text-[11px] text-muted">No line items on this invoice.</p>
-                )}
-              </div>
-
-              <p className="border-t border-rule pt-3 text-[9.5px] leading-relaxed text-muted">
-                Read-only: the API has no invoice mutation, so this screen reports and exports rather than pretending to mark
-                an invoice paid.
-              </p>
+                </div>
+              ) : (
+                <p className="mt-1 text-[11px] text-muted">No line items on this invoice.</p>
+              )}
             </div>
-          </SlideOver>
-        )}
+
+            <p className="border-t border-rule pt-3 text-[9.5px] leading-relaxed text-muted">
+              Read-only: there is no invoice mutation in the API, so nothing here marks an invoice paid. Print uses the browser;
+              a real PDF needs a server-side document.
+            </p>
+          </div>
+        </SlideOver>
+      )}
+    </div>
+  );
+}
+
+function Kpi({ label, value, note, tone }: { label: string; value: string; note: string; tone?: 'accent' }) {
+  return (
+    <div className="rounded-tile border border-rule bg-tile p-4">
+      <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</p>
+      <p className={`mt-1 font-display text-[24px] leading-none tracking-[-0.02em] tabular-nums ${tone === 'accent' ? 'text-accent' : 'text-ink'}`}>
+        {value}
+      </p>
+      <p className="mt-1 text-[10px] text-muted">{note}</p>
+    </div>
+  );
+}
+
+function Bar({ label, value, pct, color }: { label: string; value: number; pct: number; color: string }) {
+  return (
+    <div className="mt-2.5">
+      <div className="flex items-baseline justify-between text-[10.5px]">
+        <span className="text-muted">{label}</span>
+        <span className="tabular-nums text-ink">
+          {formatCurrency(value)} · {pct}%
+        </span>
+      </div>
+      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-canvas">
+        <div className="h-full rounded-full" style={{ width: `${Math.max(pct, 1)}%`, background: color }} />
       </div>
     </div>
   );

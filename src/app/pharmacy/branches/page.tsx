@@ -6,17 +6,22 @@ import { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import api, { unwrapData } from '@/lib/api';
+import { formatCurrency } from '@/lib/currency';
 import { useFetch } from '@/hooks/useFetch';
-import DataTable, { type Column } from '@/components/table/DataTable';
 import SlideOver from '@/components/overlay/SlideOver';
 
 /**
- * Branches — family E, read-only.
+ * Branch management.
  *
- * Same table and drawer as inventory, with two differences that are facts, not
- * choices: there are only a couple of branches, and there is no update endpoint,
- * so the drawer reports rather than edits. A disabled Save button would be a
- * promise the API cannot keep.
+ * Cards per branch, a live comparison table, a coverage map, and a detail panel.
+ * Every figure is derived from what the API returns:
+ *   /branches/my-branches  -> identity, manager, status
+ *   /branches/:id          -> monthlyRevenue, staff[], medicationCount
+ *   /orders/pharmacy-orders-> today's takings, dispensed, waiting, per branch
+ *   /medications/...       -> low and out-of-stock lines, per branch
+ *
+ * "On shift" is not aggregated by branch anywhere in the API, so the panel lists
+ * the branch's staff and does not claim who is currently clocked in.
  */
 
 interface Branch {
@@ -27,32 +32,97 @@ interface Branch {
   branchStatus?: string | null;
   isActive?: boolean;
   createdAt?: string;
-  manager?: { email?: string } | null;
-  branchManagerEmail?: string | null;
   latitude?: number;
   longitude?: number;
+  manager?: { email?: string; firstName?: string; lastName?: string } | null;
+  branchManagerEmail?: string | null;
 }
+
+interface BranchDetail extends Branch {
+  monthlyRevenue?: number;
+  medicationCount?: number;
+  staff?: Array<{ id: string; firstName?: string; lastName?: string; role?: string }>;
+}
+
+interface Order {
+  id: string;
+  status: string;
+  total?: number;
+  branchId?: string | null;
+  createdAt?: string;
+}
+
+interface Medication {
+  id: string;
+  branchId: string;
+  quantity: number;
+  lowStockThreshold: number;
+}
+
+const OPEN = ['PENDING', 'ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'READY_FOR_CHECKOUT', 'OUT_FOR_DELIVERY'];
+const SETTLED = ['COMPLETED', 'DELIVERED'];
 
 const statusOf = (branch: Branch) => (branch.branchStatus ?? (branch.isActive ? 'APPROVED' : 'INACTIVE')).toUpperCase();
 
-const STATUS_STYLE: Record<string, string> = {
-  APPROVED: 'bg-wash text-action',
-  PENDING: 'bg-[#F3EEE3] text-[#6B5A38]',
-  REJECTED: 'bg-accent-wash text-accent',
-  INACTIVE: 'bg-canvas text-muted',
-};
-
-export default function BranchesPage() {
+export default function BranchManagementPage() {
   const [search, setSearch] = useState('');
   const [activeId, setActiveId] = useState<string | null>(null);
 
   const load = useCallback(async (signal: AbortSignal) => {
-    const res = await api.get('/branches/my-branches', { signal });
-    return { branches: unwrapData<Branch>(res.data) };
+    const [branchesRes, ordersRes, medsRes] = await Promise.all([
+      api.get('/branches/my-branches', { signal }),
+      api.get('/orders/pharmacy-orders', { signal }),
+      api.get('/medications/pharmacy/my-medications', { signal }),
+    ]);
+    const branches = unwrapData<Branch>(branchesRes.data);
+    const details = await Promise.all(
+      branches.map((branch) => api.get<BranchDetail>(`/branches/${branch.id}`, { signal }).then((res) => res.data).catch(() => null)),
+    );
+    return {
+      branches: branches.map((branch, index) => ({ ...branch, ...(details[index] ?? {}) })) as BranchDetail[],
+      orders: unwrapData<Order>(ordersRes.data),
+      medications: unwrapData<Medication>(medsRes.data),
+    };
   }, []);
 
   const { data, loading, error, refetch } = useFetch(load, []);
+
   const branches = data?.branches ?? [];
+  const orders = data?.orders ?? [];
+  const medications = data?.medications ?? [];
+
+  const today = new Date().toISOString().slice(0, 10);
+
+  const stats = useMemo(() => {
+    const map = new Map<
+      string,
+      { takings: number; orders: number; dispensed: number; waiting: number; low: number; out: number }
+    >();
+    branches.forEach((branch) => map.set(branch.id, { takings: 0, orders: 0, dispensed: 0, waiting: 0, low: 0, out: 0 }));
+
+    orders.forEach((order) => {
+      if (!order.branchId) return;
+      const row = map.get(order.branchId);
+      if (!row) return;
+      const isToday = (order.createdAt ?? '').slice(0, 10) === today;
+      const amount = Number(order.total ?? 0);
+      if (isToday) row.orders += 1;
+      if (SETTLED.includes(order.status) && isToday) {
+        row.dispensed += 1;
+        row.takings += amount;
+      }
+      if (OPEN.includes(order.status)) row.waiting += 1;
+    });
+
+    medications.forEach((med) => {
+      const row = map.get(med.branchId);
+      if (!row) return;
+      if (med.quantity <= 0) row.out += 1;
+      else if (med.quantity <= med.lowStockThreshold) row.low += 1;
+    });
+
+    return map;
+  }, [branches, orders, medications, today]);
 
   const visible = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -60,49 +130,39 @@ export default function BranchesPage() {
   }, [branches, search]);
 
   const active = branches.find((branch) => branch.id === activeId) ?? null;
+  const activeStats = active ? stats.get(active.id) : undefined;
 
-  const columns: Column<Branch>[] = [
-    {
-      key: 'name',
-      header: 'Branch',
-      sortValue: (branch) => branch.name,
-      cell: (branch) => (
-        <span className="block">
-          <span className="block text-[11.5px] font-semibold text-ink">{branch.name}</span>
-          <span className="block text-[9.5px] text-muted">{branch.address ?? 'No address recorded'}</span>
-        </span>
-      ),
-    },
-    {
-      key: 'manager',
-      header: 'Manager',
-      sortValue: (branch) => branch.manager?.email ?? branch.branchManagerEmail ?? '',
-      cell: (branch) => (
-        <span className="text-[11px] text-muted">{branch.manager?.email ?? branch.branchManagerEmail ?? 'Unassigned'}</span>
-      ),
-    },
-    {
-      key: 'phone',
-      header: 'Phone',
-      width: '140px',
-      cell: (branch) => <span className="text-[11px] tabular-nums text-muted">{branch.phone ?? '—'}</span>,
-    },
-    {
-      key: 'status',
-      header: 'State',
-      width: '104px',
-      numeric: true,
-      sortValue: (branch) => statusOf(branch),
-      cell: (branch) => {
-        const status = statusOf(branch);
-        return (
-          <span className={`inline-block rounded-full px-2 py-0.5 text-[9px] font-semibold ${STATUS_STYLE[status] ?? 'bg-canvas text-muted'}`}>
-            {status.toLowerCase()}
-          </span>
-        );
-      },
-    },
-  ];
+  const totals = useMemo(() => {
+    let takings = 0;
+    let waiting = 0;
+    let low = 0;
+    stats.forEach((row) => {
+      takings += row.takings;
+      waiting += row.waiting;
+      low += row.low + row.out;
+    });
+    return { takings, waiting, low };
+  }, [stats]);
+
+  // map: normalise latitude/longitude into a 0..100 box
+  const points = useMemo(() => {
+    const coords = branches.filter((b) => typeof b.latitude === 'number' && typeof b.longitude === 'number');
+    if (coords.length === 0) return [];
+    const lats = coords.map((b) => Number(b.latitude));
+    const lngs = coords.map((b) => Number(b.longitude));
+    const minLat = Math.min(...lats);
+    const maxLat = Math.max(...lats);
+    const minLng = Math.min(...lngs);
+    const maxLng = Math.max(...lngs);
+    const spanLat = maxLat - minLat || 1;
+    const spanLng = maxLng - minLng || 1;
+    return coords.map((branch) => ({
+      id: branch.id,
+      name: branch.name,
+      x: 12 + ((Number(branch.longitude) - minLng) / spanLng) * 70,
+      y: 80 - ((Number(branch.latitude) - minLat) / spanLat) * 60,
+    }));
+  }, [branches]);
 
   if (error) {
     return (
@@ -117,105 +177,260 @@ export default function BranchesPage() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-104px)] min-h-[520px] flex-col">
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
-        <div className="flex flex-wrap items-baseline gap-3">
-          <h1 className="font-display text-[24px] tracking-[-0.02em] text-ink">Branches</h1>
-          <span className="text-[11px] text-muted">
-            {branches.length} {branches.length === 1 ? 'branch' : 'branches'} ·{' '}
-            {branches.filter((branch) => statusOf(branch) === 'APPROVED').length} approved
-          </span>
+    <div className="flex h-[calc(100vh-104px)] min-h-[640px] gap-3">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto pr-1">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-baseline gap-3">
+            <h1 className="font-display text-[24px] tracking-[-0.02em] text-ink">Branch Management</h1>
+            <span className="text-[11px] text-muted">
+              {branches.length} branches · {branches.filter((b) => statusOf(b) === 'APPROVED').length} approved
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="relative">
+              <MagnifyingGlassIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden />
+              <input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search branch…"
+                className="w-[200px] rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[11.5px] text-ink placeholder:text-muted/70"
+              />
+            </label>
+            <Link href="/pharmacy/branches/new" className="rounded-control bg-action px-3 py-1.5 text-[11.5px] font-semibold text-white">
+              + Add branch
+            </Link>
+          </div>
         </div>
-        <label className="relative">
-          <MagnifyingGlassIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden />
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search branch…"
-            className="w-[200px] rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[11.5px] text-ink placeholder:text-muted/70"
-          />
-        </label>
-      </div>
 
-      <div className="flex min-h-0 flex-1 overflow-hidden rounded-tile border border-rule bg-tile">
-        <DataTable
-          columns={columns}
-          rows={visible}
-          rowKey={(branch) => branch.id}
-          loading={loading}
-          onRowClick={(branch) => setActiveId(branch.id)}
-          activeKey={activeId ?? undefined}
-          emptyTitle="No branches yet."
-          emptyBody="A pharmacy starts with one branch; add another when you open a second counter."
-          footer={
-            <div className="flex items-center justify-between text-[10px] text-muted">
-              <span>Branch details are read-only here — there is no update endpoint yet.</span>
-              <span>
-                Showing {visible.length} of {branches.length}
+        {/* branch cards */}
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {loading &&
+            [0, 1].map((i) => <div key={i} className="h-[150px] animate-pulse rounded-tile bg-canvas" />)}
+
+          {!loading &&
+            visible.map((branch) => {
+              const row = stats.get(branch.id);
+              return (
+                <button
+                  key={branch.id}
+                  onClick={() => setActiveId(branch.id)}
+                  className={`rounded-tile border bg-tile p-4 text-left transition-colors ${
+                    activeId === branch.id ? 'border-action' : 'border-rule hover:bg-canvas'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+                      {branch.name.split(' - ').slice(-1)[0] ?? branch.name}
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[9px] font-semibold ${
+                        statusOf(branch) === 'APPROVED' ? 'bg-wash text-action' : 'bg-canvas text-muted'
+                      }`}
+                    >
+                      {statusOf(branch).toLowerCase()}
+                    </span>
+                  </div>
+                  <p className="mt-1 font-display text-[15px] leading-snug text-ink">{branch.name}</p>
+                  <p className="mt-0.5 text-[10.5px] text-muted">{branch.address ?? 'No address recorded'}</p>
+
+                  <div className="mt-3 grid grid-cols-3 gap-2 border-t border-rule pt-2">
+                    <div>
+                      <p className="text-[8px] font-semibold uppercase tracking-[0.1em] text-muted">Takings</p>
+                      <p className="text-[11.5px] font-semibold tabular-nums text-ink">{formatCurrency(row?.takings ?? 0)}</p>
+                      <p className="text-[9px] text-muted">{row?.orders ?? 0} today</p>
+                    </div>
+                    <div>
+                      <p className="text-[8px] font-semibold uppercase tracking-[0.1em] text-muted">Orders</p>
+                      <p className="text-[11.5px] font-semibold tabular-nums text-ink">{row?.waiting ?? 0}</p>
+                      <p className="text-[9px] text-muted">waiting</p>
+                    </div>
+                    <div>
+                      <p className="text-[8px] font-semibold uppercase tracking-[0.1em] text-muted">Staff</p>
+                      <p className="text-[11.5px] font-semibold tabular-nums text-ink">{branch.staff?.length ?? 0}</p>
+                      <p className="text-[9px] text-muted">on record</p>
+                    </div>
+                  </div>
+                  <p className="mt-2 truncate text-[10px] text-muted">{branch.manager?.email ?? branch.branchManagerEmail ?? 'No manager'}</p>
+                </button>
+              );
+            })}
+        </div>
+
+        {/* comparison + map */}
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <section className="rounded-tile border border-rule bg-tile p-4">
+            <div className="flex items-baseline justify-between">
+              <div>
+                <p className="font-display text-[14px] text-ink">Today&apos;s branch comparison</p>
+                <p className="text-[10px] text-muted">Live shift performance across Kigali locations</p>
+              </div>
+              <span className="rounded-full bg-canvas px-2 py-0.5 text-[8.5px] font-semibold uppercase tracking-[0.1em] text-muted">
+                {new Date().getHours() < 17 ? 'Day shift' : 'Evening shift'}
               </span>
             </div>
+
+            <table className="mt-3 w-full">
+              <thead>
+                <tr>
+                  <th className="pb-2 text-left text-[8.5px] font-semibold uppercase tracking-[0.1em] text-muted">Metric</th>
+                  {visible.map((branch) => (
+                    <th key={branch.id} className="pb-2 text-right text-[8.5px] font-semibold uppercase tracking-[0.1em] text-muted">
+                      {branch.name.split(' - ').slice(-1)[0]?.replace(' Branch', '') ?? 'Branch'}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {[
+                  ['Today\'s takings', (row?: { takings: number }) => formatCurrency(row?.takings ?? 0)],
+                  ['Orders placed today', (row?: { orders: number }) => String(row?.orders ?? 0)],
+                  ['Dispensed', (row?: { dispensed: number }) => String(row?.dispensed ?? 0)],
+                  ['Waiting to dispense', (row?: { waiting: number }) => String(row?.waiting ?? 0)],
+                  ['Low or out of stock', (row?: { low: number; out: number }) => String((row?.low ?? 0) + (row?.out ?? 0))],
+                  ['Staff on record', (_row: unknown, branch: BranchDetail) => String(branch.staff?.length ?? 0)],
+                ].map(([label, read]) => (
+                  <tr key={label as string} className="border-t border-rule">
+                    <td className="py-2 text-[11px] text-muted">{label as string}</td>
+                    {visible.map((branch) => (
+                      <td key={branch.id} className="py-2 text-right text-[11px] tabular-nums text-ink">
+                        {(read as (row: unknown, branch: BranchDetail) => string)(stats.get(branch.id), branch)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+
+          <section className="rounded-tile border border-rule bg-tile p-4">
+            <div className="flex items-baseline justify-between">
+              <div>
+                <p className="font-display text-[14px] text-ink">Coverage</p>
+                <p className="text-[10px] text-muted">{branches.length} locations</p>
+              </div>
+              <Link href="/pharmacy/map" className="text-[10.5px] font-semibold text-action">
+                Open map
+              </Link>
+            </div>
+
+            <div className="relative mt-3 h-[190px] overflow-hidden rounded-control border border-rule bg-canvas">
+              <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden>
+                <path d="M0 62 H100" stroke="#E6E1D6" strokeWidth="0.6" />
+                <path d="M0 38 H100" stroke="#E6E1D6" strokeWidth="0.6" />
+                <path d="M28 0 V100" stroke="#E6E1D6" strokeWidth="0.6" />
+                <path d="M64 0 V100" stroke="#E6E1D6" strokeWidth="0.6" />
+                <path d="M0 18 C 30 24, 55 16, 100 22" stroke="#EFEADF" strokeWidth="1.4" fill="none" />
+                <path d="M0 78 C 26 70, 60 84, 100 74" stroke="#EFEADF" strokeWidth="1.4" fill="none" />
+                {points.map((point) => (
+                  <circle key={point.id} cx={point.x} cy={point.y} r="2.2" fill="var(--color-action)" stroke="#FFFDF9" strokeWidth="1" />
+                ))}
+              </svg>
+              {points.length === 0 && (
+                <p className="absolute inset-0 grid place-items-center px-6 text-center text-[10.5px] text-muted">
+                  No coordinates recorded for these branches.
+                </p>
+              )}
+            </div>
+
+            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[9.5px] text-muted">
+              {points.map((point) => (
+                <span key={point.id} className="truncate">
+                  <b className="text-ink">{point.name.split(' - ').slice(-1)[0]?.replace(' Branch', '')}</b> ·{' '}
+                  {Number(branches.find((b) => b.id === point.id)?.latitude).toFixed(3)},{' '}
+                  {Number(branches.find((b) => b.id === point.id)?.longitude).toFixed(3)}
+                </span>
+              ))}
+            </div>
+          </section>
+        </div>
+
+        <p className="text-[10px] text-muted">
+          {formatCurrency(totals.takings)} taken today · {totals.waiting} orders waiting · {totals.low} stock lines low or out.
+        </p>
+      </div>
+
+      {active && (
+        <SlideOver
+          open
+          onClose={() => setActiveId(null)}
+          label="Branch details"
+          title={active.name}
+          subtitle={active.address ?? undefined}
+          footer={
+            <div className="flex flex-col gap-2">
+              <Link
+                href={`/pharmacy/branches/${active.id}`}
+                className="rounded-control bg-action px-3 py-1.5 text-center text-[11.5px] font-semibold text-white"
+              >
+                Open full branch page
+              </Link>
+              <Link
+                href="/pharmacy/map"
+                className="rounded-control border border-rule px-3 py-1.5 text-center text-[11.5px] font-semibold text-action"
+              >
+                View on branch map
+              </Link>
+            </div>
           }
-        />
+        >
+          <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="State" value={statusOf(active).toLowerCase()} badge />
+              <Field label="Phone" value={active.phone ?? '—'} />
+              <Field label="Manager" value={active.manager?.email ?? active.branchManagerEmail ?? 'Unassigned'} />
+              <Field
+                label="Opened"
+                value={active.createdAt ? new Date(active.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+              />
+            </div>
 
-        {active && (
-          <SlideOver
-            open
-            onClose={() => setActiveId(null)}
-            label="Branch"
-            title={active.name}
-            subtitle={active.address ?? undefined}
-            footer={
-              <div className="flex gap-2">
-                <button onClick={() => setActiveId(null)} className="flex-1 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action">
-                  Close
-                </button>
-                <Link
-                  href={`/pharmacy/branches/${active.id}`}
-                  className="flex-1 rounded-control bg-action px-3 py-1.5 text-center text-[11.5px] font-semibold text-white"
-                >
-                  Open full page
-                </Link>
-              </div>
-            }
-          >
-            <div className="flex flex-col gap-3">
-              <div className="grid grid-cols-2 gap-2">
-                <Field label="State" value={statusOf(active).toLowerCase()} />
-                <Field label="Phone" value={active.phone ?? '—'} />
-                <Field label="Manager" value={active.manager?.email ?? active.branchManagerEmail ?? 'Unassigned'} />
-                <Field
-                  label="Opened"
-                  value={active.createdAt ? new Date(active.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
-                />
-              </div>
-
-              <div className="border-t border-rule pt-3">
-                <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Location</p>
-                <p className="mt-1 text-[11.5px] text-ink">{active.address ?? 'No address recorded'}</p>
-                {active.latitude !== undefined && active.longitude !== undefined && (
-                  <p className="mt-0.5 text-[10px] tabular-nums text-muted">
-                    {Number(active.latitude).toFixed(4)}, {Number(active.longitude).toFixed(4)}
-                  </p>
-                )}
-              </div>
-
-              <p className="border-t border-rule pt-3 text-[9.5px] leading-relaxed text-muted">
-                Editing a branch needs a <code className="text-ink">PUT /branches/:id</code> that does not exist yet. Until then
-                this panel reports, and the full page carries the actions that do exist.
+            <div className="border-t border-rule pt-3">
+              <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Coordinates</p>
+              <p className="mt-1 text-[11px] tabular-nums text-ink">
+                {active.latitude !== undefined ? Number(active.latitude).toFixed(3) : '—'}, {active.longitude !== undefined ? Number(active.longitude).toFixed(3) : '—'}
               </p>
             </div>
-          </SlideOver>
-        )}
-      </div>
+
+            <div className="border-t border-rule pt-3">
+              <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Staff on record</p>
+              {active.staff && active.staff.length > 0 ? (
+                <div className="mt-1 flex flex-col gap-1">
+                  {active.staff.map((person) => (
+                    <div key={person.id} className="flex items-baseline justify-between gap-2 text-[11px]">
+                      <span className="truncate text-ink">
+                        {[person.firstName, person.lastName].filter(Boolean).join(' ') || 'Staff member'}
+                      </span>
+                      <span className="shrink-0 text-muted">{person.role ? person.role.toLowerCase() : '—'}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-1 text-[11px] text-muted">No staff recorded on this branch.</p>
+              )}
+              <p className="mt-2 text-[9.5px] leading-snug text-muted">
+                Who is currently clocked in is recorded per person, not aggregated by branch — so this lists the roster, not the shift.
+              </p>
+            </div>
+          </div>
+        </SlideOver>
+      )}
     </div>
   );
 }
 
-function Field({ label, value }: { label: string; value: string }) {
+function Field({ label, value, badge }: { label: string; value: string; badge?: boolean }) {
   return (
     <div className="min-w-0">
       <p className="text-[8.5px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
-      <p className="mt-0.5 truncate text-[11.5px] font-semibold text-ink">{value}</p>
+      {badge ? (
+        <p className="mt-0.5">
+          <span className={`inline-block rounded-full px-2 py-0.5 text-[9px] font-semibold ${value === 'approved' ? 'bg-wash text-action' : 'bg-canvas text-muted'}`}>
+            {value}
+          </span>
+        </p>
+      ) : (
+        <p className="mt-0.5 truncate text-[11.5px] font-semibold text-ink">{value}</p>
+      )}
     </div>
   );
 }

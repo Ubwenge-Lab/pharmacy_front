@@ -107,9 +107,13 @@ export default function MapView({
         map.zoomControl.setPosition('bottomright');
       }
 
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '© <a href="https://openstreetmap.org">OpenStreetMap</a>',
-        maxZoom: 19,
+      // Esri Light Gray Canvas: keyless, muted basemap so the markers carry the
+      // colour. (CARTO's positron now returns an "API KEY REQUIRED" watermark.)
+      L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+        {
+          attribution: 'Tiles © Esri — Esri, HERE, Garmin, © OpenStreetMap contributors',
+          maxZoom: 16,
       }).addTo(map);
 
       leafletMap.current = map;

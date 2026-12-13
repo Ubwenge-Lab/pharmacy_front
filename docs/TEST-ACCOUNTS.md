@@ -14,7 +14,7 @@ All accounts below were checked against the running API (`:4000`) and web app (`
 | Nurse | `nurse@chuk.com` | `Test@1234` | `/hospital/nurse/dashboard` | CHUK ward: 4 admissions with vitals |
 | Receptionist | `receptionist@chuk.com` | `Test@1234` | `/hospital/receptionist/dashboard` | CHUK patient directory (11 patients) |
 | Hospital admin | `admin@chuk.com` | `Test@1234` | `/hospital/admin/dashboard` | Finance (30 invoices), staff, wards |
-| Super admin | `admin@evuze.local` | `LocalAdmin#2026` | `/super-admin/dashboard` | **Different password** — from `.env` `SUPER_ADMIN_PASSWORD` |
+| Super admin | `admin@evuze.local` | see `.env` `SUPER_ADMIN_PASSWORD` | `/super-admin/dashboard` | **Different password** — read it from `.env` `SUPER_ADMIN_PASSWORD`, never commit it |
 | System admin | `sysadmin@evuze.rw` | — | `/system-admin/dashboard` | Login returned 401 with `Test@1234`; password not recorded — check `.env` or reseed |
 
 ## What each role is worth opening

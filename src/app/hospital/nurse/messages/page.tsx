@@ -94,7 +94,7 @@ export default function NurseMessagesPage() {
   {/* Page Hero */}
   <div className="rounded-tile px-6 sm:px-10 py-8 sm:py-10 flex items-center justify-between shrink-0" style={{ background: 'var(--color-wash)' }}>
   <div>
-  <h1 className="text-3xl sm:text-4xl font-bold" style={{ color: NAVY }}>{t('hospital.messages')}</h1>
+  <h1 className="text-3xl sm:font-display text-[30px] tracking-[-0.02em]" style={{ color: NAVY }}>{t('hospital.messages')}</h1>
   <p className="mt-2 text-sm sm:text-base" style={{ color: 'var(--color-action)' }}>{t('hospital.messagesSubtitle')}</p>
   </div>
   <div className="opacity-20 shrink-0" style={{ color: NAVY }}>
@@ -210,7 +210,7 @@ export default function NurseMessagesPage() {
   placeholder={t('hospital.typeMessage')}
   className="flex-1 bg-transparent border-none focus:ring-0 text-sm py-2 px-4 placeholder:text-muted text-ink font-medium" />
   <button type="submit" disabled={!inputText.trim() || sending}
-  className="p-3 bg-wash text-white rounded-control shadow-lg shadow-blue-500/30 hover:bg-wash transition-all active:scale-95 disabled:opacity-50">
+  className="p-3 bg-wash text-white rounded-control shadow-sm shadow-blue-500/30 hover:bg-wash transition-all active:scale-95 disabled:opacity-50">
   <PaperAirplaneIcon className="w-5 h-5 -rotate-45 -translate-y-0.5 translate-x-0.5" />
   </button>
   </form>

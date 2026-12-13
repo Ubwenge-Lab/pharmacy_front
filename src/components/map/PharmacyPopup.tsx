@@ -16,14 +16,14 @@ export default function PharmacyPopup({ pharmacy, onViewDetails, onClose }: Prop
   const isOpen = pharmacy.status === 'OPEN';
 
   return (
-    <div className="bg-tile rounded-tile shadow-lg w-72 overflow-hidden border border-rule">
+    <div className="bg-tile rounded-tile shadow-sm w-72 overflow-hidden border border-rule">
       {/* Header bar */}
       <div
         className="px-4 py-3 flex items-center justify-between"
         style={{ background: 'var(--color-action-press)' }}
       >
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-8 h-8 bg-tile/20 rounded-lg flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 bg-tile/20 rounded-control flex items-center justify-center shrink-0">
             <span className="text-base">🏥</span>
           </div>
           <span className="text-white font-bold text-sm truncate">{pharmacy.name}</span>

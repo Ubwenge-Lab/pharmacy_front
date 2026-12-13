@@ -196,7 +196,7 @@ export default function InvoiceTable({ invoices, onExport, loading, error, isEnd
                     {fmtDate(inv.dueDate, i18n.language)}
                   </td>
                   <td className="px-5 py-3.5">
-                    <button className="p-1 rounded-lg hover:bg-canvas transition-colors">
+                    <button className="p-1 rounded-control hover:bg-canvas transition-colors">
                       <EllipsisVerticalIcon className="w-4 h-4 text-muted" />
                     </button>
                   </td>

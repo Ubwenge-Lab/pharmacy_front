@@ -265,9 +265,9 @@ export default function PharmacyMapPage() {
 
             {/* Selected branch detail card */}
             {selectedBranch && (
-              <div className="rounded-tile border border-action p-4 bg-white space-y-3">
+              <div className="rounded-tile border border-action p-4 bg-tile space-y-3">
                 <div className="flex items-center gap-2 mb-1">
-                  <div className="w-7 h-7 rounded-lg flex items-center justify-center bg-wash">
+                  <div className="w-7 h-7 rounded-control flex items-center justify-center bg-wash">
                     <BuildingOffice2Icon className="w-[14px] h-[14px] text-action" />
                   </div>
                   <p className="font-bold text-ink text-sm">{selectedBranch.name}</p>

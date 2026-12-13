@@ -65,7 +65,7 @@ export default function BranchInventoryPage() {
   <div className="space-y-5">
   {/* Hero */}
   <div className="rounded-tile p-6 bg-[#EBF4FF]">
-  <h1 className="text-2xl font-bold text-[var(--color-action-press)]">{t('branch.inventory')}</h1>
+  <h1 className="font-display text-[19px] tracking-[-0.01em] text-[var(--color-action-press)]">{t('branch.inventory')}</h1>
   <p className="text-sm font-medium text-[var(--color-action)] mt-1">{t('inventory.viewAndManage')}</p>
   </div>
 
@@ -73,7 +73,7 @@ export default function BranchInventoryPage() {
   <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
   {statCards.map(s => (
   <div key={s.label} className="bg-tile rounded-control border border-rule shadow-sm p-5 text-center">
-  <p className={`text-3xl font-bold ${s.red && s.value > 0 ? 'text-accent' : 'text-[var(--color-action-press)]'}`}>
+  <p className={`font-display text-[24px] tracking-[-0.02em] ${s.red && s.value > 0 ? 'text-accent' : 'text-[var(--color-action-press)]'}`}>
   {s.value}
   </p>
   <p className="text-xs text-muted mt-1">{s.label}</p>
@@ -91,7 +91,7 @@ export default function BranchInventoryPage() {
   value={search}
   onChange={e => setSearch(e.target.value)}
   placeholder={t('inventory.searchByNameOrCategory')}
-  className="pl-9 pr-4 py-2 border border-rule rounded-lg text-sm outline-none focus:border-action/30 w-56"
+  className="pl-9 pr-4 py-2 border border-rule rounded-control text-sm outline-none focus:border-action/30 w-56"
   />
   </div>
 
@@ -101,7 +101,7 @@ export default function BranchInventoryPage() {
   <select
   value={catFilter}
   onChange={e => setCatFilter(e.target.value)}
-  className="pl-9 pr-4 py-2 border border-rule rounded-lg text-sm outline-none focus:border-action/30 appearance-none bg-tile"
+  className="pl-9 pr-4 py-2 border border-rule rounded-control text-sm outline-none focus:border-action/30 appearance-none bg-tile"
   >
   <option>All Categories</option>
   {FDA_CATEGORIES.map(c => <option key={c}>{c}</option>)}
@@ -113,7 +113,7 @@ export default function BranchInventoryPage() {
   <button
   key={f}
   onClick={() => setStockFilter(f)}
-  className={`px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
+  className={`px-4 py-2 rounded-control text-xs font-semibold transition-all ${
   stockFilter === f
   ? 'text-white'
   : 'bg-tile border border-rule text-muted hover:bg-canvas'
@@ -127,7 +127,7 @@ export default function BranchInventoryPage() {
   {/* Add button */}
   <button
   onClick={() => router.push('/branch/inventory/add')}
-  className="ml-auto flex items-center gap-1.5 px-4 py-2 rounded-lg text-white text-xs font-semibold transition-opacity hover:opacity-90"
+  className="ml-auto flex items-center gap-1.5 px-4 py-2 rounded-control text-white text-xs font-semibold transition-opacity hover:opacity-90"
   style={{ backgroundColor: 'var(--color-action)' }}
   >
   <PlusIcon className="w-4 h-4" />
@@ -179,7 +179,7 @@ export default function BranchInventoryPage() {
   <td className="px-5 py-3.5">
   <button
   onClick={() => router.push(`/branch/inventory/${m.id}`)}
-  className="px-3 py-1.5 rounded-lg text-white text-xs font-semibold transition-opacity hover:opacity-90"
+  className="px-3 py-1.5 rounded-control text-white text-xs font-semibold transition-opacity hover:opacity-90"
   style={{ backgroundColor: 'var(--color-action)' }}
   >
   EDIT

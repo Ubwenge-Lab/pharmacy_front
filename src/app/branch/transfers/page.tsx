@@ -27,7 +27,7 @@ function StatCard({ label, value, icon }: { label: string; value: number; icon: 
   {icon}
   </div>
   <p className="text-xs font-semibold text-muted uppercase tracking-wider">{label}</p>
-  <p className="text-3xl font-bold text-[var(--color-action-press)]">{value}</p>
+  <p className="font-display text-[24px] tracking-[-0.02em] text-[var(--color-action-press)]">{value}</p>
   </div>
   );
 }
@@ -126,14 +126,14 @@ export default function BranchTransfersPage() {
   const formatDate = (d: string) =>
   new Date(d).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
 
-  const inputCls = 'w-full px-3 py-2 border border-rule rounded-lg text-sm outline-none focus:border-action/30';
+  const inputCls = 'w-full px-3 py-2 border border-rule rounded-control text-sm outline-none focus:border-action/30';
 
   return (
   <div className="space-y-5">
   {/* Hero */}
   <div className="rounded-tile p-6 bg-[#EBF4FF] flex items-center justify-between">
   <div>
-  <h1 className="text-3xl font-bold text-[var(--color-action-press)]">{t('transfers.stockTransfers')}</h1>
+  <h1 className="font-display text-[24px] tracking-[-0.02em] text-[var(--color-action-press)]">{t('transfers.stockTransfers')}</h1>
   <p className="text-sm font-medium text-[var(--color-action)] mt-1">{t('transfers.requestManage')}</p>
   <button
   onClick={() => { setShowForm(true); fetchFormData(); }}
@@ -179,7 +179,7 @@ export default function BranchTransfersPage() {
   <div className="flex bg-canvas rounded-control p-1 w-fit mt-5">
   {(['outgoing', 'incoming'] as Tab[]).map(item => (
   <button key={item} onClick={() => setTab(item)}
-  className={`px-6 py-2 rounded-lg text-sm font-semibold transition-all capitalize ${
+  className={`px-6 py-2 rounded-control text-sm font-semibold transition-all capitalize ${
   tab === item ? 'bg-tile text-ink shadow-sm' : 'text-muted hover:text-ink'
   }`}>
   {item} ({item === 'outgoing' ? outgoing.length : incoming.length})
@@ -284,7 +284,7 @@ export default function BranchTransfersPage() {
   type="button"
   onClick={() => handleUpdateStatus(item.id, 'APPROVED')}
   disabled={updatingId === item.id}
-  className="px-3 py-1.5 bg-wash hover:bg-wash text-white text-xs font-semibold rounded-lg disabled:opacity-50 transition"
+  className="px-3 py-1.5 bg-wash hover:bg-wash text-white text-xs font-semibold rounded-control disabled:opacity-50 transition"
   >
   Approve
   </button>
@@ -292,7 +292,7 @@ export default function BranchTransfersPage() {
   type="button"
   onClick={() => handleUpdateStatus(item.id, 'REJECTED')}
   disabled={updatingId === item.id}
-  className="px-3 py-1.5 bg-accent-wash hover:bg-accent-wash text-white text-xs font-semibold rounded-lg disabled:opacity-50 transition"
+  className="px-3 py-1.5 bg-accent-wash hover:bg-accent-wash text-white text-xs font-semibold rounded-control disabled:opacity-50 transition"
   >
   Reject
   </button>
@@ -305,7 +305,7 @@ export default function BranchTransfersPage() {
   type="button"
   onClick={() => handleUpdateStatus(item.id, 'SHIPPED')}
   disabled={updatingId === item.id}
-  className="px-3 py-1.5 bg-accent-wash hover:bg-accent-wash text-white text-xs font-semibold rounded-lg disabled:opacity-50 transition"
+  className="px-3 py-1.5 bg-accent-wash hover:bg-accent-wash text-white text-xs font-semibold rounded-control disabled:opacity-50 transition"
   >
   Ship Transfer
   </button>
@@ -317,7 +317,7 @@ export default function BranchTransfersPage() {
   type="button"
   onClick={() => handleUpdateStatus(item.id, 'COMPLETED')}
   disabled={updatingId === item.id}
-  className="px-3 py-1.5 bg-wash hover:bg-wash text-white text-xs font-semibold rounded-lg disabled:opacity-50 transition"
+  className="px-3 py-1.5 bg-wash hover:bg-wash text-white text-xs font-semibold rounded-control disabled:opacity-50 transition"
   >
   Complete / Receive
   </button>
@@ -329,7 +329,7 @@ export default function BranchTransfersPage() {
   type="button"
   onClick={() => handleUpdateStatus(item.id, 'CANCELLED')}
   disabled={updatingId === item.id}
-  className="px-3 py-1.5 border border-accent/30 text-accent hover:bg-accent-wash text-xs font-semibold rounded-lg disabled:opacity-50 transition"
+  className="px-3 py-1.5 border border-accent/30 text-accent hover:bg-accent-wash text-xs font-semibold rounded-control disabled:opacity-50 transition"
   >
   Cancel Request
   </button>

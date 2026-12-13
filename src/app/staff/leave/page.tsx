@@ -46,7 +46,7 @@ export default function StaffLeavePage() {
     <div className="max-w-4xl mx-auto space-y-5 p-4 lg:p-6">
       {/* Hero */}
       <div className="rounded-tile p-6 lg:p-8 text-white bg-action-press">
-        <h1 className="text-2xl lg:text-3xl font-bold">{t('leave.pageTitle')}</h1>
+        <h1 className="text-2xl lg:font-display text-[24px] tracking-[-0.02em]">{t('leave.pageTitle')}</h1>
         <p className="mt-1 text-white/70">{t('leave.pageSubtitle')}</p>
       </div>
 
@@ -63,7 +63,7 @@ export default function StaffLeavePage() {
           <button
             key={tKey}
             onClick={() => setTab(tKey)}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
+            className={`px-4 py-2 rounded-control text-sm font-semibold transition-all ${
               tab === tKey ? 'bg-action text-white' : 'bg-tile border border-rule text-muted hover:bg-canvas'
             }`}
           >

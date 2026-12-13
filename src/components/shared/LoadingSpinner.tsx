@@ -31,7 +31,7 @@ export default function LoadingSpinner({ size = 'md' }: { size?: 'sm' | 'md' | '
         {/* Soft outer halo for depth on flat backgrounds */}
         <div className="absolute -inset-1 rounded-full bg-action-press/5 animate-pulse" />
         {/* Logo chip */}
-        <div className={`absolute inset-0 m-auto ${CHIP[size]} rounded-full bg-tile shadow-md flex items-center justify-center overflow-hidden`}>
+        <div className={`absolute inset-0 m-auto ${CHIP[size]} rounded-full bg-tile shadow-sm flex items-center justify-center overflow-hidden`}>
           <Image
             src="/E-Vuze Logo.svg"
             alt="E-Vuze"

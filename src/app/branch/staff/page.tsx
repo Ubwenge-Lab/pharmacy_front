@@ -63,7 +63,7 @@ export default function BranchStaffPage() {
   {/* Hero */}
   <div className="rounded-tile p-6 bg-[#EBF4FF] flex items-start justify-between gap-4">
   <div>
-  <h1 className="text-2xl font-bold text-[var(--color-action-press)]">{t('staffMgmt.staffManagement')}</h1>
+  <h1 className="font-display text-[19px] tracking-[-0.01em] text-[var(--color-action-press)]">{t('staffMgmt.staffManagement')}</h1>
   <p className="text-sm font-medium mt-1" style={{ color: 'var(--color-action)' }}>
   {list.length} {t('staffMgmt.membersInBranch')}
   </p>
@@ -143,7 +143,7 @@ export default function BranchStaffPage() {
   {/* View */}
   <button
   onClick={() => router.push(`/branch/staff/${s.id}`)}
-  className="p-1.5 rounded-lg border border-rule text-[var(--color-action)] hover:bg-wash transition-colors"
+  className="p-1.5 rounded-control border border-rule text-[var(--color-action)] hover:bg-wash transition-colors"
   title={t('common.view')}
   >
   <EyeIcon className="w-4 h-4" />
@@ -152,7 +152,7 @@ export default function BranchStaffPage() {
   {/* Reset / reassign (placeholder — navigates to detail) */}
   <button
   onClick={() => router.push(`/branch/staff/${s.id}`)}
-  className="p-1.5 rounded-lg border border-rule text-muted hover:bg-canvas transition-colors"
+  className="p-1.5 rounded-control border border-rule text-muted hover:bg-canvas transition-colors"
   title={t('staffMgmt.resetPassword')}
   >
   <ArrowPathIcon className="w-4 h-4" />
@@ -162,7 +162,7 @@ export default function BranchStaffPage() {
   <button
   onClick={() => handleDelete(s.id, `${s.firstName} ${s.lastName}`)}
   disabled={deletingId === s.id}
-  className="p-1.5 rounded-lg border border-rule text-accent hover:bg-accent-wash transition-colors disabled:opacity-50"
+  className="p-1.5 rounded-control border border-rule text-accent hover:bg-accent-wash transition-colors disabled:opacity-50"
   title={t('staffMgmt.remove')}
   >
   <TrashIcon className="w-4 h-4" />

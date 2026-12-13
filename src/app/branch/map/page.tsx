@@ -54,7 +54,7 @@ function SisterCard({
   >
   <div className="flex items-center gap-2.5">
   <div
-  className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+  className="w-8 h-8 rounded-control flex items-center justify-center shrink-0"
   style={{ backgroundColor: active ? '#6366F133' : 'var(--color-canvas)' }}
   >
   <GitBranch size={14} style={{ color: active ? '#6366F1' : 'var(--color-muted)' }} />
@@ -98,7 +98,7 @@ function CompetitorCard({
   >
   <div className="flex items-center gap-2.5">
   <div
-  className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+  className="w-8 h-8 rounded-control flex items-center justify-center shrink-0"
   style={{ backgroundColor: active ? '#FEE2E2' : '#FFF5F5' }}
   >
   <Building2 size={14} style={{ color: active ? RED : '#FCA5A5' }} />
@@ -250,7 +250,7 @@ export default function BranchMapPage() {
   <Navigation size={18} className="text-[var(--color-action)]" />
   <p className="text-[var(--color-action)] text-sm font-medium">Branch Location</p>
   </div>
-  <h1 className="text-2xl lg:text-3xl font-bold text-[var(--color-action-press)]">Network Map</h1>
+  <h1 className="text-2xl lg:font-display text-[24px] tracking-[-0.02em] text-[var(--color-action-press)]">Network Map</h1>
   <p className="mt-1 text-white/60 text-sm">
   Your branch, sister branches, and nearby competitors
   </p>
@@ -368,7 +368,7 @@ export default function BranchMapPage() {
   >
   <div className="flex items-center gap-2">
   <div
-  className="w-8 h-8 rounded-lg flex items-center justify-center"
+  className="w-8 h-8 rounded-control flex items-center justify-center"
   style={{ backgroundColor: TEAL }}
   >
   <Navigation size={14} className="text-white" />

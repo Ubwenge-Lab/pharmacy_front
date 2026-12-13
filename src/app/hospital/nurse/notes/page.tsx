@@ -110,7 +110,7 @@ export default function NursingNotesPage() {
   {/* Header */}
   <div className="rounded-tile p-6 sm:p-8 shadow-sm relative overflow-hidden" style={{ background: 'var(--color-wash)' }}>
   <div className="relative z-10">
-  <h1 className="text-2xl sm:text-3xl font-bold text-[var(--color-action-press)]">{t('hospital.nursesNotesTitle')}</h1>
+  <h1 className="text-2xl sm:font-display text-[24px] tracking-[-0.02em] text-[var(--color-action-press)]">{t('hospital.nursesNotesTitle')}</h1>
   <p className="mt-2 max-w-2xl font-medium" style={{ color: 'var(--color-action)' }}>{t('hospital.nursesNotesSubtitle')}</p>
   </div>
   <div className="absolute top-0 right-0 w-64 h-64 bg-canvas opacity-5 rounded-full -mr-20 -mt-20 blur-3xl" />
@@ -155,7 +155,7 @@ export default function NursingNotesPage() {
   <p className="py-8 text-center text-sm font-semibold text-[var(--color-muted)]">{t('hospital.noNotesFound')}</p>
   )}
   {!loadingNotes && filteredNotes.map((note) => (
-  <div key={note.id} className="p-4 bg-tile border border-[var(--color-rule)] rounded-tile shadow-sm hover:shadow-md transition-all cursor-pointer group">
+  <div key={note.id} className="p-4 bg-tile border border-[var(--color-rule)] rounded-tile shadow-sm hover:shadow-sm transition-all cursor-pointer group">
   <div className="flex justify-between items-start gap-2 mb-2">
   <h4 className="text-sm font-black text-[var(--color-action-press)]">{note.patientName}</h4>
   <span className="shrink-0 text-[10px] font-bold text-[var(--color-muted)]">{note.time}</span>
@@ -214,7 +214,7 @@ export default function NursingNotesPage() {
   <button
   onClick={submitDocumentation}
   disabled={!selectedPatientId || !observationNotes || submitting}
-  className="px-8 py-3 bg-[var(--color-action)] text-white text-sm font-bold rounded-control hover:bg-[#0EA5E9] transition-all shadow-md flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+  className="px-8 py-3 bg-[var(--color-action)] text-white text-sm font-bold rounded-control hover:bg-[#0EA5E9] transition-all shadow-sm flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
   >
   <Save className="w-4 h-4" /> {submitting ? t('common.saving') : t('hospital.submitDocumentation')}
   </button>

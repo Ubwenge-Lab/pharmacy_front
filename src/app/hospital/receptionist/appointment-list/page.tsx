@@ -136,7 +136,7 @@ export default function HospitalReceptionistAppointmentListPage() {
   <Icon className="h-6 w-6" style={{ color: card.iconColor }} />
   </div>
   <div>
-  <h2 className="text-3xl font-bold text-ink">{card.title}</h2>
+  <h2 className="font-display text-[24px] tracking-[-0.02em] text-ink">{card.title}</h2>
   <p className="mt-1 text-sm text-muted">{card.label}</p>
   </div>
   </div>
@@ -153,7 +153,7 @@ export default function HospitalReceptionistAppointmentListPage() {
   value={searchTerm}
   onChange={(e) => setSearchTerm(e.target.value)}
   placeholder={t('hospital.searchPatient', 'Search Patient...')}
-  className="w-full rounded-lg border border-rule-strong py-2 pl-9 pr-3 text-xs focus:border-action/30 focus:ring-1 focus:ring-action/30 outline-none"
+  className="w-full rounded-control border border-rule-strong py-2 pl-9 pr-3 text-xs focus:border-action/30 focus:ring-1 focus:ring-action/30 outline-none"
   />
   </div>
   <select
@@ -240,14 +240,14 @@ export default function HospitalReceptionistAppointmentListPage() {
   {patient.status === 'SCHEDULED' && (
   <button
   onClick={(e) => { e.stopPropagation(); }}
-  className="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium bg-wash text-white hover:bg-wash"
+  className="inline-flex items-center px-3 py-1.5 rounded-control text-sm font-medium bg-wash text-white hover:bg-wash"
   >
   {t('hospital.checkIn')}
   </button>
   )}
   <button
   onClick={(e) => { e.stopPropagation(); setSelectedPatient(patient); }}
-  className="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium border border-rule bg-tile text-ink hover:bg-canvas"
+  className="inline-flex items-center px-3 py-1.5 rounded-control text-sm font-medium border border-rule bg-tile text-ink hover:bg-canvas"
   >
   {t('hospital.details')}
   </button>
@@ -255,7 +255,7 @@ export default function HospitalReceptionistAppointmentListPage() {
   {patient.status !== 'CANCELLED' && (
   <button
   onClick={(e) => { e.stopPropagation(); }}
-  className="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium border border-rule bg-tile text-ink hover:bg-canvas"
+  className="inline-flex items-center px-3 py-1.5 rounded-control text-sm font-medium border border-rule bg-tile text-ink hover:bg-canvas"
   >
   {t('hospital.reschedule')}
   </button>
@@ -264,7 +264,7 @@ export default function HospitalReceptionistAppointmentListPage() {
   {patient.status !== 'CANCELLED' && (
   <button
   onClick={(e) => { e.stopPropagation(); }}
-  className="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium bg-accent-wash text-white hover:bg-accent-wash"
+  className="inline-flex items-center px-3 py-1.5 rounded-control text-sm font-medium bg-accent-wash text-white hover:bg-accent-wash"
   >
   {t('common.cancel')}
   </button>

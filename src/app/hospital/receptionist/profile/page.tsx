@@ -73,7 +73,7 @@ export default function ReceptionistProfilePage() {
 
   {/* ── Hero header ── */}
   <div className="rounded-tile px-6 sm:px-10 py-7" style={{ background: 'var(--color-wash)' }}>
-  <h1 className="text-3xl sm:text-4xl font-bold" style={{ color: NAVY }}>{t('hospital.myProfile', 'My Profile')}</h1>
+  <h1 className="text-3xl sm:font-display text-[30px] tracking-[-0.02em]" style={{ color: NAVY }}>{t('hospital.myProfile', 'My Profile')}</h1>
   <p className="mt-2 text-sm sm:text-base" style={{ color: TEAL }}>
   {t('hospital.updatePersonalInfo', 'Update your personal information')}
   </p>

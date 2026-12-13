@@ -314,14 +314,14 @@ export default function SearchPage() {
           {!medLoading && searched && medications.length > 0 && (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {medications.map((med) => (
-                <div key={med.id} className="bg-tile  rounded-tile shadow-lg hover:shadow-xl transition-all overflow-hidden">
+                <div key={med.id} className="bg-tile  rounded-tile shadow-sm hover:shadow-xl transition-all overflow-hidden">
                   <div className="p-6 space-y-4">
                     <div>
                       <h3 className="font-bold text-xl text-ink  mb-1">{med.name}</h3>
                       <p className="text-sm text-muted">{t('search.availableAt')} {med.pharmacy?.name}</p>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-2xl font-bold text-action">
+                      <span className="font-display text-[19px] tracking-[-0.01em] text-action">
                         RWF {med.price?.toLocaleString()}
                       </span>
                       <span className={`px-3 py-1 rounded-full text-xs font-semibold ${med.quantity > 0 ? 'bg-wash text-action-press' : 'bg-accent-wash text-accent'}`}>

@@ -60,12 +60,12 @@ export default function StaffChangePasswordPage() {
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-action-press">
       <div className="w-full max-w-md">
-        <div className="bg-tile rounded-tile shadow-lg p-8">
+        <div className="bg-tile rounded-tile shadow-sm p-8">
           <div className="text-center mb-8">
             <div className="w-14 h-14 rounded-tile flex items-center justify-center mx-auto mb-4 bg-action">
               <ShieldCheckIcon className="w-7 h-7 text-action" />
             </div>
-            <h1 className="text-2xl font-bold text-ink">{t('staff.welcomeTitle')}</h1>
+            <h1 className="font-display text-[19px] tracking-[-0.01em] text-ink">{t('staff.welcomeTitle')}</h1>
             <p className="text-sm text-muted mt-2">
               {t('staff.permanentPasswordDesc')}
             </p>
@@ -87,7 +87,7 @@ export default function StaffChangePasswordPage() {
                     value={form[key as keyof typeof form]}
                     onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
                     placeholder={placeholder}
-                    className="w-full pl-9 pr-9 py-2.5 border border-rule-strong rounded-lg text-sm outline-none focus:border-action"
+                    className="w-full pl-9 pr-9 py-2.5 border border-rule-strong rounded-control text-sm outline-none focus:border-action"
                   />
                   <button type="button" onClick={() => toggle(field)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-muted"

@@ -180,7 +180,7 @@ export default function HospitalDoctorPrescriptionPage() {
   placeholder={t('common.search', 'Search')}
   value={search}
   onChange={e => setSearch(e.target.value)}
-  className="w-full px-3 py-1.5 text-xs border border-rule rounded-lg bg-canvas focus:outline-none"
+  className="w-full px-3 py-1.5 text-xs border border-rule rounded-control bg-canvas focus:outline-none"
   />
   </div>
 
@@ -323,7 +323,7 @@ export default function HospitalDoctorPrescriptionPage() {
   value={med.name}
   onChange={e => updateMed(med.key, 'name', e.target.value)}
   placeholder="e.g. Amoxicillin 500mg"
-  className="w-full px-3 py-1.5 text-xs border border-rule rounded-lg focus:outline-none focus:ring-1 focus:ring-action/30"
+  className="w-full px-3 py-1.5 text-xs border border-rule rounded-control focus:outline-none focus:ring-1 focus:ring-action/30"
   required
   />
   </div>
@@ -334,7 +334,7 @@ export default function HospitalDoctorPrescriptionPage() {
   value={med.dosage}
   onChange={e => updateMed(med.key, 'dosage', e.target.value)}
   placeholder="1 capsule"
-  className="w-full px-3 py-1.5 text-xs border border-rule rounded-lg focus:outline-none focus:ring-1 focus:ring-action/30"
+  className="w-full px-3 py-1.5 text-xs border border-rule rounded-control focus:outline-none focus:ring-1 focus:ring-action/30"
   required
   />
   </div>
@@ -345,7 +345,7 @@ export default function HospitalDoctorPrescriptionPage() {
   value={med.frequency}
   onChange={e => updateMed(med.key, 'frequency', e.target.value)}
   placeholder="3× daily"
-  className="w-full px-3 py-1.5 text-xs border border-rule rounded-lg focus:outline-none focus:ring-1 focus:ring-action/30"
+  className="w-full px-3 py-1.5 text-xs border border-rule rounded-control focus:outline-none focus:ring-1 focus:ring-action/30"
   required
   />
   </div>
@@ -356,13 +356,13 @@ export default function HospitalDoctorPrescriptionPage() {
   value={med.duration}
   onChange={e => updateMed(med.key, 'duration', e.target.value)}
   placeholder="7 days"
-  className="w-full px-3 py-1.5 text-xs border border-rule rounded-lg focus:outline-none focus:ring-1 focus:ring-action/30"
+  className="w-full px-3 py-1.5 text-xs border border-rule rounded-control focus:outline-none focus:ring-1 focus:ring-action/30"
   required
   />
   </div>
   <div>
   <label className="text-xs text-muted mb-0.5 block">Qty</label>
-  <div className="flex items-center gap-1.5 bg-tile rounded-lg border border-rule px-2 py-1">
+  <div className="flex items-center gap-1.5 bg-tile rounded-control border border-rule px-2 py-1">
   <button type="button" onClick={() => updateMed(med.key, 'quantity', Math.max(1, Number(med.quantity) - 1))}
   className="w-5 h-5 rounded-full flex items-center justify-center text-muted hover:bg-canvas">
   <Minus size={10} />

@@ -161,7 +161,7 @@ export default function OrderDetailsPage() {
       <div className="bg-action rounded-tile shadow-xl p-8 text-white">
       <div className="flex justify-between items-start flex-wrap gap-4">
         <div>
-          <h1 className="text-3xl font-bold mb-2">
+          <h1 className="font-display text-[24px] tracking-[-0.02em] mb-2">
             {t('orders.orderNumber')}: #{order.orderNumber || order.id.slice(0, 8)}
             </h1>
           <p className="text-muted">{new Date(order.createdAt).toLocaleString()}</p>
@@ -178,7 +178,7 @@ export default function OrderDetailsPage() {
                 const isCurrent = order.status === status || (order.status === 'COMPLETED' && index === statusSteps.length - 1);
                 return (
                   <div key={status} className="flex flex-col items-center flex-1">
-                  <div className={`w-12 h-12 rounded-full flex items-center justify-center font-bold transition-all ${isComplete ? 'bg-tile text-ink shadow-lg' : 'bg-tile/30 text-white/70'} ${isCurrent ? 'ring-4 ring-white/50 scale-110' : ''}`}>
+                  <div className={`w-12 h-12 rounded-full flex items-center justify-center font-bold transition-all ${isComplete ? 'bg-tile text-ink shadow-sm' : 'bg-tile/30 text-white/70'} ${isCurrent ? 'ring-4 ring-white/50 scale-110' : ''}`}>
                     {isComplete ? '✓' : index + 1}
                     </div>
                   <p className="text-xs mt-2 text-center text-white/90 font-medium">{t(STATUS_LABEL_KEYS[status] ?? status)}</p>
@@ -198,7 +198,7 @@ export default function OrderDetailsPage() {
       </div>
 
     {/* Pharmacy Info */}
-      <div className="bg-tile rounded-tile shadow-lg p-6">
+      <div className="bg-tile rounded-tile shadow-sm p-6">
       <h2 className="font-bold text-xl mb-4 text-ink ">{t('orders.pharmacyInfo')}</h2>
       <div className="space-y-3">
         <div className="flex items-center gap-3">
@@ -217,7 +217,7 @@ export default function OrderDetailsPage() {
     </div>
 
     {/* Medications */}
-      <div className="bg-tile rounded-tile shadow-lg p-6">
+      <div className="bg-tile rounded-tile shadow-sm p-6">
       <h2 className="font-bold text-xl mb-4 text-ink ">{t('orders.medications')}</h2>
       <div className="space-y-4">
         {order.orderItems?.map((item: any) => (
@@ -238,7 +238,7 @@ export default function OrderDetailsPage() {
 
     {/* Delivery Info */}
       {order.type === 'DELIVERY' && (
-        <div className="bg-tile rounded-tile shadow-lg p-6">
+        <div className="bg-tile rounded-tile shadow-sm p-6">
         <h2 className="font-bold text-xl mb-4 text-ink ">{t('orders.deliveryInfo')} </h2>
         <div className="space-y-2 text-ink ">
           <p><strong>{t('orders.address')}:</strong> {order.deliveryAddress}</p>
@@ -249,7 +249,7 @@ export default function OrderDetailsPage() {
     )}
 
       {/* Payment Summary */}
-      <div className="bg-canvas  rounded-tile shadow-lg p-6">
+      <div className="bg-canvas  rounded-tile shadow-sm p-6">
       <h2 className="font-bold text-xl mb-4 text-ink ">{t('orders.paymentSummary')}</h2>
       <div className="space-y-3">
         <div className="flex justify-between text-ink ">
@@ -335,7 +335,7 @@ export default function OrderDetailsPage() {
 
     {/* Prescription Info */}
       {order.prescription && (
-        <div className="bg-tile rounded-tile shadow-lg p-6">
+        <div className="bg-tile rounded-tile shadow-sm p-6">
         <h2 className="font-bold text-xl mb-4 text-ink ">{t('orders2.prescriptionInfo')}</h2>
         <div className="space-y-2 text-ink ">
           <p className="flex items-center gap-2"><strong>{t('orders2.status')}</strong> <StatusBadge status={order.prescription.status} /></p>
@@ -350,19 +350,19 @@ export default function OrderDetailsPage() {
 
       {/* Cancel Order */}
       {canCancel && (
-        <div className="bg-tile rounded-tile shadow-lg p-6 space-y-4">
+        <div className="bg-tile rounded-tile shadow-sm p-6 space-y-4">
         <h3 className="font-bold text-lg text-ink ">{t('orders2.cancelOrder')}</h3>
         <textarea
             value={cancellationReason}
             onChange={(e) => setCancellationReason(e.target.value)}
             placeholder={t('orders2.cancellationReason')}
-            className="w-full px-4 py-3 border-2 border-rule-strong   rounded-control focus:ring-2 focus:ring-accent focus:border-transparent outline-none transition-all resize-none"
+            className="w-full px-4 py-3 border border-rule   rounded-control focus:ring-2 focus:ring-accent focus:border-transparent outline-none transition-all resize-none"
             rows={3}
           />
         <button
             onClick={handleCancelOrder}
             disabled={cancelling || !cancellationReason.trim()}
-            className="w-full bg-accent hover:bg-accent/90 text-white py-4 rounded-control font-bold transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full bg-accent hover:bg-accent/90 text-white py-4 rounded-control font-bold transition-all shadow-sm hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
           >
           {cancelling ? t('orders.cancelling') : t('orders.cancelOrder')}
           </button>

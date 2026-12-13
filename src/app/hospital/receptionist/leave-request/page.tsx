@@ -201,7 +201,7 @@ export default function HospitalReceptionistLeaveRequestPage() {
   <select
   value={leaveType}
   onChange={(e) => setLeaveType(e.target.value)}
-  className="mt-2 w-full rounded-lg border border-rule px-3 py-2 text-sm bg-tile"
+  className="mt-2 w-full rounded-control border border-rule px-3 py-2 text-sm bg-tile"
   aria-label={t('hospital.thLeaveType')} >
   <option value="">{t('hospital.selectLeaveType')}</option>
   <option value="Annual Leave">{t('hospital.annualLeave')}</option>
@@ -216,7 +216,7 @@ export default function HospitalReceptionistLeaveRequestPage() {
   type="date"
   value={startDate}
   onChange={(e) => setStartDate(e.target.value)}
-  className="mt-2 w-full rounded-lg border border-rule px-3 py-2 text-sm bg-tile"
+  className="mt-2 w-full rounded-control border border-rule px-3 py-2 text-sm bg-tile"
   />
   </div>
   <div>
@@ -225,7 +225,7 @@ export default function HospitalReceptionistLeaveRequestPage() {
   type="date"
   value={endDate}
   onChange={(e) => setEndDate(e.target.value)}
-  className="mt-2 w-full rounded-lg border border-rule px-3 py-2 text-sm bg-tile"
+  className="mt-2 w-full rounded-control border border-rule px-3 py-2 text-sm bg-tile"
   />
   </div>
   </div>
@@ -237,14 +237,14 @@ export default function HospitalReceptionistLeaveRequestPage() {
   onChange={(e) => setReason(e.target.value)}
   placeholder={t('hospital.reasonPlaceholder')}
   rows={4}
-  className="mt-2 w-full rounded-lg border border-rule px-3 py-2 text-sm bg-tile resize-none"
+  className="mt-2 w-full rounded-control border border-rule px-3 py-2 text-sm bg-tile resize-none"
   />
   </div>
 
   <div className="mt-4">
   <label className="block text-xs font-medium text-muted">{t('hospital.supportingDocuments')}</label>
   <div className="mt-2">
-  <label className="flex items-center justify-center gap-2 rounded-lg border-2 border-dashed border-rule px-4 py-3 text-sm text-muted cursor-pointer hover:bg-canvas">
+  <label className="flex items-center justify-center gap-2 rounded-control border-2 border-dashed border-rule px-4 py-3 text-sm text-muted cursor-pointer hover:bg-canvas">
   <svg className="w-4 h-4 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>
   <span>{t('hospital.uploadFileHint')}</span>
   <input ref={fileInputRef} onChange={onFileChange} type="file" className="hidden" />
@@ -256,7 +256,7 @@ export default function HospitalReceptionistLeaveRequestPage() {
   <div className="mt-6">
   <button
   onClick={submitLeaveRequest}
-  className="w-full rounded-lg bg-wash hover:bg-wash text-white px-4 py-2 text-sm font-semibold"
+  className="w-full rounded-control bg-wash hover:bg-wash text-white px-4 py-2 text-sm font-semibold"
   >
   {t('hospital.submitLeaveRequest')}
   </button>
@@ -296,7 +296,7 @@ export default function HospitalReceptionistLeaveRequestPage() {
   <div className="inline-flex items-center gap-2 justify-end">
   <button
   onClick={() => viewRequest(r)}
-  className="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium border border-rule bg-tile text-ink hover:bg-canvas"
+  className="inline-flex items-center px-3 py-1.5 rounded-control text-sm font-medium border border-rule bg-tile text-ink hover:bg-canvas"
   >
   {t('common.view')}
   </button>
@@ -304,7 +304,7 @@ export default function HospitalReceptionistLeaveRequestPage() {
   {r.status === 'PENDING' && (
   <button
   onClick={(e) => cancelRequest(e, r.id)}
-  className="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium bg-accent-wash text-white hover:bg-accent-wash"
+  className="inline-flex items-center px-3 py-1.5 rounded-control text-sm font-medium bg-accent-wash text-white hover:bg-accent-wash"
   >
   {t('common.cancel')}
   </button>

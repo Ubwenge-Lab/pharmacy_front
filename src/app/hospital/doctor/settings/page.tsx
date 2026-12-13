@@ -96,7 +96,7 @@ export default function HospitalDoctorSettingsPage() {
   {/* Hero */}
   <div className="rounded-tile px-6 sm:px-10 py-8 sm:py-10 flex items-center justify-between" style={{ background: 'var(--color-wash)' }}>
   <div>
-  <h1 className="text-3xl sm:text-4xl font-bold" style={{ color: NAVY }}>{t('hospital.settings', 'Settings')}</h1>
+  <h1 className="text-3xl sm:font-display text-[30px] tracking-[-0.02em]" style={{ color: NAVY }}>{t('hospital.settings', 'Settings')}</h1>
   <p className="mt-2 text-sm sm:text-base" style={{ color: 'var(--color-action)' }}>
   {t('hospital.settingsSubtitle', 'Manage your profile and account preferences')}
   </p>
@@ -139,7 +139,7 @@ export default function HospitalDoctorSettingsPage() {
 
   <div className="flex flex-col lg:flex-row gap-6 items-start">
   {/* Doctor card */}
-  <div className="w-full lg:w-72 lg:shrink-0 bg-tile rounded-tile border border-rule shadow-md p-6 sm:p-7 flex flex-col items-center text-center">
+  <div className="w-full lg:w-72 lg:shrink-0 bg-tile rounded-tile border border-rule shadow-sm p-6 sm:p-7 flex flex-col items-center text-center">
   {loading ? (
   <div className="animate-pulse space-y-3 w-full">
   <div className="w-20 h-20 rounded-full bg-rule mx-auto" />
@@ -148,7 +148,7 @@ export default function HospitalDoctorSettingsPage() {
   </div>
   ) : (
   <>
-  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full flex items-center justify-center text-white text-2xl sm:text-3xl font-bold mb-4"
+  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full flex items-center justify-center text-white text-2xl sm:font-display text-[24px] tracking-[-0.02em] mb-4"
   style={{ background: GRADIENT }}>
   {initials}
   </div>
@@ -179,7 +179,7 @@ export default function HospitalDoctorSettingsPage() {
 
   {/* PROFILE TAB */}
   {activeTab === 'profile' && (
-  <div className="bg-tile rounded-tile border border-rule shadow-md p-6 sm:p-8">
+  <div className="bg-tile rounded-tile border border-rule shadow-sm p-6 sm:p-8">
   <div className="flex items-center justify-between mb-4">
   <h2 className="text-base font-bold" style={{ color: NAVY }}>{t('hospital.profileInformation', 'Profile Information')}</h2>
   </div>
@@ -222,7 +222,7 @@ export default function HospitalDoctorSettingsPage() {
 
   {/* DEPARTMENT TAB */}
   {activeTab === 'department' && (
-  <div className="bg-tile rounded-tile border border-rule shadow-md p-6 sm:p-8">
+  <div className="bg-tile rounded-tile border border-rule shadow-sm p-6 sm:p-8">
   <div className="flex items-center justify-between mb-6">
   <h2 className="text-base font-bold" style={{ color: NAVY }}>{t('hospital.departmentDetails', 'Department Details')}</h2>
   <span className="flex items-center gap-1.5 text-sm font-semibold text-action">
@@ -261,7 +261,7 @@ export default function HospitalDoctorSettingsPage() {
 
   {/* CHANGE PASSWORD TAB */}
   {activeTab === 'changePassword' && (
-  <div className="bg-tile rounded-tile border border-rule shadow-md p-6 sm:p-8">
+  <div className="bg-tile rounded-tile border border-rule shadow-sm p-6 sm:p-8">
   <h2 className="text-base font-bold mb-6" style={{ color: NAVY }}>{t('common.changePassword', 'Change Password')}</h2>
   <form onSubmit={handlePasswordChange} className="space-y-5">
   {[

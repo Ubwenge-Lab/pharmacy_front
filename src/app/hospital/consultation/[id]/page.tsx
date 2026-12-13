@@ -211,7 +211,7 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
   if (error || !config) {
   return (
   <div className="flex flex-col items-center justify-center min-h-screen bg-canvas text-white p-6">
-  <div className="bg-canvas border border-accent/30/20 p-8 rounded-tile max-w-md w-full text-center shadow-lg shadow-red-500/5">
+  <div className="bg-canvas border border-accent/30/20 p-8 rounded-tile max-w-md w-full text-center shadow-sm shadow-red-500/5">
   <ShieldAlert className="mx-auto text-accent mb-4" size={48} />
   <h2 className="text-xl font-bold text-muted mb-2">Failed to Enter Consultation</h2>
   <p className="text-muted text-sm mb-6">{error || 'Appointment data is unavailable.'}</p>
@@ -261,7 +261,7 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
   <div className="flex-1 bg-canvas/50 p-4 relative flex items-center justify-center">
   <div 
   ref={jitsiContainerRef} 
-  className="w-full h-full rounded-tile overflow-hidden shadow-lg border border-rule bg-canvas relative"
+  className="w-full h-full rounded-tile overflow-hidden shadow-sm border border-rule bg-canvas relative"
   >
   {/* Fallback frame before local connection joins */}
   {!isJoined && (
@@ -273,7 +273,7 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
   </p>
   <button
   onClick={() => simulateEvent('JOIN')}
-  className="px-6 py-2.5 bg-wash hover:bg-wash text-white rounded-control font-medium transition-all shadow-lg shadow-teal-600/20 text-sm"
+  className="px-6 py-2.5 bg-wash hover:bg-wash text-white rounded-control font-medium transition-all shadow-sm shadow-teal-600/20 text-sm"
   >
   Join Meeting Call
   </button>
@@ -283,7 +283,7 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
   </div>
 
   {/* Simulation Controls for testing without active logins */}
-  <div className={`absolute bottom-6 left-6 z-20 bg-canvas/95 border border-rule/80 p-4 rounded-tile backdrop-blur-lg shadow-lg transition-all duration-300 ${isSimulatorCollapsed ? 'w-48' : 'max-w-sm w-[calc(100%-3rem)]'} flex flex-col gap-3`}>
+  <div className={`absolute bottom-6 left-6 z-20 bg-canvas/95 border border-rule/80 p-4 rounded-tile backdrop-blur-lg shadow-sm transition-all duration-300 ${isSimulatorCollapsed ? 'w-48' : 'max-w-sm w-[calc(100%-3rem)]'} flex flex-col gap-3`}>
   <div className="flex justify-between items-center border-b border-rule pb-2 gap-4">
   <p className="text-[10px] font-semibold text-muted uppercase tracking-wider truncate">
   {isSimulatorCollapsed ? 'Simulator' : 'Test Simulator (Bypassed Auth)'}
@@ -376,7 +376,7 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
 
   <div className="space-y-1">
   <p className="text-xs text-muted font-medium">Reason for Consultation</p>
-  <p className="text-sm bg-canvas/30 p-3 rounded-lg text-muted italic border border-rule">
+  <p className="text-sm bg-canvas/30 p-3 rounded-control text-muted italic border border-rule">
  "{config.reason || 'No description provided.'}"
   </p>
   </div>
@@ -446,7 +446,7 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
   {config.triageVitals?.nurseNotes && (
   <div className="space-y-1.5 mt-4">
   <p className="text-xs text-muted font-medium">Triage Nurse Comments</p>
-  <div className="p-3 bg-canvas/40 border border-rule rounded-lg text-xs text-muted leading-relaxed">
+  <div className="p-3 bg-canvas/40 border border-rule rounded-control text-xs text-muted leading-relaxed">
   {config.triageVitals.nurseNotes}
   </div>
   </div>

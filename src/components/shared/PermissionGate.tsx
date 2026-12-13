@@ -50,7 +50,7 @@ export default function PermissionGate({
 
   return (
     <span
-      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-canvas text-muted cursor-not-allowed select-none"
+      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-control text-xs font-medium bg-canvas text-muted cursor-not-allowed select-none"
       title={lockedMessage}
     >
       <LockClosedIcon className="w-3 h-3" />

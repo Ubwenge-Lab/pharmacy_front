@@ -435,7 +435,7 @@ export default function PharmacyDashboardPage() {
 
                 <Link
                   href="/pharmacy/orders"
-                  className="mt-3 block rounded-control bg-white px-3 py-2 text-center text-[12px] font-semibold text-action"
+                  className="mt-3 block rounded-control bg-tile px-3 py-2 text-center text-[12px] font-semibold text-action"
                 >
                   Open order
                 </Link>

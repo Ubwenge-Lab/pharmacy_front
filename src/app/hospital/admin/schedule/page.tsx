@@ -205,9 +205,9 @@ export default function HospitalAdminSchedulePage() {
   <div className="space-y-6">
   {/* Hero */}
   <div className="rounded-tile px-8 py-7" style={{ background: 'var(--color-wash)' }}>
-  <h1 className="text-2xl sm:text-3xl font-bold uppercase tracking-tight" style={{ color: 'var(--color-action-press)' }}>{t('hospital.schedule')}</h1>
+  <h1 className="text-2xl sm:font-display text-[24px] tracking-[-0.02em] uppercase tracking-tight" style={{ color: 'var(--color-action-press)' }}>{t('hospital.schedule')}</h1>
   <p className="mt-1 text-xs font-semibold" style={{ color: 'var(--color-action)' }}>{t('hospital.scheduleSubtitle')}</p>
-  <button onClick={() => setCurrentDate(new Date())} className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-white px-4 py-2 rounded-lg" style={{ background: 'var(--color-action)' }}>
+  <button onClick={() => setCurrentDate(new Date())} className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-white px-4 py-2 rounded-control" style={{ background: 'var(--color-action)' }}>
   <CalendarIcon className="w-4 h-4" />
   {t('hospital.thisWeek')}
   </button>
@@ -216,20 +216,20 @@ export default function HospitalAdminSchedulePage() {
   {/* Controls */}
   <div className="flex flex-wrap items-center justify-between gap-3">
   <div className="flex items-center gap-1 bg-tile border border-rule p-1 rounded-control">
-  <button onClick={() => setViewMode('WEEK')} className={`px-5 py-1.5 rounded-lg text-sm font-semibold transition-all ${viewMode === 'WEEK' ? 'bg-wash text-action' : 'text-muted'}`}>{t('hospital.week')}</button>
-  <button onClick={() => setViewMode('MONTH')} className={`px-5 py-1.5 rounded-lg text-sm font-semibold transition-all ${viewMode === 'MONTH' ? 'bg-wash text-action' : 'text-muted'}`}>{t('hospital.month')}</button>
+  <button onClick={() => setViewMode('WEEK')} className={`px-5 py-1.5 rounded-control text-sm font-semibold transition-all ${viewMode === 'WEEK' ? 'bg-wash text-action' : 'text-muted'}`}>{t('hospital.week')}</button>
+  <button onClick={() => setViewMode('MONTH')} className={`px-5 py-1.5 rounded-control text-sm font-semibold transition-all ${viewMode === 'MONTH' ? 'bg-wash text-action' : 'text-muted'}`}>{t('hospital.month')}</button>
   </div>
 
   <div className="flex items-center gap-2">
-  <button onClick={goPrev} className="p-2 rounded-lg border border-rule hover:bg-canvas"><ChevronLeftIcon className="w-4 h-4 text-muted" /></button>
+  <button onClick={goPrev} className="p-2 rounded-control border border-rule hover:bg-canvas"><ChevronLeftIcon className="w-4 h-4 text-muted" /></button>
   <span className="text-sm font-semibold text-ink min-w-[180px] text-center">
   {viewMode === 'WEEK' ? `${format(weekDays[0], 'MMM d')} - ${format(weekDays[6], 'MMM d, yyyy')}` : format(currentDate, 'MMMM yyyy')}
   </span>
-  <button onClick={goNext} className="p-2 rounded-lg border border-rule hover:bg-canvas"><ChevronRightIcon className="w-4 h-4 text-muted" /></button>
+  <button onClick={goNext} className="p-2 rounded-control border border-rule hover:bg-canvas"><ChevronRightIcon className="w-4 h-4 text-muted" /></button>
   </div>
 
   <div className="flex items-center gap-2">
-  <button className="p-2 rounded-lg hover:bg-canvas text-muted"><Cog6ToothIcon className="w-5 h-5" /></button>
+  <button className="p-2 rounded-control hover:bg-canvas text-muted"><Cog6ToothIcon className="w-5 h-5" /></button>
   </div>
   </div>
 
@@ -245,7 +245,7 @@ export default function HospitalAdminSchedulePage() {
   placeholder={t('hospital.searchForPeople')}
   value={doctorSearch}
   onChange={e => setDoctorSearch(e.target.value)}
-  className="w-full pl-9 pr-3 py-2 text-xs bg-canvas border border-rule rounded-lg focus:outline-none focus:ring-2 focus:ring-action/30"
+  className="w-full pl-9 pr-3 py-2 text-xs bg-canvas border border-rule rounded-control focus:outline-none focus:ring-2 focus:ring-action/30"
   />
   </div>
 
@@ -258,7 +258,7 @@ export default function HospitalAdminSchedulePage() {
   <div className="space-y-1 max-h-48 overflow-y-auto">
   <button
   onClick={() => setSelectedDoctorId(null)}
-  className={`w-full text-left px-2 py-1.5 rounded-lg text-xs font-semibold transition-colors ${!selectedDoctorId ? 'bg-wash text-action' : 'text-muted hover:bg-canvas'}`}
+  className={`w-full text-left px-2 py-1.5 rounded-control text-xs font-semibold transition-colors ${!selectedDoctorId ? 'bg-wash text-action' : 'text-muted hover:bg-canvas'}`}
   >
   All doctors
   </button>
@@ -268,7 +268,7 @@ export default function HospitalAdminSchedulePage() {
   <button
   key={d.id}
   onClick={() => setSelectedDoctorId(d.id)}
-  className={`w-full text-left px-2 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-2 ${selectedDoctorId === d.id ? 'bg-wash text-action' : 'text-muted hover:bg-canvas'}`}
+  className={`w-full text-left px-2 py-1.5 rounded-control text-xs font-medium transition-colors flex items-center gap-2 ${selectedDoctorId === d.id ? 'bg-wash text-action' : 'text-muted hover:bg-canvas'}`}
   >
   <span className="w-2 h-2 rounded-full shrink-0" style={{ background: colorForDoctor(d.id) }} />
   <span className="truncate">{doctorName(d)}</span>
@@ -335,7 +335,7 @@ export default function HospitalAdminSchedulePage() {
   return (
   <div
   key={entry.id}
-  className="h-full rounded-lg border p-2"
+  className="h-full rounded-control border p-2"
   style={{ background: `${color}14`, borderColor: `${color}55`, color }}
   >
   <p className="text-[10px] font-semibold opacity-80">{format(new Date(entry.date), 'h:mm a')}</p>

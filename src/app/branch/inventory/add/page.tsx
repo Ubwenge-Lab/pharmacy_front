@@ -20,7 +20,7 @@ export default function BranchAddMedicationPage() {
   handleSubmit,
   } = useMedicationForm('branch');
 
-  const inputCls = 'w-full px-3 py-2.5 border border-rule rounded-lg text-sm outline-none focus:border-action/30 transition-colors';
+  const inputCls = 'w-full px-3 py-2.5 border border-rule rounded-control text-sm outline-none focus:border-action/30 transition-colors';
   const labelCls = 'block text-sm font-semibold text-ink mb-1';
 
   return (
@@ -32,7 +32,7 @@ export default function BranchAddMedicationPage() {
   </button>
 
   <div className="rounded-tile p-6 bg-[#EBF4FF]">
-  <h1 className="text-2xl font-bold text-[var(--color-action-press)]">{t('branch.addMedication')}</h1>
+  <h1 className="font-display text-[19px] tracking-[-0.01em] text-[var(--color-action-press)]">{t('branch.addMedication')}</h1>
   <p className="mt-1 text-white/70">{t('inventory.addMedicationBranchSubtitle')}</p>
   </div>
 

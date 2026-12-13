@@ -53,7 +53,7 @@ function VitalInput({ label, value, onChange, unit, placeholder }: {
   <label className="text-[10px] font-semibold uppercase tracking-wider text-muted">{label}</label>
   <div className="flex items-center gap-1">
   <input type="number" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder ?? '—'}
-  className="w-full rounded-lg border border-rule bg-canvas px-3 py-2 text-sm text-ink focus:border-action/30 focus:bg-tile focus:outline-none focus:ring-2 focus:ring-action/30" />
+  className="w-full rounded-control border border-rule bg-canvas px-3 py-2 text-sm text-ink focus:border-action/30 focus:bg-tile focus:outline-none focus:ring-2 focus:ring-action/30" />
   {unit && <span className="shrink-0 text-xs text-muted">{unit}</span>}
   </div>
   </div>
@@ -170,9 +170,9 @@ function TriageForm({ patient, appointmentId, queue, onSelectNext, onSaved }: {
   <div className="col-span-2 flex flex-col gap-1 sm:col-span-1">
   <label className="text-[10px] font-semibold uppercase tracking-wider text-muted">Blood Pressure</label>
   <div className="flex items-center gap-1">
-  <input type="number" value={vitals.systolic} onChange={(e) => set('systolic')(e.target.value)} placeholder="Systolic" className="w-full rounded-lg border border-rule bg-canvas px-3 py-2 text-sm focus:border-action/30 focus:bg-tile focus:outline-none focus:ring-2 focus:ring-action/30" />
+  <input type="number" value={vitals.systolic} onChange={(e) => set('systolic')(e.target.value)} placeholder="Systolic" className="w-full rounded-control border border-rule bg-canvas px-3 py-2 text-sm focus:border-action/30 focus:bg-tile focus:outline-none focus:ring-2 focus:ring-action/30" />
   <span className="text-muted">/</span>
-  <input type="number" value={vitals.diastolic} onChange={(e) => set('diastolic')(e.target.value)} placeholder="Diastolic" className="w-full rounded-lg border border-rule bg-canvas px-3 py-2 text-sm focus:border-action/30 focus:bg-tile focus:outline-none focus:ring-2 focus:ring-action/30" />
+  <input type="number" value={vitals.diastolic} onChange={(e) => set('diastolic')(e.target.value)} placeholder="Diastolic" className="w-full rounded-control border border-rule bg-canvas px-3 py-2 text-sm focus:border-action/30 focus:bg-tile focus:outline-none focus:ring-2 focus:ring-action/30" />
   <span className="shrink-0 text-xs text-muted">mmHg</span>
   </div>
   </div>
@@ -186,7 +186,7 @@ function TriageForm({ patient, appointmentId, queue, onSelectNext, onSaved }: {
   <div className="mt-4 flex flex-col gap-1">
   <label className="text-[10px] font-semibold uppercase tracking-wider text-muted">Notes</label>
   <textarea rows={3} value={vitals.notes} onChange={(e) => setVitals((prev) => ({ ...prev, notes: e.target.value }))} placeholder="Add any triage observations..."
-  className="w-full resize-none rounded-lg border border-rule bg-canvas px-3 py-2 text-sm text-ink focus:border-action/30 focus:bg-tile focus:outline-none focus:ring-2 focus:ring-action/30" />
+  className="w-full resize-none rounded-control border border-rule bg-canvas px-3 py-2 text-sm text-ink focus:border-action/30 focus:bg-tile focus:outline-none focus:ring-2 focus:ring-action/30" />
   </div>
   {error && <p className="mt-2 text-xs text-accent">{error}</p>}
   <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
@@ -263,11 +263,11 @@ function OutpatientTriageContent() {
   return (
   <div className="space-y-6">
   <div className="rounded-tile px-8 py-6" style={{ background: 'var(--color-wash)' }}>
-  <h1 className="text-3xl font-bold" style={{ color: NAVY }}>Outpatient Triage</h1>
+  <h1 className="font-display text-[24px] tracking-[-0.02em]" style={{ color: NAVY }}>Outpatient Triage</h1>
   <p className="mt-1 text-sm font-medium" style={{ color: TEAL }}>Record vitals for today&apos;s outpatient appointment queue</p>
   </div>
   <div className="flex items-center gap-2 rounded-control border border-action/30 bg-wash px-4 py-2.5 text-sm text-action">
-  <span className="rounded-lg bg-wash px-2 py-0.5 text-xs font-bold text-white">Outpatient Module</span>
+  <span className="rounded-control bg-wash px-2 py-0.5 text-xs font-bold text-white">Outpatient Module</span>
   <span className="text-xs text-action">This is the Outpatient Triage workflow — not the Inpatient Ward Round.</span>
   </div>
   <div className="flex flex-col gap-4 lg:flex-row lg:items-start">

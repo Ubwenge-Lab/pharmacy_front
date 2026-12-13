@@ -19,7 +19,7 @@ export default function LeaveBalanceSummary({ balances }: LeaveBalanceSummaryPro
       {balances.map((b) => (
         <div key={b.leaveType} className="bg-tile rounded-control border border-rule shadow-sm p-4">
           <p className="text-xs font-semibold text-muted uppercase tracking-wide">{b.label}</p>
-          <p className="text-2xl font-bold text-ink mt-1">
+          <p className="font-display text-[19px] tracking-[-0.01em] text-ink mt-1">
             {b.remainingDays}
             <span className="text-sm font-medium text-muted"> / {b.allocatedDays}</span>
           </p>

@@ -27,7 +27,7 @@ function fmt(n: number) {
 function RevenueTooltip({ active, payload, label }: any) {
   if (!active || !payload?.length) return null;
   return (
-  <div className="bg-tile border border-rule rounded-control shadow-lg p-3 text-xs">
+  <div className="bg-tile border border-rule rounded-control shadow-sm p-3 text-xs">
   <p className="font-semibold text-ink mb-1">{label}</p>
   {payload.map((p: any) => (
   <p key={p.dataKey} style={{ color: p.color }}>{formatCurrency(p.value)}</p>
@@ -169,9 +169,9 @@ export default function BranchAnalyticsPage() {
   <div className="space-y-5">
   {/* Hero */}
   <div className="rounded-tile p-6 bg-[#EBF4FF]">
-  <h1 className="text-2xl font-bold text-[var(--color-action-press)]">{t('analytics.branchAnalytics')}</h1>
+  <h1 className="font-display text-[19px] tracking-[-0.01em] text-[var(--color-action-press)]">{t('analytics.branchAnalytics')}</h1>
   <p className="text-sm text-[var(--color-action)] mt-1 font-medium">{t('analytics.branchPerformance')}</p>
-  <button className="mt-3 flex items-center gap-1.5 px-3 py-1.5 bg-tile rounded-lg text-xs font-medium text-muted border border-rule shadow-sm">
+  <button className="mt-3 flex items-center gap-1.5 px-3 py-1.5 bg-tile rounded-control text-xs font-medium text-muted border border-rule shadow-sm">
   <span>📅</span> {t('analytics.thisMonth')}
   </button>
   </div>
@@ -183,12 +183,12 @@ export default function BranchAnalyticsPage() {
   return (
   <div key={s.label} className="bg-tile rounded-control p-4 border border-rule shadow-sm">
   <div className="flex items-center gap-2 mb-2">
-  <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-wash">
+  <div className="w-8 h-8 rounded-control flex items-center justify-center bg-wash">
   <Icon className="w-4 h-4 text-[var(--color-action)]" />
   </div>
   <p className="text-xs text-muted leading-tight">{s.label}</p>
   </div>
-  <p className="text-2xl font-bold text-[var(--color-action-press)]">{s.value}</p>
+  <p className="font-display text-[19px] tracking-[-0.01em] text-[var(--color-action-press)]">{s.value}</p>
   <p className="text-xs text-muted mt-0.5">{s.sub}</p>
   </div>
   );

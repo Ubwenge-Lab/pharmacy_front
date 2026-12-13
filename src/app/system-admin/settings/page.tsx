@@ -59,11 +59,11 @@ export default function SystemAdminSettingsPage() {
   return (
   <div className="space-y-6">
   <div className="flex items-center gap-3 mb-6">
-  <div className="p-2 bg-canvas rounded-lg">
+  <div className="p-2 bg-canvas rounded-control">
   <Cog6ToothIcon className="w-6 h-6 text-muted" />
   </div>
   <div>
-  <h1 className="text-2xl font-bold text-ink">Platform Settings</h1>
+  <h1 className="font-display text-[19px] tracking-[-0.01em] text-ink">Platform Settings</h1>
   <p className="text-sm text-muted">
   Manage global configuration and customer care information.
   </p>

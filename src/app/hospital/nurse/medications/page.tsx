@@ -260,7 +260,7 @@ export default function MedicationAdministrationPage() {
   {/* Header */}
   <div className="rounded-tile p-8 shadow-sm relative overflow-hidden" style={{ background: 'var(--color-wash)' }}>
   <div className="relative z-10">
-  <h1 className="text-3xl font-bold text-[var(--color-action-press)]">{t('hospital.medicationsTitle')}</h1>
+  <h1 className="font-display text-[24px] tracking-[-0.02em] text-[var(--color-action-press)]">{t('hospital.medicationsTitle')}</h1>
   <p className="mt-2 max-w-2xl font-medium" style={{ color: 'var(--color-action)' }}>
   {t('hospital.medicationsSubtitle')}
   </p>
@@ -387,7 +387,7 @@ export default function MedicationAdministrationPage() {
   Array.from({ length: 4 }).map((_, idx) => (
   <tr key={idx}>
   <td colSpan={8} className="px-6 py-8">
-  <div className="h-8 animate-pulse rounded-lg bg-canvas" />
+  <div className="h-8 animate-pulse rounded-control bg-canvas" />
   </td>
   </tr>
   ))
@@ -408,7 +408,7 @@ export default function MedicationAdministrationPage() {
   </td>
   <td className="px-6 py-5">
   <div className="flex items-center gap-3">
-  <div className="w-8 h-8 rounded-lg bg-wash flex items-center justify-center">
+  <div className="w-8 h-8 rounded-control bg-wash flex items-center justify-center">
   <Pill className="w-4 h-4 text-[var(--color-action)]" />
   </div>
   <span className="text-sm font-medium text-[var(--color-action-press)]">{med.medicationName}</span>
@@ -438,24 +438,24 @@ export default function MedicationAdministrationPage() {
   <button
   onClick={() => handleRecord(med)}
   disabled={recordingId === med.id}
-  className="px-4 py-2 bg-[var(--color-action)] text-white rounded-lg text-xs font-bold hover:bg-[#0EA5E9] transition-all shadow-sm disabled:opacity-50"
+  className="px-4 py-2 bg-[var(--color-action)] text-white rounded-control text-xs font-bold hover:bg-[#0EA5E9] transition-all shadow-sm disabled:opacity-50"
   >
   {recordingId === med.id ? '…' : t('hospital.record')}
   </button>
   <button
   onClick={() => handleMarkMissed(med)}
   disabled={recordingId === med.id}
-  className="px-3 py-2 text-[var(--color-muted)] hover:text-[var(--color-accent)] rounded-lg text-xs font-bold transition-all disabled:opacity-50"
+  className="px-3 py-2 text-[var(--color-muted)] hover:text-[var(--color-accent)] rounded-control text-xs font-bold transition-all disabled:opacity-50"
   >
   {t('hospital.missed')}
   </button>
   </>
   ) : (
   <>
-  <button className="px-4 py-2 bg-canvas text-[var(--color-action-press)] rounded-lg text-xs font-bold hover:bg-rule transition-all">
+  <button className="px-4 py-2 bg-canvas text-[var(--color-action-press)] rounded-control text-xs font-bold hover:bg-rule transition-all">
   {t('hospital.details')}
   </button>
-  <button className="px-3 py-2 text-[var(--color-action)] hover:text-[#0EA5E9] rounded-lg text-xs font-bold transition-all">
+  <button className="px-3 py-2 text-[var(--color-action)] hover:text-[#0EA5E9] rounded-control text-xs font-bold transition-all">
   {t('hospital.history')}
   </button>
   </>
@@ -474,7 +474,7 @@ export default function MedicationAdministrationPage() {
 
 function StatCard({ label, value, icon, bgColor, borderColor }: { label: string; value: number; icon: React.ReactNode; bgColor: string; borderColor: string }) {
   return (
-  <div className={`p-6 rounded-tile bg-tile border ${borderColor} shadow-sm flex items-center gap-5 hover:shadow-md transition-all group`}>
+  <div className={`p-6 rounded-tile bg-tile border ${borderColor} shadow-sm flex items-center gap-5 hover:shadow-sm transition-all group`}>
   <div className={`w-14 h-14 rounded-tile ${bgColor} flex items-center justify-center group-hover:scale-110 transition-transform`}>
   {icon}
   </div>

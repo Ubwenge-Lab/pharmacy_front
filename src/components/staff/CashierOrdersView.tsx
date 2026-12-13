@@ -69,7 +69,7 @@ export default function CashierOrdersView({ orders, loading }: CashierOrdersView
     <div className="space-y-6">
       {/* Hero */}
       <div className="rounded-tile p-6 lg:p-8 text-white bg-action-press">
-        <h1 className="text-2xl lg:text-3xl font-bold">{t('cashier.ordersTitle')}</h1>
+        <h1 className="text-2xl lg:font-display text-[24px] tracking-[-0.02em]">{t('cashier.ordersTitle')}</h1>
         <p className="mt-1 text-white/70">{t('cashier.ordersSubtitle')}</p>
       </div>
 
@@ -87,7 +87,7 @@ export default function CashierOrdersView({ orders, loading }: CashierOrdersView
           >
             <div>
               <p className="text-white/80 text-sm">{s.label}</p>
-              <p className="text-white text-2xl font-bold mt-1">{s.value}</p>
+              <p className="text-white font-display text-[19px] tracking-[-0.01em] mt-1">{s.value}</p>
             </div>
             <div className="w-12 h-12 rounded-control flex items-center justify-center bg-tile/15">
               <ShoppingCartIcon className="w-5 h-5 text-white" />
@@ -102,7 +102,7 @@ export default function CashierOrdersView({ orders, loading }: CashierOrdersView
           <button
             key={key}
             onClick={() => setTab(key)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs font-medium transition-all ${
               tab === key ? 'bg-action text-white' : 'bg-canvas text-muted hover:bg-rule'
             }`}
           >
@@ -128,7 +128,7 @@ export default function CashierOrdersView({ orders, loading }: CashierOrdersView
             return (
               <div
                 key={o.id}
-                className="bg-tile rounded-tile border border-rule overflow-hidden shadow-sm hover:shadow-md transition-shadow"
+                className="bg-tile rounded-tile border border-rule overflow-hidden shadow-sm hover:shadow-sm transition-shadow"
               >
                 <div className="p-4 lg:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                   <div className="flex-1 min-w-0 space-y-2">

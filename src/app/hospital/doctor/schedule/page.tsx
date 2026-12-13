@@ -181,13 +181,13 @@ export default function DoctorSchedulePage() {
   <div className="flex items-center gap-2 bg-canvas p-1 rounded-control border border-rule">
   <button
   onClick={() => setViewMode('WEEK')}
-  className={`px-6 py-2 rounded-lg text-sm font-semibold transition-all ${viewMode === 'WEEK' ? 'bg-wash text-white shadow-md' : 'text-muted hover:text-ink'}`}
+  className={`px-6 py-2 rounded-control text-sm font-semibold transition-all ${viewMode === 'WEEK' ? 'bg-wash text-white shadow-sm' : 'text-muted hover:text-ink'}`}
   >
   {t('hospital.weeklyOverview')}
   </button>
   <button
   onClick={() => setViewMode('MONTH')}
-  className={`px-6 py-2 rounded-lg text-sm font-semibold transition-all ${viewMode === 'MONTH' ? 'bg-wash text-white shadow-md' : 'text-muted hover:text-ink'}`}
+  className={`px-6 py-2 rounded-control text-sm font-semibold transition-all ${viewMode === 'MONTH' ? 'bg-wash text-white shadow-sm' : 'text-muted hover:text-ink'}`}
   >
   {t('hospital.monthlyView')}
   </button>

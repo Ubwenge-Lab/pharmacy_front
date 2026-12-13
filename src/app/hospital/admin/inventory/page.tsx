@@ -95,7 +95,7 @@ const ALERT_STYLE: Record<Exclude<Alert, null>, { bg: string; color: string; lab
   <div className="space-y-6">
   {/* Hero */}
   <div className="rounded-tile p-8" style={{ background: 'var(--color-wash)' }}>
-  <h1 className="text-3xl font-bold" style={{ color: 'var(--color-action-press)' }}>{t('hospital.inventoryControl')}</h1>
+  <h1 className="font-display text-[24px] tracking-[-0.02em]" style={{ color: 'var(--color-action-press)' }}>{t('hospital.inventoryControl')}</h1>
   <p className="mt-1 text-sm font-medium" style={{ color: 'var(--color-action)' }}>{t('hospital.inventoryControlDesc')}</p>
   </div>
 
@@ -108,7 +108,7 @@ const ALERT_STYLE: Record<Exclude<Alert, null>, { bg: string; color: string; lab
   <button
   key={card.id}
   onClick={() => setActiveMode(card.id)}
-  className="bg-tile rounded-tile border p-6 flex flex-col items-center text-center transition-all hover:shadow-md"
+  className="bg-tile rounded-tile border p-6 flex flex-col items-center text-center transition-all hover:shadow-sm"
   style={{ borderColor: active ? card.color : '#F1F5F9', boxShadow: active ? `0 0 0 1px ${card.color}` : undefined }}
   >
   <Icon className="w-8 h-8 mb-3" style={{ color: card.color }} strokeWidth={1.6} />
@@ -148,7 +148,7 @@ const ALERT_STYLE: Record<Exclude<Alert, null>, { bg: string; color: string; lab
   value={search}
   onChange={e => setSearch(e.target.value)}
   placeholder={t('hospital.searchPlaceholder')}
-  className="w-full pl-9 pr-4 py-2 text-sm border border-rule rounded-lg bg-tile focus:outline-none focus:ring-2 focus:ring-action/30"
+  className="w-full pl-9 pr-4 py-2 text-sm border border-rule rounded-control bg-tile focus:outline-none focus:ring-2 focus:ring-action/30"
   />
   </div>
   </div>
@@ -203,18 +203,18 @@ const ALERT_STYLE: Record<Exclude<Alert, null>, { bg: string; color: string; lab
   min={0}
   value={editQty}
   onChange={e => setEditQty(Number(e.target.value))}
-  className="w-20 px-2 py-1 text-xs border border-rule rounded-lg focus:outline-none focus:ring-1 focus:ring-action/30"
+  className="w-20 px-2 py-1 text-xs border border-rule rounded-control focus:outline-none focus:ring-1 focus:ring-action/30"
   />
   <button
   onClick={() => handleSaveQty(item)}
   disabled={saving}
-  className="px-2 py-1 text-xs font-semibold text-white bg-wash rounded-lg hover:bg-wash disabled:opacity-50"
+  className="px-2 py-1 text-xs font-semibold text-white bg-wash rounded-control hover:bg-wash disabled:opacity-50"
   >
   {saving ? '…' : t('hospital.saveLabel')}
   </button>
   <button
   onClick={() => setEditingId(null)}
-  className="px-2 py-1 text-xs font-semibold text-muted border border-rule rounded-lg hover:bg-canvas"
+  className="px-2 py-1 text-xs font-semibold text-muted border border-rule rounded-control hover:bg-canvas"
   >
   ✕
   </button>
@@ -222,7 +222,7 @@ const ALERT_STYLE: Record<Exclude<Alert, null>, { bg: string; color: string; lab
   ) : (
   <button
   onClick={() => { setEditingId(item.id ?? null); setEditQty(item.quantity); }}
-  className="px-3 py-2 text-xs font-semibold text-ink border border-rule rounded-lg hover:bg-canvas transition-colors whitespace-nowrap"
+  className="px-3 py-2 text-xs font-semibold text-ink border border-rule rounded-control hover:bg-canvas transition-colors whitespace-nowrap"
   >
   {t('hospital.requestStockLabel')}
   </button>

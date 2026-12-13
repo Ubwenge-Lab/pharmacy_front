@@ -31,7 +31,7 @@ export default function KpiCard({
   iconColor,
 }: KpiCardProps) {
   return (
-    <div className="bg-tile rounded-tile border border-rule shadow-sm p-5 flex flex-col gap-3 hover:shadow-md transition-shadow">
+    <div className="bg-tile rounded-tile border border-rule shadow-sm p-5 flex flex-col gap-3 hover:shadow-sm transition-shadow">
       <div className="flex items-start justify-between">
         <div className={`w-10 h-10 rounded-control flex items-center justify-center shrink-0 ${accentColor}`}>
           <span className={iconColor}>{icon}</span>
@@ -51,7 +51,7 @@ export default function KpiCard({
       </div>
       <div>
         <p className="text-xs font-medium text-muted uppercase tracking-wide">{label}</p>
-        <p className="mt-1 text-2xl font-bold text-ink">
+        <p className="mt-1 font-display text-[19px] tracking-[-0.01em] text-ink">
           {currency ? formatRWF(value) : value.toLocaleString()}
         </p>
       </div>

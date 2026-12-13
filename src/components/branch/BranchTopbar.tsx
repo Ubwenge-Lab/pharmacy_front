@@ -25,7 +25,7 @@ export default function BranchTopbar({ pharmacyName = 'E-Vuze Pharmacy', onMenuC
       <div className="flex items-center gap-3">
         <button
           onClick={onMenuClick}
-          className="lg:hidden p-2 rounded-lg hover:bg-canvas transition-colors"
+          className="lg:hidden p-2 rounded-control hover:bg-canvas transition-colors"
           aria-label="Open sidebar"
         >
           <Bars3Icon className="w-[18px] h-[18px] text-muted" />

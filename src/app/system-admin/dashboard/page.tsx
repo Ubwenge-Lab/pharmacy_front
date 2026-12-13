@@ -47,7 +47,7 @@ export default function SystemAdminDashboard() {
   return (
   <div className="space-y-6">
   <div className="bg-tile rounded-tile p-8 border border-rule shadow-sm">
-  <h1 className="text-2xl font-bold text-ink">Engineer Dashboard</h1>
+  <h1 className="font-display text-[19px] tracking-[-0.01em] text-ink">Engineer Dashboard</h1>
   <p className="text-muted mt-1">Welcome back, {user?.profile?.firstName || 'Engineer'}. All systems operational.</p>
   </div>
 
@@ -61,7 +61,7 @@ export default function SystemAdminDashboard() {
   </div>
   <div>
   <p className="text-sm font-medium text-muted">{stat.name}</p>
-  <p className="text-2xl font-bold text-ink mt-1">{stat.value}</p>
+  <p className="font-display text-[19px] tracking-[-0.01em] text-ink mt-1">{stat.value}</p>
   </div>
   </div>
   );

@@ -64,7 +64,7 @@ export default function StaffAttendancePage() {
 
       {/* Hero */}
       <div className="rounded-tile p-6 lg:p-8 text-white bg-action-press">
-        <h1 className="text-2xl lg:text-3xl font-bold">{t('attendance.myAttendance')}</h1>
+        <h1 className="text-2xl lg:font-display text-[24px] tracking-[-0.02em]">{t('attendance.myAttendance')}</h1>
         <p className="mt-1 text-white/70">{t('attendance.yourShiftHistory')}</p>
       </div>
 
@@ -79,7 +79,7 @@ export default function StaffAttendancePage() {
             key={s.label}
             className={`rounded-tile p-5 text-center ${s.dark ? 'bg-action-press' : 'bg-action'}`}
           >
-            <p className="text-2xl font-bold text-white">{s.value}</p>
+            <p className="font-display text-[19px] tracking-[-0.01em] text-white">{s.value}</p>
             <p className="text-xs text-white/70 mt-1">{s.label}</p>
           </div>
         ))}

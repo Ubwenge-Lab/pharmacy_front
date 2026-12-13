@@ -208,7 +208,7 @@ export default function PharmacyPatientsPage() {
     return (
       <div className="space-y-6">
         <div className="rounded-tile border border-rule bg-tile p-6 lg:p-8">
-          <h1 className="text-2xl lg:text-3xl font-bold mb-2">{t('patients.patientsAndCustomers')}</h1>
+          <h1 className="text-2xl lg:font-display text-[24px] tracking-[-0.02em] mb-2">{t('patients.patientsAndCustomers')}</h1>
           <p className="text-muted text-sm lg:text-base">{t('patients.orderIntegration')}</p>
         </div>
 
@@ -216,7 +216,7 @@ export default function PharmacyPatientsPage() {
           <div className="w-20 h-20 bg-wash rounded-full flex items-center justify-center mx-auto mb-6">
             <LockClosedIcon className="h-10 w-10 text-muted" />
           </div>
-          <h2 className="text-2xl font-bold text-ink mb-4">{t('patients.featureArrivingSoon')}</h2>
+          <h2 className="font-display text-[19px] tracking-[-0.01em] text-ink mb-4">{t('patients.featureArrivingSoon')}</h2>
           <p className="text-muted max-w-lg mx-auto leading-relaxed">
             {t('patients.featureArrivingSoonDesc')}
           </p>
@@ -245,7 +245,7 @@ export default function PharmacyPatientsPage() {
           {/* Profile Card */}
           <div className="lg:col-span-5 xl:col-span-4 bg-tile rounded-tile shadow-sm border border-rule p-8 text-center">
             <div 
-              className="w-28 h-28 rounded-full mx-auto flex items-center justify-center text-white text-4xl font-black shadow-lg mb-6 shadow-blue-900/20"
+              className="w-28 h-28 rounded-full mx-auto flex items-center justify-center text-white text-4xl font-black shadow-sm mb-6 shadow-blue-900/20"
               
             >
               {selectedPatient.firstName[0]}{selectedPatient.lastName[0]}
@@ -358,12 +358,12 @@ export default function PharmacyPatientsPage() {
                     {orderFilterStatus !== 'all' && <span className="ml-1 w-2 h-2 rounded-full bg-action"></span>}
                   </button>
                   {showOrderFilterMenu && (
-                    <div className="absolute right-0 mt-2 w-40 bg-tile border border-rule rounded-tile shadow-lg z-50 overflow-hidden">
+                    <div className="absolute right-0 mt-2 w-40 bg-tile border border-rule rounded-tile shadow-sm z-50 overflow-hidden">
                       <div className="p-2">
-                        <button onClick={() => { setOrderFilterStatus('all'); setShowOrderFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-lg ${orderFilterStatus === 'all' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>All</button>
-                        <button onClick={() => { setOrderFilterStatus('PENDING'); setShowOrderFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-lg ${orderFilterStatus === 'PENDING' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Pending</button>
-                        <button onClick={() => { setOrderFilterStatus('ACCEPTED'); setShowOrderFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-lg ${orderFilterStatus === 'ACCEPTED' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Accepted</button>
-                        <button onClick={() => { setOrderFilterStatus('COMPLETED'); setShowOrderFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-lg ${orderFilterStatus === 'COMPLETED' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Completed</button>
+                        <button onClick={() => { setOrderFilterStatus('all'); setShowOrderFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control ${orderFilterStatus === 'all' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>All</button>
+                        <button onClick={() => { setOrderFilterStatus('PENDING'); setShowOrderFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control ${orderFilterStatus === 'PENDING' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Pending</button>
+                        <button onClick={() => { setOrderFilterStatus('ACCEPTED'); setShowOrderFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control ${orderFilterStatus === 'ACCEPTED' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Accepted</button>
+                        <button onClick={() => { setOrderFilterStatus('COMPLETED'); setShowOrderFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control ${orderFilterStatus === 'COMPLETED' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Completed</button>
                       </div>
                     </div>
                   )}
@@ -382,12 +382,12 @@ export default function PharmacyPatientsPage() {
                     Sort: {orderSortOrder === 'recent' ? 'Recent' : orderSortOrder === 'oldest' ? 'Oldest' : orderSortOrder === 'highest' ? 'Highest' : 'Lowest'}
                   </button>
                   {showOrderSortMenu && (
-                    <div className="absolute right-0 mt-2 w-44 bg-tile border border-rule rounded-tile shadow-lg z-50 overflow-hidden">
+                    <div className="absolute right-0 mt-2 w-44 bg-tile border border-rule rounded-tile shadow-sm z-50 overflow-hidden">
                       <div className="p-2">
-                        <button onClick={() => { setOrderSortOrder('recent'); setShowOrderSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-lg ${orderSortOrder === 'recent' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Recent</button>
-                        <button onClick={() => { setOrderSortOrder('oldest'); setShowOrderSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-lg ${orderSortOrder === 'oldest' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Oldest</button>
-                        <button onClick={() => { setOrderSortOrder('highest'); setShowOrderSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-lg ${orderSortOrder === 'highest' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Highest Spent</button>
-                        <button onClick={() => { setOrderSortOrder('lowest'); setShowOrderSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-lg ${orderSortOrder === 'lowest' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Lowest Spent</button>
+                        <button onClick={() => { setOrderSortOrder('recent'); setShowOrderSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control ${orderSortOrder === 'recent' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Recent</button>
+                        <button onClick={() => { setOrderSortOrder('oldest'); setShowOrderSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control ${orderSortOrder === 'oldest' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Oldest</button>
+                        <button onClick={() => { setOrderSortOrder('highest'); setShowOrderSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control ${orderSortOrder === 'highest' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Highest Spent</button>
+                        <button onClick={() => { setOrderSortOrder('lowest'); setShowOrderSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control ${orderSortOrder === 'lowest' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Lowest Spent</button>
                       </div>
                     </div>
                   )}
@@ -587,13 +587,13 @@ export default function PharmacyPatientsPage() {
               {filterStatus !== 'all' && <span className="ml-1 w-2 h-2 rounded-full bg-action"></span>}
             </button>
             {showFilterMenu && (
-              <div className="absolute right-0 sm:left-0 sm:right-auto mt-2 w-48 bg-tile border border-rule rounded-tile shadow-lg z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+              <div className="absolute right-0 sm:left-0 sm:right-auto mt-2 w-48 bg-tile border border-rule rounded-tile shadow-sm z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
                 <div className="p-2">
                   <div className="text-xs font-bold text-muted uppercase px-3 py-2">Member Status</div>
-                  <button onClick={() => { setFilterStatus('all'); setShowFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${filterStatus === 'all' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>All Statuses</button>
-                  <button onClick={() => { setFilterStatus('VIP'); setShowFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${filterStatus === 'VIP' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>VIP Members</button>
-                  <button onClick={() => { setFilterStatus('ACTIVE'); setShowFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${filterStatus === 'ACTIVE' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Active Members</button>
-                  <button onClick={() => { setFilterStatus('NEW'); setShowFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${filterStatus === 'NEW' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>New Members</button>
+                  <button onClick={() => { setFilterStatus('all'); setShowFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control transition-colors ${filterStatus === 'all' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>All Statuses</button>
+                  <button onClick={() => { setFilterStatus('VIP'); setShowFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control transition-colors ${filterStatus === 'VIP' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>VIP Members</button>
+                  <button onClick={() => { setFilterStatus('ACTIVE'); setShowFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control transition-colors ${filterStatus === 'ACTIVE' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Active Members</button>
+                  <button onClick={() => { setFilterStatus('NEW'); setShowFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control transition-colors ${filterStatus === 'NEW' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>New Members</button>
                 </div>
               </div>
             )}
@@ -612,14 +612,14 @@ export default function PharmacyPatientsPage() {
               {getSortLabel()}
             </button>
             {showSortMenu && (
-              <div className="absolute right-0 mt-2 w-48 bg-tile border border-rule rounded-tile shadow-lg z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+              <div className="absolute right-0 mt-2 w-48 bg-tile border border-rule rounded-tile shadow-sm z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
                 <div className="p-2">
                   <div className="text-xs font-bold text-muted uppercase px-3 py-2">Sort By</div>
-                  <button onClick={() => { setSortOrder('recent'); setShowSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${sortOrder === 'recent' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Most Recent</button>
-                  <button onClick={() => { setSortOrder('oldest'); setShowSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${sortOrder === 'oldest' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Oldest</button>
-                  <button onClick={() => { setSortOrder('spent-high'); setShowSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${sortOrder === 'spent-high' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Highest Spent</button>
-                  <button onClick={() => { setSortOrder('spent-low'); setShowSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${sortOrder === 'spent-low' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Lowest Spent</button>
-                  <button onClick={() => { setSortOrder('orders-high'); setShowSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${sortOrder === 'orders-high' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Most Orders</button>
+                  <button onClick={() => { setSortOrder('recent'); setShowSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control transition-colors ${sortOrder === 'recent' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Most Recent</button>
+                  <button onClick={() => { setSortOrder('oldest'); setShowSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control transition-colors ${sortOrder === 'oldest' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Oldest</button>
+                  <button onClick={() => { setSortOrder('spent-high'); setShowSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control transition-colors ${sortOrder === 'spent-high' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Highest Spent</button>
+                  <button onClick={() => { setSortOrder('spent-low'); setShowSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control transition-colors ${sortOrder === 'spent-low' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Lowest Spent</button>
+                  <button onClick={() => { setSortOrder('orders-high'); setShowSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control transition-colors ${sortOrder === 'orders-high' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Most Orders</button>
                 </div>
               </div>
             )}

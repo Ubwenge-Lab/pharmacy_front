@@ -176,7 +176,7 @@ export default function PrescriptionQueuePage() {
   <button onClick={() => setSelected(null)} className="text-sm text-action mb-4 hover:underline">
   ← Back to queue
   </button>
-  <h1 className="text-2xl font-bold text-ink mb-4 flex items-center gap-2">
+  <h1 className="font-display text-[19px] tracking-[-0.01em] text-ink mb-4 flex items-center gap-2">
   <ClipboardDocumentCheckIcon className="w-7 h-7 text-action" />
   Review Prescription
   </h1>
@@ -234,32 +234,32 @@ export default function PrescriptionQueuePage() {
   placeholder="Medication name *"
   value={it.name}
   onChange={(e) => updateEditable(idx, { name: e.target.value })}
-  className="col-span-4 px-3 py-2 rounded-lg border border-rule bg-canvas text-sm focus:outline-none focus:ring-2 focus:ring-action"
+  className="col-span-4 px-3 py-2 rounded-control border border-rule bg-canvas text-sm focus:outline-none focus:ring-2 focus:ring-action"
   />
   <input
   placeholder="Dosage"
   value={it.dosage ?? ''}
   onChange={(e) => updateEditable(idx, { dosage: e.target.value })}
-  className="col-span-2 px-3 py-2 rounded-lg border border-rule bg-canvas text-sm"
+  className="col-span-2 px-3 py-2 rounded-control border border-rule bg-canvas text-sm"
   />
   <input
   placeholder="Frequency"
   value={it.frequency ?? ''}
   onChange={(e) => updateEditable(idx, { frequency: e.target.value })}
-  className="col-span-2 px-3 py-2 rounded-lg border border-rule bg-canvas text-sm"
+  className="col-span-2 px-3 py-2 rounded-control border border-rule bg-canvas text-sm"
   />
   <input
   placeholder="Duration"
   value={it.duration ?? ''}
   onChange={(e) => updateEditable(idx, { duration: e.target.value })}
-  className="col-span-2 px-3 py-2 rounded-lg border border-rule bg-canvas text-sm"
+  className="col-span-2 px-3 py-2 rounded-control border border-rule bg-canvas text-sm"
   />
   <input
   type="number"
   min={1}
   value={it.quantity}
   onChange={(e) => updateEditable(idx, { quantity: Math.max(1, parseInt(e.target.value) || 1) })}
-  className="col-span-1 px-2 py-2 rounded-lg border border-rule bg-canvas text-sm text-center"
+  className="col-span-1 px-2 py-2 rounded-control border border-rule bg-canvas text-sm text-center"
   />
   <button onClick={() => removeRow(idx)} className="col-span-1 text-accent hover:text-accent p-1">
   <TrashIcon className="w-4 h-4" />
@@ -302,7 +302,7 @@ export default function PrescriptionQueuePage() {
   <div className="max-w-5xl mx-auto py-6 px-4">
   <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
   <div>
-  <h1 className="text-2xl font-bold text-ink flex items-center gap-2">
+  <h1 className="font-display text-[19px] tracking-[-0.01em] text-ink flex items-center gap-2">
   <ClipboardDocumentCheckIcon className="w-7 h-7 text-action" />
   Prescription Review Queue
   </h1>
@@ -339,7 +339,7 @@ export default function PrescriptionQueuePage() {
   <button
   key={item.id}
   onClick={() => openDetail(item)}
-  className="w-full text-left bg-tile rounded-tile border border-rule p-4 hover:border-action hover:shadow-md transition-all"
+  className="w-full text-left bg-tile rounded-tile border border-rule p-4 hover:border-action hover:shadow-sm transition-all"
   >
   <div className="flex flex-wrap items-center gap-3">
   <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${STATUS_COLORS[item.status] ?? 'bg-canvas'}`}>

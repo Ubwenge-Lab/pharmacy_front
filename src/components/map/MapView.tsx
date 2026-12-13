@@ -248,7 +248,7 @@ export default function MapView({
       {/* Pharmacy count badge */}
       {!loading && validPharmacies.length > 0 && (
         <div
-          className="absolute top-3 left-3 z-20 px-3 py-1.5 rounded-control text-white text-xs font-bold shadow-lg pointer-events-none bg-action-press"
+          className="absolute top-3 left-3 z-20 px-3 py-1.5 rounded-control text-white text-xs font-bold shadow-sm pointer-events-none bg-action-press"
         >
           {validPharmacies.length} {validPharmacies.length === 1 ? 'Pharmacy' : 'Pharmacies'}
         </div>

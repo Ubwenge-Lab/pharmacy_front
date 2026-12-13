@@ -32,6 +32,8 @@ interface AuthShellProps {
   footRight?: string;
   /** Small illustrative card in the panel. Copy only — it never shows real data. */
   record?: { status: string; title: string; meta: string; steps: string[] };
+  /** Wider card for forms with role-specific field sets (signup). */
+  wide?: boolean;
   version?: string;
   children: ReactNode;
 }
@@ -46,6 +48,7 @@ export default function AuthShell({
   footLeft = 'Signed-in staff see only their facility',
   footRight = 'Facility-scoped',
   record,
+  wide = false,
   version = 'Email verification · v2',
   children,
 }: AuthShellProps) {
@@ -109,8 +112,8 @@ export default function AuthShell({
         </div>
 
         <div className="auth-main">
-          <div style={{ width: '100%', maxWidth: 322 }}>
-            <div className="auth-card">
+          <div style={{ width: '100%', maxWidth: wide ? 430 : 322 }}>
+            <div className="auth-card" style={wide ? { maxWidth: 430 } : undefined}>
               {tab && (
                 <nav className="auth-tabs" aria-label="Sign in or create an account">
                   <Link href="/login" className={`auth-tab${tab === 'signin' ? ' is-on' : ''}`} aria-current={tab === 'signin' ? 'page' : undefined}>

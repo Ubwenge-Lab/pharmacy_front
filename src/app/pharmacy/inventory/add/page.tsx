@@ -414,7 +414,7 @@ export default function AddMedicationPage() {
           </div>
 
           <div className="flex justify-end gap-3 pt-2">
-            <button type="button" onClick={() => router.back()} className="px-6 py-2.5 border-2 border-rule-strong text-ink rounded-control font-medium text-sm hover:bg-canvas">{t('common.cancel')}</button>
+            <button type="button" onClick={() => router.back()} className="px-6 py-2.5 border border-rule text-ink rounded-control font-medium text-sm hover:bg-canvas">{t('common.cancel')}</button>
             <button type="submit" disabled={loading} className="px-6 py-2.5 text-white rounded-control font-medium text-sm disabled:opacity-50 flex items-center gap-2" style={{ background: SKY }}>
               {loading ? <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> {t('common.saving')}</> : t('pharmacy.addMedication')}
             </button>

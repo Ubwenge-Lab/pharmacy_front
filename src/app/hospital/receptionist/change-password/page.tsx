@@ -122,7 +122,7 @@ export default function HospitalReceptionistChangePasswordPage() {
   value={currentPassword}
   onChange={(e) => setCurrentPassword(e.target.value)}
   placeholder={t('hospital.currentPasswordPlaceholder')}
-  className={`mt-2 w-full rounded-lg border ${errors.currentPassword ? 'border-accent/30' : 'border-rule'} px-3 py-2 text-sm bg-tile`}
+  className={`mt-2 w-full rounded-control border ${errors.currentPassword ? 'border-accent/30' : 'border-rule'} px-3 py-2 text-sm bg-tile`}
   aria-invalid={!!errors.currentPassword}
   />
   {errors.currentPassword && <p className="text-xs text-accent mt-1">{errors.currentPassword}</p>}
@@ -135,7 +135,7 @@ export default function HospitalReceptionistChangePasswordPage() {
   value={newPassword}
   onChange={(e) => setNewPassword(e.target.value)}
   placeholder={t('hospital.newPasswordPlaceholder')}
-  className={`mt-2 w-full rounded-lg border ${errors.newPassword ? 'border-accent/30' : 'border-rule'} px-3 py-2 text-sm bg-tile`}
+  className={`mt-2 w-full rounded-control border ${errors.newPassword ? 'border-accent/30' : 'border-rule'} px-3 py-2 text-sm bg-tile`}
   aria-invalid={!!errors.newPassword}
   />
   <div className="mt-2 text-xs text-muted flex items-center justify-between">
@@ -159,13 +159,13 @@ export default function HospitalReceptionistChangePasswordPage() {
   value={confirmPassword}
   onChange={(e) => setConfirmPassword(e.target.value)}
   placeholder={t('hospital.confirmPasswordPlaceholder')}
-  className={`mt-2 w-full rounded-lg border ${errors.confirmPassword ? 'border-accent/30' : 'border-rule'} px-3 py-2 text-sm bg-tile`}
+  className={`mt-2 w-full rounded-control border ${errors.confirmPassword ? 'border-accent/30' : 'border-rule'} px-3 py-2 text-sm bg-tile`}
   aria-invalid={!!errors.confirmPassword}
   />
   {errors.confirmPassword && <p className="text-xs text-accent mt-1">{errors.confirmPassword}</p>}
   </div>
 
-  <div className="mt-4 rounded-lg border border-rule bg-canvas p-4 text-sm text-ink">
+  <div className="mt-4 rounded-control border border-rule bg-canvas p-4 text-sm text-ink">
   <div className="font-medium mb-2">{t('hospital.passwordRequirementsTitle')}</div>
   <ul className="list-disc pl-5 space-y-1">
   <li className={checks.hasMinLength ? 'text-ink' : 'text-muted'}>{t('hospital.reqMinLength')}</li>
@@ -180,14 +180,14 @@ export default function HospitalReceptionistChangePasswordPage() {
   <button
   type="button"
   onClick={resetForm} disabled={submitting}
-  className="rounded-lg border border-rule bg-tile px-4 py-2 text-sm text-ink hover:bg-canvas"
+  className="rounded-control border border-rule bg-tile px-4 py-2 text-sm text-ink hover:bg-canvas"
   >
   {t('common.cancel')}
   </button>
 
   <button
   type="submit" disabled={submitting}
-  className="rounded-lg bg-wash hover:bg-wash text-white px-4 py-2 text-sm font-semibold"
+  className="rounded-control bg-wash hover:bg-wash text-white px-4 py-2 text-sm font-semibold"
   >
   {submitting ? t('hospital.updating') : t('hospital.updatePassword')}
   </button>

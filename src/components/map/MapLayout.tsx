@@ -44,7 +44,7 @@ export default function MapLayout({
 
         {/* MAP column – spans 2 of 3 desktop columns */}
         <div
-          className="lg:col-span-2 rounded-tile overflow-hidden shadow-lg bg-tile"
+          className="lg:col-span-2 rounded-tile overflow-hidden shadow-sm bg-tile"
           style={{
             // Responsive height via inline CSS custom-prop trick
             height: `clamp(${mapHeightMobile}px, 45vw, ${mapHeightDesktop}px)`,

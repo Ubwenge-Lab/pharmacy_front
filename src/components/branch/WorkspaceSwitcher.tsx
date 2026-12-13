@@ -44,7 +44,7 @@ export default function WorkspaceSwitcher() {
   };
 
   return (
-    <div className="hidden sm:grid relative grid-cols-2 items-center rounded-lg bg-canvas p-0.5 text-xs font-medium">
+    <div className="hidden sm:grid relative grid-cols-2 items-center rounded-control bg-canvas p-0.5 text-xs font-medium">
       {/* Sliding active-pill indicator */}
       <div
         className={`absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-0.25rem)] rounded-md bg-action shadow-sm transition-transform duration-300 ease-in-out ${active === 'counter' ? 'translate-x-0' : 'translate-x-full'}`}

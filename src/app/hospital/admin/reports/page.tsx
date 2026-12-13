@@ -146,9 +146,9 @@ export default function HospitalAdminReportsPage() {
   {/* Hero */}
   <div className="rounded-tile p-8 relative overflow-hidden" style={{ background: 'var(--color-wash)' }}>
   <div className="relative z-10">
-  <h1 className="text-3xl font-bold" style={{ color: 'var(--color-action-press)' }}>{t('hospital.reportsTitle')}</h1>
+  <h1 className="font-display text-[24px] tracking-[-0.02em]" style={{ color: 'var(--color-action-press)' }}>{t('hospital.reportsTitle')}</h1>
   <p className="mt-1 text-sm font-semibold" style={{ color: 'var(--color-action)' }}>{t('hospital.reportsSubtitle')}</p>
-  <button className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-white px-4 py-2 rounded-lg" style={{ background: 'var(--color-action)' }}>
+  <button className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-white px-4 py-2 rounded-control" style={{ background: 'var(--color-action)' }}>
   <ClipboardDocumentListIcon className="w-4 h-4" />
   {t('hospital.thisMonth')}
   </button>

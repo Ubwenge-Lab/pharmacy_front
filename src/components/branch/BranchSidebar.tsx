@@ -67,21 +67,21 @@ export default function BranchSidebar({ open = false, onClose, collapsed = false
       {/* Header */}
       <div className={`py-7 border-b border-white/10 flex items-center justify-between shrink-0 ${collapsed ? 'lg:flex-col lg:gap-3 lg:px-0 lg:justify-center' : 'px-6'}`}>
         <div className={collapsed ? 'lg:hidden' : ''}>
-          <p className="text-white text-2xl font-bold tracking-tight">E-Vuze</p>
+          <p className="text-white font-display text-[19px] tracking-[-0.01em] tracking-tight">E-Vuze</p>
           <p className="text-white/60 text-sm mt-0.5">{isStaff ? t('branch.counter') : t('branch.portal')}</p>
         </div>
         {collapsed && (
-          <div className="hidden lg:flex w-9 h-9 rounded-full bg-tile shadow-md items-center justify-center overflow-hidden shrink-0">
+          <div className="hidden lg:flex w-9 h-9 rounded-full bg-tile shadow-sm items-center justify-center overflow-hidden shrink-0">
             <Image src="/E-Vuze Logo.svg" alt="E-Vuze" width={28} height={28} className="object-contain" />
           </div>
         )}
         <div className="flex items-center gap-1">
-          <button onClick={onClose} className="lg:hidden p-1 rounded-lg hover:bg-tile/10" aria-label="Close sidebar">
+          <button onClick={onClose} className="lg:hidden p-1 rounded-control hover:bg-tile/10" aria-label="Close sidebar">
             <XMarkIcon className="w-[18px] h-[18px] text-white/70" />
           </button>
           <button
             onClick={onToggleCollapsed}
-            className="hidden lg:flex p-1.5 rounded-lg hover:bg-tile/10"
+            className="hidden lg:flex p-1.5 rounded-control hover:bg-tile/10"
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
@@ -101,7 +101,7 @@ export default function BranchSidebar({ open = false, onClose, collapsed = false
           return (
             <Link key={href} href={href} onClick={onClose}
               title={collapsed ? label : undefined}
-              className={`flex items-center gap-3 px-4 py-3 rounded-control text-sm font-medium transition-all ${collapsed ? 'lg:justify-center lg:px-0' : ''} ${active ? 'text-white shadow-md bg-action' : 'text-white/70 hover:text-white hover:bg-tile/10'}`}
+              className={`flex items-center gap-3 px-4 py-3 rounded-control text-sm font-medium transition-all ${collapsed ? 'lg:justify-center lg:px-0' : ''} ${active ? 'text-white shadow-sm bg-action' : 'text-white/70 hover:text-white hover:bg-tile/10'}`}
             >
               <Icon className="w-[18px] h-[18px] shrink-0" />
               <span className={collapsed ? 'lg:hidden' : ''}>{label}</span>
@@ -129,7 +129,7 @@ export default function BranchSidebar({ open = false, onClose, collapsed = false
                   const active = isActive(href);
                   return (
                     <Link key={href} href={href} onClick={onClose}
-                      className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${active ? 'text-white bg-action' : 'text-white/70 hover:text-white hover:bg-tile/10'}`}
+                      className={`flex items-center gap-3 px-3 py-2.5 rounded-control text-sm font-medium transition-all ${active ? 'text-white bg-action' : 'text-white/70 hover:text-white hover:bg-tile/10'}`}
                     >
                       <Icon className="w-4 h-4 shrink-0" />
                       {label}
@@ -141,7 +141,7 @@ export default function BranchSidebar({ open = false, onClose, collapsed = false
 
             {/* Collapsed rail: flyout panel to the right */}
             {collapsed && adminOpen && (
-              <div className="hidden lg:block absolute left-full top-0 ml-2 w-56 bg-tile rounded-control shadow-lg border border-rule py-2 z-50">
+              <div className="hidden lg:block absolute left-full top-0 ml-2 w-56 bg-tile rounded-control shadow-sm border border-rule py-2 z-50">
                 <p className="px-4 py-1.5 text-xs font-semibold text-muted uppercase tracking-wide">
                   Management
                 </p>

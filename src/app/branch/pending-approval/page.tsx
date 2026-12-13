@@ -62,7 +62,7 @@ export default function BranchPendingApprovalPage() {
   return (
   <div className="min-h-screen bg-canvas  flex items-center justify-center p-4">
   <div className="w-full max-w-md">
-  <div className="bg-tile rounded-tile shadow-lg p-8 relative">
+  <div className="bg-tile rounded-tile shadow-sm p-8 relative">
   <div className="absolute top-6 right-6">
   <LanguageSwitcher />
   </div>
@@ -76,7 +76,7 @@ export default function BranchPendingApprovalPage() {
   : <CloudArrowUpIcon className="w-8 h-8 text-action" />
   }
   </div>
-  <h1 className="text-2xl font-bold text-ink">
+  <h1 className="font-display text-[19px] tracking-[-0.01em] text-ink">
   {isPending ? t('pendingApproval.underReview') : t('pendingApproval.uploadBranchLicense')}
   </h1>
   <p className="text-sm text-muted mt-2">

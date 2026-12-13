@@ -284,7 +284,7 @@ export default function NurseVitalsPage() {
   <div className="space-y-6">
   {/* Hero */}
   <div className="rounded-tile p-8" style={{ background: 'var(--color-wash)' }}>
-  <h1 className="text-3xl font-bold" style={{ color: 'var(--color-action-press)' }}>{t('hospital.vitalsTitle')}</h1>
+  <h1 className="font-display text-[24px] tracking-[-0.02em]" style={{ color: 'var(--color-action-press)' }}>{t('hospital.vitalsTitle')}</h1>
   <p className="mt-1 text-sm font-medium" style={{ color: 'var(--color-action)' }}>{t('hospital.vitalsSubtitle')}</p>
   </div>
 
@@ -314,7 +314,7 @@ export default function NurseVitalsPage() {
   {loading ? (
   <div className="space-y-3">
   {Array.from({ length: 6 }).map((_, index) => (
-  <div key={index} className="h-9 animate-pulse rounded-lg bg-canvas" />
+  <div key={index} className="h-9 animate-pulse rounded-control bg-canvas" />
   ))}
   </div>
   ) : (
@@ -326,7 +326,7 @@ export default function NurseVitalsPage() {
   type="text"
   value={vitals[f.key]}
   onChange={(e) => setVitals((current) => ({ ...current, [f.key]: e.target.value }))}
-  className="w-24 px-3 py-1.5 text-sm border border-rule rounded-lg text-ink focus:outline-none focus:ring-2 focus:ring-action/30"
+  className="w-24 px-3 py-1.5 text-sm border border-rule rounded-control text-ink focus:outline-none focus:ring-2 focus:ring-action/30"
   />
   </div>
   ))}
@@ -340,7 +340,7 @@ export default function NurseVitalsPage() {
   <div className="space-y-4">
   <div className="flex items-center justify-between gap-3">
   <label className="text-sm text-muted">{t('hospital.generalCondition')}</label>
-  <select value={condition} onChange={e => setCondition(e.target.value)} className="px-3 py-1.5 text-sm border border-rule rounded-lg text-ink bg-tile focus:outline-none focus:ring-2 focus:ring-action/30">
+  <select value={condition} onChange={e => setCondition(e.target.value)} className="px-3 py-1.5 text-sm border border-rule rounded-control text-ink bg-tile focus:outline-none focus:ring-2 focus:ring-action/30">
   <option value="stable">{t('hospital.stable')}</option>
   <option value="critical">{t('hospital.critical')}</option>
   <option value="improving">{t('hospital.improving')}</option>
@@ -352,7 +352,7 @@ export default function NurseVitalsPage() {
   </div>
   <div className="flex items-center justify-between gap-3">
   <label className="text-sm text-muted">{t('hospital.mobilityStatus')}</label>
-  <select value={mobility} onChange={e => setMobility(e.target.value)} className="px-3 py-1.5 text-sm border border-rule rounded-lg text-ink bg-tile focus:outline-none focus:ring-2 focus:ring-action/30">
+  <select value={mobility} onChange={e => setMobility(e.target.value)} className="px-3 py-1.5 text-sm border border-rule rounded-control text-ink bg-tile focus:outline-none focus:ring-2 focus:ring-action/30">
   <option value="independent">{t('hospital.independent')}</option>
   <option value="assisted">{t('hospital.assisted')}</option>
   <option value="bedridden">{t('hospital.bedridden')}</option>
@@ -364,7 +364,7 @@ export default function NurseVitalsPage() {
   value={observation}
   onChange={(e) => setObservation(e.target.value)}
   rows={3}
-  className="w-full px-3 py-2 text-sm border border-rule rounded-lg text-ink focus:outline-none focus:ring-2 focus:ring-action/30 resize-none"
+  className="w-full px-3 py-2 text-sm border border-rule rounded-control text-ink focus:outline-none focus:ring-2 focus:ring-action/30 resize-none"
   />
   </div>
   </div>
@@ -376,7 +376,7 @@ export default function NurseVitalsPage() {
   {loading ? (
   <div className="space-y-3">
   {Array.from({ length: 3 }).map((_, index) => (
-  <div key={index} className="h-12 animate-pulse rounded-lg bg-canvas" />
+  <div key={index} className="h-12 animate-pulse rounded-control bg-canvas" />
   ))}
   </div>
   ) : recentRecords.length === 0 ? (
@@ -453,10 +453,10 @@ function StatCard({ label, value, icon, color, sub }: {
   <div className="flex items-start justify-between mb-3">
   <div>
   <p className="text-sm text-muted">{label}</p>
-  <p className="text-3xl font-bold text-ink mt-1">{value}</p>
+  <p className="font-display text-[24px] tracking-[-0.02em] text-ink mt-1">{value}</p>
   <p className="text-xs text-muted mt-1">{sub}</p>
   </div>
-  <div className={`w-10 h-10 ${palette.bg} ${palette.text} rounded-lg flex items-center justify-center shrink-0`}>{icon}</div>
+  <div className={`w-10 h-10 ${palette.bg} ${palette.text} rounded-control flex items-center justify-center shrink-0`}>{icon}</div>
   </div>
   </div>
   );

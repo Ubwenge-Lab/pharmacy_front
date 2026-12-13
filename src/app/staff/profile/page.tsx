@@ -55,7 +55,7 @@ function ReadField({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <p className="text-[10px] font-semibold text-muted uppercase tracking-wider mb-1">{label}</p>
-      <div className="px-3 py-2.5 bg-canvas border border-rule rounded-lg text-sm text-ink font-medium">
+      <div className="px-3 py-2.5 bg-canvas border border-rule rounded-control text-sm text-ink font-medium">
         {value}
       </div>
     </div>
@@ -74,7 +74,7 @@ function EditField({
         value={value}
         onChange={e => onChange(e.target.value)}
         disabled={disabled}
-        className="w-full px-3 py-2.5 bg-tile border-2 border-action/30 rounded-lg text-sm text-ink font-medium outline-none focus:border-action/30 disabled:bg-canvas disabled:border-rule disabled:text-muted"
+        className="w-full px-3 py-2.5 bg-tile border-2 border-action/30 rounded-control text-sm text-ink font-medium outline-none focus:border-action/30 disabled:bg-canvas disabled:border-rule disabled:text-muted"
       />
     </div>
   );
@@ -180,7 +180,7 @@ export default function StaffProfilePage() {
         {/* ── Left: Identity card ── */}
         <div className="bg-tile rounded-tile border border-rule shadow-sm p-6 flex flex-col items-center text-center">
           <div
-            className="w-20 h-20 rounded-full flex items-center justify-center text-white text-2xl font-bold mb-3 relative"
+            className="w-20 h-20 rounded-full flex items-center justify-center text-white font-display text-[19px] tracking-[-0.01em] mb-3 relative"
             style={{ background: 'var(--color-action)' }}
           >
             {initials}
@@ -353,7 +353,7 @@ export default function StaffProfilePage() {
           {/* ── Permissions panel ───────────────────────────────────────── */}
           <div className="bg-tile rounded-tile border border-rule p-6 mt-0">
             <div className="flex items-center gap-2 mb-4">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: '#F0F7F6' }}>
+              <div className="w-8 h-8 rounded-control flex items-center justify-center" style={{ backgroundColor: '#F0F7F6' }}>
                 <ShieldCheckIcon className="w-4 h-4" style={{ color: '#2D9B8A' }} />
               </div>
               <div>
@@ -408,7 +408,7 @@ export default function StaffProfilePage() {
                           <div className="flex flex-wrap gap-1.5">
                             {active.map(perm => (
                               <span key={perm}
-                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium ${c.bg} ${c.text}`}>
+                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-control text-xs font-medium ${c.bg} ${c.text}`}>
                                 <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${c.dot}`} />
                                 {perm.replace(/_/g, ' ')}
                               </span>

@@ -83,7 +83,7 @@ export default function StaffInventoryPage() {
     <div className="space-y-6">
 
       <div className="rounded-tile p-6 lg:p-8 text-white bg-action-press">
-        <h1 className="text-2xl lg:text-3xl font-bold">{t('staff.inventory')}</h1>
+        <h1 className="text-2xl lg:font-display text-[24px] tracking-[-0.02em]">{t('staff.inventory')}</h1>
         <p className="mt-1 text-white/70">{t('staff.inventorySubtitle')}</p>
       </div>
 
@@ -95,7 +95,7 @@ export default function StaffInventoryPage() {
           { label: t('inventory.outOfStock'), value: summaryStats.outOfStock,  textClass: 'text-accent' },
         ].map(s => (
           <div key={s.label} className="bg-tile rounded-control p-4 border border-rule">
-            <p className={`text-2xl font-bold ${s.textClass}`}>{s.value}</p>
+            <p className={`font-display text-[19px] tracking-[-0.01em] ${s.textClass}`}>{s.value}</p>
             <p className="text-xs text-muted mt-0.5">{s.label}</p>
           </div>
         ))}
@@ -106,11 +106,11 @@ export default function StaffInventoryPage() {
           <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
           <input type="text" placeholder={t('inventory.searchBranchPlaceholder')}
             value={searchTerm} onChange={e => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-4 py-2.5 border border-rule rounded-lg text-sm outline-none focus:border-action/30" />
+            className="w-full pl-9 pr-4 py-2.5 border border-rule rounded-control text-sm outline-none focus:border-action/30" />
         </div>
 
         <select value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}
-          className="w-full sm:w-52 px-3 py-2.5 border border-rule rounded-lg text-sm outline-none">
+          className="w-full sm:w-52 px-3 py-2.5 border border-rule rounded-control text-sm outline-none">
           <option value="All Categories">{t('inventory.allCategories')}</option>
           {FDA_CATEGORIES.filter(c => c !== 'All Categories').map(c => <option key={c} value={c}>{t('medicationCategories.' + c) || c}</option>)}
         </select>
@@ -118,7 +118,7 @@ export default function StaffInventoryPage() {
         <div className="flex gap-2 shrink-0">
           {(['ALL', 'LOW', 'OUT'] as const).map(f => (
             <button key={f} onClick={() => setStockFilter(f)}
-              className={`px-3 py-2 rounded-lg text-xs font-medium transition-all ${stockFilter === f ? 'bg-action text-white' : 'bg-canvas text-ink'}`}>
+              className={`px-3 py-2 rounded-control text-xs font-medium transition-all ${stockFilter === f ? 'bg-action text-white' : 'bg-canvas text-ink'}`}>
               {f === 'ALL' ? t('inventory.stockAll') : f === 'LOW' ? t('inventory.stockLow') : t('inventory.stockOut')}
             </button>
           ))}
@@ -127,7 +127,7 @@ export default function StaffInventoryPage() {
         {!isCashier && (
           <PermissionGate permission="ADD_MEDICATION">
             <button onClick={() => router.push('/staff/inventory/add')}
-              className="flex items-center gap-1.5 px-4 py-2.5 text-white rounded-lg text-sm font-medium shrink-0 bg-action">
+              className="flex items-center gap-1.5 px-4 py-2.5 text-white rounded-control text-sm font-medium shrink-0 bg-action">
               <PlusIcon className="w-4 h-4" /> {t('staff.addMedication')}
             </button>
           </PermissionGate>
@@ -193,7 +193,7 @@ export default function StaffInventoryPage() {
                       <td className="px-4 py-3">
                         <PermissionGate permission="EDIT_MEDICATION" showLocked lockedMessage="No edit access">
                           <button onClick={() => router.push(`/staff/inventory/${med.id}`)}
-                            className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-action text-action"
+                            className="flex items-center gap-1 px-3 py-1.5 rounded-control text-xs font-medium bg-action text-action"
                             aria-label={`Edit ${med.name}`}>
                             <PencilIcon className="w-3.5 h-3.5" /> Edit
                           </button>

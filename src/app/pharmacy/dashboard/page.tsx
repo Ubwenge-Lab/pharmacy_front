@@ -300,7 +300,7 @@ export default function PharmacyDashboardPage() {
               {period === 'today' ? "Today's takings" : period === '7d' ? 'Last 7 days' : 'Last 30 days'}
             </p>
             <span className="rounded-full bg-wash px-2 py-0.5 text-[10px] font-semibold text-action">
-              {waitingCount} waiting
+              {waitingCount} {period === 'today' ? 'waiting today' : 'open'}
             </span>
           </div>
 

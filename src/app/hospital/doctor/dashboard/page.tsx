@@ -250,7 +250,8 @@ export default function HospitalDoctorDashboardPage() {
                 {t('hospital.toBeSeen', 'To be seen')}
               </p>
               <span className="text-[11px] text-muted">
-                {counts.total} {t('hospital.booked', 'booked')} · {counts.waiting} {t('hospital.waiting', 'waiting')}
+                {counts.total} {t('hospital.booked', 'booked')} · {counts.waiting} {t('hospital.waiting', 'waiting')} ·{' '}
+                {t('hospital.yourList', 'your list')}
               </span>
             </div>
             <Link href="/hospital/doctor/appointments" className="flex items-center gap-1 text-[11.5px] font-semibold text-action">
@@ -351,7 +352,7 @@ export default function HospitalDoctorDashboardPage() {
           {/* status split */}
           <section className="rounded-tile border border-rule bg-tile p-4">
             <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">
-              {t('hospital.byStatus', 'By status')}
+              {t('hospital.byStatus', 'By status')} · {t('hospital.hospitalWide', 'hospital-wide')}
             </p>
             <div className="mt-2.5 flex h-2 overflow-hidden rounded-full">
               {statusSplit.map((s) => (
@@ -367,6 +368,9 @@ export default function HospitalDoctorDashboardPage() {
               ))}
             </div>
 
+            <p className="mt-2 text-[10px] leading-snug text-muted">
+              {t('hospital.splitScope', 'Counts every appointment in the hospital, not only yours.')}
+            </p>
             <div className="mt-3 grid grid-cols-2 gap-3 border-t border-rule pt-3">
               <Cell label={t('hospital.patients', 'Patients')} value={loadingStats ? '—' : (stats?.totalPatients ?? 0)} />
               <Cell label={t('hospital.doctors', 'Doctors')} value={loadingStats ? '—' : (stats?.totalDoctors ?? 0)} />

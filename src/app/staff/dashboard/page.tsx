@@ -75,11 +75,8 @@ const minutesSince = (iso?: string) =>
 const ageLabel = (mins: number) =>
   mins < 60 ? `${mins}m` : mins < 2880 ? `${Math.round(mins / 60)}h` : `${Math.round(mins / 1440)}d`;
 
-const shortRef = (o: { orderNumber?: string | null; id: string }) => {
-  const number = (o.orderNumber ?? '').trim();
-  if (number && number.length <= 12) return number.replace(/^ORD-?/i, '');
-  return (o.orderNumber ?? o.id).replace(/[^A-Za-z0-9]/g, '').slice(-4).toUpperCase();
-};
+const shortRef = (o: { orderNumber?: string | null; id: string }) =>
+  (o.orderNumber ?? o.id).replace(/[^A-Za-z0-9]/g, '').slice(-4).toUpperCase();
 
 export default function StaffDashboardPage() {
   const { t } = useTranslation();

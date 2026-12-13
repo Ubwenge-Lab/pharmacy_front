@@ -1,0 +1,28 @@
+/* Staff shell: explicit widths so the collapse cannot depend on Tailwind
+   generating an arbitrary value at build time. */
+
+.staff-side {
+  width: 236px;
+}
+
+.staff-main {
+  margin-left: 0;
+}
+
+@media (min-width: 1024px) {
+  .staff-side {
+    width: 236px;
+  }
+
+  .staff-side.is-collapsed {
+    width: 64px;
+  }
+
+  .staff-main {
+    margin-left: 236px;
+  }
+
+  .staff-main.is-collapsed {
+    margin-left: 64px;
+  }
+}

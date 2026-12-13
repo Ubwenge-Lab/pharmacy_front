@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import PageHeader from '@/components/shell/PageHeader';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import {
@@ -175,8 +176,12 @@ export default function StaffDashboardPage() {
 
   return (
     <div className="flex flex-col gap-3">
+      <PageHeader
+        eyebrow="Staff · counter"
+        title="Today at the counter"
+        lede="What is waiting on you, and what has already moved."
+      />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-[20px] tracking-[-0.02em] text-ink">Counter</h1>
         <div className="flex items-center gap-2">
           <span className="rounded-control border border-rule px-2.5 py-1.5 text-[11px] text-muted">{branchName}</span>
           <Link

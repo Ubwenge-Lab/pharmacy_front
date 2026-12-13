@@ -11,6 +11,7 @@ import { getErrorMessage } from '@/lib/errorHandler';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import { BellIcon, EyeIcon, EyeSlashIcon, LockClosedIcon, UserCircleIcon } from '@heroicons/react/24/outline';
 import { PageHeading } from '@/components/patient/PatientShell';
+import PageHeader from '@/components/shell/PageHeader';
 import { Button, Field, Input, Panel, Tabs, Textarea } from '@/components/ui';
 
 /**
@@ -140,7 +141,16 @@ export default function PatientProfilePage() {
 
   return (
     <div className="space-y-3">
-      <PageHeading title={t('profile2.myProfile', 'Profile')} lede={user?.email || ''} />
+      <PageHeader
+        eyebrow="Patient · account"
+        title={t('profile2.myProfile', 'Profile')}
+        lede="Your details, your sign-in, and the alerts you want to receive."
+        facts={[
+          { label: 'Name', value: [profile.firstName, profile.lastName].filter(Boolean).join(' ') || 'Not set' },
+          { label: 'Phone', value: profile.phone || 'Not set' },
+          { label: 'Insurance', value: profile.insuranceProvider || 'Self-pay' },
+        ]}
+      />
 
       <Tabs
         items={[

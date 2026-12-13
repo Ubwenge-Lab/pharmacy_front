@@ -4,6 +4,7 @@
 
 import { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
+import PageHeader from '@/components/shell/PageHeader';
 import toast from 'react-hot-toast';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import api, { unwrapData } from '@/lib/api';
@@ -243,13 +244,18 @@ export default function InventoryPage() {
 
   return (
     <div className="flex h-[calc(100vh-104px)] min-h-[600px] flex-col">
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
-        <div className="flex flex-wrap items-baseline gap-3">
-          <h1 className="font-display text-[24px] tracking-[-0.02em] text-ink">Inventory</h1>
-          <span className="text-[11px] text-muted">
-            {counts.all} lines · {counts.low + counts.out} need attention
-          </span>
-        </div>
+      <div className="pb-3">
+        <PageHeader
+          eyebrow="Pharmacy · stock"
+          title="Inventory"
+          lede="Every line on this branch's shelf, with what needs attention first."
+          facts={[
+            { label: 'Lines', value: String(counts.all) },
+            { label: 'Healthy', value: String(counts.healthy) },
+            { label: 'Low', value: String(counts.low) },
+            { label: 'Out', value: String(counts.out) },
+          ]}
+          actions={<>
         <div className="flex flex-wrap items-center gap-2">
           <label className="relative">
             <MagnifyingGlassIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden />
@@ -268,6 +274,8 @@ export default function InventoryPage() {
             + Add medicine
           </Link>
         </div>
+          </>}
+        />
       </div>
 
       <div className="flex min-h-0 flex-1 overflow-hidden rounded-tile border border-rule bg-tile">

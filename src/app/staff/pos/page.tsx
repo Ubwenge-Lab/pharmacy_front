@@ -34,6 +34,20 @@ interface CartLine {
   quantity: number;
 }
 
+interface Receipt {
+  id: string;
+  saleNumber?: string;
+  total?: number | string;
+  subtotal?: number | string;
+  discount?: number | string;
+  paymentMethod?: string;
+  amountReceived?: number | string;
+  change?: number | string;
+  patientName?: string | null;
+  createdAt?: string;
+  items?: Array<{ id: string; quantity: number; price: number | string; medication?: { name?: string } }>;
+}
+
 type Method = 'MTN_MOMO' | 'AIRTEL_MONEY' | 'CARD' | 'INSURANCE' | 'CASH';
 
 const METHODS: Array<{ id: Method; label: string }> = [
@@ -54,6 +68,7 @@ export default function PosPage() {
   const [patientName, setPatientName] = useState('');
   const [busy, setBusy] = useState(false);
   const [lastSale, setLastSale] = useState<{ id: string; total: number; change: number } | null>(null);
+  const [receipt, setReceipt] = useState<Receipt | null>(null);
 
   const load = useCallback(async (signal: AbortSignal) => {
     const res = await api.get('/medications/pharmacy/my-medications', { signal });
@@ -118,6 +133,15 @@ export default function PosPage() {
         total: Number(sale?.total ?? total),
         change: Number(sale?.change ?? Math.max(0, change)),
       });
+      // the created sale, read back from the API, is what the receipt prints
+      if (sale?.id) {
+        try {
+          const detail = await api.get<Receipt>(`/pos/sales/${sale.id}`);
+          setReceipt(detail.data);
+        } catch {
+          /* the toast still confirms the sale; the receipt can be reopened later */
+        }
+      }
       setCart([]);
       setReceived('');
       setPatientName('');
@@ -329,6 +353,91 @@ export default function PosPage() {
           </div>
         </aside>
       </div>
+
+      {receipt && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 no-print">
+          <div className="w-full max-w-[340px] rounded-tile border border-rule bg-tile p-4">
+            <div className="flex items-start justify-between">
+              <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">Receipt</p>
+              <button onClick={() => setReceipt(null)} className="text-[11px] text-muted" aria-label="Close receipt">
+                Close
+              </button>
+            </div>
+
+            <div id="receipt-print" className="mt-3 border-t border-dashed border-rule pt-3">
+              <p className="text-center font-display text-[15px] text-ink">E-Vuze Pharmacy</p>
+              <p className="mt-0.5 text-center text-[10px] text-muted">
+                {receipt.saleNumber ?? receipt.id.slice(-8)} ·{' '}
+                {receipt.createdAt
+                  ? new Date(receipt.createdAt).toLocaleString('en-GB', {
+                      day: 'numeric',
+                      month: 'short',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })
+                  : ''}
+              </p>
+
+              <div className="mt-3 border-t border-dashed border-rule pt-2">
+                {(receipt.items ?? []).map((item) => (
+                  <div key={item.id} className="flex items-baseline justify-between gap-2 py-0.5 text-[11px]">
+                    <span className="min-w-0 truncate text-ink">
+                      {item.quantity} × {item.medication?.name ?? 'Item'}
+                    </span>
+                    <span className="shrink-0 tabular-nums text-ink">
+                      {money(Number(item.price) * item.quantity)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-2 border-t border-dashed border-rule pt-2 text-[11px]">
+                <Row label="Subtotal" value={money(Number(receipt.subtotal ?? receipt.total ?? 0))} />
+                {Number(receipt.discount ?? 0) > 0 && <Row label="Discount" value={`−${money(Number(receipt.discount))}`} />}
+                <div className="mt-1 flex items-baseline justify-between text-[12px] font-semibold text-ink">
+                  <span>Total</span>
+                  <span className="tabular-nums">{money(Number(receipt.total ?? 0))}</span>
+                </div>
+                <div className="mt-1">
+                  <Row label={human(receipt.paymentMethod)} value={money(Number(receipt.amountReceived ?? 0))} />
+                  <Row label="Change" value={money(Number(receipt.change ?? 0))} />
+                </div>
+              </div>
+
+              {receipt.patientName && <p className="mt-2 text-[10px] text-muted">Patient: {receipt.patientName}</p>}
+              <p className="mt-3 text-center text-[9.5px] text-muted">Thank you.</p>
+            </div>
+
+            <div className="mt-3 flex gap-2 no-print">
+              <button
+                onClick={() => window.print()}
+                className="flex-1 rounded-control bg-action px-3 py-1.5 text-[11.5px] font-semibold text-white"
+              >
+                Print
+              </button>
+              <button
+                onClick={() => setReceipt(null)}
+                className="flex-1 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-baseline justify-between text-muted">
+      <span>{label}</span>
+      <span className="tabular-nums text-ink">{value}</span>
+    </div>
+  );
+}
+
+function human(value?: string) {
+  return (value ?? '').toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 }

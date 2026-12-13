@@ -28,7 +28,7 @@ export default function HospitalNurseLayout({ children }: { children: React.Reac
   collapsed={collapsed}
   onToggleCollapse={toggleCollapsed}
   />
-  <div className={`app-main min-w-0 flex flex-col ${collapsed ? 'is-collapsed' : ''}`}>
+  <div className={`app-main flex min-w-0 flex-1 flex-col ${collapsed ? 'is-collapsed' : ''}`}>
   <HospitalTopbar
   userName={userName}
   roleLabel={roleLabel}

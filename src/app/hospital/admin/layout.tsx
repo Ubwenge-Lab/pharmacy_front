@@ -28,7 +28,7 @@ export default function HospitalAdminLayout({ children }: { children: React.Reac
   collapsed={collapsed}
   onToggleCollapse={toggleCollapsed}
   />
-  <div className={`app-main min-w-0 ${collapsed ? 'is-collapsed' : ''}`}>
+  <div className={`app-main min-w-0 flex-1 ${collapsed ? 'is-collapsed' : ''}`}>
   <HospitalTopbar
   userName={userName}
   roleLabel={roleLabel}

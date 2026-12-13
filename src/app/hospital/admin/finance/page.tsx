@@ -200,8 +200,8 @@ export default function FinancePage() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-104px)] min-h-[640px] gap-3">
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+    <div className="flex w-full min-h-[640px] gap-3">
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-baseline gap-3">
             <h1 className="font-display text-[24px] tracking-[-0.02em] text-ink">Finance</h1>
@@ -235,8 +235,8 @@ export default function FinancePage() {
           <Kpi label="Collected" value={formatCurrency(totals.collected)} note={`${pct(totals.collected, totals.billed)}% collection rate`} />
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-3">
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-tile border border-rule bg-tile">
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col overflow-hidden rounded-tile border border-rule bg-tile">
             <div className="flex items-center gap-1.5 border-b border-rule px-3 py-2">
               {([
                 ['all', `All ${invoices.length}`],

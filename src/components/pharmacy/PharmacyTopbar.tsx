@@ -88,7 +88,7 @@ export default function PharmacyTopbar({ onMenuClick, onSupport }: PharmacyTopba
             <Bars3Icon className="h-[18px] w-[18px]" aria-hidden />
           </button>
           <div className="min-w-0">
-            <h1 className="font-display truncate text-[15px] leading-tight tracking-[-0.01em] text-ink">{sectionTitle}</h1>
+            <h1 className="font-display truncate text-[13px] leading-tight tracking-[-0.01em] text-muted">{sectionTitle}</h1>
             <p className="hidden truncate text-[9px] font-semibold uppercase tracking-[0.14em] text-muted sm:block">
               {t('pharmacyOwner.portal', 'Pharmacy portal')}
             </p>

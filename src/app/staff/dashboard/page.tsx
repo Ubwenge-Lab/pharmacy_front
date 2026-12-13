@@ -1,399 +1,460 @@
+// src/app/staff/dashboard/page.tsx
+
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import api from '@/lib/api';
-import toast from 'react-hot-toast';
-import { getErrorMessage } from '@/lib/errorHandler';
-import LoadingSpinner from '@/components/shared/LoadingSpinner';
-import StatusBadge from '@/components/shared/StatusBadge';
-import { useAuth } from '@/context/AuthContext';
-import {
-  ClockIcon,
-  CurrencyDollarIcon,
-  DocumentTextIcon,
-  PlusCircleIcon,
-  ShoppingBagIcon,
-} from '@heroicons/react/24/outline';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useTranslation } from 'react-i18next';
+import toast from 'react-hot-toast';
+import {
+  ArrowRightIcon,
+  ClipboardDocumentListIcon,
+  ClockIcon,
+} from '@heroicons/react/24/outline';
+import api, { unwrapData } from '@/lib/api';
+import { formatCurrency } from '@/lib/currency';
+import { getErrorMessage } from '@/lib/errorHandler';
+import { useFetch } from '@/hooks/useFetch';
 import { fetchStaffProfile } from '@/services/staffProfile';
 
-interface CurrentAttendance {
+/**
+ * The counter's home.
+ *
+ * Same five slots as the owner and doctor homes:
+ *   greeting · hero · the queue · the order you are about to touch · the split.
+ *
+ * What is real here:
+ *  - the queue is /orders/pharmacy-orders filtered to open states, oldest first;
+ *  - "handled today" counts orders that reached a settled state today — the only
+ *    honest statement about a shift's output the API can make;
+ *  - the shift card reads /attendance/my-current, so it says "not clocked in"
+ *    rather than assuming a shift started. Clock in / out stay where they were.
+ */
+
+interface Attendance {
   id: string;
   status: 'PENDING' | 'APPROVED' | 'CLOCKED_OUT' | 'COMPLETED' | 'REJECTED';
   clockInTime: string;
   clockOutTime?: string;
-  totalHours?: number;
-  clockInApprover?: { firstName: string; lastName: string };
   rejectionReason?: string;
+}
+
+interface OrderRow {
+  id: string;
+  orderNumber?: string | null;
+  status: string;
+  total?: number;
+  paymentMethod?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+  patient?: { firstName?: string; lastName?: string } | null;
 }
 
 interface StaffProfile {
   firstName: string;
   lastName: string;
-  user: { email: string; role: string };
   branch: { name: string; pharmacy: { name: string } };
-  status: string;
 }
 
-function HeartbeatIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M1 12h4.5l1.5-3 3 6 1.5-3 1.5 1.5H23" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
+const OPEN = ['PENDING', 'ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'READY_FOR_CHECKOUT', 'OUT_FOR_DELIVERY'];
+const SETTLED = ['COMPLETED', 'DELIVERED'];
+
+const human = (s: string) => s.toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+
+const METHOD_LABEL: Record<string, string> = {
+  MTN_MOMO: 'MTN MoMo',
+  AIRTEL_MONEY: 'Airtel Money',
+  CARD: 'Card',
+  CASH: 'Cash',
+  INSURANCE: 'Insurance',
+};
+
+const minutesSince = (iso?: string) =>
+  iso ? Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)) : 0;
+
+const ageLabel = (mins: number) =>
+  mins < 60 ? `${mins}m` : mins < 2880 ? `${Math.round(mins / 60)}h` : `${Math.round(mins / 1440)}d`;
+
+const shortRef = (o: { orderNumber?: string | null; id: string }) =>
+  (o.orderNumber ?? o.id).replace(/[^A-Za-z0-9]/g, '').slice(-4).toUpperCase();
 
 export default function StaffDashboardPage() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const [actionLoading, setActionLoading] = useState(false);
 
-  const SHIFT_STATUS_LABELS: Record<string, string> = {
-    PENDING:     t('staff.statusWaitingApproval'),
-    APPROVED:    t('staff.statusActiveShift'),
-    CLOCKED_OUT: t('staff.statusClockOutPending'),
-    COMPLETED:   t('dashboard.completed') ?? 'Shift completed',
-    REJECTED:    t('staff.statusRejected'),
-  };
+  const load = useCallback(async (signal: AbortSignal) => {
+    const [att, orders, prof] = await Promise.all([
+      api.get('/attendance/my-current', { signal }).catch(() => ({ data: null })),
+      api.get('/orders/pharmacy-orders', { signal }),
+      fetchStaffProfile<StaffProfile>().catch(() => null),
+    ]);
+    return {
+      attendance: (att.data ?? null) as Attendance | null,
+      orders: unwrapData<OrderRow>(orders.data),
+      profile: prof,
+    };
+  }, []);
 
-  const [profile, setProfile]                 = useState<StaffProfile | null>(null);
-  const [todayShift, setTodayShift]           = useState<CurrentAttendance | null>(null);
-  const [loading, setLoading]                 = useState(true);
-  const [actionLoading, setActionLoading]     = useState(false);
-  const [transactionsToday, setTransactionsToday] = useState(0);
-  const [grossSales, setGrossSales]           = useState(0);
-  const [recentActivities, setRecentActivities] = useState<any[]>([]);
+  const { data, loading, error, refetch } = useFetch(load, []);
 
-  useEffect(() => { fetchData(); }, []);
+  const queue = useMemo(() => {
+    const rows = (data?.orders ?? []).filter((o) => OPEN.includes(o.status));
+    return [...rows].sort((a, b) => new Date(a.createdAt ?? 0).getTime() - new Date(b.createdAt ?? 0).getTime());
+  }, [data?.orders]);
 
-  const fetchData = async () => {
+  const handledToday = useMemo(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    return (data?.orders ?? []).filter(
+      (o) => SETTLED.includes(o.status) && (o.updatedAt ?? o.createdAt ?? '').slice(0, 10) === today,
+    ).length;
+  }, [data?.orders]);
+
+  const statusSplit = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const o of data?.orders ?? []) counts[o.status] = (counts[o.status] ?? 0) + 1;
+    return Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  }, [data?.orders]);
+
+  const oldest = queue[0];
+  const oldestMinutes = minutesSince(oldest?.createdAt);
+
+  const attendance = data?.attendance;
+  const onShift = !!attendance && ['APPROVED', 'PENDING'].includes(attendance.status);
+  const canClockOut = attendance?.status === 'APPROVED';
+  const clockedInAt = attendance?.clockInTime
+    ? new Date(attendance.clockInTime).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+    : null;
+
+  const profile = data?.profile;
+  const firstName = profile?.firstName?.trim() || 'there';
+  const branchName = profile?.branch?.name ?? 'your branch';
+  const pharmacyName = profile?.branch?.pharmacy?.name ?? '';
+
+  const hour = new Date().getHours();
+  const partOfDay = hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
+
+  const act = async (kind: 'in' | 'out') => {
+    setActionLoading(true);
     try {
-      const [profileRes, shiftRes, ordersRes] = await Promise.allSettled([
-        fetchStaffProfile<StaffProfile>(),
-        api.get('/attendance/my-current'),
-        api.get('/orders/pharmacy-orders'),
-      ]);
-
-      if (profileRes.status === 'fulfilled') {
-        setProfile(profileRes.value);
-      } else {
-        console.error('[dashboard] profile error:', profileRes.reason?.response?.data ?? profileRes.reason);
-      }
-
-      if (shiftRes.status === 'fulfilled') {
-        setTodayShift(shiftRes.value.data);
-      } else {
-        const code = shiftRes.reason?.response?.status;
-        if (code !== 404) {
-          console.error('[dashboard] shift error:', shiftRes.reason?.response?.data ?? shiftRes.reason);
-        }
-      }
-
-      let allOrders: any[] = [];
-      if (ordersRes.status === 'fulfilled') {
-        const raw = ordersRes.value.data;
-        allOrders = Array.isArray(raw) ? raw : (raw?.data ?? []);
-      } else {
-        console.error('[dashboard] orders error:', ordersRes.reason?.response?.data ?? ordersRes.reason);
-        toast.error(`Orders failed: ${ordersRes.reason?.response?.data?.message ?? ordersRes.reason?.message ?? 'unknown error'}`);
-      }
-
-      const todayStr   = new Date().toDateString();
-      const todaysOrders = allOrders.filter((o: any) => new Date(o.createdAt).toDateString() === todayStr);
-
-      setTransactionsToday(todaysOrders.length);
-      setGrossSales(todaysOrders.reduce((sum: number, o: any) => sum + (Number(o.total) || 0), 0));
-
-      setRecentActivities(
-        [...allOrders]
-          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-          .slice(0, 5)
-          .map((o: any) => ({
-            id:        o.id.slice(0, 8).toUpperCase(),
-            type:      o.prescription ? t('staff.prescription') : t('staff.order'),
-            amount:    `${t('common.currency')} ${Number(o.total || 0).toLocaleString()}`,
-            time:      new Date(o.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            rawStatus: o.status,
-          }))
-      );
+      await api.post(kind === 'in' ? '/attendance/clock-in' : '/attendance/clock-out', {});
+      toast.success(kind === 'in' ? t('dashboard.clockInRequest') : t('dashboard.clockOutRequest'));
+      refetch();
+    } catch (e: unknown) {
+      toast.error(getErrorMessage(e));
     } finally {
-      setLoading(false);
+      setActionLoading(false);
     }
   };
 
-  const handleClockIn = async () => {
-    setActionLoading(true);
-    try {
-      await api.post('/attendance/clock-in', {});
-      toast.success(t('dashboard.clockInRequest'));
-      fetchData();
-    } catch (error: unknown) {
-      toast.error(getErrorMessage(error));
-    } finally { setActionLoading(false); }
-  };
+  if (error) {
+    return (
+      <div className="rounded-tile border border-rule bg-tile p-6">
+        <p className="text-[13px] font-semibold text-ink">The counter view did not load.</p>
+        <p className="mt-1 text-[11.5px] text-muted">{error}</p>
+        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action">
+          Try again
+        </button>
+      </div>
+    );
+  }
 
-  const handleClockOut = async () => {
-    setActionLoading(true);
-    try {
-      await api.post('/attendance/clock-out', {});
-      toast.success(t('dashboard.clockOutRequest'));
-      fetchData();
-    } catch (error: unknown) {
-      toast.error(getErrorMessage(error));
-    } finally { setActionLoading(false); }
-  };
-
-  const formatTime = (d?: string) =>
-    d ? new Date(d).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—';
-
-  const getGreeting = () => {
-    const h = new Date().getHours();
-    if (h < 12) return t('dashboard.goodMorning');
-    if (h < 17) return t('dashboard.goodAfternoon');
-    return t('dashboard.goodEvening');
-  };
-
-  if (loading) return <div className="flex justify-center py-20"><LoadingSpinner /></div>;
-
-  const shiftLabel     = todayShift ? SHIFT_STATUS_LABELS[todayShift.status] : null;
-  const canClockOut    = todayShift?.status === 'APPROVED';
-  const clockedIn      = !!todayShift && todayShift.status !== 'REJECTED';
-
-  const spinner = <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />;
+  if (loading) {
+    return (
+      <div className="flex flex-col gap-3">
+        <div className="grid grid-cols-12 gap-3">
+          <div className="col-span-12 h-[176px] animate-pulse rounded-tile bg-canvas lg:col-span-7" />
+          <div className="col-span-12 h-[176px] animate-pulse rounded-tile bg-canvas lg:col-span-5" />
+        </div>
+        <div className="grid grid-cols-12 gap-3">
+          <div className="col-span-12 h-[320px] animate-pulse rounded-tile bg-canvas lg:col-span-7" />
+          <div className="col-span-12 h-[320px] animate-pulse rounded-tile bg-canvas lg:col-span-5" />
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-5 p-4 lg:p-6">
-
-      {/* ── Hero ── */}
-      <div
-        className="relative rounded-tile overflow-hidden px-8 py-10 lg:px-12 border border-rule bg-wash"
-      >
-        <div className="relative z-10 max-w-md">
-          <p className="text-action text-sm font-medium">{getGreeting()},</p>
-          <h1 className="text-3xl lg:text-4xl font-bold text-ink mt-1 leading-tight">
-            {profile ? `${profile.firstName} ${profile.lastName}` : '—'}
-          </h1>
-          <p className="text-muted mt-3 text-sm leading-relaxed">
-            {t('staffPages.performanceMetrics')}
-          </p>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-[20px] tracking-[-0.02em] text-ink">Counter</h1>
+        <div className="flex items-center gap-2">
+          <span className="rounded-control border border-rule px-2.5 py-1.5 text-[11px] text-muted">{branchName}</span>
           <Link
-            href="/staff/attendance"
-            className="inline-flex items-center gap-2 mt-5 text-white text-sm font-semibold transition-opacity hover:opacity-90"
-            style={{
-              width: 224,
-              height: 48,
-              borderRadius: 10,
-              background: 'var(--color-action)',
-              paddingLeft: 20,
-              paddingRight: 20,
-            }}
+            href="/staff/orders"
+            className="flex items-center gap-1 rounded-control bg-action px-3 py-1.5 text-[11.5px] font-semibold text-white"
           >
-            <ClockIcon className="w-4 h-4" />
-            {t('staffPages.viewSchedule')}
+            Open queue <ArrowRightIcon className="h-3 w-3" aria-hidden />
           </Link>
         </div>
-
       </div>
 
-      {/* ── 4 Stat Cards ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Transactions Today */}
-        <div className="bg-tile rounded-tile border border-rule shadow-sm p-5">
-          <div className="w-10 h-10 rounded-control flex items-center justify-center bg-wash mb-4">
-            <ShoppingBagIcon className="w-5 h-5 text-action" />
-          </div>
-          <p className="text-muted text-sm">{t('dashboard.transactionsToday')}</p>
-          <p className="text-2xl font-bold text-ink mt-1">{transactionsToday}</p>
-        </div>
-
-        {/* Gross Sales */}
-        <div className="bg-tile rounded-tile border border-rule shadow-sm p-5">
-          <div className="w-10 h-10 rounded-control flex items-center justify-center bg-wash mb-4">
-            <CurrencyDollarIcon className="w-5 h-5 text-action" />
-          </div>
-          <p className="text-muted text-sm">{t('dashboard.grossSales')}</p>
-          <p className="text-2xl font-bold text-ink mt-1">
-            {t('common.currency')} {grossSales.toLocaleString()}
+      <div className="grid grid-cols-12 gap-3">
+        <section className="col-span-12 rounded-tile border border-rule bg-tile p-5 lg:col-span-7">
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">
+            {pharmacyName && !branchName.toLowerCase().includes(pharmacyName.toLowerCase())
+              ? `${pharmacyName} · ${branchName}`
+              : branchName}
           </p>
-        </div>
-
-        {/* New Sales → POS */}
-        <Link
-          href="/staff/orders"
-          className="bg-tile rounded-tile border border-rule shadow-sm p-5 hover:shadow-md transition-shadow"
-        >
-          <div className="w-10 h-10 rounded-control flex items-center justify-center bg-accent-wash mb-4">
-            <PlusCircleIcon className="w-5 h-5 text-accent" />
+          <h2 className="mt-2 font-display text-[30px] leading-[1.15] tracking-[-0.02em] text-ink">
+            Good {partOfDay}, <span className="italic">{firstName}.</span>
+          </h2>
+          <p className="mt-2 max-w-[52ch] text-[12.5px] leading-relaxed text-muted">
+            {queue.length > 0
+              ? `${queue.length} ${queue.length === 1 ? 'order is' : 'orders are'} waiting at the counter${
+                  oldest ? `, the oldest for ${ageLabel(oldestMinutes)}` : ''
+                }.`
+              : 'Nothing is waiting. The queue is clear.'}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2 border-t border-rule pt-3">
+            <Chip tone="ok">{queue.length} to dispense</Chip>
+            <Chip tone={onShift ? 'ok' : 'wt'}>{onShift ? 'On shift' : 'Not clocked in'}</Chip>
+            <Chip tone="wt">{handledToday} handled today</Chip>
+            {oldestMinutes >= 30 && <Chip tone="al">oldest {ageLabel(oldestMinutes)}</Chip>}
           </div>
-          <p className="text-muted text-sm">{t('dashboard.newSale')}</p>
-          <p className="text-2xl font-bold text-ink mt-1">POS</p>
-          <p className="text-accent text-xs mt-1 font-medium">{t('dashboard.goToPos')}</p>
-        </Link>
+        </section>
 
-        {/* Rx Check */}
-        <Link
-          href="/staff/prescriptions"
-          className="bg-tile rounded-tile border border-rule shadow-sm p-5 hover:shadow-md transition-shadow"
-        >
-          <div className="w-10 h-10 rounded-control flex items-center justify-center bg-accent-wash mb-4">
-            <DocumentTextIcon className="w-5 h-5 text-accent" />
+        <section className="col-span-12 rounded-tile border border-rule bg-tile p-5 lg:col-span-5">
+          <div className="flex items-start justify-between">
+            <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">Handled today</p>
+            <span className="rounded-full bg-wash px-2 py-0.5 text-[10px] font-semibold text-action">{queue.length} open</span>
           </div>
-          <p className="text-muted text-sm">{t('dashboard.rxCheck')}</p>
-          <p className="text-2xl font-bold text-ink mt-1">Rx</p>
-          <p className="text-accent text-xs mt-1 font-medium">{t('dashboard.viewPrescriptions')}</p>
-        </Link>
+          <div className="mt-2 flex items-end justify-between gap-4">
+            <div>
+              <p className="font-display text-[36px] leading-none tracking-[-0.02em] tabular-nums text-ink">{handledToday}</p>
+              <p className="mt-1 text-[11px] text-muted">orders settled today</p>
+            </div>
+            <div className="text-right">
+              <p className="font-display text-[22px] leading-none tabular-nums text-ink">
+                {oldest ? ageLabel(oldestMinutes) : '—'}
+              </p>
+              <p className="mt-1 text-[10px] text-muted">oldest waiting</p>
+            </div>
+          </div>
+          <div className="mt-4 grid grid-cols-3 gap-2 border-t border-rule pt-3">
+            <Metric label="Open" value={String(queue.length)} />
+            <Metric label="Settled" value={String(handledToday)} />
+            <Metric label="Since" value={onShift && clockedInAt ? clockedInAt : '—'} />
+          </div>
+        </section>
       </div>
 
-      {/* ── Shift Cards (side by side) ── */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-12 items-start gap-3">
+        <section className="col-span-12 overflow-hidden rounded-tile border border-rule bg-tile lg:col-span-7">
+          <div className="flex items-baseline justify-between border-b border-rule px-4 py-3">
+            <div className="flex flex-wrap items-baseline gap-2">
+              <span className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">To dispense</span>
+              <span className="text-[11px] text-muted">
+                {queue.length} open · {formatCurrency(queue.reduce((s, o) => s + Number(o.total ?? 0), 0))}
+              </span>
+            </div>
+            <Link href="/staff/orders" className="flex items-center gap-1 text-[11.5px] font-semibold text-action">
+              View all <ArrowRightIcon className="h-3 w-3" aria-hidden />
+            </Link>
+          </div>
 
-        {/* Today's Shift — Clock In */}
-        <div className="bg-tile rounded-tile border border-rule shadow-sm p-6">
-          <h2 className="font-bold text-ink mb-4">{t('dashboard.todayShift')}</h2>
+          {queue.length === 0 ? (
+            <div className="p-8 text-center">
+              <ClipboardDocumentListIcon className="mx-auto h-7 w-7 text-muted/60" aria-hidden />
+              <p className="mt-2 text-[13px] font-semibold text-ink">Nothing waiting at the counter.</p>
+              <p className="mx-auto mt-1 max-w-[40ch] text-[11.5px] leading-relaxed text-muted">
+                Orders appear here as soon as a patient checks out, and stay until they are dispensed.
+              </p>
+            </div>
+          ) : (
+            <table className="w-full">
+              <thead>
+                <tr>
+                  <Th w="76px">Ref</Th>
+                  <Th>Patient &amp; payment</Th>
+                  <Th w="66px">Age</Th>
+                  <Th right w="104px">Amount</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {queue.slice(0, 8).map((o) => (
+                  <tr key={o.id}>
+                    <Td>
+                      <span className="whitespace-nowrap font-display text-[12px] text-muted">#{shortRef(o)}</span>
+                    </Td>
+                    <Td>
+                      <span className="block text-[12px] font-semibold text-ink">
+                        {[o.patient?.firstName, o.patient?.lastName].filter(Boolean).join(' ') || 'Patient not attached'}
+                      </span>
+                      <span className="block text-[10.5px] text-muted">
+                        {human(o.status)} ·{' '}
+                        {o.paymentMethod ? METHOD_LABEL[o.paymentMethod] ?? human(o.paymentMethod) : 'no method'}
+                      </span>
+                    </Td>
+                    <Td muted>
+                      <span className="whitespace-nowrap">{ageLabel(minutesSince(o.createdAt))}</span>
+                    </Td>
+                    <Td right>
+                      <span className="tabular-nums">{formatCurrency(Number(o.total ?? 0))}</span>
+                    </Td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
 
-          {!clockedIn ? (
-            <div className="flex flex-col items-center text-center py-4">
-              <div className="w-14 h-14 rounded-full flex items-center justify-center mb-3" style={{ backgroundColor: '#F0FBF9' }}>
-                <ClockIcon className="w-7 h-7 text-action" />
+        <div className="col-span-12 flex flex-col gap-3 lg:col-span-5">
+          <section className="rounded-tile border border-action bg-action p-4 text-white">
+            <div className="flex items-center justify-between">
+              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55">Next to dispense</p>
+              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55">{queue.length} open</p>
+            </div>
+            {oldest ? (
+              <>
+                <p className="mt-2 font-display text-[22px] leading-tight">
+                  {[oldest.patient?.firstName, oldest.patient?.lastName].filter(Boolean).join(' ') || 'Patient not attached'}
+                </p>
+                <p className="mt-0.5 text-[11.5px] text-white/75">
+                  #{shortRef(oldest)} ·{' '}
+                  {oldest.paymentMethod ? METHOD_LABEL[oldest.paymentMethod] ?? human(oldest.paymentMethod) : 'no method'} ·{' '}
+                  {human(oldest.status)}
+                </p>
+                <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/15 pt-3">
+                  <Cell label="Total" value={formatCurrency(Number(oldest.total ?? 0)).replace(' RWF', '')} />
+                  <Cell label="Waiting" value={ageLabel(oldestMinutes)} />
+                  <Cell label="Branch" value={branchName.split(' ')[0]} />
+                </div>
+                <Link
+                  href="/staff/orders"
+                  className="mt-3 block rounded-control bg-white px-3 py-2 text-center text-[12px] font-semibold text-action"
+                >
+                  Open order
+                </Link>
+              </>
+            ) : (
+              <p className="mt-3 text-[12.5px] leading-relaxed text-white/80">
+                Nothing waiting. The next order will appear here.
+              </p>
+            )}
+          </section>
+
+          <section className="rounded-tile border border-rule bg-tile p-4">
+            <div className="flex items-baseline justify-between">
+              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">Queue by state</p>
+              <p className="text-[10.5px] text-muted">{data?.orders?.length ?? 0} orders</p>
+            </div>
+            {statusSplit.length === 0 ? (
+              <p className="mt-2 text-[11.5px] text-muted">No orders recorded.</p>
+            ) : (
+              <div className="mt-2.5 flex flex-col gap-1.5">
+                {statusSplit.map(([status, count]) => (
+                  <div key={status} className="flex items-center justify-between text-[11px]">
+                    <span className="text-muted">{human(status)}</span>
+                    <span className="tabular-nums text-ink">
+                      <b className="font-semibold">{count}</b>
+                    </span>
+                  </div>
+                ))}
               </div>
-              <p className="text-ink font-medium text-sm">{t('dashboard.notClockedIn')}</p>
-              <p className="text-muted text-xs mt-1 mb-5">{t('dashboard.clickToStart')}</p>
-              <button
-                onClick={handleClockIn}
-                disabled={actionLoading}
-                className="inline-flex items-center gap-2 px-7 h-[49px] rounded-control text-white text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 bg-wash"
-                aria-label="Clock in to start shift"
+            )}
+          </section>
+
+          <section className="rounded-tile border border-rule bg-tile p-4">
+            <div className="flex items-center justify-between">
+              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">My shift</p>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                  onShift ? 'bg-wash text-action' : 'bg-canvas text-muted'
+                }`}
               >
-                {actionLoading ? spinner : <ClockIcon className="w-4 h-4" />}
+                {attendance ? human(attendance.status) : 'not clocked in'}
+              </span>
+            </div>
+
+            {attendance ? (
+              <div className="mt-2.5 flex items-start gap-2 text-[11.5px] text-muted">
+                <ClockIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                <p>
+                  Clocked in at <b className="font-semibold text-ink">{clockedInAt ?? '—'}</b>
+                  {attendance.clockOutTime
+                    ? `, out at ${new Date(attendance.clockOutTime).toLocaleTimeString('en-GB', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}`
+                    : ', still on the floor'}
+                  .
+                </p>
+              </div>
+            ) : (
+              <p className="mt-2.5 text-[11.5px] leading-relaxed text-muted">
+                No attendance record today. Clock in to start the shift.
+              </p>
+            )}
+
+            <div className="mt-3 flex gap-2 border-t border-rule pt-3">
+              <button
+                onClick={() => act('in')}
+                disabled={actionLoading || onShift}
+                className="flex-1 rounded-control bg-action px-3 py-1.5 text-[11.5px] font-semibold text-white disabled:opacity-40"
+              >
                 {t('staff.clockIn')}
               </button>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {todayShift && shiftLabel && (
-                <StatusBadge status={todayShift.status} label={shiftLabel} size="md" />
-              )}
-              <div className="bg-canvas rounded-control p-4">
-                <p className="text-xs text-muted mb-1">{t('staff.clockIn')}</p>
-                <p className="text-xl font-bold text-ink">{formatTime(todayShift?.clockInTime)}</p>
-                {todayShift?.clockInApprover && (
-                  <p className="text-xs mt-1 text-action">
-                    {t('dashboard.approvedBy', { name: todayShift.clockInApprover.firstName })}
-                  </p>
-                )}
-              </div>
-              {todayShift?.status === 'REJECTED' && (
-                <>
-                  {todayShift.rejectionReason && (
-                    <div className="bg-accent-wash border border-accent/30 rounded-control px-4 py-3">
-                      <p className="text-xs text-accent font-medium">
-                        {t('dashboard.rejectionReason', { reason: todayShift.rejectionReason })}
-                      </p>
-                    </div>
-                  )}
-                  <button
-                    onClick={handleClockIn}
-                    disabled={actionLoading}
-                    className="w-full inline-flex items-center justify-center gap-2 h-[49px] rounded-control text-white text-sm font-semibold disabled:opacity-50"
-                    style={{ backgroundColor: '#08007C' }}
-                  >
-                    {actionLoading ? spinner : <ClockIcon className="w-4 h-4" />}
-                    {t('dashboard.tryAgain')}
-                  </button>
-                </>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* End Today's Shift — Clock Out */}
-        <div className="bg-tile rounded-tile border border-rule shadow-sm p-6">
-          <h2 className="font-bold text-ink mb-4">{t('staffPages.endShift')}</h2>
-
-          {!canClockOut ? (
-            <div className="flex flex-col items-center text-center py-4">
-              <div className="w-14 h-14 rounded-full flex items-center justify-center mb-3" style={{ backgroundColor: '#EEF2FB' }}>
-                <ClockIcon className="w-7 h-7 text-ink" />
-              </div>
-              <p className="text-ink font-medium text-sm">
-                {clockedIn ? t('staff.statusClockOutPending') : t('staffPages.notClockedOut')}
-              </p>
-              <p className="text-muted text-xs mt-1 mb-5">{t('staffPages.clockOutAvailable')}</p>
               <button
-                disabled
-                className="inline-flex items-center gap-2 px-7 h-[49px] rounded-control text-white text-sm font-semibold opacity-40 cursor-not-allowed bg-wash"
+                onClick={() => act('out')}
+                disabled={actionLoading || !canClockOut}
+                className="flex-1 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action disabled:opacity-40"
               >
-                <ClockIcon className="w-4 h-4" />
                 {t('staff.clockOut')}
               </button>
             </div>
-          ) : (
-            <div className="space-y-4">
-              <div className="bg-canvas rounded-control p-4">
-                <p className="text-xs text-muted mb-1">{t('staff.clockOut')}</p>
-                <p className="text-xl font-bold text-ink">{formatTime(todayShift?.clockOutTime)}</p>
-                {todayShift?.totalHours && (
-                  <p className="text-xs text-action mt-1">
-                    {t('dashboard.hoursWorkedLabel', { hours: todayShift.totalHours.toFixed(1) })}
-                  </p>
-                )}
-              </div>
-              <button
-                onClick={handleClockOut}
-                disabled={actionLoading}
-                className="w-full inline-flex items-center justify-center gap-2 h-[49px] rounded-control text-white text-sm font-semibold disabled:opacity-50 hover:opacity-90 transition-opacity bg-wash"
-                aria-label="Clock out to end shift"
-              >
-                {actionLoading ? spinner : <ClockIcon className="w-4 h-4" />}
-                {t('staff.clockOut')}
-              </button>
-            </div>
-          )}
+          </section>
         </div>
       </div>
 
-      {/* ── Recent Activity (full width) ── */}
-      <div className="bg-tile rounded-tile border border-rule shadow-sm overflow-hidden">
-        <div className="px-6 py-4 border-b border-rule flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <ClockIcon className="w-5 h-5 text-muted" />
-            <h2 className="font-bold text-ink">{t('dashboard.recentActivity')}</h2>
-          </div>
-          <Link href="/staff/orders" className="text-sm font-medium hover:underline text-action">
-            {t('common.viewAll')}
-          </Link>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm whitespace-nowrap">
-            <thead className="bg-canvas text-muted">
-              <tr>
-                <th scope="col" className="px-6 py-3 font-medium">{t('dashboard.transactionId')}</th>
-                <th scope="col" className="px-6 py-3 font-medium">{t('dashboard.type')}</th>
-                <th scope="col" className="px-6 py-3 font-medium">{t('dashboard.time')}</th>
-                <th scope="col" className="px-6 py-3 font-medium text-right">{t('dashboard.amount')}</th>
-                <th scope="col" className="px-6 py-3 font-medium text-center">{t('common.status')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-rule">
-              {recentActivities.map((activity, i) => (
-                <tr key={i} className="hover:bg-canvas transition-colors">
-                  <td className="px-6 py-4 font-medium text-ink">{activity.id}</td>
-                  <td className="px-6 py-4 text-muted">{activity.type}</td>
-                  <td className="px-6 py-4 text-muted">{activity.time}</td>
-                  <td className="px-6 py-4 text-right font-medium text-ink">{activity.amount}</td>
-                  <td className="px-6 py-4 text-center">
-                    <StatusBadge status={activity.rawStatus} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {recentActivities.length === 0 && (
-            <p className="p-8 text-center text-muted text-sm">{t('dashboard.noRecentActivity')}</p>
-          )}
-        </div>
-      </div>
-
+      <p className="text-[10px] text-muted">
+        Handled today counts orders that reached a settled state today; it is not a target, and no target is assumed.
+      </p>
     </div>
+  );
+}
+
+function Chip({ children, tone }: { children: React.ReactNode; tone: 'ok' | 'al' | 'wt' }) {
+  const map = { ok: 'bg-wash text-action', al: 'bg-accent-wash text-accent', wt: 'bg-canvas text-muted' };
+  return <span className={`rounded-full px-2.5 py-1 text-[10.5px] font-semibold ${map[tone]}`}>{children}</span>;
+}
+
+function Metric({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <p className="truncate font-display text-[16px] leading-none tabular-nums text-ink">{value}</p>
+      <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
+    </div>
+  );
+}
+
+function Cell({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-white/50">{label}</p>
+      <p className="mt-0.5 truncate text-[12px] font-semibold tabular-nums">{value}</p>
+    </div>
+  );
+}
+
+function Th({ children, right, w }: { children: React.ReactNode; right?: boolean; w?: string }) {
+  return (
+    <th
+      style={{ width: w }}
+      className={`bg-[#FAF6EE] px-4 py-2 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted ${
+        right ? 'text-right' : 'text-left'
+      }`}
+    >
+      {children}
+    </th>
+  );
+}
+
+function Td({ children, right, muted }: { children: React.ReactNode; right?: boolean; muted?: boolean }) {
+  return (
+    <td
+      className={`border-t border-[#F3EEE3] px-4 py-2.5 ${right ? 'text-right' : ''} ${muted ? 'text-[12px] text-muted' : ''}`}
+    >
+      {children}
+    </td>
   );
 }

@@ -5,9 +5,9 @@ import { UserCircleIcon } from '@heroicons/react/24/outline';
 import { useAuth } from '@/context/AuthContext';
 
 const ROLE_COLORS: Record<string, string> = {
-  PHARMACIST: 'bg-violet-100 text-violet-800',
-  CASHIER:    'bg-blue-100 text-blue-800',
-  NURSE:      'bg-pink-100 text-pink-800',
+  PHARMACIST: 'bg-canvas text-muted',
+  CASHIER:    'bg-wash text-action',
+  NURSE:      'bg-accent-wash text-accent',
 };
 
 /**
@@ -24,7 +24,7 @@ export default function UserAccountBlock() {
   const roleLabel = role
     ? t(`roles.${role.toLowerCase()}`, { defaultValue: t('roles.staff') })
     : t('roles.staff');
-  const roleColor = ROLE_COLORS[role] || 'bg-gray-100 text-gray-800';
+  const roleColor = ROLE_COLORS[role] || 'bg-canvas text-ink';
 
   return (
     <div className="flex items-center gap-2">
@@ -32,10 +32,10 @@ export default function UserAccountBlock() {
         {roleLabel}
       </span>
       <div className="text-right hidden md:block">
-        <p className="text-sm font-semibold text-gray-900">{user.email || 'Staff'}</p>
-        <p className="text-xs text-gray-500">{roleLabel}</p>
+        <p className="text-sm font-semibold text-ink">{user.email || 'Staff'}</p>
+        <p className="text-xs text-muted">{roleLabel}</p>
       </div>
-      <UserCircleIcon className="w-9 h-9 text-gray-500" />
+      <UserCircleIcon className="w-9 h-9 text-muted" />
     </div>
   );
 }

@@ -44,7 +44,7 @@ export default function MapLayout({
 
         {/* MAP column – spans 2 of 3 desktop columns */}
         <div
-          className="lg:col-span-2 rounded-2xl overflow-hidden shadow-xl bg-white dark:bg-gray-800"
+          className="lg:col-span-2 rounded-tile overflow-hidden shadow-lg bg-tile"
           style={{
             // Responsive height via inline CSS custom-prop trick
             height: `clamp(${mapHeightMobile}px, 45vw, ${mapHeightDesktop}px)`,
@@ -59,7 +59,7 @@ export default function MapLayout({
           className="
             lg:col-span-1
             overflow-y-auto
-            rounded-2xl
+            rounded-tile
           "
           style={{
             // On desktop the sidebar matches the map height so it scrolls in place

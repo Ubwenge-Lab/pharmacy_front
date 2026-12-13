@@ -1,207 +1,287 @@
-// frontend/src/app/page.tsx 
+// src/app/page.tsx
+
 'use client';
 
 import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useTranslation } from 'react-i18next';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { removeAuthTokens, clearUserCache } from '@/lib/auth';
 import { isPatientEnabled, checkAndSetDevMode } from '@/lib/features';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
+import { SUPPORT_EMAIL } from '@/lib/constants';
 
-
+/**
+ * Public landing page.
+ *
+ * Same language as the auth screens: warm canvas, Fraunces for the headline,
+ * hairlines instead of cards-on-cards, and the prescription record doing the
+ * explaining. No stock photography, no invented customer counts or quotes.
+ *
+ * The record shown in the hero is illustrative copy, not live data — the same
+ * card that appears on the sign-in panel.
+ */
 export default function Home() {
   const router = useRouter();
   const { user, loading } = useAuth();
-  const { t } = useTranslation();
 
   useEffect(() => {
-  if (!loading && user) {
-  switch (user.role) {
-  case 'PATIENT': router.push('/patient/dashboard'); break;
-  case 'PHARMACY':
-  if (user.pharmacyStatus === 'APPROVED') {
-  router.push('/pharmacy/dashboard');
-  } else if (user.pharmacyStatus === 'PENDING') {
-  router.push('/pending-approval');
-  } else if (user.pharmacyStatus === 'REJECTED') {
-  router.push('/pharmacy-rejected');
-  } else {
-  removeAuthTokens();
-  clearUserCache();
-  setTimeout(() => window.location.reload(), 100);
-  }
-  break;
-  case 'SUPER_ADMIN': router.push('/super-admin/dashboard'); break;
-  case 'BRANCH_MANAGER': router.push('/branch/dashboard'); break;
-  case 'PHARMACIST':
-  case 'CASHIER':
-  case 'NURSE': router.push('/staff/dashboard'); break;
-  default:
-  // If the cookie is corrupted or role is unauthorized, clear it!
-  removeAuthTokens();
-  clearUserCache();
-  setTimeout(() => window.location.reload(), 100);
-  break;
-  }
-  }
+    if (loading || !user) return;
+    switch (user.role) {
+      case 'PATIENT':
+        router.push('/patient/dashboard');
+        break;
+      case 'PHARMACY':
+        if (user.pharmacyStatus === 'APPROVED') router.push('/pharmacy/dashboard');
+        else if (user.pharmacyStatus === 'PENDING') router.push('/pending-approval');
+        else if (user.pharmacyStatus === 'REJECTED') router.push('/pharmacy-rejected');
+        else {
+          removeAuthTokens();
+          clearUserCache();
+          setTimeout(() => window.location.reload(), 100);
+        }
+        break;
+      case 'SUPER_ADMIN':
+        router.push('/super-admin/dashboard');
+        break;
+      case 'BRANCH_MANAGER':
+        router.push('/branch/dashboard');
+        break;
+      case 'PHARMACIST':
+      case 'CASHIER':
+      case 'NURSE':
+        router.push('/staff/dashboard');
+        break;
+      default:
+        removeAuthTokens();
+        clearUserCache();
+        setTimeout(() => window.location.reload(), 100);
+        break;
+    }
   }, [user, loading, router]);
 
   useEffect(() => {
-  checkAndSetDevMode();
+    checkAndSetDevMode();
   }, []);
 
   const patientEnabled = isPatientEnabled();
 
-  // Render the landing page while the session check is still running instead of
-  // a spinner: the spinner was what got server-rendered, so the hero (the LCP
-  // element) only appeared after all the JS had loaded. Logged-in users are
-  // still redirected by the effect above as soon as the check finishes.
-  if (user) {
   return (
-  <div className="min-h-screen flex items-center justify-center" style={{ background: '#F0F7FF' }}>
-  <div className="text-center">
-  <div className="w-12 h-12 border-4 rounded-full animate-spin mx-auto mb-4 border-action border-t-transparent" />
-  <p className="font-medium text-ink">{t('landing.redirecting')}</p>
-  </div>
-  </div>
-  );
-  }
+    <div className="lp">
+      <header>
+        <div className="lp-wrap lp-nav">
+          <Link className="lp-brand" href="/">
+            <span className="lp-mark">E</span>
+            <b>E-Vuze</b>
+            <span>Healthcare platform</span>
+          </Link>
 
-  return (
-  <div className="min-h-screen flex flex-col" style={{ background: '#F8FBFF' }}>
+          <nav className="lp-links">
+            <a href="#record">The record</a>
+            <a href="#views">For pharmacies</a>
+            <a href="#views">For hospitals</a>
+            <a href="#flow">How it works</a>
+          </nav>
 
-  {/* NAV */}
-  <nav className="flex items-center justify-between px-6 lg:px-12 py-4 bg-tile border-b border-rule sticky top-0 z-50 shadow-sm">
-  <div>
-  <span className="text-2xl font-extrabold text-ink">E-Vuze</span>
-  <p className="text-xs font-medium text-action">{t('landing.brandTagline')}</p>
-  </div>
-  <div className="flex items-center gap-3">
-  <LanguageSwitcher />
-  <Link href="/login"
-  className="px-5 py-2 rounded-lg font-semibold text-sm border-2 transition-all hover:bg-canvas text-ink border-action">
-  {t('landing.login')}
-  </Link>
-  <Link href="/signup"
-  className="px-5 py-2 rounded-lg font-semibold text-sm text-white transition-all hover:opacity-90 shadow-md bg-action">
-  {t('landing.signUp')}
-  </Link>
-  </div>
-  </nav>
+          <div className="lp-actions">
+            <LanguageSwitcher />
+            <Link className="lp-btn" href="/login">
+              Sign in
+            </Link>
+            <Link className="lp-btn is-solid" href="/signup">
+              Create account
+            </Link>
+          </div>
+        </div>
+      </header>
 
-  <main className="flex-1">
+      <main className="lp-wrap">
+        <section className="lp-hero" id="record">
+          <div>
+            <p className="lp-kicker">Kigali · Rwanda</p>
+            <h1 className="lp-h1">
+              Every prescription,
+              <br />
+              in the right hands.
+            </h1>
+            <p className="lp-lede">
+              Pharmacies, hospitals and patients on one record — stock, orders, ward and billing in the same place, so a script
+              never waits in the wrong queue.
+            </p>
+            <div className="lp-cta">
+              <Link className="lp-btn is-solid" href="/signup">
+                Create an account
+              </Link>
+              <Link className="lp-btn" href="/login">
+                Sign in
+              </Link>
+            </div>
+            <p className="lp-note">
+              <b>Staff accounts are verified</b> before they can prescribe, dispense or bill.
+            </p>
+          </div>
 
-  {/* HERO */}
-  <section className="flex flex-col items-center justify-center text-center px-6 pt-20 pb-24">
-  <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold mb-8 border text-ink border-[#BDD9FF]"
-  style={{ background: '#EAF4FF' }}>
-  <span className="w-2 h-2 rounded-full animate-pulse bg-action" />
-  {patientEnabled ? t('landing.badgePatient') : t('landing.badgePharmacy')}
-  </div>
+          <div>
+            <div className="lp-record" aria-hidden>
+              <div className="lp-record-head">
+                <span>One shared record</span>
+                <span className="lp-chip">Ready for pickup</span>
+              </div>
+              <b>Amoxicillin 500mg · 21 capsules</b>
+              <p className="lp-meta">RX-4082 · CHUK Cardiology — Kacyiru Pharmacy</p>
+              <div className="lp-steps">
+                <div className="lp-step is-done">
+                  <i />
+                  <span>1. Prescribed</span>
+                </div>
+                <div className="lp-step is-done">
+                  <i />
+                  <span>2. Verified</span>
+                </div>
+                <div className="lp-step">
+                  <i />
+                  <span>3. Dispensed</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
 
-  <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold leading-tight mb-4 max-w-4xl text-ink">
-  {patientEnabled ? (
-  <>
-  {t('landing.heroTitlePatientPre')}{' '}
-  <span className="text-action">{t('landing.heroTitlePatientHighlight')}</span>
-  </>
-  ) : (
-  <>
-  {t('landing.heroTitlePharmacyPre')}{' '}
-  <span className="text-action">{t('landing.heroTitlePharmacyHighlight')}</span>
-  </>
-  )}
-  </h1>
+        <section className="lp-section" id="views">
+          <div className="lp-head">
+            <h2 className="lp-h2">One record, three views.</h2>
+            <p>Each role sees only what it needs. The record underneath is the same.</p>
+          </div>
 
-  <p className="text-lg text-muted max-w-2xl mb-10 leading-relaxed">
-  {patientEnabled
-  ? t('landing.heroSubtitlePatient')
-  : t('landing.heroSubtitlePharmacy')}
-  </p>
+          <div className="lp-views">
+            <article className="lp-view">
+              <span className="lp-tag">Patients</span>
+              <h3>Your medication, in order.</h3>
+              <ul>
+                <li>Order and track prescriptions from a phone</li>
+                <li>See which nearby pharmacy has stock</li>
+                <li>One history instead of a folder of receipts</li>
+              </ul>
+              {patientEnabled && <Link href="/signup">Create a patient account →</Link>}
+            </article>
 
-  <div className="flex flex-col sm:flex-row items-center gap-4">
-  <Link href="/signup"
-  className="inline-flex items-center gap-2 px-8 py-3.5 rounded-control font-bold text-white text-base shadow-lg transition-all hover:opacity-90 hover:-translate-y-0.5 bg-action">
-  {patientEnabled ? t('landing.getStarted') : t('landing.registerPharmacy')}
-  <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
-  <path fillRule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clipRule="evenodd" />
-  </svg>
-  </Link>
-  <Link href="/login"
-  className="inline-flex items-center gap-2 px-8 py-3.5 rounded-control font-bold text-base border-2 transition-all hover:bg-canvas text-ink border-[#d1dff5]">
-  {t('landing.login')}
-  </Link>
+            <article className="lp-view">
+              <span className="lp-tag">Pharmacy</span>
+              <h3>Stock that answers back.</h3>
+              <ul>
+                <li>Branch stock, orders and transfers in one place</li>
+                <li>Point of sale that leaves a real receipt</li>
+                <li>Orders arrive with the prescription attached</li>
+              </ul>
+              <Link href="/signup">Register a pharmacy →</Link>
+            </article>
 
-  </div>
-  </section>
+            <article className="lp-view">
+              <span className="lp-tag">Hospital</span>
+              <h3>The ward, without the paper.</h3>
+              <ul>
+                <li>Patient record, admissions and vitals</li>
+                <li>Consultations that write back to the chart</li>
+                <li>Billing and insurance on the same encounter</li>
+              </ul>
+              <Link href="/signup">Register a hospital →</Link>
+            </article>
+          </div>
+        </section>
 
+        <section className="lp-section" id="flow">
+          <div className="lp-head">
+            <h2 className="lp-h2">How a script moves.</h2>
+            <p>Four steps, one record. Every hand-off leaves a name and a time.</p>
+          </div>
 
-  {/* WHY CHOOSE EVUZE */}
-  <section className="py-20 px-6 bg-action-press">
-  <div className="max-w-5xl mx-auto text-center">
-  <h2 className="text-3xl sm:text-4xl font-bold text-white mb-14">{t('landing.whyChooseTitle')}</h2>
-  <div className="grid grid-cols-1 sm:grid-cols-3 gap-10">
-  {[
-  {
-  svg: <svg xmlns="http://www.w3.org/2000/svg" className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>,
-  title: t('landing.featureFindTitle'),
-  desc: t('landing.featureFindDesc'),
-  },
-  {
-  svg: <svg xmlns="http://www.w3.org/2000/svg" className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>,
-  title: t('landing.featureConnectTitle'),
-  desc: t('landing.featureConnectDesc'),
-  },
-  {
-  svg: <svg xmlns="http://www.w3.org/2000/svg" className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>,
-  title: t('landing.featureSecureTitle'),
-  desc: t('landing.featureSecureDesc'),
-  },
-  ].map(({ svg, title, desc }) => (
-  <div key={title} className="flex flex-col items-center text-center">
-  <div className="w-16 h-16 rounded-full flex items-center justify-center mb-5 text-white"
-  style={{ background: 'rgba(255,255,255,0.12)' }}>
-  {svg}
-  </div>
-  <h3 className="text-lg font-bold text-white mb-2">{title}</h3>
-  <p className="text-sm leading-relaxed" style={{ color: 'rgba(255,255,255,0.72)' }}>{desc}</p>
-  </div>
-  ))}
-  </div>
-  </div>
-  </section>
+          <div className="lp-flow">
+            <div>
+              <em>01</em>
+              <b>Prescribed</b>
+              <p>A clinician writes it during the consultation, not on a slip.</p>
+            </div>
+            <div>
+              <em>02</em>
+              <b>Verified</b>
+              <p>The pharmacy checks dose and stock before anything is dispensed.</p>
+            </div>
+            <div>
+              <em>03</em>
+              <b>Dispensed</b>
+              <p>Stock moves, the sale is recorded, the patient gets a receipt.</p>
+            </div>
+            <div>
+              <em>04</em>
+              <b>Recorded</b>
+              <p>The encounter closes back into the patient&apos;s history.</p>
+            </div>
+          </div>
+        </section>
 
-  {/* CTA */}
-  <section className="py-16 px-6 text-center bg-tile">
-  <h2 className="text-2xl sm:text-3xl font-bold mb-4 text-ink">
-  {t('landing.ctaTitle')}
-  </h2>
-  <p className="text-muted mb-8 max-w-md mx-auto">
-  {patientEnabled
-  ? t('landing.ctaSubtitlePatient')
-  : t('landing.ctaSubtitlePharmacy')}
-  </p>
-  <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-  {patientEnabled && (
-  <Link href="/signup"
-  className="px-7 py-3 rounded-control font-bold text-white text-sm shadow-md transition-all hover:opacity-90 bg-action">
-  {t('landing.ctaImPatient')}
-  </Link>
-  )}
-  <Link href="/signup"
-  className="px-7 py-3 rounded-control font-bold text-sm border-2 transition-all hover:bg-wash text-ink border-action">
-  {patientEnabled ? t('landing.ctaImPharmacy') : t('landing.registerPharmacy')}
-  </Link>
-  </div>
-  </section>
+        <section className="lp-trust">
+          <div>
+            <h2 className="lp-h2">Built for how Rwandan care actually runs.</h2>
+            <p>
+              One facility, one login, one scope. A pharmacist never reads a ward note; a receptionist never sees the
+              dispensary ledger.
+            </p>
+          </div>
+          <ul>
+            <li>
+              <b>MOH &amp; Rwanda FDA aligned</b>
+              Registration and licensing reflected in the flow
+            </li>
+            <li>
+              <b>Role-scoped access</b>
+              Staff see their facility, not the network
+            </li>
+            <li>
+              <b>Email-verified accounts</b>
+              No account acts before the inbox is confirmed
+            </li>
+            <li>
+              <b>Every hand-off stamped</b>
+              Who prescribed, verified and dispensed
+            </li>
+          </ul>
+        </section>
 
-  </main>
+        <footer className="lp-footer">
+          <Link className="lp-brand" href="/">
+            <span className="lp-mark">E</span>
+            <span>
+              <b>E-Vuze</b>
+              <br />
+              <span style={{ fontSize: 9, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--color-muted, #5B6670)' }}>
+                Healthcare platform
+              </span>
+            </span>
+          </Link>
 
-  <footer className="py-5 text-center text-sm text-muted border-t border-rule bg-tile">
-  {t('landing.footerCopyright')}
-  </footer>
-  </div>
+          <div className="lp-cols">
+            <div>
+              <h4>Product</h4>
+              <a href="#record">The record</a>
+              <a href="#views">For pharmacies</a>
+              <a href="#views">For hospitals</a>
+              <a href="#views">For patients</a>
+            </div>
+            <div>
+              <h4>Company</h4>
+              <Link href="/login">Sign in</Link>
+              <Link href="/signup">Create account</Link>
+              <a href={`mailto:${SUPPORT_EMAIL}`}>Contact</a>
+            </div>
+          </div>
+
+          <div className="lp-base">
+            © 2026 E-Vuze
+            <br />
+            Kigali, Rwanda
+          </div>
+        </footer>
+      </main>
+    </div>
   );
 }

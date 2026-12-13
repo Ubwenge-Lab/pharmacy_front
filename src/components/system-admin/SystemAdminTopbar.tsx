@@ -47,24 +47,24 @@ export default function SystemAdminTopbar({ onMenuClick }: SystemAdminTopbarProp
   };
 
   return (
-    <div className="bg-white border-b border-gray-200 px-4 lg:px-6 py-4 sticky top-0 z-40">
+    <div className="bg-tile border-b border-rule px-4 lg:px-6 py-4 sticky top-0 z-40">
     <div className="flex items-center justify-between">
       {/* Left: Title */}
         <div className="flex items-center gap-3">
         <button
           onClick={onMenuClick}
-          className="lg:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
+          className="lg:hidden p-2 rounded-lg hover:bg-canvas transition-colors"
           aria-label="Open sidebar"
         >
-          <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-5 h-5 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         </button>
         <div>
-          <h2 className="text-base lg:text-xl font-bold text-gray-900">
+          <h2 className="text-base lg:text-xl font-bold text-ink">
             E-Vuze Platform Health
           </h2>
-          <p className="text-xs text-gray-500 hidden sm:block">
+          <p className="text-xs text-muted hidden sm:block">
             Engineer God's Eye Control
           </p>
         </div>
@@ -79,12 +79,12 @@ export default function SystemAdminTopbar({ onMenuClick }: SystemAdminTopbarProp
           <div className="relative" ref={notifRef}>
           <button
               onClick={() => setShowNotifications(!showNotifications)}
-              className="relative p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-all"
+              className="relative p-2 text-muted hover:bg-canvas rounded-lg transition-all"
               aria-label="Notifications"
             >
             <BellIcon className="w-6 h-6" />
             {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-[10px] font-bold bg-red-500 text-white rounded-full">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-[10px] font-bold bg-accent-wash text-white rounded-full">
                   {unreadCount}
                 </span>
             )}
@@ -92,9 +92,9 @@ export default function SystemAdminTopbar({ onMenuClick }: SystemAdminTopbarProp
 
           {/* Notifications Dropdown */}
             {showNotifications && (
-              <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-2xl border border-gray-200 py-2 z-50">
-              <div className="px-4 py-3 border-b border-gray-200">
-                <h3 className="font-bold text-gray-900">
+              <div className="absolute right-0 mt-2 w-80 bg-tile rounded-control shadow-lg border border-rule py-2 z-50">
+              <div className="px-4 py-3 border-b border-rule">
+                <h3 className="font-bold text-ink">
                   {t('common.notifications')}
                 </h3>
               </div>
@@ -103,19 +103,19 @@ export default function SystemAdminTopbar({ onMenuClick }: SystemAdminTopbarProp
                     notifications.map((notif: any) => (
                       <div
                         key={notif.id}
-                        className={`px-4 py-3 hover:bg-gray-50 cursor-pointer transition-colors border-b border-gray-100 last:border-0 ${notif.isRead ? 'opacity-60' : ''}`}
+                        className={`px-4 py-3 hover:bg-canvas cursor-pointer transition-colors border-b border-rule last:border-0 ${notif.isRead ? 'opacity-60' : ''}`}
                       >
-                      <p className="text-sm text-gray-900 font-medium">
+                      <p className="text-sm text-ink font-medium">
                         {notif.title || notif.message}
                       </p>
-                      <p className="text-xs text-gray-500 mt-1">
+                      <p className="text-xs text-muted mt-1">
                         {notif.message && notif.title ? notif.message : (notif.time || new Date(notif.createdAt).toLocaleDateString())}
                       </p>
                     </div>
                   ))
                   ) : (
                     <div className="px-4 py-8 text-center">
-                    <p className="text-gray-500">
+                    <p className="text-muted">
                       {t('common.noNotifications')}
                     </p>
                   </div>
@@ -129,33 +129,33 @@ export default function SystemAdminTopbar({ onMenuClick }: SystemAdminTopbarProp
           <div className="relative" ref={profileRef}>
           <button
               onClick={() => setShowProfile(!showProfile)}
-              className="flex items-center gap-3 p-2 hover:bg-gray-100 rounded-lg transition-all"
+              className="flex items-center gap-3 p-2 hover:bg-canvas rounded-lg transition-all"
             >
             <div className="text-right hidden sm:block">
-              <p className="text-sm font-semibold text-gray-900">
+              <p className="text-sm font-semibold text-ink">
                 System Admin
               </p>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-muted">
                 Engineer
               </p>
             </div>
-            <div className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold" style={{ backgroundColor: '#10B981' }}>
+            <div className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold" style={{ backgroundColor: 'var(--color-action)' }}>
               SA
             </div>
           </button>
 
           {/* Profile Dropdown */}
             {showProfile && (
-              <div className="absolute right-0 mt-2 w-64 bg-white rounded-xl shadow-2xl border border-gray-200 py-2 z-50">
-              <div className="px-4 py-3 border-b border-gray-200">
-                <p className="font-bold text-gray-900">System Admin</p>
-                <p className="text-sm text-gray-500">{user?.email}</p>
+              <div className="absolute right-0 mt-2 w-64 bg-tile rounded-control shadow-lg border border-rule py-2 z-50">
+              <div className="px-4 py-3 border-b border-rule">
+                <p className="font-bold text-ink">System Admin</p>
+                <p className="text-sm text-muted">{user?.email}</p>
               </div>
 
-              <div className="border-t border-gray-200 mt-2 pt-2">
+              <div className="border-t border-rule mt-2 pt-2">
                 <button
                     onClick={handleLogout}
-                    className="w-full px-4 py-3 text-left hover:bg-red-50 transition-colors flex items-center gap-3 text-red-600"
+                    className="w-full px-4 py-3 text-left hover:bg-accent-wash transition-colors flex items-center gap-3 text-accent"
                   >
                   <ArrowRightOnRectangleIcon className="w-5 h-5" />
                   <span>{t('common.logout')}</span>

@@ -33,7 +33,10 @@ export default function PharmacyTopbar({ onMenuClick, onSupport }: PharmacyTopba
 
   const firstName = user?.profile?.firstName ?? '';
   const lastName = user?.profile?.lastName ?? '';
-  const fullName = [firstName, lastName].filter(Boolean).join(' ') || (user?.email ?? '').split('@')[0] || 'Pharmacy';
+  const fullName =
+    [firstName, lastName].filter(Boolean).join(' ') ||
+    (user as { pharmacyName?: string } | null)?.pharmacyName ||
+    'Pharmacy';
   const initials = useMemo(() => {
     const fromName = [firstName[0], lastName[0]].filter(Boolean).join('');
     if (fromName) return fromName.toUpperCase();
@@ -85,7 +88,7 @@ export default function PharmacyTopbar({ onMenuClick, onSupport }: PharmacyTopba
             <Bars3Icon className="h-[18px] w-[18px]" aria-hidden />
           </button>
           <div className="min-w-0">
-            <h1 className="font-display truncate text-[15px] leading-tight tracking-[-0.01em] text-ink">{sectionTitle}</h1>
+            <h1 className="font-display truncate text-[13px] leading-tight tracking-[-0.01em] text-ink">{fullName}</h1>
             <p className="hidden truncate text-[9px] font-semibold uppercase tracking-[0.14em] text-muted sm:block">
               {t('pharmacyOwner.portal', 'Pharmacy portal')}
             </p>

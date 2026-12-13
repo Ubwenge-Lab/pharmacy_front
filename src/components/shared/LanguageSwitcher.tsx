@@ -36,12 +36,12 @@ export default function LanguageSwitcher() {
           <div key={lang.code} className="flex items-center">
             <button
               disabled
-              className="px-2 py-1 text-sm font-semibold text-gray-400 dark:text-gray-500 cursor-default"
+              className="px-2 py-1 text-sm font-semibold text-muted cursor-default"
             >
               {lang.name}
             </button>
             {index < languages.length - 1 && (
-              <span className="text-gray-300 dark:text-gray-600">|</span>
+              <span className="text-muted/60">|</span>
             )}
           </div>
         ))}

@@ -1,391 +1,428 @@
+// src/app/pharmacy/inventory/page.tsx
+
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useTranslation } from 'react-i18next';
-import api from '@/lib/api';
+import { useCallback, useMemo, useState } from 'react';
+import Link from 'next/link';
 import toast from 'react-hot-toast';
+import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
+import api, { unwrapData } from '@/lib/api';
 import { formatCurrency } from '@/lib/currency';
-import { Button, EmptyState, Kpi, Panel, PanelBody, Pagination, Table, Td, Th, Tr, cn } from '@/components/ui';
-import { MagnifyingGlassIcon, PlusIcon, ArchiveBoxIcon } from '@heroicons/react/24/outline';
+import { getErrorMessage } from '@/lib/errorHandler';
+import { useFetch } from '@/hooks/useFetch';
+import DataTable, { type Column } from '@/components/table/DataTable';
+import SlideOver from '@/components/overlay/SlideOver';
 
 /**
- * Stock is a queue of decisions, not a catalogue.
+ * Inventory — family E1, with E3 as a mode.
  *
- * The table used to be eleven columns: name, category, dosage, manufacturer, unit price,
- * quantity, threshold, prescription, expiry, status, actions. Three of those answered one
- * question — quantity, threshold and status — and status was a badge repeating what the
- * number already said. Six columns now, with the state carried by the quantity itself, and
- * what needs attention sorted to the top.
+ * A row opens the drawer; ticking rows raises the bulk bar and the drawer steps
+ * aside. The table is the same component every E screen will use, and the drawer
+ * is the same panel — only the columns and the fields change per surface.
+ *
+ * Edit is wired to PUT /medications/:id. Batch and expiry are shown read-only
+ * because the update DTO does not accept them yet; pretending otherwise would
+ * be a Save button that silently drops fields.
  */
 
 interface Medication {
   id: string;
-  name?: string;
-  chemicalName?: string;
+  name: string;
+  chemicalName?: string | null;
   category?: string | null;
-  manufacturer?: string | null;
-  price?: number;
-  quantity?: number;
-  lowStockThreshold?: number;
-  requiresPrescription?: boolean;
-  expiryDate?: string | null;
+  price: number;
+  quantity: number;
+  lowStockThreshold: number;
   batchNumber?: string | null;
-  branchId?: string | null;
+  expiryDate?: string | null;
+  requiresPrescription?: boolean;
   branch?: { name?: string } | null;
 }
 
-const PAGE_SIZE = 25;
-
-type StockState = 'out' | 'low' | 'ok';
-
-const qtyOf = (m: Medication) => m.quantity ?? 0;
-const thresholdOf = (m: Medication) => m.lowStockThreshold ?? 10;
-const stateOf = (m: Medication): StockState => {
-  const q = qtyOf(m);
-  if (q === 0) return 'out';
-  if (q <= thresholdOf(m)) return 'low';
-  return 'ok';
-};
-
-// an expired item is a stock problem the quantity column cannot express
-function expiryOf(m: Medication): { label: string; days: number } | null {
-  if (!m.expiryDate) return null;
-  const end = new Date(m.expiryDate);
-  if (Number.isNaN(end.getTime())) return null;
-  const days = Math.ceil((end.getTime() - Date.now()) / 86_400_000);
-  return { label: end.toLocaleDateString(), days };
+interface Draft {
+  quantity: string;
+  lowStockThreshold: string;
+  price: string;
 }
 
-export default function PharmacyInventoryPage() {
-  const { t } = useTranslation();
-  const router = useRouter();
+const stateOf = (med: Medication) =>
+  med.quantity <= 0 ? 'out' : med.quantity <= med.lowStockThreshold ? 'low' : 'healthy';
 
-  const [medications, setMedications] = useState<Medication[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<'all' | 'attention' | 'out'>('all');
-  const [page, setPage] = useState(1);
+const STATE_STYLE: Record<string, string> = {
+  healthy: 'bg-wash text-action',
+  low: 'bg-[#F3EEE3] text-[#6B5A38]',
+  out: 'bg-accent-wash text-accent',
+};
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await api.get('/medications/pharmacy/my-medications');
-      const rows = Array.isArray(res.data) ? res.data : res.data?.data;
-      setMedications(Array.isArray(rows) ? rows : []);
-    } catch {
-      setError('Could not load your stock.');
-      toast.error(t('errors.failedToLoadMedication', 'Could not load your stock'));
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
+const STATE_LABEL: Record<string, string> = { healthy: 'Healthy', low: 'Low', out: 'Out' };
 
-  useEffect(() => {
-    load();
-  }, [load]);
+export default function InventoryPage() {
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<'all' | 'healthy' | 'low' | 'out'>('all');
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  const searched = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return medications;
-    return medications.filter((m) =>
-      [m.name, m.chemicalName, m.category, m.manufacturer, m.batchNumber]
-        .filter(Boolean)
-        .some((v) => String(v).toLowerCase().includes(q)),
-    );
-  }, [medications, query]);
+  const load = useCallback(async (signal: AbortSignal) => {
+    const res = await api.get('/medications/pharmacy/my-medications', { signal });
+    return { medications: unwrapData<Medication>(res.data) };
+  }, []);
 
-  const visible = useMemo(() => {
-    const rows = searched.filter((m) => {
-      const s = stateOf(m);
-      if (filter === 'attention') return s !== 'ok';
-      if (filter === 'out') return s === 'out';
-      return true;
+  const { data, loading, error, refetch } = useFetch(load, []);
+  const medications = data?.medications ?? [];
+
+  const counts = useMemo(() => {
+    const result = { all: medications.length, healthy: 0, low: 0, out: 0 };
+    medications.forEach((med) => {
+      result[stateOf(med)] += 1;
     });
-    // what needs attention first, then everything else in the order the API gave it
-    const rank: Record<StockState, number> = { out: 0, low: 1, ok: 2 };
-    return [...rows].sort((a, b) => rank[stateOf(a)] - rank[stateOf(b)]);
-  }, [searched, filter]);
-
-  const counts = useMemo(
-    () => ({
-      total: medications.length,
-      out: medications.filter((m) => stateOf(m) === 'out').length,
-      low: medications.filter((m) => stateOf(m) === 'low').length,
-      units: medications.reduce((sum, m) => sum + qtyOf(m), 0),
-      value: medications.reduce((sum, m) => sum + qtyOf(m) * (m.price ?? 0), 0),
-      expiring: medications.filter((m) => {
-        const e = expiryOf(m);
-        return e !== null && e.days >= 0 && e.days <= 60;
-      }).length,
-      // "0 expiring" is only meaningful if expiry dates exist. When none do, saying
-      // zero implies the stock was checked - it was not.
-      noExpiryOnFile: medications.filter((m) => expiryOf(m) === null).length,
-    }),
-    [medications],
-  );
-
-  // the same drug is held per branch, often at a different price. Without the branch in
-  // the row, two rows called AKEROL at 2,300 and 2,100 look like a duplicate or a bug.
-  const namesSeen = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const m of medications) {
-      const key = (m.name ?? '').toLowerCase();
-      counts.set(key, (counts.get(key) ?? 0) + 1);
-    }
-    return counts;
+    return result;
   }, [medications]);
 
-  const pageRows = visible.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const visible = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return medications
+      .filter((med) => (filter === 'all' ? true : stateOf(med) === filter))
+      .filter((med) => (query ? med.name.toLowerCase().includes(query) : true))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [medications, filter, search]);
+
+  const active = medications.find((med) => med.id === activeId) ?? null;
+
+  // Bars are relative to the biggest stock on this branch, not to an absolute
+  // ceiling: with a uniform catalogue every bar read as "full", which told the
+  // reader nothing.
+  const maxStock = medications.reduce((max, med) => Math.max(max, med.quantity), 1);
+
+  const openRow = (med: Medication) => {
+    setActiveId(med.id);
+    setDraft({
+      quantity: String(med.quantity),
+      lowStockThreshold: String(med.lowStockThreshold),
+      price: String(med.price),
+    });
+  };
+
+  const dirty =
+    !!active &&
+    !!draft &&
+    (draft.quantity !== String(active.quantity) ||
+      draft.lowStockThreshold !== String(active.lowStockThreshold) ||
+      draft.price !== String(active.price));
+
+  const closeDrawer = () => {
+    setActiveId(null);
+    setDraft(null);
+  };
+
+  const save = async () => {
+    if (!active || !draft) return;
+    setSaving(true);
+    try {
+      await api.put(`/medications/${active.id}`, {
+        quantity: Number(draft.quantity),
+        lowStockThreshold: Number(draft.lowStockThreshold),
+        price: Number(draft.price),
+      });
+      toast.success(`${active.name} updated`);
+      await refetch();
+      closeDrawer();
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const step = (delta: number) => {
+    if (!draft) return;
+    const next = Math.max(0, Number(draft.quantity || 0) + delta);
+    setDraft({ ...draft, quantity: String(next) });
+  };
+
+  const exportCsv = () => {
+    const rows = selected.size > 0 ? visible.filter((med) => selected.has(med.id)) : visible;
+    const header = 'name,category,stock,reorder,price,batch,expiry';
+    const body = rows
+      .map((med) =>
+        [med.name, med.category ?? '', med.quantity, med.lowStockThreshold, med.price, med.batchNumber ?? '', med.expiryDate ?? '']
+          .map((value) => `"${String(value).replace(/"/g, '""')}"`)
+          .join(','),
+      )
+      .join('\n');
+    const blob = new Blob([`${header}\n${body}`], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'inventory.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const columns: Column<Medication>[] = [
+    {
+      key: 'name',
+      header: 'Medicine',
+      sortValue: (med) => med.name,
+      cell: (med) => (
+        <span className="block">
+          <span className="block text-[11.5px] font-semibold text-ink">{med.name}</span>
+          <span className="block text-[9.5px] text-muted">
+            {[med.chemicalName ?? med.category ?? 'Uncategorised', med.requiresPrescription ? 'Rx' : null]
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
+        </span>
+      ),
+    },
+    {
+      key: 'stock',
+      header: 'Stock',
+      width: '150px',
+      sortValue: (med) => med.quantity,
+      cell: (med) => {
+        const state = stateOf(med);
+        const pct = Math.min(100, Math.round((med.quantity / maxStock) * 100));
+        return (
+          <span className="block">
+            <span className="block text-[11px] font-semibold tabular-nums text-ink">{med.quantity}</span>
+            <span className="mt-1 block h-1 w-[74px] overflow-hidden rounded-full bg-wash">
+              <span
+                className="block h-full rounded-full"
+                style={{
+                  width: `${Math.max(pct, 4)}%`,
+                  background: state === 'out' ? 'var(--color-accent)' : state === 'low' ? '#C9B37E' : 'var(--color-action)',
+                }}
+              />
+            </span>
+          </span>
+        );
+      },
+    },
+    {
+      key: 'reorder',
+      header: 'Reorder',
+      width: '84px',
+      numeric: true,
+      sortValue: (med) => med.lowStockThreshold,
+      cell: (med) => <span className="text-[11px] tabular-nums text-muted">{med.lowStockThreshold}</span>,
+    },
+    {
+      key: 'price',
+      header: 'Price (RWF)',
+      width: '104px',
+      numeric: true,
+      sortValue: (med) => med.price,
+      cell: (med) => <span className="text-[11px] tabular-nums text-ink">{Number(med.price).toLocaleString()}</span>,
+    },
+    {
+      key: 'state',
+      header: 'State',
+      width: '86px',
+      numeric: true,
+      sortValue: (med) => stateOf(med),
+      cell: (med) => {
+        const state = stateOf(med);
+        return <span className={`inline-block rounded-full px-2 py-0.5 text-[9px] font-semibold ${STATE_STYLE[state]}`}>{STATE_LABEL[state]}</span>;
+      },
+    },
+  ];
 
   if (error) {
     return (
-      <Panel>
-        <PanelBody>
-          <p className="text-[12px] text-alert">{error}</p>
-          <div className="mt-2">
-            <Button size="sm" variant="secondary" onClick={load}>
-              Try again
-            </Button>
-          </div>
-        </PanelBody>
-      </Panel>
+      <div className="rounded-tile border border-rule bg-tile p-6">
+        <p className="text-[13px] font-semibold text-ink">Inventory did not load.</p>
+        <p className="mt-1 text-[11.5px] text-muted">{error}</p>
+        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action">
+          Try again
+        </button>
+      </div>
     );
   }
 
   return (
-    <div className="space-y-2.5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-[22px] leading-tight tracking-[-0.02em] text-ink">
-            {t('pharmacy.inventoryManagement', 'Inventory')}
-          </h1>
-          <p className="mt-0.5 text-[11.5px] text-muted">
-            Stock across all branches. Categories follow the Rwanda FDA Medicine Register.
-          </p>
+    <div className="flex h-[calc(100vh-104px)] min-h-[600px] flex-col">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
+        <div className="flex flex-wrap items-baseline gap-3">
+          <h1 className="font-display text-[24px] tracking-[-0.02em] text-ink">Inventory</h1>
+          <span className="text-[11px] text-muted">
+            {counts.all} lines · {counts.low + counts.out} need attention
+          </span>
         </div>
-        <div className="flex items-center gap-2">
-          <Button size="sm" variant="secondary" onClick={load}>
-            Refresh
-          </Button>
-          <Button size="sm" onClick={() => router.push('/pharmacy/inventory/add')}>
-            <PlusIcon className="h-3.5 w-3.5" aria-hidden />
-            Add medication
-          </Button>
-        </div>
-      </div>
-
-      {/* Counts: stock health first, size second */}
-      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-        <Kpi
-          label="Needs restocking"
-          value={String(counts.low + counts.out)}
-          context={`${counts.out} out · ${counts.low} low`}
-          tone={counts.low + counts.out > 0 ? 'alert' : 'default'}
-        />
-        <Kpi label="Items" value={String(counts.total)} context={`${counts.units} units on hand`} />
-        <Kpi label="Stock value" value={formatCurrency(counts.value)} context="quantity × unit price" />
-        <Kpi
-          label="Expiring soon"
-          value={counts.noExpiryOnFile === counts.total && counts.total > 0 ? '—' : String(counts.expiring)}
-          context={
-            counts.noExpiryOnFile === counts.total && counts.total > 0
-              ? 'no expiry dates recorded'
-              : counts.expiring > 0
-                ? 'within 60 days'
-                : `${counts.noExpiryOnFile} items have no expiry date`
-          }
-          tone={counts.expiring > 0 ? 'alert' : 'default'}
-        />
-      </div>
-
-      {/* Controls */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[200px] flex-1">
-          <MagnifyingGlassIcon
-            className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted"
-            aria-hidden
-          />
-          <input
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setPage(1);
-            }}
-            placeholder="Name, category, manufacturer, batch"
-            aria-label="Search stock"
-            className="h-8 w-full rounded-control border border-rule bg-tile pl-8 pr-2.5 text-[12px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
-          />
-        </div>
-        <div className="flex rounded-control border border-rule p-0.5" role="group" aria-label="Filter by stock state">
-          {(
-            [
-              { id: 'all', label: `All (${medications.length})` },
-              { id: 'attention', label: `Needs restocking (${counts.low + counts.out})` },
-              { id: 'out', label: `Out (${counts.out})` },
-            ] as const
-          ).map((f) => (
-            <button
-              key={f.id}
-              onClick={() => {
-                setFilter(f.id);
-                setPage(1);
-              }}
-              aria-pressed={filter === f.id}
-              className={cn(
-                'rounded-[2px] px-2.5 py-1 text-[10.5px] transition-colors',
-                filter === f.id ? 'bg-wash font-semibold text-action' : 'text-muted hover:text-ink',
-              )}
-            >
-              {f.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="relative">
+            <MagnifyingGlassIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden />
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search medicine…"
+              className="w-[200px] rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[11.5px] text-ink placeholder:text-muted/70"
+            />
+          </label>
+          <span className="rounded-control border border-rule px-2.5 py-1.5 text-[11px] text-muted">All branches</span>
+          <button onClick={exportCsv} className="rounded-control border border-rule px-2.5 py-1.5 text-[11px] text-ink">
+            Export
+          </button>
+          <Link href="/pharmacy/inventory/add" className="rounded-control bg-action px-3 py-1.5 text-[11.5px] font-semibold text-white">
+            + Add medicine
+          </Link>
         </div>
       </div>
 
-      <Panel className="overflow-hidden">
-        {loading ? (
-          <div className="space-y-1.5 p-3">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-9 animate-pulse rounded bg-canvas" />
+      <div className="flex min-h-0 flex-1 overflow-hidden rounded-tile border border-rule bg-tile">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="flex items-center gap-1.5 border-b border-rule px-3 py-2">
+            {([
+              ['all', `All ${counts.all}`],
+              ['healthy', `Healthy ${counts.healthy}`],
+              ['low', `Low ${counts.low}`],
+              ['out', `Out ${counts.out}`],
+            ] as const).map(([key, label]) => (
+              <button
+                key={key}
+                onClick={() => setFilter(key)}
+                className={`rounded-full border px-2.5 py-1 text-[10px] ${
+                  filter === key ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted'
+                }`}
+              >
+                {label}
+              </button>
             ))}
           </div>
-        ) : pageRows.length === 0 ? (
-          <EmptyState
-            icon={<ArchiveBoxIcon className="h-7 w-7" aria-hidden />}
-            title={query ? 'Nothing matches that search' : 'No medication on record'}
-            description={
-              query
-                ? 'Try a name, a category, a manufacturer or a batch number.'
-                : 'Add your first medication to start tracking stock and expiry.'
-            }
-            action={
-              query ? (
-                <Button size="sm" variant="secondary" onClick={() => setQuery('')}>
-                  Clear search
-                </Button>
-              ) : (
-                <Button size="sm" onClick={() => router.push('/pharmacy/inventory/add')}>
-                  Add medication
-                </Button>
-              )
+
+          {selected.size > 0 && (
+            <div className="flex items-center gap-2 border-b border-rule bg-wash px-3 py-2 text-[10.5px] text-action">
+              <b>{selected.size} selected</b>
+              <button onClick={exportCsv} className="rounded border border-action/30 px-2 py-0.5">
+                Export
+              </button>
+              <button
+                onClick={() => {
+                  setSelected(new Set());
+                  setActiveId(null);
+                }}
+                className="ml-auto text-muted"
+              >
+                Clear selection
+              </button>
+            </div>
+          )}
+
+          <DataTable
+            columns={columns}
+            rows={visible}
+            rowKey={(med) => med.id}
+            loading={loading}
+            selectable
+            selected={selected}
+            onSelect={(next) => {
+              setSelected(next);
+              if (next.size > 0) {
+                setActiveId(null);
+                setDraft(null);
+              }
+            }}
+            onRowClick={openRow}
+            activeKey={activeId ?? undefined}
+            emptyTitle={filter === 'all' ? 'No medicines on this branch.' : 'Nothing in this state.'}
+            emptyBody="Add a medicine, or clear the filter to see the whole catalogue."
+            footer={
+              <div className="flex items-center justify-between text-[10px] text-muted">
+                <span>Click any row to edit stock and batch details; tick checkboxes for bulk actions.</span>
+                <span>
+                  Showing {visible.length} of {medications.length}
+                </span>
+              </div>
             }
           />
-        ) : (
-          <>
-            <Table>
-              <thead>
-                <tr>
-                  <Th>Medication</Th>
-                  <Th>In stock</Th>
-                  <Th>Unit price</Th>
-                  <Th>Expiry</Th>
-                  <Th>Prescription</Th>
-                  <Th className="text-right">Actions</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {pageRows.map((m) => {
-                  const state = stateOf(m);
-                  const expiry = expiryOf(m);
-                  const expired = expiry !== null && expiry.days < 0;
-                  const shared = (namesSeen.get((m.name ?? '').toLowerCase()) ?? 1) > 1;
-                  return (
-                    <Tr
-                      key={m.id}
-                      onClick={() => router.push(`/pharmacy/inventory/${m.id}`)}
-                      className="cursor-pointer"
-                    >
-                      <Td>
-                        <div className="min-w-0">
-                          <p className="truncate text-[12.5px] font-semibold text-ink">
-                            {m.name || 'Unnamed'}
-                            {shared && (
-                              <span className="ml-1.5 text-[9.5px] font-normal uppercase tracking-[0.06em] text-muted">
-                                per branch
-                              </span>
-                            )}
-                          </p>
-                          <p className="truncate text-[10.5px] text-muted">
-                            {[
-                              m.branch?.name ?? (m.branchId ? `branch ${m.branchId.slice(-4)}` : null),
-                              m.category,
-                              m.manufacturer,
-                              m.batchNumber ? `batch ${m.batchNumber}` : null,
-                            ]
-                              .filter(Boolean)
-                              .join(' · ') || 'no branch recorded'}
-                          </p>
-                        </div>
-                      </Td>
-                      <Td>
-                        {/* quantity and its state, together: the number is the status */}
-                        <p
-                          className={cn(
-                            'text-[13px] font-semibold tabular-nums',
-                            state === 'out' ? 'text-alert' : state === 'low' ? 'text-accent' : 'text-ink',
-                          )}
-                        >
-                          {qtyOf(m)} <span className="text-[10px] font-normal text-muted">units</span>
-                        </p>
-                        <p
-                          className={cn(
-                            'text-[9.5px] uppercase tracking-[0.06em]',
-                            state === 'out' ? 'text-alert' : state === 'low' ? 'text-accent' : 'text-muted',
-                          )}
-                        >
-                          {state === 'out'
-                            ? 'out of stock'
-                            : state === 'low'
-                              ? `reorder at ${thresholdOf(m)}`
-                              : `reorder at ${thresholdOf(m)}`}
-                        </p>
-                      </Td>
-                      <Td className="whitespace-nowrap text-[12px] tabular-nums text-ink">
-                        {formatCurrency(m.price ?? 0)}
-                      </Td>
-                      <Td className="whitespace-nowrap">
-                        {expiry ? (
-                          <>
-                            <p className={cn('text-[12px] tabular-nums', expired ? 'text-alert' : 'text-ink')}>
-                              {expiry.label}
-                            </p>
-                            <p className={cn('text-[9.5px]', expired ? 'text-alert' : 'text-muted')}>
-                              {expired ? `expired ${Math.abs(expiry.days)}d ago` : `in ${expiry.days}d`}
-                            </p>
-                          </>
-                        ) : (
-                          <span className="text-[11px] text-muted/60">not recorded</span>
-                        )}
-                      </Td>
-                      <Td>
-                        <span className="text-[11.5px] text-muted">
-                          {m.requiresPrescription ? 'required' : 'no'}
-                        </span>
-                      </Td>
-                      <Td className="text-right">
-                        <Button
-                          size="sm"
-                          variant="quiet"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            router.push(`/pharmacy/inventory/${m.id}`);
-                          }}
-                        >
-                          Edit
-                        </Button>
-                      </Td>
-                    </Tr>
-                  );
-                })}
-              </tbody>
-            </Table>
-            <Pagination page={page} pageSize={PAGE_SIZE} total={visible.length} onChange={setPage} />
-          </>
+        </div>
+
+        {active && draft && (
+          <SlideOver
+            open
+            onClose={closeDrawer}
+            label="Editing"
+            title={active.name}
+            subtitle={[active.chemicalName ?? active.category ?? 'Uncategorised', active.branch?.name].filter(Boolean).join(' · ')}
+            dirty={dirty}
+            footer={
+              <div className="flex gap-2">
+                <button onClick={closeDrawer} className="flex-1 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action">
+                  Cancel
+                </button>
+                <button
+                  onClick={save}
+                  disabled={!dirty || saving}
+                  className="flex-1 rounded-control bg-action px-3 py-1.5 text-[11.5px] font-semibold text-white disabled:opacity-40"
+                >
+                  {saving ? 'Saving…' : 'Save changes'}
+                </button>
+              </div>
+            }
+          >
+            <div className="flex flex-col gap-3">
+              <div>
+                <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Stock on hand</p>
+                <div className="mt-1 flex items-center gap-1.5">
+                  <input
+                    value={draft.quantity}
+                    onChange={(event) => setDraft({ ...draft, quantity: event.target.value.replace(/[^0-9]/g, '') })}
+                    inputMode="numeric"
+                    className="w-full rounded-control border border-rule bg-tile px-2 py-1.5 text-[12.5px] tabular-nums text-ink"
+                  />
+                  <button onClick={() => step(-1)} className="rounded-control border border-rule px-2 py-1.5 text-[10.5px] text-muted">−1</button>
+                  <button onClick={() => step(10)} className="rounded-control border border-rule px-2 py-1.5 text-[10.5px] text-muted">+10</button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Reorder at</p>
+                  <input
+                    value={draft.lowStockThreshold}
+                    onChange={(event) => setDraft({ ...draft, lowStockThreshold: event.target.value.replace(/[^0-9]/g, '') })}
+                    inputMode="numeric"
+                    className="mt-1 w-full rounded-control border border-rule bg-tile px-2 py-1.5 text-[12px] tabular-nums text-ink"
+                  />
+                </div>
+                <div>
+                  <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Price (RWF)</p>
+                  <input
+                    value={draft.price}
+                    onChange={(event) => setDraft({ ...draft, price: event.target.value.replace(/[^0-9.]/g, '') })}
+                    inputMode="decimal"
+                    className="mt-1 w-full rounded-control border border-rule bg-tile px-2 py-1.5 text-[12px] tabular-nums text-ink"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 border-t border-rule pt-3">
+                <div>
+                  <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Batch</p>
+                  <p className="mt-1 text-[11.5px] text-ink">{active.batchNumber ?? 'Not recorded'}</p>
+                </div>
+                <div>
+                  <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Expires</p>
+                  <p className="mt-1 text-[11.5px] text-ink">
+                    {active.expiryDate ? new Date(active.expiryDate).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : 'Not recorded'}
+                  </p>
+                </div>
+              </div>
+
+              <p className="border-t border-rule pt-3 text-[9.5px] leading-relaxed text-muted">
+                Batch and expiry are read-only here: the update endpoint does not accept them yet. Stock, reorder level and
+                price save straight to the branch.
+              </p>
+
+              <p className="text-[10px] text-muted">
+                Current value on the shelf:{' '}
+                <b className="text-ink">{formatCurrency(Number(active.price) * active.quantity)}</b>
+              </p>
+            </div>
+          </SlideOver>
         )}
-      </Panel>
+      </div>
     </div>
   );
 }

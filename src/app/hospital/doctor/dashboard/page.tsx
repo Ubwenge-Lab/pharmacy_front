@@ -1,26 +1,40 @@
 // src/app/hospital/doctor/dashboard/page.tsx
+
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import Link from 'next/link';
-import { CalendarIcon, UsersIcon, UserPlusIcon, BanknotesIcon } from '@heroicons/react/24/outline';
+import { ArrowRightIcon, CalendarIcon, CheckCircleIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { api } from '@/lib/api';
 import { useHospitalId, useHospitalDoctorUser, useHospitalDashboardStats } from '@/lib/hospital';
 
-// ── Types ──────────────────────────────────────────────────────────────────────
+/**
+ * Doctor home — the approved dashboard layout.
+ *
+ * Structure, in reading order:
+ *   1. Greeting card: shift eyebrow, serif greeting, one sentence, the day as chips
+ *      under a hairline.
+ *   2. Clinic card: the hero figure, a seven-day bar strip and three metrics.
+ *   3. The work: a two-line-per-row list with status, waiting rows tinted.
+ *   4. The dark card: who is next, with ref / status / date beneath the name.
+ *   5. Status split, then the hospital totals.
+ *
+ * Two fields the reference shows are not in the API — average wait and room.
+ * They are replaced with values we do have (status, date) rather than invented,
+ * and the footer says so.
+ */
 
-// GET /appointments (doctor-scoped, last 5)
 interface BackendAppointment {
   id: string;
   date: string;
   status: string;
   type?: string;
   reason?: string;
-  patient: { firstName: string; lastName: string };
+  scheduledAt?: string;
+  patient?: { firstName?: string; lastName?: string };
 }
 
-// GET /notifications
 interface BackendNotification {
   id: string;
   type: string;
@@ -30,399 +44,415 @@ interface BackendNotification {
   createdAt: string;
 }
 
-// ── Status badge map ──────────────────────────────────────────────────────────
+const WAITING = ['PENDING', 'CONFIRMED', 'SCHEDULED', 'READY_FOR_DOCTOR', 'IN_PROGRESS'];
 
-const STATUS_MAP: Record<string, { bg: string; color: string }> = {
-  PENDING:  { bg: 'var(--color-wash)', color: 'var(--color-action)' },
-  CONFIRMED:  { bg: '#FEF3C7', color: 'var(--color-accent)' },
-  SCHEDULED:  { bg: 'var(--color-wash)', color: 'var(--color-action)' },
-  READY_FOR_DOCTOR: { bg: '#F3E8FF', color: '#7C3AED' },
-  COMPLETED:  { bg: 'var(--color-wash)', color: 'var(--color-action)' },
-  CANCELLED:  { bg: 'var(--color-accent-wash)', color: 'var(--color-accent)' },
-  ARRIVED:  { bg: 'var(--color-wash)', color: 'var(--color-action)' },
-  NO_SHOW:  { bg: 'var(--color-canvas)', color: 'var(--color-muted)' },
-  UNDER_REVIEW:  { bg: 'var(--color-accent-wash)', color: '#C2410C' },
- 'UNDER REVIEW':  { bg: 'var(--color-accent-wash)', color: '#C2410C' },
- 'FOLLOW-UP':  { bg: 'var(--color-accent-wash)', color: '#B91C1C' },
+const STATE_PILL: Record<string, string> = {
+  WAITING: 'bg-accent-wash text-accent',
+  PENDING: 'bg-accent-wash text-accent',
+  CONFIRMED: 'bg-wash text-action',
+  SCHEDULED: 'bg-wash text-action',
+  READY_FOR_DOCTOR: 'bg-action text-white',
+  IN_PROGRESS: 'bg-action text-white',
+  COMPLETED: 'bg-canvas text-muted',
+  CANCELLED: 'bg-accent-wash text-accent',
+  NO_SHOW: 'bg-accent-wash text-accent',
 };
 
-const PRIORITY_CLASSES: Record<string, string> = {
-  Low: 'bg-wash text-action',
-  Medium: 'bg-accent-wash text-accent',
-  High: 'bg-accent-wash text-accent',
-};
-
-const NOTE_STATUS_CLASSES: Record<string, string> = {
-  New: 'bg-canvas text-muted',
-  Viewed: 'bg-canvas text-ink',
-};
-
-// ── Skeletons ─────────────────────────────────────────────────────────────────
-
-function StatSkeleton() {
-  return (
-  <div className="rounded-tile border border-rule p-5 bg-tile shadow-sm flex items-center justify-between animate-pulse">
-  <div className="space-y-2">
-  <div className="h-3 w-24 bg-rule rounded" />
-  <div className="h-6 w-14 bg-rule rounded" />
-  </div>
-  <div className="w-12 h-12 rounded-control bg-rule" />
-  </div>
-  );
-}
-
-function RowSkeleton() {
-  return (
-  <tr className="animate-pulse">
-  <td className="py-4 px-2"><div className="h-3 w-28 bg-rule rounded" /></td>
-  <td className="py-4 px-2"><div className="h-3 w-20 bg-rule rounded" /></td>
-  <td className="py-4 px-4 text-center"><div className="h-5 w-24 bg-rule rounded-full mx-auto" /></td>
-  </tr>
-  );
-}
-
-// ── Page ──────────────────────────────────────────────────────────────────────
+const human = (s: string) => s.toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 
 export default function HospitalDoctorDashboardPage() {
   const { t } = useTranslation();
   const hospitalId = useHospitalId();
   const { userName: doctorName } = useHospitalDoctorUser();
 
-  // KPI cards + weekly revenue chart — shared with admin/dashboard, see
-  // src/lib/hospital.ts useHospitalDashboardStats and
-  // src/docs/HOSPITAL_ADMIN_DASHBOARD_STAFF_APPOINTMENTS_INTEGRATION.md (Gap D-1).
-  // These are hospital-wide numbers (same as what admin/dashboard shows), not
-  // this doctor's personal caseload — that's what the ticket asked for, see
-  // the gap doc for the product tradeoff this implies.
-  const { stats, weeklyRevenue, loading: loadingStats, error: statsError } = useHospitalDashboardStats(hospitalId);
+  const { stats, loading: loadingStats, error: statsError } = useHospitalDashboardStats(hospitalId);
 
-  const [appointments,  setAppointments]  = useState<BackendAppointment[]>([]);
-  const [notifications,  setNotifications]  = useState<BackendNotification[]>([]);
-  const [loadingAppts,  setLoadingAppts]  = useState(true);
-  const [loadingNotes,  setLoadingNotes]  = useState(true);
+  const [appointments, setAppointments] = useState<BackendAppointment[]>([]);
+  const [notifications, setNotifications] = useState<BackendNotification[]>([]);
+  const [loadingAppts, setLoadingAppts] = useState(true);
+  const [loadingNotes, setLoadingNotes] = useState(true);
 
-  const getGreeting = () => {
-  const h = new Date().getHours();
-  if (h < 12) return t('hospital.goodMorning');
-  if (h < 17) return t('hospital.goodAfternoon');
-  return t('hospital.goodEvening');
+  const shift = () => {
+    const h = new Date().getHours();
+    if (h < 12) return t('hospital.shiftMorning', 'Morning shift');
+    if (h < 17) return t('hospital.shiftAfternoon', 'Afternoon shift');
+    return t('hospital.shiftEvening', 'Evening shift');
+  };
+  const greeting = () => {
+    const h = new Date().getHours();
+    if (h < 12) return t('hospital.goodMorning', 'Good morning');
+    if (h < 17) return t('hospital.goodAfternoon', 'Good afternoon');
+    return t('hospital.goodEvening', 'Good evening');
   };
 
-  // ── Fetch: GET /appointments ──────────────────────────────────────────────
-  // Auto-scoped to this doctor. Used only for the recent appointments table,
-  // this is the doctor's own caseload, unlike the hospital-wide KPI cards above.
-
   const fetchAppointments = useCallback(async () => {
-  setLoadingAppts(true);
-  try {
-  const res = await api.get<BackendAppointment[] | { data: BackendAppointment[] }>('/appointments');
-  const raw = Array.isArray(res.data) ? res.data : (res.data as any)?.data ?? [];
-  const sorted = [...raw].sort((a, b) => {
-  const da = (b as any).scheduledAt || b.date;
-  const db = (a as any).scheduledAt || a.date;
-  return new Date(da).getTime() - new Date(db).getTime();
-  });
-  setAppointments(sorted.slice(0, 5));
-  } catch {
-  setAppointments([]);
-  } finally {
-  setLoadingAppts(false);
-  }
+    setLoadingAppts(true);
+    try {
+      const res = await api.get<BackendAppointment[] | { data: BackendAppointment[] }>('/appointments');
+      const raw = Array.isArray(res.data) ? res.data : ((res.data as { data?: BackendAppointment[] })?.data ?? []);
+      setAppointments(
+        [...raw].sort((a, b) => new Date(b.scheduledAt || b.date).getTime() - new Date(a.scheduledAt || a.date).getTime()),
+      );
+    } catch {
+      setAppointments([]);
+    } finally {
+      setLoadingAppts(false);
+    }
   }, []);
 
-  // ── Fetch: GET /notifications ─────────────────────────────────────────────
-
   const fetchNotifications = useCallback(async () => {
-  setLoadingNotes(true);
-  try {
-  const res = await api.get<BackendNotification[] | { data: BackendNotification[] }>(
- '/notifications?userType=doctor'
-  );
-  const raw = Array.isArray(res.data) ? res.data : (res.data as any)?.data ?? [];
-  setNotifications(raw);
-  } catch {
-  setNotifications([]);
-  } finally {
-  setLoadingNotes(false);
-  }
+    setLoadingNotes(true);
+    try {
+      const res = await api.get<BackendNotification[] | { data: BackendNotification[] }>('/notifications?userType=doctor');
+      const raw = Array.isArray(res.data) ? res.data : ((res.data as { data?: BackendNotification[] })?.data ?? []);
+      setNotifications(raw);
+    } catch {
+      setNotifications([]);
+    } finally {
+      setLoadingNotes(false);
+    }
   }, []);
 
   useEffect(() => {
-  fetchAppointments();
-  fetchNotifications();
+    fetchAppointments();
+    fetchNotifications();
   }, [fetchAppointments, fetchNotifications]);
 
-  const handleRetry = () => {
-  fetchAppointments();
-  fetchNotifications();
-  };
+  // ── Derived ───────────────────────────────────────────────────────────────
 
-  // ── Derived display values ─────────────────────────────────────────────────
+  const displayName = (doctorName || '').replace(/[\d\s]+$/, '').trim() || 'Doctor';
+  const unread = notifications.filter((n) => !n.isRead).length;
 
-  const overviewCards = [
-  { title: stats?.totalAppointments.thisMonth ?? 0, label: t('hospital.totalAppointments', 'Total Appointments'), icon: CalendarIcon,  borderColor: '#E0F2FE', iconColor: 'var(--color-action)', iconBg: 'var(--color-wash)' },
-  { title: stats?.totalPatients  ?? 0, label: t('hospital.totalPatients'),  icon: UsersIcon,  borderColor: '#DCFCE7', iconColor: '#04802D', iconBg: 'var(--color-wash)' },
-  { title: stats?.totalDoctors  ?? 0, label: t('hospital.totalDoctors', 'Total Doctors'),  icon: UserPlusIcon,  borderColor: '#FEE2E2', iconColor: '#FF0000', iconBg: 'var(--color-accent-wash)' },
-  { title: stats ? `${stats.totalRevenue.toLocaleString()} RWF` : 0, label: t('hospital.totalRevenue', 'Total Revenue'), icon: BanknotesIcon, borderColor: '#F3E8FF', iconColor: '#92009F', iconBg: '#F3E8FF' },
+  const counts = useMemo(() => {
+    const waiting = appointments.filter((a) => WAITING.includes(a.status)).length;
+    const completed = appointments.filter((a) => a.status === 'COMPLETED').length;
+    const cancelled = appointments.filter((a) => ['CANCELLED', 'NO_SHOW'].includes(a.status)).length;
+    return { total: appointments.length, waiting, completed, cancelled };
+  }, [appointments]);
+
+  // seven-day strip from the appointment dates we actually have
+  const week = useMemo(() => {
+    const days: { label: string; count: number }[] = [];
+    for (let i = 6; i >= 0; i -= 1) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const key = d.toISOString().slice(0, 10);
+      days.push({
+        label: d.toLocaleDateString('en-GB', { weekday: 'short' }),
+        count: appointments.filter((a) => (a.scheduledAt || a.date).slice(0, 10) === key).length,
+      });
+    }
+    return days;
+  }, [appointments]);
+  const weekMax = Math.max(...week.map((d) => d.count), 1);
+
+  const nextUp = appointments.find((a) => WAITING.includes(a.status));
+
+  const byStatus = stats?.appointmentsByStatus ?? { PENDING: 0, CONFIRMED: 0, COMPLETED: 0, CANCELLED: 0 };
+  const statusSplit = [
+    { label: t('hospital.completed', 'Completed'), value: byStatus.COMPLETED ?? 0, tone: 'var(--color-action)' },
+    { label: t('hospital.active', 'Waiting'), value: (byStatus.PENDING ?? 0) + (byStatus.CONFIRMED ?? 0), tone: 'var(--color-accent)' },
+    { label: t('hospital.cancelled', 'Cancelled'), value: byStatus.CANCELLED ?? 0, tone: '#B9B0A0' },
   ];
+  const splitTotal = statusSplit.reduce((n, s) => n + s.value, 0) || 1;
 
-  // Weekly chart from GET /hospitals/:id/dashboard/weekly-revenue
-  const maxWeekly  = Math.max(...weeklyRevenue.map((w) => w.revenue), 1);
-  const weeklyCoords  = weeklyRevenue.map((item, index) => ({
-  x: 20 + index * (560 / Math.max(weeklyRevenue.length - 1, 1)),
-  y: 140 - (item.revenue / maxWeekly) * 100,
-  }));
-  const weeklyPath  = weeklyCoords.map((p) => `${p.x},${p.y}`).join(' ');
-
-  // Donut from GET /hospitals/:id/dashboard/stats appointmentsByStatus
-  // (hospital-wide status breakdown — same source admin/dashboard could use)
-  const statusCounts  = stats?.appointmentsByStatus ?? { PENDING: 0, CONFIRMED: 0, COMPLETED: 0, CANCELLED: 0 };
-  const categories  = [
-  { label: t('hospital.completed', 'Completed'), value: statusCounts.COMPLETED ?? 0, color: 'var(--color-action)' },
-  { label: t('hospital.active', 'Active'),  value: (statusCounts.PENDING ?? 0) + (statusCounts.CONFIRMED ?? 0), color: 'var(--color-action)' },
-  { label: t('hospital.cancelled', 'Cancelled'), value: statusCounts.CANCELLED ?? 0, color: 'var(--color-accent)' },
-  ].filter((c) => c.value > 0);
-  const catTotal  = categories.reduce((s, c) => s + c.value, 0) || 0;
-  let  startPct  = 0;
-  const donutBg  = catTotal > 0
-  ? `conic-gradient(${categories.map((c) => { const end = startPct + (c.value / catTotal) * 100; const seg = `${c.color} ${startPct}% ${end}%`; startPct = end; return seg; }).join(', ')})`
-  : 'var(--color-rule)';
-
-  // Notifications display
-  const displayNotes  = notifications.slice(0, 8).map((n) => ({
-  id:  n.id,
-  time:  new Date(n.createdAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
-  notification: n.title,
-  priority:  (['READY_FOR_DOCTOR', 'APPOINTMENT_BOOKED'].includes(n.type) ? 'High' : n.type === 'PATIENT_ARRIVED' ? 'Medium' : 'Low') as 'High' | 'Medium' | 'Low',
-  status:  n.isRead ? 'Viewed' : 'New',
-  }));
-
-  // ── Render ────────────────────────────────────────────────────────────────
+  const timeOf = (iso: string) =>
+    new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const dateOf = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
   return (
-  <div className="space-y-6">
+    <div className="flex flex-col gap-3">
 
-  {/* Error banner */}
-  {statsError && (
-  <div className="rounded-control bg-accent-wash border border-accent/30 px-5 py-4 text-sm text-accent flex items-center gap-3">
-  <span className="font-semibold">{t('hospital.failedLoadDashboard', 'Failed to load dashboard')}:</span> Could not load stats.
-  <button onClick={handleRetry} className="ml-auto underline text-accent hover:text-accent text-xs font-semibold">
-  {t('common.retry', 'Retry')}
-  </button>
-  </div>
-  )}
+      {statsError && (
+        <div className="flex items-center justify-between gap-3 rounded-control border border-accent/30 bg-accent-wash px-3 py-2">
+          <p className="text-[12px] text-accent">{t('hospital.statsFailed', 'The hospital figures did not load.')}</p>
+          <button
+            onClick={() => { fetchAppointments(); fetchNotifications(); }}
+            className="shrink-0 rounded-control border border-accent/40 px-2.5 py-1 text-[11.5px] font-semibold text-accent"
+          >
+            {t('common.retry', 'Retry')}
+          </button>
+        </div>
+      )}
 
-  {/* Hero */}
-  <div className="rounded-tile relative overflow-hidden w-full" style={{ background: 'var(--color-wash)', padding: '28px 48px' }}>
-  <svg
-  className="absolute right-0 top-1/2 -translate-y-1/2 opacity-10 pointer-events-none hidden sm:block sm:w-48 md:w-64 lg:w-96 xl:w-[500px]"
-  viewBox="0 0 320 140" fill="none" preserveAspectRatio="xMidYMid meet"
-  >
-  <polyline points="0,70 55,70 80,15 108,125 135,30 162,105 188,70 320,70" stroke="var(--color-action)" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-  <div className="relative z-10">
-  <h1 className="text-4xl sm:text-5xl font-black mb-3" style={{ color: '#1a3470' }}>
-  {getGreeting()}, {loadingStats ? 'Doctor.' : `${doctorName}.`}
-  </h1>
-  <p className="text-lg" style={{ color: 'var(--color-action)' }}>{t('hospital.welcomeMessage')}</p>
-  <Link
-  href="/hospital/doctor/appointments"
-  className="mt-6 inline-flex items-center justify-center gap-2 text-sm font-semibold text-white shadow-sm transition hover:opacity-90"
-  style={{ background: 'var(--color-action)', width: '140px', height: '44px', borderRadius: '16px' }}
-  >
-  <CalendarIcon className="w-4 h-4" />
-  {t('hospital.viewSchedule')}
-  </Link>
-  </div>
-  </div>
+      {/* ── Row 1 ─────────────────────────────────────────────────────────── */}
+      <div className="grid grid-cols-12 gap-3">
 
-  {/* Stat cards */}
-  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-  {loadingStats
-  ? Array.from({ length: 4 }).map((_, i) => <StatSkeleton key={i} />)
-  : overviewCards.map((card) => {
-  const Icon = card.icon;
-  return (
-  <div
-  key={card.label}
-  className="rounded-tile border p-5 bg-tile shadow-sm flex items-center justify-between transition-all duration-300 hover:shadow-md"
-  style={{ borderColor: card.borderColor }}
-  >
-  <div>
-  <p className="text-sm font-medium text-muted">{card.label}</p>
-  <h3 className="mt-2 text-2xl font-bold text-ink">{card.title}</h3>
-  </div>
-  <div className="rounded-control p-3" style={{ backgroundColor: card.iconBg }}>
-  <Icon className="w-6 h-6" style={{ color: card.iconColor }} />
-  </div>
-  </div>
+        <section className="col-span-12 rounded-tile border border-rule bg-tile p-5 lg:col-span-7">
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">
+            {shift()} · {t('hospital.clinic', 'Clinic')}
+          </p>
+          <h1 className="mt-2 font-display text-[30px] leading-[1.15] tracking-[-0.02em] text-ink">
+            {greeting()}, <span className="italic">{displayName}.</span>
+          </h1>
+          <p className="mt-2 max-w-[52ch] text-[12.5px] leading-relaxed text-muted">
+            {loadingAppts
+              ? t('hospital.loadingDay', 'Reading your day…')
+              : counts.waiting > 0
+                ? `${counts.waiting} ${t('hospital.waitingSentence', 'patients are waiting to be seen, and your list has')} ${counts.total} ${t('hospital.bookings', 'bookings')}.`
+                : t('hospital.dayClear', 'Nothing waiting. Your list is clear.')}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2 border-t border-rule pt-3">
+            <Chip tone="ok">{counts.waiting} {t('hospital.waiting', 'waiting')}</Chip>
+            <Chip tone={unread > 0 ? 'al' : 'wt'}>{unread} {t('hospital.unread', 'unread')}</Chip>
+            <Chip tone="wt">{counts.completed} {t('hospital.seen', 'seen')}</Chip>
+            <Chip tone="wt">{counts.cancelled} {t('hospital.cancelled', 'cancelled')}</Chip>
+          </div>
+        </section>
+
+        <section className="col-span-12 rounded-tile border border-rule bg-tile p-5 lg:col-span-5">
+          <div className="flex items-start justify-between">
+            <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">
+              {t('hospital.todaysClinic', "Today's clinic")}
+            </p>
+            <span className="rounded-full bg-wash px-2 py-0.5 text-[10px] font-semibold text-action">
+              {t('hospital.live', 'live')}
+            </span>
+          </div>
+
+          <div className="mt-2 flex items-end justify-between gap-4">
+            <div>
+              <p className="font-display text-[40px] leading-none tracking-[-0.02em] tabular-nums text-ink">
+                {loadingAppts ? '—' : counts.total}
+              </p>
+              <p className="mt-1 text-[11px] text-muted">{t('hospital.totalBookings', 'total bookings')}</p>
+            </div>
+            <div className="flex h-14 flex-1 items-end justify-end gap-1.5">
+              {week.map((d, i) => (
+                <div
+                  key={d.label}
+                  title={`${d.label}: ${d.count}`}
+                  className="w-full max-w-[18px] rounded-t-[2px]"
+                  style={{
+                    height: `${Math.max(8, Math.round((d.count / weekMax) * 100))}%`,
+                    background: i === week.length - 1 ? 'var(--color-action)' : 'var(--color-wash)',
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-4 grid grid-cols-3 gap-2 border-t border-rule pt-3">
+            <Metric label={t('hospital.seen', 'Seen')} value={counts.completed} />
+            <Metric label={t('hospital.waiting', 'Waiting')} value={counts.waiting} />
+            <Metric label={t('hospital.cancelled', 'Cancelled')} value={counts.cancelled} />
+          </div>
+        </section>
+      </div>
+
+      {/* ── Row 2 ─────────────────────────────────────────────────────────── */}
+      <div className="grid grid-cols-12 items-start gap-3">
+
+        <section className="col-span-12 overflow-hidden rounded-tile border border-rule bg-tile lg:col-span-7">
+          <div className="flex items-baseline justify-between border-b border-rule px-4 py-3">
+            <div className="flex items-baseline gap-2">
+              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">
+                {t('hospital.toBeSeen', 'To be seen')}
+              </p>
+              <span className="text-[11px] text-muted">
+                {counts.total} {t('hospital.booked', 'booked')} · {counts.waiting} {t('hospital.waiting', 'waiting')} ·{' '}
+                {t('hospital.yourList', 'your list')}
+              </span>
+            </div>
+            <Link href="/hospital/doctor/appointments" className="flex items-center gap-1 text-[11.5px] font-semibold text-action">
+              {t('hospital.viewAll', 'View all')} <ArrowRightIcon className="h-3 w-3" aria-hidden />
+            </Link>
+          </div>
+
+          {loadingAppts ? (
+            <div className="space-y-2 p-4">{[0, 1, 2, 3].map((i) => <div key={i} className="h-9 animate-pulse rounded bg-canvas" />)}</div>
+          ) : appointments.length === 0 ? (
+            <div className="p-8 text-center">
+              <CalendarIcon className="mx-auto h-7 w-7 text-muted/60" aria-hidden />
+              <p className="mt-2 text-[13px] font-semibold text-ink">{t('hospital.noAppointmentsYet', 'No appointments on your list yet.')}</p>
+              <p className="mx-auto mt-1 max-w-[38ch] text-[11.5px] leading-relaxed text-muted">
+                {t('hospital.noAppointmentsHint', 'Booked patients appear here as soon as reception sends them.')}
+              </p>
+            </div>
+          ) : (
+            <table className="w-full">
+              <thead>
+                <tr>
+                  <Th w="78px">{t('hospital.ref', 'Ref')}</Th>
+                  <Th>{t('hospital.patientReason', 'Patient & reason')}</Th>
+                  <Th w="76px">{t('hospital.time', 'Time')}</Th>
+                  <Th right w="94px">{t('hospital.state', 'State')}</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {appointments.slice(0, 8).map((a) => {
+                  const name = [a.patient?.firstName, a.patient?.lastName].filter(Boolean).join(' ') || '—';
+                  const isWaiting = WAITING.includes(a.status);
+                  return (
+                    <tr key={a.id} className={isWaiting ? 'bg-wash/40' : ''}>
+                      <Td>
+                        <span className="font-display text-[12px] text-muted">
+                          #{a.id.slice(-4).toUpperCase()}
+                        </span>
+                      </Td>
+                      <Td>
+                        <span className="block text-[12px] font-semibold text-ink">{name}</span>
+                        <span className="block text-[10.5px] text-muted">{a.reason || a.type || '—'}</span>
+                      </Td>
+                      <Td muted>{timeOf(a.scheduledAt || a.date)}</Td>
+                      <Td right>
+                        <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${STATE_PILL[a.status] ?? 'bg-canvas text-muted'}`}>
+                          {human(a.status)}
+                        </span>
+                      </Td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </section>
+
+        <div className="col-span-12 flex flex-col gap-3 lg:col-span-5">
+          {/* dark next-up card */}
+          <section className="rounded-tile border border-action bg-action p-4 text-white">
+            <div className="flex items-center justify-between">
+              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55">
+                {t('hospital.nextUp', 'Next up')}
+              </p>
+              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55">
+                {counts.waiting} {t('hospital.pending', 'pending')}
+              </p>
+            </div>
+
+            {nextUp ? (
+              <>
+                <p className="mt-2 font-display text-[22px] leading-tight">
+                  {[nextUp.patient?.firstName, nextUp.patient?.lastName].filter(Boolean).join(' ') || '—'}
+                </p>
+                <p className="mt-0.5 text-[11.5px] text-white/75">
+                  {timeOf(nextUp.scheduledAt || nextUp.date)} · {nextUp.reason || nextUp.type || t('hospital.noReason', 'No reason recorded')}
+                </p>
+
+                <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/15 pt-3">
+                  <Cell label={t('hospital.ref', 'Ref')} value={`#${nextUp.id.slice(-4).toUpperCase()}`} />
+                  <Cell label={t('hospital.state', 'State')} value={human(nextUp.status)} />
+                  <Cell label={t('hospital.date', 'Date')} value={dateOf(nextUp.scheduledAt || nextUp.date)} />
+                </div>
+
+                <Link
+                  href="/hospital/doctor/appointments"
+                  className="mt-3 block rounded-control bg-white px-3 py-2 text-center text-[12px] font-semibold text-action"
+                >
+                  {t('hospital.openRecord', 'Open record')}
+                </Link>
+              </>
+            ) : (
+              <p className="mt-3 text-[12.5px] leading-relaxed text-white/80">
+                {t('hospital.nothingWaiting', 'Nothing waiting. The next booking will appear here.')}
+              </p>
+            )}
+          </section>
+
+          {/* status split */}
+          <section className="rounded-tile border border-rule bg-tile p-4">
+            <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">
+              {t('hospital.byStatus', 'By status')} · {t('hospital.hospitalWide', 'hospital-wide')}
+            </p>
+            <div className="mt-2.5 flex h-2 overflow-hidden rounded-full">
+              {statusSplit.map((s) => (
+                <div key={s.label} style={{ width: `${(s.value / splitTotal) * 100}%`, background: s.tone }} />
+              ))}
+            </div>
+            <div className="mt-2.5 flex flex-wrap justify-between gap-2 text-[11px]">
+              {statusSplit.map((s) => (
+                <span key={s.label} className="flex items-center gap-1.5 text-muted">
+                  <span className="h-2 w-2 rounded-full" style={{ background: s.tone }} />
+                  <b className="font-semibold text-ink tabular-nums">{s.value}</b> {s.label}
+                </span>
+              ))}
+            </div>
+
+            <p className="mt-2 text-[10px] leading-snug text-muted">
+              {t('hospital.splitScope', 'Counts every appointment in the hospital, not only yours.')}
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-3 border-t border-rule pt-3">
+              <Cell label={t('hospital.patients', 'Patients')} value={loadingStats ? '—' : (stats?.totalPatients ?? 0)} />
+              <Cell label={t('hospital.doctors', 'Doctors')} value={loadingStats ? '—' : (stats?.totalDoctors ?? 0)} />
+            </div>
+          </section>
+
+          {/* alerts */}
+          <section className="overflow-hidden rounded-tile border border-rule bg-tile">
+            <p className="border-b border-rule px-4 py-2.5 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">
+              {t('hospital.alerts', 'Alerts')}
+            </p>
+            {loadingNotes ? (
+              <div className="space-y-2 p-3">{[0, 1].map((i) => <div key={i} className="h-5 animate-pulse rounded bg-canvas" />)}</div>
+            ) : notifications.length === 0 ? (
+              <p className="px-4 py-4 text-[11.5px] text-muted">{t('hospital.noAlerts', 'Nothing new.')}</p>
+            ) : (
+              <ul className="divide-y divide-rule">
+                {notifications.slice(0, 4).map((n) => (
+                  <li key={n.id} className="flex items-start gap-2 px-4 py-2.5">
+                    {n.isRead
+                      ? <CheckCircleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted/50" aria-hidden />
+                      : <ExclamationTriangleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />}
+                    <div className="min-w-0">
+                      <p className={n.isRead ? 'truncate text-[11.5px] text-muted' : 'truncate text-[11.5px] font-semibold text-ink'}>{n.title}</p>
+                      <p className="text-[10px] text-muted">{dateOf(n.createdAt)}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      </div>
+
+      <p className="text-[10px] text-muted">
+        {t(
+          'hospital.missingFields',
+          'Average wait and room are not returned by the API; the card shows status and date instead.',
+        )}
+      </p>
+    </div>
   );
-  })}
-  </div>
+}
 
-  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+function Chip({ children, tone }: { children: React.ReactNode; tone: 'ok' | 'al' | 'wt' }) {
+  const map = { ok: 'bg-wash text-action', al: 'bg-accent-wash text-accent', wt: 'bg-canvas text-muted' };
+  return <span className={`rounded-full px-2.5 py-1 text-[10.5px] font-semibold ${map[tone]}`}>{children}</span>;
+}
 
-  {/* Weekly Revenue Chart */}
-  <div className="lg:col-span-6 bg-tile rounded-tile border border-rule p-6 shadow-sm flex flex-col justify-between">
-  <div className="text-center mb-6">
-  <h3 className="text-xs font-bold tracking-wider uppercase text-ink">
-  {t('hospital.weeklyRevenue', 'Weekly Revenue')}
-  </h3>
-  </div>
-  {loadingStats ? (
-  <div className="h-64 bg-canvas rounded-control animate-pulse" />
-  ) : (
-  <div className="relative w-full h-64 flex flex-col justify-between">
-  <div className="absolute inset-0 flex flex-col justify-between text-xs text-muted pointer-events-none pb-8 pr-2">
-  {['80%', '60%', '40%', '20%', '0'].map((value, index) => (
-  <div key={value} className="w-full flex items-center gap-4">
-  <span className="w-8 text-right">{value}</span>
-  <div className={`flex-1 border-b ${index === 4 ? 'border-rule-strong' : 'border-rule'}`} />
-  </div>
-  ))}
-  </div>
-  <div className="relative flex-1 ml-12 mr-4 mt-2">
-  <svg className="w-full h-full overflow-visible" viewBox="0 0 600 160" preserveAspectRatio="none">
-  <polyline fill="none" stroke="var(--color-action)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" points={weeklyPath} />
-  {weeklyCoords.map((pt, i) => (
-  <circle key={i} cx={pt.x} cy={pt.y} r="5" fill="#FFF" stroke="#A855F7" strokeWidth="2" />
-  ))}
-  </svg>
-  </div>
-  <div className="flex justify-between text-[10px] font-semibold text-muted pl-12 pr-4 pt-2">
-  {weeklyRevenue.map((item) => (
-  <span key={item.label} className="max-w-[70px] text-left">{item.label}</span>
-  ))}
-  </div>
-  </div>
-  )}
-  </div>
-
-  {/* Recent Appointments Table (doctor-scoped) */}
-  <div className="lg:col-span-6 bg-tile rounded-tile border border-rule p-6 shadow-sm overflow-hidden flex flex-col justify-between">
-  <div className="overflow-x-auto">
-  <table className="w-full text-left border-collapse">
-  <thead>
-  <tr className="border-b border-rule text-xs font-bold text-ink uppercase tracking-wider">
-  <th className="pb-4 pt-2 px-2">{t('hospital.patientName')}</th>
-  <th className="pb-4 pt-2 px-2">{t('hospital.condition')}</th>
-  <th className="pb-4 pt-2 px-4 text-center">{t('hospital.status')}</th>
-  </tr>
-  </thead>
-  <tbody className="divide-y divide-rule text-sm font-medium text-ink">
-  {loadingAppts
-  ? Array.from({ length: 5 }).map((_, i) => <RowSkeleton key={i} />)
-  : appointments.length === 0
-  ? <tr><td colSpan={3} className="py-8 text-center text-muted text-sm">{t('hospital.noAppointmentsFound', 'No appointments found.')}</td></tr>
-  : appointments.map((row, idx) => {
-  const patientName  = `${row.patient?.firstName ?? ''} ${row.patient?.lastName ?? ''}`.trim();
-  const condition  = row.reason ?? row.type ?? 'N/A';
-  const activeStatus = row.status ?? 'PENDING';
-  const styleMeta  = STATUS_MAP[activeStatus] ?? { bg: 'var(--color-canvas)', color: '#374151' };
+function Metric({ label, value }: { label: string; value: number }) {
   return (
-  <tr key={row.id ?? idx} className="hover:bg-canvas/60 transition-colors">
-  <td className="py-4 px-2 font-semibold text-muted text-xs tracking-wide uppercase">{patientName || '—'}</td>
-  <td className="py-4 px-2 text-muted text-xs tracking-wide">{condition}</td>
-  <td className="py-4 px-2 text-center whitespace-nowrap">
-  <span
-  className="inline-block px-4 py-1 rounded-full text-[10px] font-black tracking-widest uppercase w-32 text-center"
-  style={{ backgroundColor: styleMeta.bg, color: styleMeta.color }}
-  >
-  {activeStatus}
-  </span>
-  </td>
-  </tr>
+    <div>
+      <p className="font-display text-[17px] leading-none tabular-nums text-ink">{value}</p>
+      <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
+    </div>
   );
-  })}
-  </tbody>
-  </table>
-  </div>
-  </div>
+}
 
-  </div>
+function Cell({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div>
+      <p className="text-[9px] font-semibold uppercase tracking-[0.1em] opacity-60">{label}</p>
+      <p className="mt-0.5 text-[12px] font-semibold tabular-nums">{value}</p>
+    </div>
+  );
+}
 
-  {/* Patient Categories + Notifications */}
-  <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+function Th({ children, right, w }: { children: React.ReactNode; right?: boolean; w?: string }) {
+  return (
+    <th
+      style={{ width: w }}
+      className={`bg-[#FAF6EE] px-4 py-2 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted ${right ? 'text-right' : 'text-left'}`}
+    >
+      {children}
+    </th>
+  );
+}
 
-  {/* Donut */}
-  <div className="xl:col-span-4 bg-tile rounded-tile border border-rule p-6 shadow-sm">
-  <div className="text-xs font-bold tracking-wider uppercase text-ink mb-4">
-  {t('hospital.patientCategories')}
-  </div>
-  {loadingStats ? (
-  <div className="flex justify-center"><div className="w-64 h-64 rounded-full bg-canvas animate-pulse" /></div>
-  ) : (
-  <>
-  <div className="flex justify-center">
-  <div className="relative w-64 h-64 rounded-full" style={{ background: donutBg }}>
-  <div className="absolute inset-0 m-10 rounded-full bg-tile flex flex-col items-center justify-center">
-  <span className="text-sm font-semibold text-muted">{t('hospital.totalPatients')}</span>
-  <span className="text-3xl font-bold text-ink">{catTotal}</span>
-  </div>
-  </div>
-  </div>
-  <div className="mt-6 grid grid-cols-2 gap-3">
-  {categories.map((c) => (
-  <div key={c.label} className="rounded-tile bg-canvas p-3 flex items-center gap-3">
-  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: c.color }} />
-  <div>
-  <div className="text-[10px] font-semibold uppercase tracking-wide text-muted">{c.label}</div>
-  <div className="text-sm font-bold text-ink">{c.value}</div>
-  </div>
-  </div>
-  ))}
-  </div>
-  </>
-  )}
-  </div>
-
-  {/* Notifications */}
-  <div className="xl:col-span-8 bg-tile rounded-tile border border-rule p-6 shadow-sm">
-  <div className="flex items-center justify-between mb-6">
-  <div>
-  <h2 className="text-xl font-bold text-ink">{t('hospital.notification')}</h2>
-  <p className="text-xs text-muted mt-0.5">{t('hospital.notificationsSubtitle', 'Latest hospital alerts and priorities')}</p>
-  </div>
-  </div>
-  {loadingNotes ? (
-  <div className="space-y-3">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-10 bg-canvas rounded-lg animate-pulse" />)}</div>
-  ) : (
-  <div className="overflow-x-auto">
-  <table className="w-full text-left border-collapse">
-  <thead>
-  <tr className="border-b border-rule text-xs font-semibold text-muted uppercase tracking-wider bg-canvas/50">
-  <th className="py-3 px-4">{t('hospital.time')}</th>
-  <th className="py-3 px-4">{t('hospital.notification')}</th>
-  <th className="py-3 px-4">{t('hospital.priority')}</th>
-  <th className="py-3 px-4">{t('hospital.status')}</th>
-  </tr>
-  </thead>
-  <tbody className="divide-y divide-rule text-sm">
-  {displayNotes.length === 0
-  ? <tr><td colSpan={4} className="py-8 text-center text-muted text-sm">{t('hospital.noNotificationsYet', 'No notifications yet.')}</td></tr>
-  : displayNotes.map((note) => (
-  <tr key={note.id} className="hover:bg-canvas/80 transition-colors">
-  <td className="py-4 px-4 font-semibold text-ink">{note.time}</td>
-  <td className="py-4 px-4 text-muted">{note.notification}</td>
-  <td className="py-4 px-4">
-  <span className={`inline-flex px-3 py-1 rounded-full text-[10px] font-semibold uppercase tracking-widest ${PRIORITY_CLASSES[note.priority]}`}>
-  {note.priority}
-  </span>
-  </td>
-  <td className="py-4 px-4">
-  <span className={`inline-flex px-3 py-1 rounded-full text-[10px] font-semibold uppercase tracking-widest ${NOTE_STATUS_CLASSES[note.status]}`}>
-  {note.status}
-  </span>
-  </td>
-  </tr>
-  ))}
-  </tbody>
-  </table>
-  </div>
-  )}
-  </div>
-
-  </div>
-  </div>
+function Td({ children, right, muted }: { children: React.ReactNode; right?: boolean; muted?: boolean }) {
+  return (
+    <td className={`border-t border-[#F3EEE3] px-4 py-2.5 ${right ? 'text-right' : ''} ${muted ? 'text-[12px] text-muted' : ''}`}>
+      {children}
+    </td>
   );
 }

@@ -1,143 +1,217 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
-import { useTranslation } from 'react-i18next';
-import toast from 'react-hot-toast';
-import {
-  EnvelopeIcon,
-  LockClosedIcon,
-  EyeIcon,
-  EyeSlashIcon,
-} from '@heroicons/react/24/outline';
-import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
+import { EyeIcon, EyeSlashIcon, LockClosedIcon } from '@heroicons/react/24/outline';
+import { SUPPORT_EMAIL } from '@/lib/constants';
+
+/**
+ * Sign in — portal choice, then identifier, then password.
+ *
+ * Notes on what is real:
+ * - The portal pills set the context line and are remembered on this device.
+ *   They do not change how authentication works: the account's role decides
+ *   where you land.
+ * - Google and Hospital SSO are rendered disabled. There is no OAuth provider
+ *   or SSO endpoint behind them yet, and a button that looks live but does
+ *   nothing is worse than one that says so.
+ * - The backend takes an email, not a phone, so the label says work email.
+ */
+
+type Portal = 'hospital' | 'pharmacy' | 'patient';
+
+const PORTALS: Array<{ key: Portal; label: string; line: string }> = [
+  { key: 'hospital', label: 'Hospital', line: 'your hospital workspace' },
+  { key: 'pharmacy', label: 'Pharmacy', line: 'your pharmacy workspace' },
+  { key: 'patient', label: 'Patient', line: 'your patient account' },
+];
+
+const PORTAL_KEY = 'evuze.portal';
 
 export default function LoginForm() {
-  const { t } = useTranslation();
   const { login } = useAuth();
-  const router = useRouter();
+  const [portal, setPortal] = useState<Portal>('hospital');
+  const [step, setStep] = useState<'identify' | 'password'>('identify');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
-  setLoading(true);
-  try {
-  await login(email, password);
-  } catch {
-  // Error handled in AuthContext
-  } finally {
-  setLoading(false);
-  }
+  useEffect(() => {
+    const saved = window.localStorage.getItem(PORTAL_KEY) as Portal | null;
+    if (saved && PORTALS.some((option) => option.key === saved)) setPortal(saved);
+  }, []);
+
+  const choosePortal = (next: Portal) => {
+    setPortal(next);
+    window.localStorage.setItem(PORTAL_KEY, next);
+  };
+
+  const active = PORTALS.find((option) => option.key === portal) ?? PORTALS[0];
+
+  const handleIdentify = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!email.trim()) {
+      setError('Enter the email your facility registered for you.');
+      return;
+    }
+    setError(null);
+    setStep('password');
+  };
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setLoading(true);
+    setError(null);
+    try {
+      await login(email, password);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'That email and password did not match.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-  <div className="w-full lg:w-1/2 flex items-center justify-center p-8 bg-canvas relative">
-  {/* Language Switcher */}
-  <div className="absolute top-6 right-6 z-10">
-  <LanguageSwitcher />
-  </div>
+    <>
+      {step === 'identify' ? (
+        <>
+          <div className="auth-select">
+            <p className="auth-select-label">Select portal</p>
+            <div className="auth-pills" role="tablist" aria-label="Portal">
+              {PORTALS.map((option) => (
+                <button
+                  key={option.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={portal === option.key}
+                  onClick={() => choosePortal(option.key)}
+                  className={`auth-pill${portal === option.key ? ' is-on' : ''}`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
-  <div className="w-full max-w-md">
-  <div className="text-center mb-8">
-  <h2 className="text-4xl font-bold text-ink mb-2">{t('auth.welcomeBack')}</h2>
-  <p className="text-muted text-lg">{t('auth.loginSubtitle')}</p>
-  </div>
+          <h1>Sign in to E-Vuze</h1>
+          <p className="auth-sub">
+            Sign in to {active.line}.
+          </p>
 
-  <form onSubmit={handleSubmit} className="space-y-6">
-  <div>
-  <label htmlFor="email" className="block text-sm font-semibold text-ink mb-2">
-  {t('auth.email')}
-  </label>
-  <div className="relative">
-  <EnvelopeIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted" />
-  <input
-  id="email"
-  type="email"
-  value={email}
-  onChange={(e) => setEmail(e.target.value)}
-  required
-  className="w-full pl-12 pr-4 py-3.5 border-2 border-rule-strong rounded-lg focus:ring-2 focus:ring-action/30 focus:border-action/30 outline-none transition-all text-ink"
-  placeholder="you@example.com"
-  />
-  </div>
-  </div>
+          <button type="button" className="auth-alt" disabled title="No Google provider is configured yet">
+            <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden>
+              <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.5-5.2 3.5-8.9z" />
+              <path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2a7 7 0 0 1-6.6-4.8H1.4v3.1A12 12 0 0 0 12 24z" />
+              <path fill="#FBBC05" d="M5.4 14.5a7.2 7.2 0 0 1 0-4.6V6.8H1.4a12 12 0 0 0 0 10.8l4-3.1z" />
+              <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.4 6.8l4 3.1A7 7 0 0 1 12 4.8z" />
+            </svg>
+            Continue with Google
+          </button>
+          <button type="button" className="auth-alt" disabled title="No SSO endpoint is configured yet">
+            <LockClosedIcon className="h-3.5 w-3.5" aria-hidden />
+            Sign in with Hospital SSO
+          </button>
+          <p className="auth-alt-note">SSO isn't enabled here yet — use your work email.</p>
 
-  <div>
-  <label htmlFor="password" className="block text-sm font-semibold text-ink mb-2">
-  {t('auth.password')}
-  </label>
-  <div className="relative">
-  <LockClosedIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted" />
-  <input
-  id="password"
-  type={showPassword ? 'text' : 'password'}
-  value={password}
-  onChange={(e) => setPassword(e.target.value)}
-  required
-  className="w-full pl-12 pr-12 py-3.5 border-2 border-rule-strong rounded-lg focus:ring-2 focus:ring-action/30 focus:border-action/30 outline-none transition-all text-ink"
-  placeholder="••••••••"
-  />
-  <button
-  type="button"
-  onClick={() => setShowPassword(!showPassword)}
-  aria-label={showPassword ? 'Hide password' : 'Show password'}
-  className="absolute right-4 top-1/2 -translate-y-1/2 text-muted hover:text-muted"
-  >
-  {showPassword ? <EyeSlashIcon className="w-5 h-5" /> : <EyeIcon className="w-5 h-5" />}
-  </button>
-  </div>
-  </div>
+          <div className="auth-or">
+            <i />
+            <span>Or</span>
+            <i />
+          </div>
 
-  <div className="text-right">
-  <Link
-  href="/forgot-password"
-  className="text-sm text-action hover:text-action font-medium hover:underline"
-  >
-  {t('auth.forgotPassword')}
-  </Link>
-  </div>
+          <form onSubmit={handleIdentify}>
+            <div className="auth-field">
+              <div className="auth-lab">
+                <label htmlFor="email">Work email</label>
+              </div>
+              <input
+                id="email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                className="auth-input"
+                placeholder="you@example.com"
+                required
+              />
+            </div>
 
-  <button
-  type="submit"
-  disabled={loading}
-  className="w-full bg-action hover:bg-action-press text-white py-4 rounded-control font-semibold transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
-  >
-  {loading ? (
-  <div className="flex items-center justify-center gap-2">
-  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-  <span>{t('auth.loading')}</span>
-  </div>
-  ) : (
-  t('auth.login')
-  )}
-  </button>
-  </form>
+            {error && <p style={{ margin: '0 0 10px', fontSize: 10, color: 'var(--color-accent, #B4552D)' }}>{error}</p>}
 
-  <div className="my-6 flex items-center gap-4">
-  <div className="flex-1 h-px bg-rule" />
-  <span className="text-sm text-muted">{t('auth.or')}</span>
-  <div className="flex-1 h-px bg-rule" />
-  </div>
+            <button type="submit" className="auth-btn">
+              Continue
+            </button>
+          </form>
 
-  <div className="text-center">
-  <p className="text-muted">
-  {t('auth.noAccount')}{' '}
-  <Link href="/signup" className="text-action hover:text-action font-semibold hover:underline">
-  {t('auth.signUp')}
-  </Link>
-  </p>
-  </div>
-  </div>
+          <div className="auth-card-foot">
+            New to E-Vuze? <Link href="/signup">Create an account</Link>
+          </div>
+        </>
+      ) : (
+        <>
+          <h1>Welcome back.</h1>
+          <p className="auth-sub">
+            Signing in as <b>{email}</b> to {active.line}.
+          </p>
 
-  {/* Footer (mobile only) */}
-  <div className="lg:hidden fixed bottom-4 left-0 right-0 text-center text-muted text-sm px-4">
-  {t('signup.copyrightYear')}
-  </div>
-  </div>
+          <form onSubmit={handleSubmit}>
+            <div className="auth-field">
+              <div className="auth-lab">
+                <label htmlFor="password">Password</label>
+                <Link href={`/forgot-password?email=${encodeURIComponent(email)}`}>Forgot password?</Link>
+              </div>
+              <div className="auth-input-wrap">
+                <input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  className="auth-input has-icon"
+                  placeholder="••••••••"
+                  autoFocus
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((current) => !current)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="auth-eye"
+                >
+                  {showPassword ? <EyeSlashIcon className="h-4 w-4" aria-hidden /> : <EyeIcon className="h-4 w-4" aria-hidden />}
+                </button>
+              </div>
+            </div>
+
+            {error && <p style={{ margin: '0 0 10px', fontSize: 10, color: 'var(--color-accent, #B4552D)' }}>{error}</p>}
+
+            <button type="submit" disabled={loading || password.length === 0} className="auth-btn">
+              {loading ? 'Signing in…' : 'Sign in'}
+            </button>
+          </form>
+
+          <div className="auth-card-foot">
+            <button
+              type="button"
+              onClick={() => {
+                setStep('identify');
+                setPassword('');
+                setError(null);
+              }}
+              style={{ background: 'none', border: 0, padding: 0, font: 'inherit', color: 'var(--color-action, #1F5D4C)', fontWeight: 600, cursor: 'pointer' }}
+            >
+              Use a different email
+            </button>
+          </div>
+
+          <p className="auth-below">
+            Trouble signing in? <a href={`mailto:${SUPPORT_EMAIL}`}>Contact your administrator</a>
+          </p>
+        </>
+      )}
+    </>
   );
 }

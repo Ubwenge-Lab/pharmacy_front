@@ -16,14 +16,14 @@ export default function PharmacyPopup({ pharmacy, onViewDetails, onClose }: Prop
   const isOpen = pharmacy.status === 'OPEN';
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-72 overflow-hidden border border-gray-100 dark:border-gray-700">
+    <div className="bg-tile rounded-tile shadow-lg w-72 overflow-hidden border border-rule">
       {/* Header bar */}
       <div
         className="px-4 py-3 flex items-center justify-between"
-        style={{ background: 'linear-gradient(135deg, var(--color-brand-navy), var(--color-brand-navy-dark))' }}
+        style={{ background: 'var(--color-action-press)' }}
       >
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 bg-tile/20 rounded-lg flex items-center justify-center shrink-0">
             <span className="text-base">🏥</span>
           </div>
           <span className="text-white font-bold text-sm truncate">{pharmacy.name}</span>
@@ -48,34 +48,34 @@ export default function PharmacyPopup({ pharmacy, onViewDetails, onClose }: Prop
         />
 
         {/* Address */}
-        <div className="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-400">
-          <MapPinIcon className="w-4 h-4 mt-0.5 shrink-0 text-brand-navy" />
+        <div className="flex items-start gap-2 text-sm text-muted">
+          <MapPinIcon className="w-4 h-4 mt-0.5 shrink-0 text-ink" />
           <span>{pharmacy.address}</span>
         </div>
 
         {/* Phone */}
-        <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-          <PhoneIcon className="w-4 h-4 shrink-0 text-brand-teal" />
+        <div className="flex items-center gap-2 text-sm text-muted">
+          <PhoneIcon className="w-4 h-4 shrink-0 text-action" />
           <span>{pharmacy.phone}</span>
         </div>
 
         {/* Hours */}
-        <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-          <ClockIcon className="w-4 h-4 shrink-0 text-brand-navy" />
+        <div className="flex items-center gap-2 text-sm text-muted">
+          <ClockIcon className="w-4 h-4 shrink-0 text-ink" />
           <span>{pharmacy.hours}</span>
         </div>
 
         {/* Rating + Distance row */}
         <div className="flex items-center justify-between text-sm">
           {pharmacy.rating && (
-            <div className="flex items-center gap-1 text-yellow-500">
-              <StarIcon className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-              <span className="font-semibold text-gray-700 dark:text-gray-300">{pharmacy.rating}</span>
+            <div className="flex items-center gap-1 text-accent">
+              <StarIcon className="w-4 h-4 fill-yellow-400 text-accent" />
+              <span className="font-semibold text-ink">{pharmacy.rating}</span>
             </div>
           )}
           {pharmacy.distance !== undefined && (
             <span
-              className="text-xs font-semibold px-2 py-0.5 rounded-full bg-brand-teal/10 text-brand-teal"
+              className="text-xs font-semibold px-2 py-0.5 rounded-full bg-action/10 text-action"
             >
               {pharmacy.distance} km away
             </span>
@@ -88,8 +88,8 @@ export default function PharmacyPopup({ pharmacy, onViewDetails, onClose }: Prop
         <div className="px-4 pb-4">
           <button
             onClick={() => onViewDetails(pharmacy.id)}
-            className="w-full py-2.5 rounded-xl text-white text-sm font-semibold transition-all hover:opacity-90 active:scale-95"
-            style={{ background: 'linear-gradient(135deg, var(--color-brand-teal), #207a6c)' }}
+            className="w-full py-2.5 rounded-control text-white text-sm font-semibold transition-all hover:opacity-90 active:scale-95"
+            style={{ background: 'var(--color-action-press)' }}
           >
             View Full Details →
           </button>

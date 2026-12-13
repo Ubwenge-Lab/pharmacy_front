@@ -1,336 +1,436 @@
+// src/app/pharmacy/branches/page.tsx
+
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import dynamic from 'next/dynamic';
-import { useTranslation } from 'react-i18next';
-import toast from 'react-hot-toast';
+import { useCallback, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import api, { unwrapData } from '@/lib/api';
-import { useAuth } from '@/context/AuthContext';
-import { getErrorMessage } from '@/lib/errorHandler';
-import { Button, Dialog, EmptyState, Field, Input, Panel, PanelHeader, Table, Tag, Td, Th, Tr } from '@/components/ui';
-import { BuildingStorefrontIcon, PlusIcon } from '@heroicons/react/24/outline';
-
-const LocationPicker = dynamic(() => import('@/components/shared/LocationPicker'), { ssr: false });
+import { formatCurrency } from '@/lib/currency';
+import { useFetch } from '@/hooks/useFetch';
+import SlideOver from '@/components/overlay/SlideOver';
 
 /**
- * Branches, and the one thing that goes stale about them: whether a manager
- * account exists at all.
+ * Branch management.
  *
- * The add flow keeps its endpoint sequence (create, then send credentials) but
- * now reports which of the two steps worked. Before, a failed invite was a toast
- * that vanished and an owner could believe a manager had been invited when they
- * had not - the branch just sat there with nobody able to log in.
+ * Cards per branch, a live comparison table, a coverage map, and a detail panel.
+ * Every figure is derived from what the API returns:
+ *   /branches/my-branches  -> identity, manager, status
+ *   /branches/:id          -> monthlyRevenue, staff[], medicationCount
+ *   /orders/pharmacy-orders-> today's takings, dispensed, waiting, per branch
+ *   /medications/...       -> low and out-of-stock lines, per branch
  *
- * The list endpoint carries no revenue, so the "Revenue, this month" column is
- * filled from GET /branches/:id, one call per branch. Where that call fails the
- * cell stays a dash rather than a zero.
+ * "On shift" is not aggregated by branch anywhere in the API, so the panel lists
+ * the branch's staff and does not claim who is currently clocked in.
  */
 
 interface Branch {
   id: string;
-  name?: string;
-  address?: string;
-  phone?: string;
-  branchStatus?: string;
+  name: string;
+  address?: string | null;
+  phone?: string | null;
+  branchStatus?: string | null;
+  isActive?: boolean;
+  createdAt?: string;
+  latitude?: number;
+  longitude?: number;
+  manager?: { email?: string; firstName?: string; lastName?: string } | null;
   branchManagerEmail?: string | null;
-  manager?: { email?: string } | null;
-  staffCount?: number;
-  monthlyRevenue?: number;
 }
 
-type BranchState = 'no-manager' | 'pending' | 'active';
+interface BranchDetail extends Branch {
+  monthlyRevenue?: number;
+  medicationCount?: number;
+  staff?: Array<{ id: string; firstName?: string; lastName?: string; role?: string }>;
+}
 
-const stateOf = (b: Branch): BranchState => (b.manager ? (b.branchStatus === 'APPROVED' ? 'active' : 'pending') : 'no-manager');
+interface Order {
+  id: string;
+  status: string;
+  total?: number;
+  branchId?: string | null;
+  createdAt?: string;
+}
 
-const statusLabel = (b: Branch) => {
-  if (b.manager) return b.branchStatus === 'APPROVED' ? 'active' : 'invite pending';
-  return 'no manager';
-};
+interface Medication {
+  id: string;
+  branchId: string;
+  quantity: number;
+  lowStockThreshold: number;
+}
 
-const emptyForm = {
-  name: '',
-  address: '',
-  phone: '',
-  branchManagerEmail: '',
-  latitude: undefined as number | undefined,
-  longitude: undefined as number | undefined,
-};
+const OPEN = ['PENDING', 'ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'READY_FOR_CHECKOUT', 'OUT_FOR_DELIVERY'];
+const SETTLED = ['COMPLETED', 'DELIVERED'];
+
+const statusOf = (branch: Branch) => (branch.branchStatus ?? (branch.isActive ? 'APPROVED' : 'INACTIVE')).toUpperCase();
 
 export default function BranchManagementPage() {
-  const { t } = useTranslation();
-  const { user } = useAuth();
-  const [branches, setBranches] = useState<Branch[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
-  const [form, setForm] = useState(emptyForm);
-  const [submitting, setSubmitting] = useState(false);
-  const [formError, setFormError] = useState('');
-  const [query, setQuery] = useState('');
+  const [search, setSearch] = useState('');
+  const [activeId, setActiveId] = useState<string | null>(null);
 
-  const load = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await api.get('/branches/my-branches');
-      const rows = unwrapData<Branch>(res.data);
-      setBranches(rows);
-      const details = await Promise.allSettled(rows.map((b) => api.get(`/branches/${b.id}`)));
-      setBranches(
-        rows.map((b, index) => {
-          const d = details[index];
-          if (d && d.status === 'fulfilled') {
-            const body = (d.value.data?.data ?? d.value.data) as { monthlyRevenue?: number; staff?: unknown[] };
-            return { ...b, monthlyRevenue: body?.monthlyRevenue, staffCount: body?.staff?.length };
-          }
-          return b;
-        }),
-      );
-    } catch (err) {
-      setError(getErrorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    load();
+  const load = useCallback(async (signal: AbortSignal) => {
+    const [branchesRes, ordersRes, medsRes] = await Promise.all([
+      api.get('/branches/my-branches', { signal }),
+      api.get('/orders/pharmacy-orders', { signal }),
+      api.get('/medications/pharmacy/my-medications', { signal }),
+    ]);
+    const branches = unwrapData<Branch>(branchesRes.data);
+    const details = await Promise.all(
+      branches.map((branch) => api.get<BranchDetail>(`/branches/${branch.id}`, { signal }).then((res) => res.data).catch(() => null)),
+    );
+    return {
+      branches: branches.map((branch, index) => ({ ...branch, ...(details[index] ?? {}) })) as BranchDetail[],
+      orders: unwrapData<Order>(ordersRes.data),
+      medications: unwrapData<Medication>(medsRes.data),
+    };
   }, []);
 
-  const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const rows = q
-      ? branches.filter((b) =>
-          [b.name, b.address, b.manager?.email, b.branchManagerEmail]
-            .filter(Boolean)
-            .some((v) => String(v).toLowerCase().includes(q)),
-        )
-      : [...branches];
-    const rank: Record<BranchState, number> = { 'no-manager': 0, pending: 1, active: 2 };
-    return rows.sort((a, b) => rank[stateOf(a)] - rank[stateOf(b)]);
-  }, [branches, query]);
+  const { data, loading, error, refetch } = useFetch(load, []);
 
-  const noManager = branches.filter((b) => stateOf(b) === 'no-manager').length;
+  const branches = data?.branches ?? [];
+  const orders = data?.orders ?? [];
+  const medications = data?.medications ?? [];
 
-  const submit = async () => {
-    setFormError('');
-    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!form.name.trim() || !form.address.trim() || !form.phone.trim()) {
-      setFormError('Name, address and phone are required.');
-      return;
-    }
-    if (!emailRe.test(form.branchManagerEmail)) {
-      setFormError(t('pharmacyOwner.enterValidEmail', 'Please enter a valid email address.'));
-      return;
-    }
-    if (form.latitude === undefined || form.longitude === undefined) {
-      setFormError('Pin the branch on the map so it appears in patient search.');
-      return;
-    }
-    if (user?.email && form.branchManagerEmail.toLowerCase() === user.email.toLowerCase()) {
-      setFormError(t('pharmacyOwner.sameAsOwnerEmail', 'Branch manager email cannot be the same as your own account email.'));
-      return;
-    }
-    setSubmitting(true);
-    try {
-      const res = await api.post('/branches/create', form);
-      const branchId = res.data?.id ?? res.data?.data?.id;
-      try {
-        await api.post(`/branches/${branchId}/send-credentials`);
-        toast.success(t('pharmacyOwner.branchCreatedInviteSent', 'Branch created and the manager invite went out.'));
-      } catch {
-        toast.error(
-          t(
-            'pharmacyOwner.branchCreatedInviteFailed',
-            'Branch created, but the invite could not be sent. Open the branch and use Send credentials.',
-          ),
-          { duration: 8000 },
-        );
+  const today = new Date().toISOString().slice(0, 10);
+
+  const stats = useMemo(() => {
+    const map = new Map<
+      string,
+      { takings: number; orders: number; dispensed: number; waiting: number; low: number; out: number }
+    >();
+    branches.forEach((branch) => map.set(branch.id, { takings: 0, orders: 0, dispensed: 0, waiting: 0, low: 0, out: 0 }));
+
+    orders.forEach((order) => {
+      if (!order.branchId) return;
+      const row = map.get(order.branchId);
+      if (!row) return;
+      const isToday = (order.createdAt ?? '').slice(0, 10) === today;
+      const amount = Number(order.total ?? 0);
+      if (isToday) row.orders += 1;
+      if (SETTLED.includes(order.status) && isToday) {
+        row.dispensed += 1;
+        row.takings += amount;
       }
-      setOpen(false);
-      setForm(emptyForm);
-      load();
-    } catch (err) {
-      setFormError(getErrorMessage(err));
-    } finally {
-      setSubmitting(false);
-    }
-  };
+      if (OPEN.includes(order.status)) row.waiting += 1;
+    });
+
+    medications.forEach((med) => {
+      const row = map.get(med.branchId);
+      if (!row) return;
+      if (med.quantity <= 0) row.out += 1;
+      else if (med.quantity <= med.lowStockThreshold) row.low += 1;
+    });
+
+    return map;
+  }, [branches, orders, medications, today]);
+
+  const visible = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return branches.filter((branch) => (query ? branch.name.toLowerCase().includes(query) : true));
+  }, [branches, search]);
+
+  const active = branches.find((branch) => branch.id === activeId) ?? null;
+  const activeStats = active ? stats.get(active.id) : undefined;
+
+  const totals = useMemo(() => {
+    let takings = 0;
+    let waiting = 0;
+    let low = 0;
+    stats.forEach((row) => {
+      takings += row.takings;
+      waiting += row.waiting;
+      low += row.low + row.out;
+    });
+    return { takings, waiting, low };
+  }, [stats]);
+
+  // map: normalise latitude/longitude into a 0..100 box
+  const points = useMemo(() => {
+    const coords = branches.filter((b) => typeof b.latitude === 'number' && typeof b.longitude === 'number');
+    if (coords.length === 0) return [];
+    const lats = coords.map((b) => Number(b.latitude));
+    const lngs = coords.map((b) => Number(b.longitude));
+    const minLat = Math.min(...lats);
+    const maxLat = Math.max(...lats);
+    const minLng = Math.min(...lngs);
+    const maxLng = Math.max(...lngs);
+    const spanLat = maxLat - minLat || 1;
+    const spanLng = maxLng - minLng || 1;
+    return coords.map((branch) => ({
+      id: branch.id,
+      name: branch.name,
+      x: 12 + ((Number(branch.longitude) - minLng) / spanLng) * 70,
+      y: 80 - ((Number(branch.latitude) - minLat) / spanLat) * 60,
+    }));
+  }, [branches]);
+
+  if (error) {
+    return (
+      <div className="rounded-tile border border-rule bg-tile p-6">
+        <p className="text-[13px] font-semibold text-ink">Branches did not load.</p>
+        <p className="mt-1 text-[11.5px] text-muted">{error}</p>
+        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action">
+          Try again
+        </button>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-2.5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-[22px] leading-tight tracking-[-0.02em] text-ink">
-            {t('pharmacyOwner.branchManagementTitle', 'Branches')}
-          </h1>
-          <p className="mt-0.5 text-[11.5px] text-muted">
-            {t('pharmacyOwner.branchManagementSubtitle', 'Each branch has its own manager account, staff and stock.')}
-          </p>
+    <div className="flex w-full min-h-[640px] gap-3">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto pr-1">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-baseline gap-3">
+            <h1 className="font-display text-[24px] tracking-[-0.02em] text-ink">Branch Management</h1>
+            <span className="text-[11px] text-muted">
+              {branches.length} branches · {branches.filter((b) => statusOf(b) === 'APPROVED').length} approved
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="relative">
+              <MagnifyingGlassIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden />
+              <input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search branch…"
+                className="w-[200px] rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[11.5px] text-ink placeholder:text-muted/70"
+              />
+            </label>
+            <Link href="/pharmacy/branches/new" className="rounded-control bg-action px-3 py-1.5 text-[11.5px] font-semibold text-white">
+              + Add branch
+            </Link>
+          </div>
         </div>
-        <Button
-          size="sm"
-          onClick={() => {
-            setOpen(true);
-            setFormError('');
-          }}
-        >
-          <PlusIcon className="h-3.5 w-3.5" aria-hidden />
-          {t('pharmacyOwner.addBranch', 'Add branch')}
-        </Button>
+
+        {/* branch cards */}
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {loading &&
+            [0, 1].map((i) => <div key={i} className="h-[150px] animate-pulse rounded-tile bg-canvas" />)}
+
+          {!loading &&
+            visible.map((branch) => {
+              const row = stats.get(branch.id);
+              return (
+                <button
+                  key={branch.id}
+                  onClick={() => setActiveId(branch.id)}
+                  className={`rounded-tile border bg-tile p-4 text-left transition-colors ${
+                    activeId === branch.id ? 'border-action' : 'border-rule hover:bg-canvas'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+                      {branch.name.split(' - ').slice(-1)[0] ?? branch.name}
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[9px] font-semibold ${
+                        statusOf(branch) === 'APPROVED' ? 'bg-wash text-action' : 'bg-canvas text-muted'
+                      }`}
+                    >
+                      {statusOf(branch).toLowerCase()}
+                    </span>
+                  </div>
+                  <p className="mt-1 font-display text-[15px] leading-snug text-ink">{branch.name}</p>
+                  <p className="mt-0.5 text-[10.5px] text-muted">{branch.address ?? 'No address recorded'}</p>
+
+                  <div className="mt-3 grid grid-cols-3 gap-2 border-t border-rule pt-2">
+                    <div>
+                      <p className="text-[8px] font-semibold uppercase tracking-[0.1em] text-muted">Takings</p>
+                      <p className="text-[11.5px] font-semibold tabular-nums text-ink">{formatCurrency(row?.takings ?? 0)}</p>
+                      <p className="text-[9px] text-muted">{row?.orders ?? 0} today</p>
+                    </div>
+                    <div>
+                      <p className="text-[8px] font-semibold uppercase tracking-[0.1em] text-muted">Orders</p>
+                      <p className="text-[11.5px] font-semibold tabular-nums text-ink">{row?.waiting ?? 0}</p>
+                      <p className="text-[9px] text-muted">waiting</p>
+                    </div>
+                    <div>
+                      <p className="text-[8px] font-semibold uppercase tracking-[0.1em] text-muted">Staff</p>
+                      <p className="text-[11.5px] font-semibold tabular-nums text-ink">{branch.staff?.length ?? 0}</p>
+                      <p className="text-[9px] text-muted">on record</p>
+                    </div>
+                  </div>
+                  <p className="mt-2 truncate text-[10px] text-muted">{branch.manager?.email ?? branch.branchManagerEmail ?? 'No manager'}</p>
+                </button>
+              );
+            })}
+        </div>
+
+        {/* comparison + map */}
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <section className="rounded-tile border border-rule bg-tile p-4">
+            <div className="flex items-baseline justify-between">
+              <div>
+                <p className="font-display text-[14px] text-ink">Today&apos;s branch comparison</p>
+                <p className="text-[10px] text-muted">Live shift performance across Kigali locations</p>
+              </div>
+              <span className="rounded-full bg-canvas px-2 py-0.5 text-[8.5px] font-semibold uppercase tracking-[0.1em] text-muted">
+                {new Date().getHours() < 17 ? 'Day shift' : 'Evening shift'}
+              </span>
+            </div>
+
+            <table className="mt-3 w-full">
+              <thead>
+                <tr>
+                  <th className="pb-2 text-left text-[8.5px] font-semibold uppercase tracking-[0.1em] text-muted">Metric</th>
+                  {visible.map((branch) => (
+                    <th key={branch.id} className="pb-2 text-right text-[8.5px] font-semibold uppercase tracking-[0.1em] text-muted">
+                      {branch.name.split(' - ').slice(-1)[0]?.replace(' Branch', '') ?? 'Branch'}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {[
+                  ['Today\'s takings', (row?: { takings: number }) => formatCurrency(row?.takings ?? 0)],
+                  ['Orders placed today', (row?: { orders: number }) => String(row?.orders ?? 0)],
+                  ['Dispensed', (row?: { dispensed: number }) => String(row?.dispensed ?? 0)],
+                  ['Waiting to dispense', (row?: { waiting: number }) => String(row?.waiting ?? 0)],
+                  ['Low or out of stock', (row?: { low: number; out: number }) => String((row?.low ?? 0) + (row?.out ?? 0))],
+                  ['Staff on record', (_row: unknown, branch: BranchDetail) => String(branch.staff?.length ?? 0)],
+                ].map(([label, read]) => (
+                  <tr key={label as string} className="border-t border-rule">
+                    <td className="py-2 text-[11px] text-muted">{label as string}</td>
+                    {visible.map((branch) => (
+                      <td key={branch.id} className="py-2 text-right text-[11px] tabular-nums text-ink">
+                        {(read as (row: unknown, branch: BranchDetail) => string)(stats.get(branch.id), branch)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+
+          <section className="rounded-tile border border-rule bg-tile p-4">
+            <div className="flex items-baseline justify-between">
+              <div>
+                <p className="font-display text-[14px] text-ink">Coverage</p>
+                <p className="text-[10px] text-muted">{branches.length} locations</p>
+              </div>
+              <Link href="/pharmacy/map" className="text-[10.5px] font-semibold text-action">
+                Open map
+              </Link>
+            </div>
+
+            <div className="relative mt-3 h-[190px] overflow-hidden rounded-control border border-rule bg-canvas">
+              <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden>
+                <path d="M0 62 H100" stroke="#E6E1D6" strokeWidth="0.6" />
+                <path d="M0 38 H100" stroke="#E6E1D6" strokeWidth="0.6" />
+                <path d="M28 0 V100" stroke="#E6E1D6" strokeWidth="0.6" />
+                <path d="M64 0 V100" stroke="#E6E1D6" strokeWidth="0.6" />
+                <path d="M0 18 C 30 24, 55 16, 100 22" stroke="#EFEADF" strokeWidth="1.4" fill="none" />
+                <path d="M0 78 C 26 70, 60 84, 100 74" stroke="#EFEADF" strokeWidth="1.4" fill="none" />
+                {points.map((point) => (
+                  <circle key={point.id} cx={point.x} cy={point.y} r="2.2" fill="var(--color-action)" stroke="#FFFDF9" strokeWidth="1" />
+                ))}
+              </svg>
+              {points.length === 0 && (
+                <p className="absolute inset-0 grid place-items-center px-6 text-center text-[10.5px] text-muted">
+                  No coordinates recorded for these branches.
+                </p>
+              )}
+            </div>
+
+            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[9.5px] text-muted">
+              {points.map((point) => (
+                <span key={point.id} className="truncate">
+                  <b className="text-ink">{point.name.split(' - ').slice(-1)[0]?.replace(' Branch', '')}</b> ·{' '}
+                  {Number(branches.find((b) => b.id === point.id)?.latitude).toFixed(3)},{' '}
+                  {Number(branches.find((b) => b.id === point.id)?.longitude).toFixed(3)}
+                </span>
+              ))}
+            </div>
+          </section>
+        </div>
+
+        <p className="text-[10px] text-muted">
+          {formatCurrency(totals.takings)} taken today · {totals.waiting} orders waiting · {totals.low} stock lines low or out.
+        </p>
       </div>
 
-      {noManager > 0 && (
-        <div className="rounded-control border border-alert/40 bg-accent-wash px-3 py-2">
-          <p className="text-[11.5px] leading-snug text-accent">
-            {noManager} branch{noManager === 1 ? ' has' : 'es have'} no manager account yet. Nothing can be sold there until one
-            is created.
-          </p>
-        </div>
-      )}
-
-      <Panel className="overflow-hidden">
-        <PanelHeader
-          title={`${branches.length} branch${branches.length === 1 ? '' : 'es'}`}
-          action={
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t('pharmacyOwner.searchBranches', 'Name, address or manager')}
-              aria-label="Search branches"
-              className="h-7 w-[200px] rounded-control border border-rule bg-tile px-2 text-[11.5px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
-            />
+      {active && (
+        <SlideOver
+          open
+          onClose={() => setActiveId(null)}
+          label="Branch details"
+          title={active.name}
+          subtitle={active.address ?? undefined}
+          footer={
+            <div className="flex flex-col gap-2">
+              <Link
+                href={`/pharmacy/branches/${active.id}`}
+                className="rounded-control bg-action px-3 py-1.5 text-center text-[11.5px] font-semibold text-white"
+              >
+                Open full branch page
+              </Link>
+              <Link
+                href="/pharmacy/map"
+                className="rounded-control border border-rule px-3 py-1.5 text-center text-[11.5px] font-semibold text-action"
+              >
+                View on branch map
+              </Link>
+            </div>
           }
-        />
-        {loading ? (
-          <div className="space-y-1.5 p-3">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="h-11 animate-pulse rounded bg-canvas" />
-            ))}
-          </div>
-        ) : error ? (
-          <div className="p-4">
-            <p className="text-[12px] text-alert">{error}</p>
-            <Button size="sm" variant="secondary" className="mt-2" onClick={load}>
-              Try again
-            </Button>
-          </div>
-        ) : visible.length === 0 ? (
-          <EmptyState
-            icon={<BuildingStorefrontIcon className="h-7 w-7" aria-hidden />}
-            title={query ? 'No branch matches' : 'No branches yet'}
-            description={
-              query ? 'Try part of a name, an address or a manager email.' : 'Add a branch to give it a manager, staff and stock.'
-            }
-            action={
-              query ? undefined : (
-                <Button size="sm" onClick={() => setOpen(true)}>
-                  Add branch
-                </Button>
-              )
-            }
-          />
-        ) : (
-          <Table>
-            <thead>
-              <tr>
-                <Th>Branch</Th>
-                <Th>Manager</Th>
-                <Th className="text-right">Staff</Th>
-                <Th className="text-right">Revenue, this month</Th>
-                <Th>State</Th>
-                <Th className="text-right">Actions</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((b) => (
-                <Tr key={b.id}>
-                  <Td>
-                    <p className="text-[12.5px] font-semibold text-ink">{b.name}</p>
-                    <p className="truncate text-[10.5px] text-muted">
-                      {[b.address, b.phone].filter(Boolean).join(' · ') || 'no address recorded'}
-                    </p>
-                  </Td>
-                  <Td className="text-[11.5px] text-muted">{b.manager?.email ?? b.branchManagerEmail ?? 'nobody assigned'}</Td>
-                  <Td className="text-right text-[12px] tabular-nums text-ink">{b.staffCount ?? '\u2014'}</Td>
-                  <Td className="whitespace-nowrap text-right text-[12px] tabular-nums text-ink">
-                    {b.monthlyRevenue === undefined ? '\u2014' : `${Number(b.monthlyRevenue).toLocaleString()} RWF`}
-                  </Td>
-                  <Td>
-                    <Tag tone={stateOf(b) === 'no-manager' ? 'alert' : stateOf(b) === 'active' ? 'positive' : 'neutral'}>
-                      {statusLabel(b)}
-                    </Tag>
-                  </Td>
-                  <Td className="text-right">
-                    <Button size="sm" variant="quiet" onClick={() => (window.location.href = `/pharmacy/branches/${b.id}`)}>
-                      Open
-                    </Button>
-                  </Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-        )}
-      </Panel>
+        >
+          <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="State" value={statusOf(active).toLowerCase()} badge />
+              <Field label="Phone" value={active.phone ?? '—'} />
+              <Field label="Manager" value={active.manager?.email ?? active.branchManagerEmail ?? 'Unassigned'} />
+              <Field
+                label="Opened"
+                value={active.createdAt ? new Date(active.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+              />
+            </div>
 
-      <Dialog
-        open={open}
-        onClose={() => setOpen(false)}
-        title={t('pharmacyOwner.addBranch', 'Add a branch')}
-        description="The manager receives a login invite. The pin places the branch in patient search."
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setOpen(false)}>
-              {t('common.cancel', 'Cancel')}
-            </Button>
-            <Button loading={submitting} onClick={submit}>
-              {t('common.add', 'Add branch')}
-            </Button>
-          </>
-        }
-      >
-        <div className="space-y-3">
-          <Field id="br-name" label={t('pharmacyOwner.branchName', 'Branch name')}>
-            <Input
-              value={form.name}
-              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-              placeholder="e.g. Remera branch"
-            />
-          </Field>
-          <Field id="br-address" label={t('pharmacyOwner.location', 'Address')}>
-            <Input
-              value={form.address}
-              onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
-              placeholder="Street, sector, district"
-            />
-          </Field>
-          <Field id="br-phone" label={t('common.phone', 'Phone')}>
-            <Input
-              value={form.phone}
-              onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
-              placeholder="+250 7xx xxx xxx"
-            />
-          </Field>
-          <Field id="br-manager" label="Manager email" hint="Must not be your own address.">
-            <Input
-              type="email"
-              value={form.branchManagerEmail}
-              onChange={(e) => setForm((f) => ({ ...f, branchManagerEmail: e.target.value }))}
-              placeholder="manager@example.com"
-            />
-          </Field>
-          <LocationPicker
-            latitude={form.latitude}
-            longitude={form.longitude}
-            onChange={(lat, lng) => setForm((f) => ({ ...f, latitude: lat, longitude: lng }))}
-            required
-            label="Pin the branch"
-            height="200px"
-            lazy
-          />
-          {formError && <p className="text-[11.5px] text-alert">{formError}</p>}
-        </div>
-      </Dialog>
+            <div className="border-t border-rule pt-3">
+              <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Coordinates</p>
+              <p className="mt-1 text-[11px] tabular-nums text-ink">
+                {active.latitude !== undefined ? Number(active.latitude).toFixed(3) : '—'}, {active.longitude !== undefined ? Number(active.longitude).toFixed(3) : '—'}
+              </p>
+            </div>
+
+            <div className="border-t border-rule pt-3">
+              <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Staff on record</p>
+              {active.staff && active.staff.length > 0 ? (
+                <div className="mt-1 flex flex-col gap-1">
+                  {active.staff.map((person) => (
+                    <div key={person.id} className="flex items-baseline justify-between gap-2 text-[11px]">
+                      <span className="truncate text-ink">
+                        {[person.firstName, person.lastName].filter(Boolean).join(' ') || 'Staff member'}
+                      </span>
+                      <span className="shrink-0 text-muted">{person.role ? person.role.toLowerCase() : '—'}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-1 text-[11px] text-muted">No staff recorded on this branch.</p>
+              )}
+              <p className="mt-2 text-[9.5px] leading-snug text-muted">
+                Who is currently clocked in is recorded per person, not aggregated by branch — so this lists the roster, not the shift.
+              </p>
+            </div>
+          </div>
+        </SlideOver>
+      )}
+    </div>
+  );
+}
+
+function Field({ label, value, badge }: { label: string; value: string; badge?: boolean }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-[8.5px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
+      {badge ? (
+        <p className="mt-0.5">
+          <span className={`inline-block rounded-full px-2 py-0.5 text-[9px] font-semibold ${value === 'approved' ? 'bg-wash text-action' : 'bg-canvas text-muted'}`}>
+            {value}
+          </span>
+        </p>
+      ) : (
+        <p className="mt-0.5 truncate text-[11.5px] font-semibold text-ink">{value}</p>
+      )}
     </div>
   );
 }

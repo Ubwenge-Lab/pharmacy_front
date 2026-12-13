@@ -2,12 +2,14 @@
 
 import { useState } from 'react';
 import HospitalSidebar from '@/components/hospital/HospitalSidebar';
+import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed';
 import HospitalTopbar from '@/components/hospital/HospitalTopbar';
 import { useHospitalReceptionistUser } from '@/lib/hospital';
 import HospitalGuard from '@/components/guards/HospitalGuard';
 
 export default function HospitalReceptionistLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { collapsed, toggle: toggleCollapsed } = useSidebarCollapsed();
   const { userName, roleLabel, hospitalName } = useHospitalReceptionistUser();
 
   return (
@@ -23,8 +25,10 @@ export default function HospitalReceptionistLayout({ children }: { children: Rea
   portalType="receptionist"
   open={sidebarOpen}
   onClose={() => setSidebarOpen(false)}
+  collapsed={collapsed}
+  onToggleCollapse={toggleCollapsed}
   />
-  <div className="flex-1 lg:ml-64 min-w-0 flex flex-col">
+  <div className={`app-main flex min-w-0 flex-1 flex-col ${collapsed ? 'is-collapsed' : ''}`}>
   <HospitalTopbar
   userName={userName}
   roleLabel={roleLabel}

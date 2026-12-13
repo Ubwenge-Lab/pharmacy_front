@@ -1,338 +1,577 @@
+// src/app/pharmacy/dashboard/page.tsx
+
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import api from '@/lib/api';
-import toast from 'react-hot-toast';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { ArrowRightIcon, ClipboardDocumentListIcon } from '@heroicons/react/24/outline';
+import api, { unwrapData } from '@/lib/api';
 import { formatCurrency } from '@/lib/currency';
-import { Button, Kpi, Panel, PanelBody, PanelHeader, Tag, type SeriesPoint } from '@/components/ui';
+import { useFetch } from '@/hooks/useFetch';
 
 /**
- * The pharmacy owner's first screen.
+ * The pharmacy owner's home.
  *
- * Three corrections to how this dashboard used to behave:
+ * Five slots, one skeleton (the same one the doctor's home uses):
+ *   greeting · hero figure · the queue · the order you are about to touch · the split.
  *
- *  1. It told the owner "your pharmacy is performing well" from a hardcoded string,
- *     above cards reading RWF 0. The banner is gone; the greeting states the period
- *     and, when something needs doing, says that instead of praise.
- *  2. Figures were abbreviated to "RWF 4K", which hides whether the number is four
- *     thousand or four million. Every amount is written out.
- *  3. Revenue was drawn as charts from a series that was empty. A flat line above
- *     "RWF 0" reads as a rendering fault; these now say what is actually true.
- *
- * Everything below is a field from /pharmacies/dashboard/stats or /daily-revenue.
- * Nothing is estimated, extrapolated or filled in.
+ * What is shown, and why:
+ *  - Today's takings come from /pharmacies/dashboard/today, which aggregates the
+ *    day server-side. A mix computed from one page of a list is wrong as soon as
+ *    there are more than 20 orders, so payment mix is aggregated in the API.
+ *  - The queue is every open order, not just today's: an order placed at 23:50
+ *    still has to be dispensed in the morning.
+ *  - The seven-day strip is revenue per day, and says so. It is not a booking
+ *    count dressed up as one.
+ *  - A section that has no data says so instead of drawing a zero.
  */
 
-interface BranchRevenue {
-  name?: string;
-  branchName?: string;
-  revenue?: number;
+interface TodayOrder {
+  id: string;
+  orderNumber: string | null;
+  status: string;
+  total: number;
+  paymentMethod: string | null;
+  type?: string;
+  createdAt: string;
+  branchId: string | null;
+  patient: string | null;
 }
 
-interface DashboardStats {
-  totalBranches?: number;
-  totalEmployees?: number;
-  monthlyRevenue?: number | string;
-  totalRevenue?: number | string;
-  revenueOverTime?: SeriesPoint[];
-  revenueByBranch?: BranchRevenue[];
-  inventoryDistribution?: Array<{ name?: string; value?: number; totalUnits?: number }>;
-  alerts?: Array<{ message?: string; type?: string; severity?: string }>;
+interface PaymentMixRow {
+  method: string;
+  count: number;
+  amount: number;
+}
+
+interface TodayPayload {
+  date: string;
+  pharmacy: { id: string; name: string; branches: number };
+  orders: {
+    total: number;
+    settled: number;
+    waiting: number;
+    cancelled: number;
+    revenue: number;
+    averageBasket: number;
+  };
+  paymentMix: PaymentMixRow[];
+  branches: Array<{ id: string; name: string; orders: number; revenue: number }>;
+  stock: {
+    lines: number;
+    healthy: number;
+    zero: number;
+    low: number;
+    zeroLines: Array<{ id: string; name: string; quantity: number; threshold: number }>;
+  };
+  recent: TodayOrder[];
+}
+
+interface QueueOrder {
+  id: string;
+  orderNumber?: string | null;
+  status: string;
+  total?: number;
+  paymentMethod?: string | null;
+  createdAt?: string;
+  branchId?: string | null;
+  patient?: { firstName?: string; lastName?: string } | null;
+  patientId?: string;
 }
 
 interface DailyRevenue {
-  days?: string[];
   dailyTotal?: Array<{ date?: string; label?: string; revenue?: number }>;
 }
 
-interface PharmacyProfile {
-  name?: string;
-  status?: string;
-  address?: string;
-}
+const OPEN = ['PENDING', 'ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'READY_FOR_CHECKOUT', 'OUT_FOR_DELIVERY'];
 
-const num = (v: number | string | undefined) => {
-  const n = Number(v ?? 0);
-  return Number.isFinite(n) ? n : 0;
+const age = (iso?: string) => {
+  if (!iso) return '—';
+  const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (mins < 60) return `${mins}m`;
+  if (mins < 60 * 48) return `${Math.round(mins / 60)}h`;
+  return `${Math.round(mins / (60 * 24))}d`;
+};
+
+const shortRef = (o: { orderNumber?: string | null; id: string }) => {
+  const fromNumber = (o.orderNumber ?? '').replace(/[^A-Za-z0-9]/g, '');
+  return fromNumber ? fromNumber.slice(-4).toUpperCase() : o.id.slice(-4).toUpperCase();
+};
+
+const human = (s: string) => s.toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+
+const METHOD_LABEL: Record<string, string> = {
+  MTN_MOMO: 'MTN MoMo',
+  AIRTEL_MONEY: 'Airtel Money',
+  CARD: 'Card',
+  CASH: 'Cash',
+  INSURANCE: 'Insurance',
+  UNRECORDED: 'Not recorded',
+};
+
+const METHOD_TONE: Record<string, string> = {
+  MTN_MOMO: 'var(--color-action)',
+  AIRTEL_MONEY: '#7C9B8B',
+  CARD: '#B9B0A0',
+  CASH: 'var(--color-accent)',
+  INSURANCE: '#C9B37E',
+  UNRECORDED: '#D8D2C6',
 };
 
 export default function PharmacyDashboardPage() {
-  const router = useRouter();
+  const [period, setPeriod] = useState<'today' | '7d' | '30d'>('today');
+  const [branchId, setBranchId] = useState('');
 
-  const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [daily, setDaily] = useState<DailyRevenue | null>(null);
-  const [profile, setProfile] = useState<PharmacyProfile | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    const [s, d, p] = await Promise.allSettled([
-      api.get('/pharmacies/dashboard/stats'),
-      api.get('/pharmacies/dashboard/daily-revenue'),
-      api.get('/pharmacies/profile/me'),
+  const fetchAll = useCallback(async (signal: AbortSignal) => {
+    const [todayRes, queueRes, dailyRes] = await Promise.all([
+      api.get('/pharmacies/dashboard/today', { signal }),
+      api.get('/orders/pharmacy-orders', { signal }),
+      api.get('/pharmacies/dashboard/daily-revenue', { signal }),
     ]);
-    if (s.status === 'fulfilled') setStats(s.value.data);
-    if (d.status === 'fulfilled') setDaily(d.value.data);
-    if (p.status === 'fulfilled') setProfile(p.value.data);
-    if (s.status === 'rejected') toast.error('Could not load the dashboard');
-    setLoading(false);
+    return {
+      today: todayRes.data as TodayPayload,
+      queue: unwrapData<QueueOrder>(queueRes.data),
+      daily: dailyRes.data as DailyRevenue,
+    };
   }, []);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  const { data, loading, error, refetch } = useFetch(fetchAll, []);
 
-  if (loading) {
+  useEffect(() => {
+    // keep the tab title honest about the window
+    document.title = `Dashboard · ${data?.today.pharmacy.name ?? 'Pharmacy'}`;
+  }, [data?.today.pharmacy.name]);
+
+  const today = data?.today;
+  const branches = today?.branches ?? [];
+
+  const queue = useMemo(() => {
+    const rows = (data?.queue ?? []).filter((o) => OPEN.includes(o.status));
+    const scoped = branchId ? rows.filter((o) => o.branchId === branchId) : rows;
+    return [...scoped].sort((a, b) => new Date(a.createdAt ?? 0).getTime() - new Date(b.createdAt ?? 0).getTime());
+  }, [data?.queue, branchId]);
+
+  const series = useMemo(
+    () =>
+      (data?.daily?.dailyTotal ?? []).slice(-30).map((d) => ({
+        date: d.date ?? '',
+        label: d.label ?? (d.date ? new Date(d.date).toLocaleDateString('en-GB', { weekday: 'short' }) : ''),
+        value: Number(d.revenue ?? 0),
+      })),
+    [data?.daily],
+  );
+
+  const windowSeries = useMemo(() => {
+    if (period === 'today') return series.slice(-1);
+    return series.slice(period === '7d' ? -7 : -30);
+  }, [series, period]);
+
+  const windowRevenue = windowSeries.reduce((sum, p) => sum + p.value, 0);
+  const branchToday = branchId ? branches.find((b) => b.id === branchId) : null;
+
+  const heroValue = period === 'today' ? (branchToday ? branchToday.revenue : (today?.orders.revenue ?? 0)) : windowRevenue;
+  const heroCaption =
+    period === 'today' ? 'RWF · settled today' : period === '7d' ? 'RWF · last 7 days' : 'RWF · last 30 days';
+
+  const week = useMemo(() => {
+    const slice = series.slice(-7);
+    const max = Math.max(...slice.map((p) => p.value), 1);
+    return slice.map((p) => ({ ...p, height: Math.max(6, Math.round((p.value / max) * 100)) }));
+  }, [series]);
+
+  const nextUp = queue[0];
+  const mix = today?.paymentMix ?? [];
+  const mixTotal = mix.reduce((sum, m) => sum + m.amount, 0) || 1;
+
+  const stock = today?.stock;
+  const stockTotal = stock ? Math.max(stock.lines, 1) : 1;
+
+  const waitingCount = branchId ? queue.length : (today?.orders.waiting ?? queue.length);
+  const settledCount = today?.orders.settled ?? 0;
+  const cancelledCount = today?.orders.cancelled ?? 0;
+
+  if (error) {
     return (
-      <div className="space-y-2.5">
-        <div className="h-[86px] animate-pulse rounded-tile bg-canvas" />
-        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-[104px] animate-pulse rounded-tile bg-canvas" />
-          ))}
-        </div>
-        <div className="h-[214px] animate-pulse rounded-tile bg-canvas" />
+      <div className="rounded-tile border border-rule bg-tile p-6">
+        <p className="text-[13px] font-semibold text-ink">The dashboard did not load.</p>
+        <p className="mt-1 text-[11.5px] text-muted">{error}</p>
+        <button
+          onClick={refetch}
+          className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action"
+        >
+          Try again
+        </button>
       </div>
     );
   }
 
-  const monthlyRevenue = num(stats?.monthlyRevenue);
-  const totalRevenue = num(stats?.totalRevenue);
-  const branches = stats?.totalBranches ?? 0;
-  const employees = stats?.totalEmployees ?? 0;
-  const alerts = stats?.alerts ?? [];
-
-  const branchRows = (stats?.revenueByBranch ?? []).map((b) => ({
-    name: b.name ?? b.branchName ?? 'Branch',
-    revenue: num(b.revenue),
-  }));
-  const branchTotal = branchRows.reduce((sum, b) => sum + b.revenue, 0);
-
-  const inventoryRows = (stats?.inventoryDistribution ?? []).map((i) => ({
-    name: i.name ?? 'Branch',
-    units: num(i.totalUnits ?? i.value),
-  }));
-  const inventoryTotal = inventoryRows.reduce((sum, i) => sum + i.units, 0);
-
-  const series: SeriesPoint[] = (daily?.dailyTotal ?? []).map((d) => ({
-    label: d.label ?? d.date ?? '',
-    value: num(d.revenue),
-  }));
-  const monthVolume = series.reduce((sum, p) => sum + p.value, 0);
-  const busiest = series.reduce<SeriesPoint | null>((best, p) => (!best || p.value > best.value ? p : best), null);
-
-  const outstanding = alerts.length;
-  const headline =
-    outstanding > 0
-      ? `${outstanding} thing${outstanding === 1 ? '' : 's'} need${outstanding === 1 ? 's' : ''} your attention.`
-      : monthlyRevenue > 0
-        ? `${formatCurrency(monthlyRevenue)} taken this month.`
-        : 'No revenue recorded this month.';
+  if (loading || !today) {
+    return (
+      <div className="flex flex-col gap-3">
+        <div className="grid grid-cols-12 gap-3">
+          <div className="col-span-12 h-[186px] animate-pulse rounded-tile bg-canvas lg:col-span-7" />
+          <div className="col-span-12 h-[186px] animate-pulse rounded-tile bg-canvas lg:col-span-5" />
+        </div>
+        <div className="grid grid-cols-12 gap-3">
+          <div className="col-span-12 h-[320px] animate-pulse rounded-tile bg-canvas lg:col-span-7" />
+          <div className="col-span-12 h-[320px] animate-pulse rounded-tile bg-canvas lg:col-span-5" />
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-2.5">
-      <Panel>
-        <PanelBody className="flex flex-wrap items-start justify-between gap-3 py-3">
-          <div className="min-w-0">
-            <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted">
-              {profile?.name ?? 'Your pharmacy'}
-              {profile?.status ? ` · ${profile.status.toLowerCase()}` : ''}
-            </p>
-            <h1 className="font-display mt-1 text-[24px] leading-tight tracking-[-0.02em] text-ink">{headline}</h1>
-            <p className="mt-1 text-[11.5px] text-muted">
-              {branches} branch{branches === 1 ? '' : 'es'} · {employees} employee{employees === 1 ? '' : 's'} · last
-              30 days {formatCurrency(monthVolume)}
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <Button size="sm" variant="secondary" onClick={() => router.push('/pharmacy/orders')}>
-              View orders
-            </Button>
-            <Button size="sm" variant="secondary" onClick={() => router.push('/pharmacy/inventory')}>
-              Manage stock
-            </Button>
-          </div>
-        </PanelBody>
-      </Panel>
+    <div className="flex flex-col gap-3">
 
-      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-        <Kpi
-          label="This month"
-          value={formatCurrency(monthlyRevenue)}
-          context={monthlyRevenue > 0 ? 'recorded so far' : 'nothing recorded yet'}
-          tone={monthlyRevenue > 0 ? 'lead' : 'default'}
-        />
-        <Kpi
-          label="All time"
-          value={formatCurrency(totalRevenue)}
-          context={totalRevenue > 0 ? 'since opening' : 'no sales on record'}
-        />
-        <Kpi
-          label="Branches"
-          value={String(branches)}
-          context={`${employees} employee${employees === 1 ? '' : 's'}`}
-        />
-        <Kpi
-          label="Needs attention"
-          value={String(outstanding)}
-          context={outstanding > 0 ? 'see the list below' : 'nothing flagged'}
-          tone={outstanding > 0 ? 'alert' : 'default'}
-        />
+      {/* ── header ──────────────────────────────────────────────────────────── */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-[20px] tracking-[-0.02em] text-ink">Dashboard</h1>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {branches.length > 1 && (
+            <label className="relative">
+              <span className="sr-only">Branch</span>
+              <select
+                value={branchId}
+                onChange={(e) => setBranchId(e.target.value)}
+                className="appearance-none rounded-control border border-rule bg-tile py-1.5 pl-3 pr-7 text-[11.5px] text-ink"
+              >
+                <option value="">All branches</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>{b.name}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          <Link
+            href="/pharmacy/orders"
+            className="flex items-center gap-1 rounded-control bg-action px-3 py-1.5 text-[11.5px] font-semibold text-white"
+          >
+            Open queue <ArrowRightIcon className="h-3 w-3" aria-hidden />
+          </Link>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-12">
-        <Panel className="lg:col-span-7">
-          <PanelHeader
-            title="Revenue, last 30 days"
-            action={
-              <span className="text-[10px] tabular-nums text-muted">
-                {busiest && busiest.value > 0
-                  ? `best ${busiest.label} · ${formatCurrency(busiest.value)}`
-                  : 'no sales in this window'}
-              </span>
-            }
-          />
-          <PanelBody className="pt-2">
-            <SeriesChart data={series} totalRevenue={totalRevenue} />
-          </PanelBody>
-        </Panel>
+      <div className="flex gap-4 border-b border-rule">
+        {([
+          ['today', 'Today'],
+          ['7d', '7 days'],
+          ['30d', '30 days'],
+        ] as const).map(([id, label]) => (
+          <button
+            key={id}
+            onClick={() => setPeriod(id)}
+            className={`-mb-px border-b-2 pb-2 text-[11.5px] ${
+              period === id ? 'border-action font-semibold text-ink' : 'border-transparent text-muted'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
-        <Panel className="lg:col-span-5">
-          <PanelHeader
-            title="Revenue by branch"
-            action={
-              <span className="text-[10px] tabular-nums text-muted">
-                {branchTotal > 0 ? `${formatCurrency(branchTotal)} all time` : 'nothing on record'}
+      {/* ── row 1: greeting + hero ──────────────────────────────────────────── */}
+      <div className="grid grid-cols-12 gap-3">
+        <section className="col-span-12 rounded-tile border border-rule bg-tile p-5 lg:col-span-7">
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">
+            {new Date().getHours() < 17 ? 'Day shift' : 'Evening shift'} · {today.pharmacy.name}
+          </p>
+          <h2 className="mt-2 font-display text-[30px] leading-[1.15] tracking-[-0.02em] text-ink">
+            Good {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}.
+          </h2>
+          <p className="mt-2 max-w-[52ch] text-[12.5px] leading-relaxed text-muted">
+            {queue.length > 0
+              ? `${queue.length} ${queue.length === 1 ? 'order is' : 'orders are'} waiting to be dispensed`
+              : 'Nothing is waiting to be dispensed'}
+            {stock && stock.zero > 0 ? `, and ${stock.zero} ${stock.zero === 1 ? 'medicine is' : 'medicines are'} at zero.` : '.'}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2 border-t border-rule pt-3">
+            <Chip tone="ok">{queue.length} to dispense</Chip>
+            {stock && stock.zero > 0 && <Chip tone="al">{stock.zero} at zero</Chip>}
+            {stock && stock.low > 0 && <Chip tone="wt">{stock.low} low</Chip>}
+            <Chip tone="wt">{settledCount} settled today</Chip>
+            {cancelledCount > 0 && <Chip tone="wt">{cancelledCount} cancelled</Chip>}
+          </div>
+        </section>
+
+        <section className="col-span-12 rounded-tile border border-rule bg-tile p-5 lg:col-span-5">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">
+              {period === 'today' ? "Today's takings" : period === '7d' ? 'Last 7 days' : 'Last 30 days'}
+            </p>
+            <span className="rounded-full bg-wash px-2 py-0.5 text-[10px] font-semibold text-action">
+              {waitingCount} {period === 'today' ? 'waiting today' : 'open'}
+            </span>
+          </div>
+
+          <div className="mt-2 flex items-end justify-between gap-4">
+            <div className="min-w-0">
+              <p className="font-display text-[36px] leading-none tracking-[-0.02em] tabular-nums text-ink">
+                {formatCurrency(heroValue).replace(' RWF', '')}
+              </p>
+              <p className="mt-1 text-[11px] text-muted">{heroCaption}</p>
+            </div>
+            <div className="flex h-14 flex-1 items-end justify-end gap-1">
+              {week.every((d) => d.value === 0) ? (
+                <p className="text-right text-[10px] leading-snug text-muted">
+                  No revenue
+                  <br />
+                  in this window
+                </p>
+              ) : week.map((d) => (
+                <div
+                  key={d.date || d.label}
+                  title={`${d.label}: ${formatCurrency(d.value)}`}
+                  className="w-full max-w-[14px] rounded-t-[2px]"
+                  style={{
+                    height: `${d.height}%`,
+                    background:
+                      d.date && d.date.slice(0, 10) === new Date().toISOString().slice(0, 10)
+                        ? 'var(--color-action)'
+                        : d.value > 0
+                          ? '#C3D5CB'
+                          : '#E4DED1',
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-4 grid grid-cols-3 gap-2 border-t border-rule pt-3">
+            <Metric label="Settled" value={String(settledCount)} />
+            <Metric label="Avg basket" value={formatCurrency(today.orders.averageBasket).replace(' RWF', '')} />
+            <Metric label="Waiting" value={String(waitingCount)} />
+          </div>
+        </section>
+      </div>
+
+      {/* ── row 2: queue + right column ─────────────────────────────────────── */}
+      <div className="grid grid-cols-12 items-start gap-3">
+        <section className="col-span-12 overflow-hidden rounded-tile border border-rule bg-tile lg:col-span-7">
+          <div className="flex items-baseline justify-between border-b border-rule px-4 py-3">
+            <div className="flex flex-wrap items-baseline gap-2">
+              <span className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">To dispense</span>
+              <span className="text-[11px] text-muted">
+                {queue.length} open · {formatCurrency(queue.reduce((s, o) => s + Number(o.total ?? 0), 0))}
               </span>
-            }
-          />
-          <PanelBody className="pt-1">
-            {branchRows.length === 0 ? (
-              <p className="py-3 text-[11px] text-muted">No branches to report on yet.</p>
+            </div>
+            <Link href="/pharmacy/orders" className="flex items-center gap-1 text-[11.5px] font-semibold text-action">
+              View all <ArrowRightIcon className="h-3 w-3" aria-hidden />
+            </Link>
+          </div>
+
+          {queue.length === 0 ? (
+            <div className="p-8 text-center">
+              <ClipboardDocumentListIcon className="mx-auto h-7 w-7 text-muted/60" aria-hidden />
+              <p className="mt-2 text-[13px] font-semibold text-ink">Nothing waiting.</p>
+              <p className="mx-auto mt-1 max-w-[40ch] text-[11.5px] leading-relaxed text-muted">
+                Orders appear here the moment a patient checks out, and stay until they are dispensed.
+              </p>
+            </div>
+          ) : (
+            <table className="w-full">
+              <thead>
+                <tr>
+                  <Th w="76px">Ref</Th>
+                  <Th>Customer &amp; payment</Th>
+                  <Th w="70px">Age</Th>
+                  <Th right w="104px">Amount</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {queue.slice(0, 8).map((o) => {
+                  const name =
+                    [o.patient?.firstName, o.patient?.lastName].filter(Boolean).join(' ') ||
+                    (o.orderNumber ? `Order ${o.orderNumber}` : 'Patient not attached');
+                  return (
+                    <tr key={o.id}>
+                      <Td>
+                        <span className="whitespace-nowrap font-display text-[12px] text-muted">#{shortRef(o)}</span>
+                      </Td>
+                      <Td>
+                        <span className="block text-[12px] font-semibold text-ink">{name}</span>
+                        <span className="block text-[10.5px] text-muted">
+                          {human(o.status)} · {o.paymentMethod ? METHOD_LABEL[o.paymentMethod] ?? human(o.paymentMethod) : 'no method'}
+                        </span>
+                      </Td>
+                      <Td muted><span className="whitespace-nowrap">{age(o.createdAt)}</span></Td>
+                      <Td right>
+                        <span className="tabular-nums">{formatCurrency(Number(o.total ?? 0))}</span>
+                      </Td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </section>
+
+        <div className="col-span-12 flex flex-col gap-3 lg:col-span-5">
+          {/* the order you are about to touch */}
+          <section className="rounded-tile border border-action bg-action p-4 text-white">
+            <div className="flex items-center justify-between">
+              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55">Next to dispense</p>
+              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55">
+                {queue.length} open
+              </p>
+            </div>
+
+            {nextUp ? (
+              <>
+                <p className="mt-2 font-display text-[22px] leading-tight">
+                  {[nextUp.patient?.firstName, nextUp.patient?.lastName].filter(Boolean).join(' ') || 'Patient not attached'}
+                </p>
+                <p className="mt-0.5 text-[11.5px] text-white/75">
+                  #{shortRef(nextUp)} ·{' '}
+                  {nextUp.paymentMethod ? METHOD_LABEL[nextUp.paymentMethod] ?? human(nextUp.paymentMethod) : 'no method'} ·{' '}
+                  {human(nextUp.status)}
+                </p>
+
+                <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/15 pt-3">
+                  <Cell label="Total" value={formatCurrency(Number(nextUp.total ?? 0)).replace(' RWF', '')} />
+                  <Cell label="Age" value={age(nextUp.createdAt)} />
+                  <Cell label="Branch" value={branches.find((b) => b.id === nextUp.branchId)?.name.split(' ')[0] ?? '—'} />
+                </div>
+
+                <Link
+                  href="/pharmacy/orders"
+                  className="mt-3 block rounded-control bg-white px-3 py-2 text-center text-[12px] font-semibold text-action"
+                >
+                  Open order
+                </Link>
+              </>
             ) : (
-              branchRows.map((b) => {
-                const share = branchTotal > 0 ? Math.round((b.revenue / branchTotal) * 100) : 0;
-                return (
-                  <div key={b.name} className="border-b border-rule py-2 last:border-0">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="truncate text-[12px] text-ink">{b.name}</span>
-                      <span className="shrink-0 text-[11.5px] tabular-nums text-ink">{formatCurrency(b.revenue)}</span>
-                    </div>
-                    <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-rule">
-                      <div className="h-full rounded-full bg-action" style={{ width: `${share}%` }} />
-                    </div>
-                  </div>
-                );
-              })
+              <p className="mt-3 text-[12.5px] leading-relaxed text-white/80">
+                Nothing waiting. The next order will appear here.
+              </p>
             )}
-          </PanelBody>
-        </Panel>
+          </section>
 
-        <Panel className="lg:col-span-7">
-          <PanelHeader
-            title="Needs attention"
-            action={<Tag tone={outstanding > 0 ? 'alert' : 'positive'}>{outstanding > 0 ? 'action required' : 'clear'}</Tag>}
-          />
-          <PanelBody className="pt-1">
-            {outstanding === 0 ? (
-              <p className="py-3 text-[11.5px] leading-relaxed text-muted">
-                Nothing is flagged right now. Low stock, expiring medicine and rejected orders appear here.
+          {/* payment mix — the endpoint added for this card */}
+          <section className="rounded-tile border border-rule bg-tile p-4">
+            <div className="flex items-baseline justify-between">
+              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">Payment mix</p>
+              <p className="text-[10.5px] text-muted">{settledCount} settled</p>
+            </div>
+
+            {mix.length === 0 ? (
+              <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
+                No settled order today, so there is no mix to draw.
               </p>
             ) : (
-              alerts.slice(0, 6).map((a, i) => (
-                <div key={i} className="flex items-start gap-2 border-b border-rule py-2 last:border-0">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-alert" aria-hidden />
-                  <p className="text-[12px] leading-snug text-ink">{a.message ?? 'Item needs review'}</p>
+              <>
+                <div className="mt-3 flex h-2 overflow-hidden rounded-full">
+                  {mix.map((m) => (
+                    <div
+                      key={m.method}
+                      style={{ width: `${(m.amount / mixTotal) * 100}%`, background: METHOD_TONE[m.method] ?? '#B9B0A0' }}
+                    />
+                  ))}
                 </div>
-              ))
+                <div className="mt-2.5 flex flex-col gap-1.5">
+                  {mix.map((m) => (
+                    <div key={m.method} className="flex items-center justify-between text-[11px]">
+                      <span className="flex items-center gap-1.5 text-muted">
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{ background: METHOD_TONE[m.method] ?? '#B9B0A0' }}
+                        />
+                        {METHOD_LABEL[m.method] ?? human(m.method)}
+                      </span>
+                      <span className="tabular-nums text-ink">
+                        <b className="font-semibold">{m.count}</b>
+                        <span className="ml-2 text-muted">{formatCurrency(m.amount)}</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </>
             )}
-          </PanelBody>
-        </Panel>
+          </section>
 
-        <Panel className="lg:col-span-5">
-          <PanelHeader
-            title="Stock by branch"
-            action={
-              <span className="text-[10px] tabular-nums text-muted">
-                {inventoryTotal > 0 ? `${inventoryTotal} units` : 'none recorded'}
-              </span>
-            }
-          />
-          <PanelBody className="pt-1">
-            {inventoryRows.length === 0 ? (
-              <p className="py-3 text-[11px] text-muted">No stock recorded yet.</p>
-            ) : (
-              inventoryRows.map((row) => {
-                const share = inventoryTotal > 0 ? Math.round((row.units / inventoryTotal) * 100) : 0;
-                return (
-                  <div key={row.name} className="flex items-center justify-between gap-3 border-b border-rule py-1.5 last:border-0">
-                    <span className="truncate text-[12px] text-muted">{row.name}</span>
-                    <span className="shrink-0 text-[11.5px] tabular-nums text-ink">
-                      {row.units}
-                      <span className="ml-1.5 text-[10px] text-muted">{share}%</span>
-                    </span>
-                  </div>
-                );
-              })
-            )}
-          </PanelBody>
-        </Panel>
+          {/* stock */}
+          <section className="overflow-hidden rounded-tile border border-rule bg-tile">
+            <div className="flex items-baseline justify-between border-b border-rule px-4 py-2.5">
+              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">Stock</p>
+              <p className="text-[10.5px] text-muted">{stock?.lines ?? 0} lines</p>
+            </div>
+
+            <div className="p-4">
+              <div className="flex h-2 overflow-hidden rounded-full">
+                <div style={{ width: `${((stock?.healthy ?? 0) / stockTotal) * 100}%`, background: 'var(--color-action)' }} />
+                <div style={{ width: `${((stock?.low ?? 0) / stockTotal) * 100}%`, background: '#C9B37E' }} />
+                <div style={{ width: `${((stock?.zero ?? 0) / stockTotal) * 100}%`, background: 'var(--color-accent)' }} />
+              </div>
+              <div className="mt-2 flex flex-wrap justify-between gap-2 text-[10.5px] text-muted">
+                <span><b className="text-ink">{stock?.healthy ?? 0}</b> healthy</span>
+                <span><b className="text-ink">{stock?.low ?? 0}</b> low</span>
+                <span><b className="text-ink">{stock?.zero ?? 0}</b> at zero</span>
+              </div>
+
+              {stock && stock.zeroLines.length > 0 ? (
+                <div className="mt-3 flex flex-col gap-1.5 border-t border-rule pt-3">
+                  {stock.zeroLines.map((m) => (
+                    <div key={m.id} className="flex items-center justify-between text-[11px]">
+                      <span className="truncate text-muted">{m.name}</span>
+                      <span className="ml-2 shrink-0 font-semibold tabular-nums text-accent">
+                        {m.quantity} / {m.threshold}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-3 border-t border-rule pt-3 text-[11px] text-muted">No medicine is out of stock.</p>
+              )}
+            </div>
+          </section>
+        </div>
       </div>
+
+      <p className="text-[10px] text-muted">
+        Today is read from this pharmacy&apos;s orders; the queue is every open order regardless of when it was placed.
+      </p>
     </div>
   );
 }
 
-/**
- * Draws the series when it has signal, states the fact when it does not.
- * Kept local until a second screen needs the same shape.
- */
-function SeriesChart({ data, totalRevenue }: { data: SeriesPoint[]; totalRevenue: number }) {
-  const peak = Math.max(...data.map((d) => d.value), 0);
+function Chip({ children, tone }: { children: React.ReactNode; tone: 'ok' | 'al' | 'wt' }) {
+  const map = { ok: 'bg-wash text-action', al: 'bg-accent-wash text-accent', wt: 'bg-canvas text-muted' };
+  return <span className={`rounded-full px-2.5 py-1 text-[10.5px] font-semibold ${map[tone]}`}>{children}</span>;
+}
 
-  if (data.length === 0) {
-    return (
-      <div className="flex h-[140px] items-center rounded-control bg-canvas px-3">
-        <p className="text-[11.5px] text-muted">No daily revenue returned for this period.</p>
-      </div>
-    );
-  }
-
-  if (peak <= 0) {
-    return (
-      <div className="flex h-[140px] flex-col justify-center rounded-control bg-canvas px-3">
-        <p className="text-[11.5px] font-medium text-ink">No revenue in the last 30 days.</p>
-        <p className="mt-1 text-[11px] leading-snug text-muted">
-          {data.length} days checked, every one at zero. The chart appears as soon as a day has sales.
-        </p>
-        {totalRevenue > 0 && (
-          <p className="mt-1.5 text-[11px] leading-snug text-muted">
-            Lifetime total is {formatCurrency(totalRevenue)} — the most recent sale predates this window.
-          </p>
-        )}
-      </div>
-    );
-  }
-
-  const w = 600;
-  const h = 140;
-  const pad = 6;
-  const stepX = (w - pad * 2) / Math.max(data.length - 1, 1);
-  const y = (v: number) => h - pad - (v / peak) * (h - pad * 2);
-  const line = data.map((d, i) => `${i === 0 ? 'M' : 'L'}${(pad + i * stepX).toFixed(2)},${y(d.value).toFixed(2)}`).join(' ');
-  const area = `${line} L${w - pad},${h - pad} L${pad},${h - pad} Z`;
-
+function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <svg
-      viewBox={`0 0 ${w} ${h}`}
-      preserveAspectRatio="none"
-      className="w-full"
-      style={{ height: 140 }}
-      role="img"
-      aria-label={`Daily revenue across ${data.length} days, peak ${peak.toLocaleString()} RWF`}
+    <div className="min-w-0">
+      <p className="truncate font-display text-[16px] leading-none tabular-nums text-ink">{value}</p>
+      <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
+    </div>
+  );
+}
+
+function Cell({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-white/50">{label}</p>
+      <p className="mt-0.5 truncate text-[12px] font-semibold tabular-nums">{value}</p>
+    </div>
+  );
+}
+
+function Th({ children, right, w }: { children: React.ReactNode; right?: boolean; w?: string }) {
+  return (
+    <th
+      style={{ width: w }}
+      className={`bg-[#FAF6EE] px-4 py-2 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted ${right ? 'text-right' : 'text-left'}`}
     >
-      <path d={area} fill="var(--color-wash)" />
-      <path d={line} fill="none" stroke="var(--color-action)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-    </svg>
+      {children}
+    </th>
+  );
+}
+
+function Td({ children, right, muted }: { children: React.ReactNode; right?: boolean; muted?: boolean }) {
+  return (
+    <td className={`border-t border-[#F3EEE3] px-4 py-2.5 ${right ? 'text-right' : ''} ${muted ? 'text-[12px] text-muted' : ''}`}>
+      {children}
+    </td>
   );
 }

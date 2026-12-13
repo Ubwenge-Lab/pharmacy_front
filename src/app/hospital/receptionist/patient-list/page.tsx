@@ -1,376 +1,317 @@
+// src/app/hospital/receptionist/patient-list/page.tsx
+
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import {
-  Search, Filter, ChevronLeft, ChevronRight,
-  Users, UserCheck, AlertTriangle, UserX,
-  Phone, Calendar, Droplet, Shield,
-  CalendarPlus, X,
-} from 'lucide-react';
-import api from '@/lib/api';
+import { useCallback, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
+import { api } from '@/lib/api';
+import { useFetch } from '@/hooks/useFetch';
 import { useHospitalId } from '@/lib/hospital';
+import DataTable, { type Column } from '@/components/table/DataTable';
+import SlideOver from '@/components/overlay/SlideOver';
 
-const NAVY  = 'var(--color-action-press)';
-const TEAL  = 'var(--color-action)';
+/**
+ * Patient directory — the receptionist's table.
+ *
+ * Table plus a drawer, the same pattern as finance and staff: the list fills
+ * the page height, closes with a footer, and the drawer is where a person is
+ * read in full. Registration is a separate route, not a mode inside this one.
+ */
 
-type PatientListStatus = 'Active' | 'Inactive' | 'Critical';
-
-interface PatientListEntry {
+interface Patient {
   id: string;
-  firstName: string;
-  lastName: string;
-  mrn: string;
-  age: number | string;
-  gender: string;
-  phone: string;
-  bloodType: string;
-  insurance: string;
-  department: string;
-  status: PatientListStatus;
-  lastVisit: string;
-  registeredAt: string;
+  firstName?: string;
+  lastName?: string;
+  phone?: string | null;
+  dateOfBirth?: string | null;
+  gender?: string | null;
+  address?: string | null;
+  nationalId?: string | null;
+  insuranceProvider?: string | null;
+  insurancePolicy?: string | null;
+  insuranceCoverage?: number | null;
+  mrn?: string | null;
+  hospitalMrn?: string | null;
+  registeredAt?: string | null;
+  createdAt?: string;
+  user?: { email?: string } | null;
 }
 
-const STATUS_STYLES: Record<PatientListStatus, { bg: string; text: string; dot: string }> = {
-  Active:  { bg: 'bg-wash',  text: 'text-action',  dot: 'bg-wash' },
-  Inactive: { bg: 'bg-canvas',  text: 'text-muted',  dot: 'bg-muted' },
-  Critical: { bg: 'bg-accent-wash',  text: 'text-accent',  dot: 'bg-accent-wash' },
-};
+const fullName = (patient: Patient) =>
+  [patient.firstName, patient.lastName].filter(Boolean).join(' ') || 'Unnamed patient';
 
-const AVATAR_COLORS = ['var(--color-action-press)', 'var(--color-action)', 'var(--color-action)', '#7C3AED', '#B45309', 'var(--color-accent)'];
-function avatarColor(name: string) {
-  let hash = 0;
-  for (const c of name) hash = (hash * 31 + c.charCodeAt(0)) % AVATAR_COLORS.length;
-  return AVATAR_COLORS[Math.abs(hash)];
-}
+const initials = (patient: Patient) =>
+  `${patient.firstName?.charAt(0) ?? '?'}${patient.lastName?.charAt(0) ?? ''}`.toUpperCase();
 
-const PAGE_SIZE = 8;
+const ageOf = (patient: Patient) =>
+  patient.dateOfBirth
+    ? Math.max(0, Math.floor((Date.now() - new Date(patient.dateOfBirth).getTime()) / (365.25 * 24 * 3600 * 1000)))
+    : null;
 
-function pageNumbers(current: number, total: number): (number | '...')[] {
-  if (total <= 6) return Array.from({ length: total }, (_, i) => i + 1);
-  const pages: (number | '...')[] = [1];
-  if (current > 3) pages.push('...');
-  for (let i = Math.max(2, current - 1); i <= Math.min(total - 1, current + 1); i++) pages.push(i);
-  if (current < total - 2) pages.push('...');
-  pages.push(total);
-  return pages;
-}
+const shortDate = (iso?: string | null) =>
+  iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 
-function deriveStatus(raw: any): PatientListStatus {
-  const s = (raw.status ?? '').toUpperCase();
-  if (s === 'CRITICAL' || s === 'EMERGENCY') return 'Critical';
-  if (s === 'INACTIVE' || s === 'DISCHARGED') return 'Inactive';
-  return 'Active';
-}
+// Insurers are acronyms (RSSB, MMI) or names (Radiant); lowercasing both makes
+// the column read like a typo.
+const ACRONYMS = new Set(['RSSB', 'MMI', 'RAMA', 'CBHI', 'UAP', 'RSSB/RAMA']);
+const insurer = (value: string) =>
+  ACRONYMS.has(value.toUpperCase()) ? value.toUpperCase() : value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
 
-function deriveAge(p: any): number | string {
-  if (p.age) return p.age;
-  if (p.dateOfBirth) {
-  const dob = new Date(p.dateOfBirth);
-  return isNaN(dob.getTime()) ? '—' : new Date().getFullYear() - dob.getFullYear();
-  }
-  return '—';
-}
-
-export default function PatientListPage() {
-  const router = useRouter();
+export default function PatientDirectoryPage() {
   const hospitalId = useHospitalId();
+  const [search, setSearch] = useState('');
+  const [cover, setCover] = useState<'all' | 'insured' | 'uninsured'>('all');
+  const [activeId, setActiveId] = useState<string | null>(null);
 
-  const [patients, setPatients] = useState<PatientListEntry[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch]  = useState('');
-  const [statusFilter, setStatus]  = useState<PatientListStatus | 'All'>('All');
-  const [deptFilter, setDept]  = useState('All');
-  const [page, setPage]  = useState(1);
-  const [selected, setSelected]  = useState<PatientListEntry | null>(null);
-
-  useEffect(() => {
-  if (!hospitalId) { setLoading(false); return; }
-  api.get<any[]>(`/hospitals/${hospitalId}/patients`)
-  .then((res) => {
-  const raw = Array.isArray(res.data) ? res.data : [];
-  setPatients(raw.map((p) => ({
-  id:  p.id ?? p.patientId ?? '',
-  firstName:  p.firstName ?? (p.name ?? '').split(' ')[0] ?? '',
-  lastName:  p.lastName  ?? (p.name ?? '').split(' ').slice(1).join(' ') ?? '',
-  mrn:  p.mrn ?? p.patientId ?? p.id?.slice(0, 8).toUpperCase() ?? '—',
-  age:  deriveAge(p),
-  gender:  p.gender ?? '—',
-  phone:  p.phone ?? p.phoneNumber ?? '—',
-  bloodType:  p.bloodType ?? '—',
-  insurance:  p.insuranceProvider ?? p.insurance ?? 'Self-pay',
-  department:  p.department ?? p.specialization ?? 'General',
-  status:  deriveStatus(p),
-  lastVisit:  p.lastVisit ?? p.lastAppointment ?? p.updatedAt ?? '',
-  registeredAt:p.registeredAt ?? p.createdAt ?? '',
-  })));
-  })
-  .catch(() => setPatients([]))
-  .finally(() => setLoading(false));
-  }, [hospitalId]);
-
-  const departments = useMemo(
-  () => ['All', ...Array.from(new Set(patients.map(p => p.department))).sort()],
-  [patients]
+  const load = useCallback(
+    async (signal: AbortSignal) => {
+      const res = await api.get(`/hospitals/${hospitalId}/patients`, { signal });
+      const rows: Patient[] = Array.isArray(res.data) ? res.data : ((res.data as { data?: Patient[] })?.data ?? []);
+      return { patients: rows };
+    },
+    [hospitalId],
   );
 
-  const filtered = useMemo(() => {
-  const q = search.toLowerCase();
-  return patients.filter(p => {
-  const matchSearch =
-  !q ||
-  `${p.firstName} ${p.lastName}`.toLowerCase().includes(q) ||
-  p.mrn.toLowerCase().includes(q) ||
-  p.phone.includes(q);
-  const matchStatus = statusFilter === 'All' || p.status === statusFilter;
-  const matchDept  = deptFilter  === 'All' || p.department === deptFilter;
-  return matchSearch && matchStatus && matchDept;
-  });
-  }, [patients, search, statusFilter, deptFilter]);
+  const { data, loading, error, refetch } = useFetch(load, []);
+  const patients = data?.patients ?? [];
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const safePage  = Math.min(page, totalPages);
-  const pageItems  = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const insuredCount = patients.filter((patient) => Boolean(patient.insuranceProvider)).length;
 
-  function applyFilter(fn: () => void) { fn(); setPage(1); }
+  const visible = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return patients
+      .filter((patient) => (cover === 'all' ? true : cover === 'insured' ? Boolean(patient.insuranceProvider) : !patient.insuranceProvider))
+      .filter((patient) =>
+        query
+          ? [fullName(patient), patient.phone, patient.mrn, patient.hospitalMrn, patient.nationalId, patient.user?.email]
+              .filter(Boolean)
+              .some((value) => String(value).toLowerCase().includes(query))
+          : true,
+      )
+      .sort((a, b) => fullName(a).localeCompare(fullName(b)));
+  }, [patients, cover, search]);
 
-  const total  = patients.length;
-  const active  = patients.filter(p => p.status === 'Active').length;
-  const critical = patients.filter(p => p.status === 'Critical').length;
-  const inactive = patients.filter(p => p.status === 'Inactive').length;
+  const active = patients.find((patient) => patient.id === activeId) ?? null;
 
-  const stats = [
-  { label: 'Total Patients', value: total,  icon: Users,  border: '#3B82F6', iconBg: 'var(--color-wash)', iconColor: '#3B82F6' },
-  { label: 'Active',  value: active,  icon: UserCheck,  border: 'var(--color-action)', iconBg: 'var(--color-wash)', iconColor: 'var(--color-action)' },
-  { label: 'Critical',  value: critical, icon: AlertTriangle, border:'var(--color-accent)', iconBg: 'var(--color-accent-wash)', iconColor: 'var(--color-accent)' },
-  { label: 'Inactive',  value: inactive, icon: UserX,  border: 'var(--color-muted)', iconBg: 'var(--color-canvas)', iconColor: 'var(--color-muted)' },
+  const columns: Column<Patient>[] = [
+    {
+      key: 'name',
+      header: 'Patient',
+      sortValue: fullName,
+      cell: (patient) => (
+        <span className="flex items-center gap-2">
+          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-wash text-[8.5px] font-semibold text-action">
+            {initials(patient)}
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-[11.5px] font-semibold text-ink">{fullName(patient)}</span>
+            <span className="block truncate text-[9.5px] text-muted">
+              {patient.mrn ?? patient.hospitalMrn ? `MRN ${patient.mrn ?? patient.hospitalMrn}` : `Ref ${patient.id.slice(-6).toUpperCase()}`}
+            </span>
+          </span>
+        </span>
+      ),
+    },
+    {
+      key: 'contact',
+      header: 'Contact',
+      width: '150px',
+      cell: (patient) => (
+        <span className="block">
+          <span className="block text-[11px] tabular-nums text-ink">{patient.phone ?? '—'}</span>
+          <span className="block truncate text-[9.5px] text-muted">{patient.user?.email ?? 'no email'}</span>
+        </span>
+      ),
+    },
+    {
+      key: 'insurance',
+      header: 'Cover',
+      width: '150px',
+      sortValue: (patient) => patient.insuranceProvider ?? '',
+      cell: (patient) =>
+        patient.insuranceProvider ? (
+          <span className="block">
+            <span className="block text-[11px] text-ink">{insurer(patient.insuranceProvider)}</span>
+            <span className="block text-[9.5px] text-muted">
+              {patient.insuranceCoverage ? `${patient.insuranceCoverage}% covered` : 'cover not recorded'}
+            </span>
+          </span>
+        ) : (
+          <span className="rounded-full bg-canvas px-2 py-0.5 text-[9px] font-semibold text-muted">self-pay</span>
+        ),
+    },
+    {
+      key: 'registered',
+      header: 'Registered',
+      width: '112px',
+      numeric: true,
+      sortValue: (patient) => patient.registeredAt ?? patient.createdAt ?? '',
+      cell: (patient) => <span className="text-[10.5px] text-muted">{shortDate(patient.registeredAt ?? patient.createdAt)}</span>,
+    },
   ];
 
+  if (error) {
+    return (
+      <div className="rounded-tile border border-rule bg-tile p-6">
+        <p className="text-[13px] font-semibold text-ink">The directory did not load.</p>
+        <p className="mt-1 text-[11.5px] text-muted">{error}</p>
+        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action">
+          Try again
+        </button>
+      </div>
+    );
+  }
+
   return (
-  <div className="space-y-6">
-  {/* Hero */}
-  <div className="rounded-tile px-8 py-7" style={{ background: 'var(--color-wash)' }}>
-  <h1 className="text-3xl font-bold" style={{ color: NAVY }}>Patient List</h1>
-  <p className="mt-1 text-sm font-medium" style={{ color: TEAL }}>
-  Browse, search and manage all registered patients at this hospital.
-  </p>
-  </div>
+    <div className="flex flex-col gap-3 lg:min-h-[calc(100vh-236px)]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-baseline gap-3">
+          <h1 className="font-display text-[24px] tracking-[-0.02em] text-ink">Patients</h1>
+          <span className="text-[11px] text-muted">
+            {patients.length} registered · {insuredCount} insured
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="relative">
+            <MagnifyingGlassIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden />
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Name, phone, MRN…"
+              className="w-[210px] rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[11.5px] text-ink placeholder:text-muted/70"
+            />
+          </label>
+          <Link href="/hospital/receptionist/patient-registration" className="rounded-control bg-action px-3 py-1.5 text-[11.5px] font-semibold text-white">
+            + Register patient
+          </Link>
+        </div>
+      </div>
 
-  {/* Stat cards */}
-  <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-  {stats.map(s => {
-  const Icon = s.icon;
-  return (
-  <div key={s.label} className="rounded-control bg-tile p-5 shadow-sm" style={{ borderLeft: `4px solid ${s.border}` }}>
-  <div className="flex items-start justify-between">
-  <div>
-  <p className="text-sm text-muted">{s.label}</p>
-  <p className="mt-1 text-3xl font-bold text-ink">{loading ? '—' : s.value}</p>
-  </div>
-  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg" style={{ backgroundColor: s.iconBg }}>
-  <Icon className="h-5 w-5" style={{ color: s.iconColor }} />
-  </div>
-  </div>
-  </div>
-  );
-  })}
-  </div>
+      <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-tile border border-rule bg-tile">
+        <div className="flex items-center gap-1.5 border-b border-rule px-3 py-2">
+          {([
+            ['all', `All ${patients.length}`],
+            ['insured', `Insured ${insuredCount}`],
+            ['uninsured', `Self-pay ${patients.length - insuredCount}`],
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              onClick={() => setCover(key)}
+              className={`rounded-full border px-2.5 py-1 text-[10px] ${
+                cover === key ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+          <span className="ml-auto text-[10px] text-muted">
+            Showing {visible.length} of {patients.length}
+          </span>
+        </div>
 
-  {/* Main content */}
-  <div className="flex gap-5 items-start">
-  <div className="flex-1 min-w-0 space-y-4">
-  {/* Filter bar */}
-  <div className="flex flex-wrap items-center gap-3 rounded-control border border-rule bg-tile px-4 py-3 shadow-sm">
-  <div className="relative flex-1 min-w-[180px]">
-  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-  <input type="text" placeholder="Search by name, MRN, or phone…"
-  value={search} onChange={e => applyFilter(() => setSearch(e.target.value))}
-  className="w-full rounded-lg border border-rule bg-canvas py-2 pl-9 pr-3 text-sm focus:border-action/30 focus:bg-tile focus:outline-none focus:ring-2 focus:ring-action/30" />
-  </div>
-  <select value={statusFilter} onChange={e => applyFilter(() => setStatus(e.target.value as PatientListStatus | 'All'))}
-  className="rounded-lg border border-rule bg-tile px-3 py-2 text-sm text-muted focus:outline-none focus:ring-2 focus:ring-action/30">
-  {(['All', 'Active', 'Inactive', 'Critical'] as const).map(s => (
-  <option key={s} value={s}>{s === 'All' ? 'All Statuses' : s}</option>
-  ))}
-  </select>
-  <select value={deptFilter} onChange={e => applyFilter(() => setDept(e.target.value))}
-  className="rounded-lg border border-rule bg-tile px-3 py-2 text-sm text-muted focus:outline-none focus:ring-2 focus:ring-action/30">
-  {departments.map(d => <option key={d} value={d}>{d === 'All' ? 'All Departments' : d}</option>)}
-  </select>
-  <button className="flex items-center gap-1.5 rounded-lg border border-action/30 px-3 py-2 text-sm font-medium text-action hover:bg-wash">
-  <Filter className="h-4 w-4" /> Filter
-  </button>
-  <button onClick={() => router.push('/hospital/receptionist/walkin-registration')}
-  className="ml-auto flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm"
-  style={{ background: TEAL }}>
-  <CalendarPlus className="h-4 w-4" /> Add Patient
-  </button>
-  </div>
+        <DataTable
+          columns={columns}
+          rows={visible}
+          rowKey={(patient) => patient.id}
+          loading={loading}
+          onRowClick={(patient) => setActiveId(patient.id)}
+          activeKey={activeId ?? undefined}
+          emptyTitle="No patients match."
+          emptyBody="Clear the search or the cover filter to see the full directory."
+          footer={
+            <div className="flex items-center justify-between text-[10px] text-muted">
+              <span>Directory of patients registered at this hospital</span>
+              <span>{visible.length} rows</span>
+            </div>
+          }
+        />
+      </section>
 
-  {/* Table */}
-  <div className="overflow-hidden rounded-control border border-rule bg-tile shadow-sm">
-  <div className="overflow-x-auto">
-  <table className="w-full border-collapse text-sm">
-  <thead>
-  <tr className="border-b border-rule bg-canvas/80 text-xs font-semibold uppercase tracking-wider text-muted">
-  <th className="px-5 py-3.5 text-left">Patient</th>
-  <th className="px-5 py-3.5 text-left">MRN</th>
-  <th className="px-5 py-3.5 text-left">Age / Gender</th>
-  <th className="px-5 py-3.5 text-left">Department</th>
-  <th className="px-5 py-3.5 text-left">Last Visit</th>
-  <th className="px-5 py-3.5 text-left">Insurance</th>
-  <th className="px-5 py-3.5 text-left">Status</th>
-  <th className="px-5 py-3.5 text-left">Action</th>
-  </tr>
-  </thead>
-  <tbody className="divide-y divide-rule">
-  {loading ? (
-  Array.from({ length: 4 }).map((_, i) => (
-  <tr key={i}><td colSpan={8} className="px-5 py-4"><div className="h-8 animate-pulse rounded bg-canvas" /></td></tr>
-  ))
-  ) : pageItems.length === 0 ? (
-  <tr><td colSpan={8} className="py-14 text-center text-muted">No patients found matching your filters.</td></tr>
-  ) : pageItems.map(p => {
-  const initials = `${(p.firstName[0] ?? '?')}${(p.lastName[0] ?? '?')}`;
-  const bg = avatarColor(`${p.firstName}${p.lastName}`);
-  const ss = STATUS_STYLES[p.status];
-  const isSelected = selected?.id === p.id;
-  return (
-  <tr key={p.id} onClick={() => setSelected(isSelected ? null : p)}
-  className={`cursor-pointer transition-colors ${isSelected ? 'bg-wash/60' : 'hover:bg-canvas/60'}`}>
-  <td className="px-5 py-4">
-  <div className="flex items-center gap-3">
-  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white" style={{ backgroundColor: bg }}>
-  {initials}
-  </div>
-  <div>
-  <p className="font-semibold text-ink">{p.firstName} {p.lastName}</p>
-  <p className="text-[11px] text-muted">{p.phone}</p>
-  </div>
-  </div>
-  </td>
-  <td className="px-5 py-4 font-mono text-xs text-muted">{p.mrn}</td>
-  <td className="px-5 py-4 text-muted">{p.age} · {p.gender}</td>
-  <td className="px-5 py-4 text-muted">{p.department}</td>
-  <td className="px-5 py-4 text-muted">
-  {p.lastVisit ? new Date(p.lastVisit).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
-  </td>
-  <td className="px-5 py-4 text-muted max-w-[120px] truncate">{p.insurance}</td>
-  <td className="px-5 py-4">
-  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${ss.bg} ${ss.text}`}>
-  <span className={`h-1.5 w-1.5 rounded-full ${ss.dot}`} />
-  {p.status}
-  </span>
-  </td>
-  <td className="px-5 py-4">
-  <button onClick={e => { e.stopPropagation(); setSelected(isSelected ? null : p); }}
-  className="rounded-lg border border-rule px-3 py-1.5 text-xs font-semibold text-muted hover:bg-canvas transition-colors">
-  View
-  </button>
-  </td>
-  </tr>
-  );
-  })}
-  </tbody>
-  </table>
-  </div>
-  {filtered.length > PAGE_SIZE && (
-  <div className="flex items-center justify-between border-t border-rule px-5 py-3 text-sm text-muted">
-  <span>Showing {pageItems.length} of {filtered.length} patients</span>
-  <div className="flex items-center gap-1">
-  <NavBtn onClick={() => setPage(p => Math.max(1, p - 1))} disabled={safePage === 1}><ChevronLeft className="h-3.5 w-3.5" /></NavBtn>
-  {pageNumbers(safePage, totalPages).map((n, i) =>
-  n === '...'
-  ? <span key={`e${i}`} className="px-1 text-muted">…</span>
-  : <PageBtn key={n} n={n as number} active={n === safePage} onClick={() => setPage(n as number)} />
-  )}
-  <NavBtn onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={safePage === totalPages}><ChevronRight className="h-3.5 w-3.5" /></NavBtn>
-  </div>
-  </div>
-  )}
-  </div>
-  </div>
+      {active && (
+        <SlideOver
+          open
+          onClose={() => setActiveId(null)}
+          label="Patient record"
+          title={fullName(active)}
+          subtitle={active.mrn ? `MRN ${active.mrn}` : `Ref ${active.id.slice(-6).toUpperCase()}`}
+          footer={
+            <div className="flex flex-col gap-2">
+              <Link
+                href="/hospital/receptionist/appointment-list"
+                className="rounded-control bg-action px-3 py-1.5 text-center text-[11.5px] font-semibold text-white"
+              >
+                Book an appointment
+              </Link>
+              <Link
+                href="/hospital/receptionist/patient-registration"
+                className="rounded-control border border-rule px-3 py-1.5 text-center text-[11.5px] font-semibold text-action"
+              >
+                Register a relative
+              </Link>
+            </div>
+          }
+        >
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center gap-2">
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-wash text-[11px] font-semibold text-action">
+                {initials(active)}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-[12.5px] font-semibold text-ink">{fullName(active)}</p>
+                <p className="truncate text-[10px] text-muted">{active.user?.email ?? 'no email on file'}</p>
+              </div>
+            </div>
 
-  {/* Detail panel */}
-  {selected && (
-  <div className="w-72 xl:w-80 shrink-0 rounded-tile border border-rule bg-tile shadow-sm overflow-hidden">
-  <div className="flex items-center justify-between px-5 py-4 border-b border-rule" style={{ background: 'var(--color-wash)' }}>
-  <span className="text-sm font-bold" style={{ color: NAVY }}>Patient Details</span>
-  <button onClick={() => setSelected(null)} className="rounded-lg p-1 hover:bg-tile/70">
-  <X className="h-4 w-4 text-muted" />
-  </button>
-  </div>
-  <div className="p-5 space-y-5">
-  <div className="flex flex-col items-center text-center gap-2">
-  <div className="flex h-16 w-16 items-center justify-center rounded-tile text-xl font-bold text-white"
-  style={{ backgroundColor: avatarColor(`${selected.firstName}${selected.lastName}`) }}>
-  {selected.firstName[0]}{selected.lastName[0]}
-  </div>
-  <div>
-  <p className="text-base font-bold text-ink">{selected.firstName} {selected.lastName}</p>
-  <p className="text-xs text-muted font-mono">{selected.mrn}</p>
-  </div>
-  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_STYLES[selected.status].bg} ${STATUS_STYLES[selected.status].text}`}>
-  <span className={`h-1.5 w-1.5 rounded-full ${STATUS_STYLES[selected.status].dot}`} />
-  {selected.status}
-  </span>
-  </div>
-  <div className="space-y-3">
-  <DetailRow icon={<Users className="h-4 w-4" />}  label="Age / Gender" value={`${selected.age} · ${selected.gender}`} />
-  <DetailRow icon={<Phone className="h-4 w-4" />}  label="Phone"  value={selected.phone} />
-  <DetailRow icon={<Droplet className="h-4 w-4" />}  label="Blood Type"  value={selected.bloodType} />
-  <DetailRow icon={<Shield className="h-4 w-4" />}  label="Insurance"  value={selected.insurance} />
-  <DetailRow icon={<Calendar className="h-4 w-4" />} label="Registered"
-  value={selected.registeredAt ? new Date(selected.registeredAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'} />
-  <DetailRow icon={<Calendar className="h-4 w-4" />} label="Last Visit"
-  value={selected.lastVisit ? new Date(selected.lastVisit).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'} />
-  <DetailRow icon={<Users className="h-4 w-4" />}  label="Department"  value={selected.department} />
-  </div>
-  <div className="flex flex-col gap-2 pt-2">
-  <button onClick={() => router.push('/hospital/receptionist/walkin-registration')}
-  className="w-full rounded-control py-2.5 text-sm font-semibold text-white shadow-sm" style={{ background: TEAL }}>
-  Book Appointment
-  </button>
-  <button onClick={() => router.push('/hospital/receptionist/checkingQueue')}
-  className="w-full rounded-control border border-rule py-2.5 text-sm font-semibold text-muted hover:bg-canvas">
-  Add to Queue
-  </button>
-  </div>
-  </div>
-  </div>
-  )}
-  </div>
-  </div>
+            <div className="grid grid-cols-2 gap-2 border-t border-rule pt-3">
+              <Field label="Phone" value={active.phone ?? '—'} />
+              <Field label="Age / sex" value={`${ageOf(active) !== null ? `${ageOf(active)}y` : '—'}${active.gender ? ` · ${active.gender.toLowerCase()}` : ''}`} />
+              <Field label="National ID" value={active.nationalId ?? '—'} />
+              <Field label="Registered" value={shortDate(active.registeredAt ?? active.createdAt)} />
+            </div>
+
+            <div className="border-t border-rule pt-3">
+              <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Address</p>
+              <p className="mt-1 text-[11px] leading-relaxed text-ink">{active.address ?? 'No address on file.'}</p>
+            </div>
+
+            <div className="border-t border-rule pt-3">
+              <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Insurance</p>
+              {active.insuranceProvider ? (
+                <div className="mt-1 flex flex-col gap-1">
+                  <Row label="Provider" value={insurer(active.insuranceProvider)} />
+                  <Row label="Policy" value={active.insurancePolicy ?? 'not recorded'} />
+                  <Row label="Coverage" value={`${active.insuranceCoverage ?? 0}%`} />
+                </div>
+              ) : (
+                <p className="mt-1 text-[11px] text-muted">Self-pay. No insurer on file.</p>
+              )}
+            </div>
+
+            <p className="border-t border-rule pt-3 text-[9.5px] leading-relaxed text-muted">
+              The directory is read-only. Edits to a registration are handled by hospital administration.
+            </p>
+          </div>
+        </SlideOver>
+      )}
+    </div>
   );
 }
 
-function DetailRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+function Field({ label, value }: { label: string; value: string }) {
   return (
-  <div className="flex items-start gap-2.5">
-  <span className="mt-0.5 shrink-0 text-muted">{icon}</span>
-  <div className="min-w-0">
-  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">{label}</p>
-  <p className="text-sm font-medium text-ink break-words">{value}</p>
-  </div>
-  </div>
+    <div className="min-w-0">
+      <p className="text-[8.5px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
+      <p className="mt-0.5 truncate text-[11.5px] font-semibold text-ink">{value}</p>
+    </div>
   );
 }
 
-function PageBtn({ n, active, onClick }: { n: number; active: boolean; onClick: () => void }) {
+function Row({ label, value }: { label: string; value: string }) {
   return (
-  <button onClick={onClick}
-  className={`flex h-7 w-7 items-center justify-center rounded text-xs transition-colors ${active ? 'bg-wash text-white' : 'text-muted hover:bg-canvas'}`}>
-  {n}
-  </button>
-  );
-}
-
-function NavBtn({ onClick, disabled, children }: { onClick: () => void; disabled: boolean; children: React.ReactNode }) {
-  return (
-  <button onClick={onClick} disabled={disabled}
-  className="flex h-7 w-7 items-center justify-center rounded text-muted transition-colors hover:bg-canvas disabled:cursor-default disabled:text-muted/60 disabled:hover:bg-transparent">
-  {children}
-  </button>
+    <div className="flex items-baseline justify-between gap-2 text-[11px]">
+      <span className="text-muted">{label}</span>
+      <span className="truncate text-right text-ink">{value}</span>
+    </div>
   );
 }

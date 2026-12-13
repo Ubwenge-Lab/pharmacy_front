@@ -92,7 +92,7 @@ export default function PharmacySidebar({
       className={cn(
         'fixed inset-y-0 left-0 z-40 flex flex-col border-r border-rule bg-tile',
         'transition-[transform,width] duration-200 ease-out',
-        collapsed ? 'w-[236px] lg:w-[68px]' : 'w-[236px]',
+        collapsed ? 'app-side is-collapsed' : 'app-side',
         open ? 'translate-x-0' : '-translate-x-full',
         'lg:sticky lg:top-0 lg:min-h-screen lg:translate-x-0 lg:self-start',
       )}

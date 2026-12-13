@@ -41,8 +41,8 @@ export default function PaymentBreakdownChart({
   const total = data.reduce((s, d) => s + d.value, 0);
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 flex flex-col gap-4">
-      <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+    <div className="bg-tile rounded-tile border border-rule shadow-sm p-6 flex flex-col gap-4">
+      <h2 className="text-base font-semibold text-ink">{title}</h2>
 
       <div className="h-48">
         <ResponsiveContainer width="100%" height="100%">
@@ -76,11 +76,11 @@ export default function PaymentBreakdownChart({
           <div key={item.name} className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
-              <span className="text-xs text-slate-600 font-medium">{item.name}</span>
+              <span className="text-xs text-muted font-medium">{item.name}</span>
             </div>
             <div className="text-right">
-              <span className="text-xs font-bold text-slate-800">{((item.value / total) * 100).toFixed(0)}%</span>
-              <span className="text-xs text-slate-400 ml-1">{fmtRWF(item.value)}</span>
+              <span className="text-xs font-bold text-ink">{((item.value / total) * 100).toFixed(0)}%</span>
+              <span className="text-xs text-muted ml-1">{fmtRWF(item.value)}</span>
             </div>
           </div>
         ))}

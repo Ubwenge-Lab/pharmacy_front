@@ -1,358 +1,368 @@
+// src/app/hospital/admin/staff/page.tsx
+
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
-import {
-  Users,
-  UserCheck,
-  UserX,
-  Building2,
-  Search,
-  ChevronLeft,
-  ChevronRight,
-  MoreVertical,
-} from 'lucide-react';
-import api from '@/lib/api';
+import { useCallback, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
+import { api } from '@/lib/api';
+import { useFetch } from '@/hooks/useFetch';
 import { useHospitalId } from '@/lib/hospital';
-import type { HospitalStaffMember } from '@/types/hospital';
+import DataTable, { type Column } from '@/components/table/DataTable';
+import SlideOver from '@/components/overlay/SlideOver';
 
-const NAVY = 'var(--color-action-press)';
-const TEAL = 'var(--color-action)';
-const PAGE_SIZE = 8;
+/**
+ * Staff management.
+ *
+ * Layout notes, after the first pass pushed its supporting cards off-screen:
+ * the table is capped in height and scrolls inside itself, so the coverage and
+ * onboarding cards stay above the fold at 900px. Only the rows scroll; the page
+ * does not.
+ *
+ * Data notes: the roster is real. "On shift" and shift hours are not aggregated
+ * anywhere in the API, so those read as unknown rather than invented.
+ */
 
-const DEPT_BADGE: Record<string, { bg: string; color: string }> = {
- 'Paediatrics':  { bg: '#FDF2F8', color: '#BE185D' },
- 'Front Office':  { bg: 'var(--color-accent-wash)', color: '#C2410C' },
- 'Emergency':  { bg: 'var(--color-wash)', color: '#15803D' },
- 'Cardiology':  { bg: 'var(--color-wash)', color: '#1D4ED8' },
- 'General Medicine':{ bg: '#F0FDFA', color: '#0F766E' },
- 'Surgery':  { bg: '#FFF1F2', color: '#BE123C' },
- 'Neurology':  { bg: '#F5F3FF', color: '#6D28D9' },
- 'Orthopaedics':  { bg: '#EEF2FF', color: '#4338CA' },
- 'Dermatology':  { bg: 'var(--color-accent-wash)', color: '#B45309' },
- 'Maternity':  { bg: '#FFF0F6', color: '#C026D3' },
- 'ICU':  { bg: 'var(--color-canvas)', color: '#475569' },
+interface StaffMember {
+  id: string;
+  firstName?: string;
+  lastName?: string;
+  phone?: string | null;
+  department?: string | null;
+  status?: string;
+  createdAt?: string;
+  user?: { email?: string; role?: string };
+}
+
+const TONE: Record<string, string> = {
+  ACTIVE: 'bg-wash text-action',
+  INACTIVE: 'bg-canvas text-muted',
+  SUSPENDED: 'bg-accent-wash text-accent',
 };
 
-function deptBadge(dept?: string) {
-  return dept ? (DEPT_BADGE[dept] ?? { bg: 'var(--color-canvas)', color: '#374151' }) : { bg: 'var(--color-canvas)', color: '#374151' };
-}
+const human = (value?: string) => (value ?? 'unknown').toLowerCase();
+const fullName = (person: StaffMember) => [person.firstName, person.lastName].filter(Boolean).join(' ') || 'Unnamed';
+const initials = (person: StaffMember) =>
+  `${(person.firstName ?? '?').charAt(0)}${(person.lastName ?? '?').charAt(0)}`.toUpperCase();
 
-function displayName(s: HospitalStaffMember) {
-  const prefix = s.role === 'DOCTOR' ? 'Dr. ' : '';
-  return `${prefix}${s.firstName} ${s.lastName}`;
-}
-
-// GET /hospitals/:id/doctors response row — see mapping notes below.
-interface BackendDoctor {
-  id: string;
-  firstName: string | null;
-  lastName: string | null;
-  specialization: string;
-  isAvailable: boolean;
-  createdAt: string;
-  user?: { email: string };
-}
-
-// ── Stat card ─────────────────────────────────────────────────────────────────
-function StatCard({
-  icon: Icon, label, value, sub, iconBg, iconColor,
-}: {
-  icon: React.ElementType;
-  label: string;
-  value: number | string;
-  sub: string;
-  iconBg: string;
-  iconColor: string;
-}) {
-  return (
-  <div className="bg-tile rounded-tile border border-rule shadow-sm p-5 flex items-start gap-4">
-  <div className="w-11 h-11 rounded-control flex items-center justify-center shrink-0" style={{ background: iconBg }}>
-  <Icon size={20} style={{ color: iconColor }} />
-  </div>
-  <div className="min-w-0">
-  <p className="text-xs text-muted font-medium">{label}</p>
-  <p className="text-2xl font-bold mt-0.5" style={{ color: NAVY }}>{value}</p>
-  <p className="text-xs font-medium mt-0.5" style={{ color: iconColor }}>{sub}</p>
-  </div>
-  </div>
-  );
-}
-
-function FilterSelect({
-  value, onChange, options, placeholder,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  options: string[];
-  placeholder: string;
-}) {
-  return (
-  <select
-  value={value}
-  onChange={e => onChange(e.target.value)}
-  className="text-sm border border-rule rounded-lg px-3 py-2 bg-tile text-muted focus:outline-none focus:ring-2 focus:border-transparent cursor-pointer"
-  style={{ focusRingColor: TEAL } as React.CSSProperties}
-  >
-  <option value="">{placeholder}</option>
-  {options.map(o => <option key={o} value={o}>{o}</option>)}
-  </select>
-  );
-}
-
-export default function HospitalAdminStaffManagementPage() {
-  const { t } = useTranslation();
+export default function StaffManagementPage() {
   const hospitalId = useHospitalId();
+  const [search, setSearch] = useState('');
+  const [role, setRole] = useState<string>('all');
+  const [activeId, setActiveId] = useState<string | null>(null);
 
-  const STATUS_BADGE: Record<HospitalStaffMember['status'], { bg: string; color: string; label: string }> = {
-  ACTIVE:  { bg: 'var(--color-wash)', color: '#15803D', label: t('hospital.active')  },
-  INACTIVE: { bg: 'var(--color-accent-wash)', color: '#C2410C', label: t('hospital.inactive') },
-  ON_LEAVE: { bg: '#FEFCE8', color: '#A16207', label: t('hospital.onLeave')  },
-  };
-  const ROLE_LABEL: Record<HospitalStaffMember['role'], string> = {
-  DOCTOR:  t('hospital.doctor'),
-  NURSE:  t('hospital.nurse'),
-  RECEPTIONIST: t('hospital.receptionist'),
-  };
-
-  const [staff, setStaff]  = useState<HospitalStaffMember[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError]  = useState(false);
-
-  const [search, setSearch]  = useState('');
-  const [deptFilter, setDept]  = useState('');
-  const [roleFilter, setRole]  = useState('');
-  const [statusFilter, setStatus] = useState('');
-  const [page, setPage]  = useState(1);
-
-  // GET /hospitals/:id/doctors — the backend only returns doctors here.
-  // TODO: add nurses once GET /hospitals/:id/staff is available. Nurses and
-  // receptionists exist on the backend (HospitalStaff model) but there is no
-  // endpoint to list them yet, so the Staff Directory below is doctors-only
-  // until that ships. Proposed endpoint spec is in
-  // src/docs/HOSPITAL_FRONTEND_BACKEND_GAPS.md (Gap ST-1).
-  useEffect(() => {
-  if (!hospitalId) { setLoading(false); return; }
-  api.get<BackendDoctor[]>(`/hospitals/${hospitalId}/doctors`)
-  .then(res => {
-  const doctors = Array.isArray(res.data) ? res.data : [];
-  setStaff(doctors.map((d): HospitalStaffMember => ({
-  id: d.id,
-  firstName: d.firstName ?? '',
-  lastName: d.lastName ?? '',
-  role: 'DOCTOR',
-  specialization: d.specialization,
-  department: d.specialization,
-  email: d.user?.email ?? '',
-  status: d.isAvailable ? 'ACTIVE' : 'INACTIVE',
-  joinedAt: d.createdAt,
-  })));
-  })
-  .catch(() => setError(true))
-  .finally(() => setLoading(false));
+  const load = useCallback(async (signal: AbortSignal) => {
+    const res = await api.get(`/hospitals/${hospitalId}/staff`, { signal });
+    const payload = res.data;
+    return { staff: (Array.isArray(payload) ? payload : (payload?.data ?? [])) as StaffMember[] };
   }, [hospitalId]);
 
-  const totalStaff  = staff.length;
-  const activeStaff  = staff.filter(s => s.status === 'ACTIVE').length;
-  const inactiveStaff = staff.filter(s => s.status !== 'ACTIVE').length;
-  const deptCount  = new Set(staff.map(s => s.department)).size;
-  const activePct  = totalStaff === 0 ? 0 : Math.round((activeStaff / totalStaff) * 100);
-  const inactivePct  = totalStaff === 0 ? 0 : +(100 - activePct).toFixed(1);
+  const { data, loading, error, refetch } = useFetch(load, []);
+  const staff = data?.staff ?? [];
 
-  const allDepts  = useMemo(() => [...new Set(staff.map(s => s.department ?? '').filter(Boolean))].sort(), [staff]);
-  const allRoles  = [t('hospital.doctor'), t('hospital.nurse'), t('hospital.receptionist')];
-  const allStatuses = [t('hospital.active'), t('hospital.inactive'), t('hospital.onLeave')];
+  const roles = useMemo(() => {
+    const counts = new Map<string, number>();
+    staff.forEach((person) => {
+      const key = (person.user?.role ?? 'STAFF').toUpperCase();
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    });
+    return counts;
+  }, [staff]);
 
-  const filtered = useMemo(() => {
-  return staff.filter(s => {
-  const name = displayName(s).toLowerCase();
-  if (search && !name.includes(search.toLowerCase()) && !s.id.toLowerCase().includes(search.toLowerCase())) return false;
-  if (deptFilter && s.department !== deptFilter) return false;
-  if (roleFilter && ROLE_LABEL[s.role] !== roleFilter) return false;
-  if (statusFilter && STATUS_BADGE[s.status].label !== statusFilter) return false;
-  return true;
-  });
-  }, [staff, search, deptFilter, roleFilter, statusFilter, ROLE_LABEL, STATUS_BADGE]);
+  const departments = useMemo(() => {
+    const map = new Map<string, StaffMember[]>();
+    staff.forEach((person) => {
+      const key = person.department ?? 'Unassigned';
+      map.set(key, [...(map.get(key) ?? []), person]);
+    });
+    return map;
+  }, [staff]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const safePage  = Math.min(page, totalPages);
-  const pageSlice  = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const visible = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return staff
+      .filter((person) => (role === 'all' ? true : (person.user?.role ?? '').toUpperCase() === role))
+      .filter((person) => {
+        if (!query) return true;
+        return [fullName(person), person.user?.email, person.department]
+          .filter(Boolean)
+          .some((value) => String(value).toLowerCase().includes(query));
+      })
+      .sort((a, b) => fullName(a).localeCompare(fullName(b)));
+  }, [staff, role, search]);
 
-  const startRow = filtered.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
-  const endRow  = Math.min(safePage * PAGE_SIZE, filtered.length);
+  const active = staff.find((person) => person.id === activeId) ?? null;
+  const activeCount = staff.filter((person) => (person.status ?? 'ACTIVE').toUpperCase() === 'ACTIVE').length;
 
-  function handleFilterChange(fn: (v: string) => void) {
-  return (v: string) => { fn(v); setPage(1); };
-  }
+  const columns: Column<StaffMember>[] = [
+    {
+      key: 'name',
+      header: 'Person',
+      sortValue: (person) => fullName(person),
+      cell: (person) => (
+        <span className="flex items-center gap-2">
+          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-wash text-[8.5px] font-semibold text-action">
+            {initials(person)}
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-[11.5px] font-semibold text-ink">{fullName(person)}</span>
+            <span className="block truncate text-[9.5px] text-muted">{person.user?.email ?? 'no email'}</span>
+          </span>
+        </span>
+      ),
+    },
+    {
+      key: 'role',
+      header: 'Role',
+      width: '108px',
+      sortValue: (person) => person.user?.role ?? '',
+      cell: (person) => <span className="text-[10.5px] text-muted">{human(person.user?.role)}</span>,
+    },
+    {
+      key: 'department',
+      header: 'Department',
+      width: '150px',
+      sortValue: (person) => person.department ?? '',
+      cell: (person) => <span className="text-[11px] text-muted">{person.department ?? 'Unassigned'}</span>,
+    },
+    {
+      key: 'phone',
+      header: 'Phone',
+      width: '140px',
+      cell: (person) => <span className="text-[11px] tabular-nums text-muted">{person.phone ?? '—'}</span>,
+    },
+    {
+      key: 'state',
+      header: 'State',
+      width: '88px',
+      numeric: true,
+      sortValue: (person) => person.status ?? '',
+      cell: (person) => {
+        const status = (person.status ?? 'ACTIVE').toUpperCase();
+        return (
+          <span className={`inline-block rounded-full px-2 py-0.5 text-[9px] font-semibold ${TONE[status] ?? 'bg-canvas text-muted'}`}>
+            {human(status)}
+          </span>
+        );
+      },
+    },
+  ];
 
-  function pageNumbers(): (number | '…')[] {
-  if (totalPages <= 5) return Array.from({ length: totalPages }, (_, i) => i + 1);
-  if (safePage <= 3) return [1, 2, 3, '…', totalPages];
-  if (safePage >= totalPages - 2) return [1, '…', totalPages - 2, totalPages - 1, totalPages];
-  return [1, '…', safePage, '…', totalPages];
+  if (error) {
+    return (
+      <div className="rounded-tile border border-rule bg-tile p-6">
+        <p className="text-[13px] font-semibold text-ink">Staff did not load.</p>
+        <p className="mt-1 text-[11.5px] text-muted">{error}</p>
+        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action">
+          Try again
+        </button>
+      </div>
+    );
   }
 
   return (
-  <div className="space-y-6 w-full max-w-full overflow-x-hidden">
+    <div className="flex w-full gap-3">
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-baseline gap-3">
+            <h1 className="font-display text-[24px] tracking-[-0.02em] text-ink">Staff Management</h1>
+            <span className="text-[11px] text-muted">
+              CHUK · {activeCount} active
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="relative">
+              <MagnifyingGlassIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden />
+              <input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search staff…"
+                className="w-[190px] rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[11.5px] text-ink placeholder:text-muted/70"
+              />
+            </label>
+            <Link href="/hospital/admin/staff/invite" className="rounded-control bg-action px-3 py-1.5 text-[11.5px] font-semibold text-white">
+              + Invite staff
+            </Link>
+          </div>
+        </div>
 
-  {/* Header */}
-  <div className="rounded-tile px-6 py-7 flex items-center justify-between" style={{ background: 'var(--color-wash)' }}>
-  <div>
-  <h1 className="text-2xl sm:text-3xl font-bold" style={{ color: NAVY }}>{t('hospital.staffManagement')}</h1>
-  <p className="mt-1 text-sm font-medium" style={{ color: 'var(--color-action)' }}>{t('hospital.staffSubtitle')}</p>
-  </div>
-  <div className="opacity-10 shrink-0 ml-4 hidden sm:block" style={{ color: NAVY }}>
-  <Users size={60} />
-  </div>
-  </div>
+        {/* three figures */}
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <Kpi label="Active staff" value={String(activeCount)} note={`${staff.length - activeCount} inactive`} />
+          <Kpi
+            label="On shift today"
+            value="—"
+            note="Attendance is per person, not aggregated by hospital"
+          />
+          <Kpi
+            label="Departments covered"
+            value={String(departments.size)}
+            note={Array.from(departments.keys()).slice(0, 3).join(' · ')}
+          />
+        </div>
 
-  {error && (
-  <div className="rounded-control bg-accent-wash border border-accent/30 px-5 py-3 text-sm text-accent">
-  Could not load staff — check your connection and refresh.
-  </div>
-  )}
+        {/* compact roster */}
+        <div className="overflow-hidden rounded-tile border border-rule bg-tile">
+          <div className="flex items-center gap-1.5 border-b border-rule px-3 py-2">
+            {[['all', `All roles ${staff.length}`] as const, ...Array.from(roles.entries()).map(([key, count]) => [key, `${key.charAt(0) + key.slice(1).toLowerCase()} ${count}`] as const)].map(
+              ([key, label]) => (
+                <button
+                  key={key}
+                  onClick={() => setRole(key)}
+                  className={`rounded-full border px-2.5 py-1 text-[10px] ${
+                    role === key ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted'
+                  }`}
+                >
+                  {label}
+                </button>
+              ),
+            )}
+            <span className="ml-auto text-[10px] text-muted">
+              Showing {visible.length} of {staff.length}
+            </span>
+          </div>
 
-  {/* Stats row */}
-  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-  <StatCard
-  icon={Users}
-  label={t('hospital.totalStaff')}
-  value={loading ? '—' : totalStaff}
-  sub={t('hospital.allEmployees')}
-  iconBg="var(--color-wash)"
-  iconColor="var(--color-action)"
-  />
-  <StatCard
-  icon={UserCheck}
-  label={t('hospital.activeStaff')}
-  value={loading ? '—' : activeStaff}
-  sub={loading ? '—' : `${activePct}%`}
-  iconBg="var(--color-wash)"
-  iconColor="var(--color-action)"
-  />
-  <StatCard
-  icon={UserX}
-  label={t('hospital.inactiveStaff')}
-  value={loading ? '—' : inactiveStaff}
-  sub={loading ? '—' : `${inactivePct}%`}
-  iconBg="var(--color-accent-wash)"
-  iconColor="var(--color-accent)"
-  />
-  <StatCard
-  icon={Building2}
-  label={t('hospital.departments')}
-  value={loading ? '—' : deptCount}
-  sub={t('hospital.totalDepartments')}
-  iconBg="#FEFCE8"
-  iconColor="#CA8A04"
-  />
-  </div>
+          <div className="max-h-[248px] overflow-hidden">
+            <DataTable
+              columns={columns}
+              rows={visible}
+              rowKey={(person) => person.id}
+              loading={loading}
+              onRowClick={(person) => setActiveId(person.id)}
+              activeKey={activeId ?? undefined}
+              emptyTitle="No staff match."
+              emptyBody="Clear the search or the role filter to see the whole roster."
+            />
+          </div>
+        </div>
 
-  {/* Staff Directory */}
-  <div className="bg-tile rounded-tile border border-rule shadow-sm overflow-hidden">
-  <div className="px-6 py-5 border-b border-rule">
-  <h2 className="text-base font-bold" style={{ color: NAVY }}>{t('hospital.staffDirectory')}</h2>
-  </div>
+        {/* supporting cards, kept above the fold */}
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <section className="rounded-tile border border-rule bg-tile p-4">
+            <div className="flex items-baseline justify-between">
+              <p className="font-display text-[13.5px] text-ink">Today&apos;s shift coverage</p>
+              <span className="text-[10px] text-muted">{departments.size} departments</span>
+            </div>
+            <div className="mt-2 flex flex-col">
+              {Array.from(departments.entries()).map(([department, people]) => (
+                <div key={department} className="flex items-baseline justify-between gap-2 border-t border-rule py-1.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-[11.5px] font-semibold text-ink">{department}</p>
+                    <p className="truncate text-[9.5px] text-muted">{people.map(fullName).join(', ')}</p>
+                  </div>
+                  <span className="shrink-0 text-[10px] text-muted">—</span>
+                </div>
+              ))}
+              {departments.size === 0 && <p className="mt-2 text-[11px] text-muted">No departments recorded.</p>}
+            </div>
+            <p className="mt-2 text-[9.5px] leading-snug text-muted">
+              Hours are not stored per staff member, so coverage lists who is assigned, not who is on the floor.
+            </p>
+          </section>
 
-  <div className="px-6 py-4 flex flex-wrap gap-3 items-center border-b border-rule">
-  <div className="relative flex-1 min-w-[180px] max-w-xs">
-  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-  <input
-  type="text"
-  placeholder={t('hospital.searchPlaceholder')}
-  value={search}
-  onChange={e => { setSearch(e.target.value); setPage(1); }}
-  className="w-full pl-8 pr-3 py-2 text-sm border border-rule rounded-lg bg-tile text-ink placeholder-gray-400 focus:outline-none focus:ring-2"
-  style={{ '--tw-ring-color': TEAL } as React.CSSProperties}
-  />
-  </div>
-  <FilterSelect value={deptFilter} onChange={handleFilterChange(setDept)} options={allDepts} placeholder={t('hospital.allDepartments')} />
-  <FilterSelect value={roleFilter} onChange={handleFilterChange(setRole)} options={allRoles} placeholder={t('hospital.allRoles')} />
-  <FilterSelect value={statusFilter} onChange={handleFilterChange(setStatus)} options={allStatuses} placeholder={t('hospital.allStatuses')} />
-  </div>
+          <section className="rounded-tile border border-rule bg-tile p-4">
+            <div className="flex items-baseline justify-between">
+              <p className="font-display text-[13.5px] text-ink">Onboarding &amp; role invites</p>
+              <span className="rounded-full bg-canvas px-2 py-0.5 text-[9px] font-semibold text-muted">no pending</span>
+            </div>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+              New nurses and front-desk staff join through the guided onboarding flow with role verification. There is no
+              invite queue in the API yet, so this panel does not claim one.
+            </p>
+            <div className="mt-3 flex items-center justify-between border-t border-rule pt-2">
+              <span className="text-[9.5px] text-muted">Last onboarding: not recorded</span>
+              <Link href="/hospital/admin/staff/invite" className="text-[10.5px] font-semibold text-action">
+                Manage invites
+              </Link>
+            </div>
+          </section>
+        </div>
 
-  <div className="overflow-x-auto">
-  <table className="w-full text-sm min-w-[640px]">
-  <thead>
-  <tr className="text-xs text-muted uppercase tracking-wide border-b border-rule bg-canvas">
-  <th className="text-left px-6 py-3 font-semibold">{t('hospital.staffId')}</th>
-  <th className="text-left px-4 py-3 font-semibold">{t('hospital.name')}</th>
-  <th className="text-left px-4 py-3 font-semibold">{t('hospital.role')}</th>
-  <th className="text-left px-4 py-3 font-semibold">{t('hospital.department')}</th>
-  <th className="text-left px-4 py-3 font-semibold">{t('hospital.status')}</th>
-  <th className="px-4 py-3" />
-  </tr>
-  </thead>
-  <tbody className="divide-y divide-rule">
-  {loading ? (
-  Array.from({ length: 5 }).map((_, i) => (
-  <tr key={i} className="animate-pulse">
-  <td colSpan={6} className="px-6 py-3.5"><div className="h-4 bg-canvas rounded w-full" /></td>
-  </tr>
-  ))
-  ) : pageSlice.length === 0 ? (
-  <tr>
-  <td colSpan={6} className="px-6 py-10 text-center text-sm text-muted">
-  {t('hospital.noStaffFound')}
-  </td>
-  </tr>
-  ) : pageSlice.map(s => {
-  const dept  = deptBadge(s.department);
-  const status = STATUS_BADGE[s.status];
-  return (
-  <tr key={s.id} className="hover:bg-canvas transition-colors">
-  <td className="px-6 py-3.5 font-mono text-xs font-semibold text-muted">{s.id.slice(0, 8)}</td>
-  <td className="px-4 py-3.5 font-semibold text-ink">{displayName(s)}</td>
-  <td className="px-4 py-3.5 text-muted">{ROLE_LABEL[s.role]}</td>
-  <td className="px-4 py-3.5">
-  {s.department && (
-  <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold" style={{ background: dept.bg, color: dept.color }}>
-  {s.department}
-  </span>
-  )}
-  </td>
-  <td className="px-4 py-3.5">
-  <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold" style={{ background: status.bg, color: status.color }}>
-  {status.label}
-  </span>
-  </td>
-  <td className="px-4 py-3.5 text-right">
-  <button className="text-muted/60 hover:text-muted transition-colors p-1">
-  <MoreVertical size={16} />
-  </button>
-  </td>
-  </tr>
+        <p className="text-[10px] text-muted">
+          {staff.length} people on record · {departments.size} departments · {activeCount} active
+        </p>
+      </div>
+
+      {active && (
+        <SlideOver
+          open
+          onClose={() => setActiveId(null)}
+          label="Staff record"
+          title={fullName(active)}
+          subtitle={active.user?.email ?? undefined}
+          footer={
+            <div className="flex flex-col gap-2">
+              <Link
+                href="/hospital/admin/staff/invite"
+                className="rounded-control bg-action px-3 py-1.5 text-center text-[11.5px] font-semibold text-white"
+              >
+                Open onboarding &amp; role
+              </Link>
+              <Link
+                href="/hospital/admin/schedule"
+                className="rounded-control border border-rule px-3 py-1.5 text-center text-[11.5px] font-semibold text-action"
+              >
+                View shift schedule
+              </Link>
+            </div>
+          }
+        >
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center gap-2">
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-wash text-[11px] font-semibold text-action">
+                {initials(active)}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-[12.5px] font-semibold text-ink">{fullName(active)}</p>
+                <p className="truncate text-[10px] text-muted">{active.user?.email ?? 'no email'}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 border-t border-rule pt-3">
+              <Field label="Role" value={human(active.user?.role)} />
+              <Field label="State" value={human(active.status ?? 'ACTIVE')} />
+              <Field label="Department" value={active.department ?? 'Unassigned'} />
+              <Field label="Phone" value={active.phone ?? '—'} />
+            </div>
+
+            <div className="border-t border-rule pt-3">
+              <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">On record since</p>
+              <p className="mt-1 text-[11.5px] text-ink">
+                {active.createdAt ? new Date(active.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+              </p>
+            </div>
+
+            <div className="border-t border-rule pt-3">
+              <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Today&apos;s shift</p>
+              <p className="mt-1 text-[11.5px] text-muted">Not recorded for this person.</p>
+            </div>
+
+            <p className="border-t border-rule pt-3 text-[9.5px] leading-relaxed text-muted">
+              Read-only: there is no <code className="text-ink">PUT /staff/:id</code>. Role changes and invites run through
+              onboarding.
+            </p>
+          </div>
+        </SlideOver>
+      )}
+    </div>
   );
-  })}
-  </tbody>
-  </table>
-  </div>
+}
 
-  <div className="px-6 py-4 border-t border-rule flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-  <p className="text-xs text-muted">
-  {filtered.length === 0
-  ? t('hospital.noStaffFound')
-  : `${t('hospital.showing')} ${startRow}–${endRow} of ${filtered.length} ${t('hospital.staff')}`}
-  </p>
-  <div className="flex items-center gap-1">
-  <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={safePage === 1} className="p-1.5 rounded-lg border border-rule text-muted hover:bg-canvas disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
-  <ChevronLeft size={14} />
-  </button>
-  {pageNumbers().map((n, i) =>
-  n === '…' ? (
-  <span key={`ellipsis-${i}`} className="px-2 text-xs text-muted">…</span>
-  ) : (
-  <button key={n} onClick={() => setPage(n as number)} className="w-7 h-7 rounded-lg text-xs font-semibold transition-all" style={safePage === n ? { background: NAVY, color: '#fff' } : { color: 'var(--color-muted)' }}>
-  {n}
-  </button>
-  )
-  )}
-  <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={safePage === totalPages} className="p-1.5 rounded-lg border border-rule text-muted hover:bg-canvas disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
-  <ChevronRight size={14} />
-  </button>
-  </div>
-  </div>
-  </div>
-  </div>
+function Kpi({ label, value, note }: { label: string; value: string; note: string }) {
+  return (
+    <div className="rounded-tile border border-rule bg-tile p-3.5">
+      <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</p>
+      <p className="mt-0.5 font-display text-[22px] leading-none tracking-[-0.02em] tabular-nums text-ink">{value}</p>
+      <p className="mt-1 text-[9.5px] text-muted">{note}</p>
+    </div>
+  );
+}
+
+function Field({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-[8.5px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
+      <p className="mt-0.5 truncate text-[11.5px] font-semibold text-ink">{value}</p>
+    </div>
   );
 }

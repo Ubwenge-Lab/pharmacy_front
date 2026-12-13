@@ -53,7 +53,7 @@ export default function HospitalRegisterPage() {
   }
   };
 
-  const inputCls = 'w-full pl-11 pr-4 py-2.5 border-2 border-rule-strong rounded-lg focus:ring-2 focus:ring-action/30 focus:border-action/30 outline-none transition-all text-ink text-sm';
+  const inputCls = 'w-full pl-11 pr-4 py-2.5 border border-rule rounded-control focus:border-action outline-none transition-all text-ink text-sm';
   const labelCls = 'block text-xs font-semibold text-ink mb-1';
 
   const sidebarFeatures = [
@@ -69,11 +69,11 @@ export default function HospitalRegisterPage() {
   <div className="hidden lg:flex lg:w-5/12 bg-action-press p-10 flex-col justify-between text-white">
   <div>
   <div className="mb-8">
-  <h1 className="text-3xl font-bold mb-1">E-Vuze</h1>
+  <h1 className="font-display text-[24px] tracking-[-0.02em] mb-1">E-Vuze</h1>
   <p className="text-white/70 text-sm">Healthcare Platform</p>
   </div>
   <div className="mb-8">
-  <h2 className="text-3xl font-bold mb-3">Register your hospital</h2>
+  <h2 className="font-display text-[24px] tracking-[-0.02em] mb-3">Register your hospital</h2>
   <p className="text-white/70 text-sm leading-relaxed">
   Join the E-Vuze network and give your doctors, nurses, and admin staff a single platform to manage care.
   </p>
@@ -96,13 +96,13 @@ export default function HospitalRegisterPage() {
   {/* RIGHT PANEL */}
   <div className="w-full lg:w-7/12 flex flex-col bg-canvas h-screen overflow-hidden">
   <div className="px-8 pt-6 pb-3 bg-canvas shrink-0">
-  <h2 className="text-2xl font-bold text-ink">Hospital Registration</h2>
+  <h2 className="font-display text-[19px] tracking-[-0.01em] text-ink">Hospital Registration</h2>
   <p className="text-muted text-sm mt-1">Submit your hospital&apos;s details for review and onboarding.</p>
   </div>
 
   <div className="flex-1 overflow-y-auto px-8 pb-8">
   <form onSubmit={handleSubmit} className="space-y-4 max-w-lg">
-  <div className="bg-wash border border-action/30 rounded-lg p-3 text-xs text-action">
+  <div className="bg-wash border border-action/30 rounded-control p-3 text-xs text-action">
   ℹ Your application will be reviewed by our team before your hospital admin account is activated.
   </div>
 
@@ -238,7 +238,7 @@ export default function HospitalRegisterPage() {
   </div>
 
   <button type="submit" disabled={loading}
-  className="w-full bg-wash hover:bg-wash text-white py-3 rounded-lg font-semibold text-sm transition-all shadow-md disabled:opacity-50 disabled:cursor-not-allowed">
+  className="w-full bg-wash hover:bg-wash text-white py-3 rounded-control font-semibold text-sm transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
   {loading
   ? <span className="flex items-center justify-center gap-2"><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> Submitting…</span>
   : 'Submit Application'}

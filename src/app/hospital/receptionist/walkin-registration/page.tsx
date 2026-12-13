@@ -149,7 +149,7 @@ export default function WalkinRegistrationPage() {
   setQueueToken('');
   }
 
-  const tabBase = 'px-4 py-1.5 text-sm font-semibold rounded-lg transition-colors';
+  const tabBase = 'px-4 py-1.5 text-sm font-semibold rounded-control transition-colors';
   const tabActive = 'bg-wash text-white';
   const tabInactive = 'text-muted hover:bg-canvas';
 
@@ -157,7 +157,7 @@ export default function WalkinRegistrationPage() {
   return (
   <div className="space-y-6">
   <div className="rounded-tile px-8 py-7" style={{ background: 'var(--color-wash)' }}>
-  <h1 className="text-3xl font-bold" style={{ color: NAVY }}>Walk-in Patients Registration</h1>
+  <h1 className="font-display text-[24px] tracking-[-0.02em]" style={{ color: NAVY }}>Walk-in Patients Registration</h1>
   <p className="mt-1 text-sm font-medium" style={{ color: TEAL }}>Register New Walk-in Patients and generate queue number.</p>
   </div>
   <div className="flex flex-col items-center gap-5 rounded-tile border border-action/30 bg-tile py-16 shadow-sm">
@@ -184,7 +184,7 @@ export default function WalkinRegistrationPage() {
   return (
   <div className="space-y-6">
   <div className="rounded-tile px-8 py-7" style={{ background: 'var(--color-wash)' }}>
-  <h1 className="text-3xl font-bold" style={{ color: NAVY }}>Walk-in Patients Registration</h1>
+  <h1 className="font-display text-[24px] tracking-[-0.02em]" style={{ color: NAVY }}>Walk-in Patients Registration</h1>
   <p className="mt-1 text-sm font-medium" style={{ color: TEAL }}>Register New Walk-in Patients and generate queue number.</p>
   </div>
 
@@ -203,9 +203,9 @@ export default function WalkinRegistrationPage() {
   <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
   onKeyDown={e => e.key === 'Enter' && handleSearch()}
   placeholder={searchTab === 'name' ? 'Enter Patient Name' : searchTab === 'phone' ? 'Enter Phone Number' : 'Enter National ID'}
-  className="flex-1 rounded-lg border border-rule bg-canvas px-3 py-2 text-sm focus:border-action/30 focus:bg-tile focus:outline-none focus:ring-2 focus:ring-action/30" />
+  className="flex-1 rounded-control border border-rule bg-canvas px-3 py-2 text-sm focus:border-action/30 focus:bg-tile focus:outline-none focus:ring-2 focus:ring-action/30" />
   <button onClick={handleSearch} disabled={searching}
-  className="flex items-center justify-center rounded-lg px-3 py-2 text-white disabled:opacity-60"
+  className="flex items-center justify-center rounded-control px-3 py-2 text-white disabled:opacity-60"
   style={{ background: TEAL }}>
   <Search className="h-4 w-4" />
   </button>
@@ -249,7 +249,7 @@ export default function WalkinRegistrationPage() {
   <div>
   <label className="mb-1 block text-xs font-semibold text-muted">Reason For visit</label>
   <select value={form.visitReason} onChange={setField('visitReason')}
-  className="w-full rounded-lg border border-rule bg-canvas px-3 py-2 text-sm text-ink focus:border-action/30 focus:outline-none focus:ring-2 focus:ring-action/30">
+  className="w-full rounded-control border border-rule bg-canvas px-3 py-2 text-sm text-ink focus:border-action/30 focus:outline-none focus:ring-2 focus:ring-action/30">
   <option value="">Select Reason</option>
   {VISIT_REASONS.map(r => <option key={r} value={r}>{r}</option>)}
   </select>
@@ -257,7 +257,7 @@ export default function WalkinRegistrationPage() {
   <div>
   <label className="mb-1 block text-xs font-semibold text-muted">Department</label>
   <select value={form.department} onChange={setField('department')}
-  className="w-full rounded-lg border border-rule bg-canvas px-3 py-2 text-sm text-ink focus:border-action/30 focus:outline-none focus:ring-2 focus:ring-action/30">
+  className="w-full rounded-control border border-rule bg-canvas px-3 py-2 text-sm text-ink focus:border-action/30 focus:outline-none focus:ring-2 focus:ring-action/30">
   <option value="">Select Department</option>
   {departments.map(d => <option key={d} value={d}>{d}</option>)}
   </select>
@@ -286,7 +286,7 @@ export default function WalkinRegistrationPage() {
   <div>
   <label className="mb-1 block text-xs font-semibold text-muted">Provider Name</label>
   <select value={form.insuranceProvider} onChange={setField('insuranceProvider')}
-  className="w-full rounded-lg border border-rule bg-canvas px-3 py-2 text-sm text-ink focus:border-action/30 focus:outline-none focus:ring-2 focus:ring-action/30">
+  className="w-full rounded-control border border-rule bg-canvas px-3 py-2 text-sm text-ink focus:border-action/30 focus:outline-none focus:ring-2 focus:ring-action/30">
   <option value="">Select Provider</option>
   {INSURANCE_PROVIDERS.map(p => <option key={p} value={p}>{p}</option>)}
   </select>
@@ -294,7 +294,7 @@ export default function WalkinRegistrationPage() {
   <div>
   <label className="mb-1 block text-xs font-semibold text-muted">Policy Number</label>
   <input type="text" value={form.policyNumber} onChange={setField('policyNumber')} placeholder="Provide Policy Number"
-  className="w-full rounded-lg border border-rule bg-canvas px-3 py-2 text-sm text-ink focus:border-action/30 focus:bg-tile focus:outline-none focus:ring-2 focus:ring-action/30" />
+  className="w-full rounded-control border border-rule bg-canvas px-3 py-2 text-sm text-ink focus:border-action/30 focus:bg-tile focus:outline-none focus:ring-2 focus:ring-action/30" />
   </div>
   </div>
   <p className="mt-3 text-xs text-muted">Insurance is optional. Leave blank if the patient is self-paying.</p>
@@ -337,12 +337,12 @@ function FormField({ label, value, onChange, type = 'text', isSelect = false, op
   <label className="mb-1 block text-xs font-semibold text-muted">{label}</label>
   {isSelect ? (
   <select value={value} onChange={onChange}
-  className="w-full rounded-lg border border-rule bg-canvas px-3 py-2 text-sm text-ink focus:border-action/30 focus:outline-none focus:ring-2 focus:ring-action/30">
+  className="w-full rounded-control border border-rule bg-canvas px-3 py-2 text-sm text-ink focus:border-action/30 focus:outline-none focus:ring-2 focus:ring-action/30">
   {options.map(o => <option key={o} value={o}>{o || `Select ${label}`}</option>)}
   </select>
   ) : (
   <input type={type} value={value} onChange={onChange}
-  className="w-full rounded-lg border border-rule bg-canvas px-3 py-2 text-sm text-ink focus:border-action/30 focus:bg-tile focus:outline-none focus:ring-2 focus:ring-action/30" />
+  className="w-full rounded-control border border-rule bg-canvas px-3 py-2 text-sm text-ink focus:border-action/30 focus:bg-tile focus:outline-none focus:ring-2 focus:ring-action/30" />
   )}
   </div>
   );

@@ -136,7 +136,7 @@ export default function HospitalDoctorAppointmentsPage() {
   <div className="space-y-6">
   {/* Hero */}
   <div className="rounded-tile p-8" style={{ background: 'var(--color-wash)' }}>
-  <h1 className="text-3xl font-bold" style={{ color: 'var(--color-action-press)' }}>{t('hospital.doctorAppointmentsTitle', 'Appointments')}</h1>
+  <h1 className="font-display text-[24px] tracking-[-0.02em]" style={{ color: 'var(--color-action-press)' }}>{t('hospital.doctorAppointmentsTitle', 'Appointments')}</h1>
   <p className="mt-1 text-sm" style={{ color: 'var(--color-action)' }}>{t('hospital.doctorAppointmentsSubtitle', 'Manage and track patient appointments')}</p>
   </div>
 
@@ -161,7 +161,7 @@ export default function HospitalDoctorAppointmentsPage() {
   <h3 className="text-sm font-semibold text-ink">{stat.label}</h3>
   {loading
   ? <div className="mt-2 h-7 w-14 bg-rule rounded animate-pulse" />
-  : <p className="mt-2 text-3xl font-bold text-ink">{stat.value}</p>
+  : <p className="mt-2 font-display text-[24px] tracking-[-0.02em] text-ink">{stat.value}</p>
   }
   <p className="text-xs text-muted mt-0.5">{t('hospital.appointmentsWord', 'Appointments')}</p>
   </div>
@@ -266,7 +266,7 @@ export default function HospitalDoctorAppointmentsPage() {
   <td className="px-6 py-4 text-right">
   <Link
   href={`/hospital/doctor/appointments/${apt.id}`}
-  className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-muted hover:text-muted hover:bg-canvas transition-colors"
+  className="inline-flex items-center justify-center w-8 h-8 rounded-control text-muted hover:text-muted hover:bg-canvas transition-colors"
   >
   <EllipsisVerticalIcon className="w-5 h-5" />
   </Link>

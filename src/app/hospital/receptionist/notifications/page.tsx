@@ -100,7 +100,7 @@ export default function ReceptionistNotificationsPage() {
 
   {/* ── Hero header ── */}
   <div className="rounded-tile px-6 sm:px-10 py-7" style={{ background: 'var(--color-wash)' }}>
-  <h1 className="text-3xl sm:text-4xl font-bold" style={{ color: NAVY }}>{t('common.notifications')}</h1>
+  <h1 className="text-3xl sm:font-display text-[30px] tracking-[-0.02em]" style={{ color: NAVY }}>{t('common.notifications')}</h1>
   <p className="mt-2 text-sm sm:text-base" style={{ color: TEAL }}>{t('hospital.notificationsViewSubtitle')}</p>
   </div>
 
@@ -169,7 +169,7 @@ export default function ReceptionistNotificationsPage() {
   <div
   key={n.id}
   onClick={() => markRead(n.id)}
-  className="flex items-start gap-4 py-4 cursor-pointer transition-colors hover:bg-canvas/60 rounded-lg px-2"
+  className="flex items-start gap-4 py-4 cursor-pointer transition-colors hover:bg-canvas/60 rounded-control px-2"
   >
   {/* Unread dot */}
   <span className="pt-2 w-2.5 shrink-0">
@@ -202,13 +202,13 @@ export default function ReceptionistNotificationsPage() {
 
   {/* Pagination */}
   <div className="flex items-center justify-end gap-2 mt-6">
-  <button className="w-8 h-8 flex items-center justify-center rounded-lg border border-rule text-muted hover:bg-canvas transition-colors" aria-label="Previous">
+  <button className="w-8 h-8 flex items-center justify-center rounded-control border border-rule text-muted hover:bg-canvas transition-colors" aria-label="Previous">
   <ChevronLeft size={16} />
   </button>
   {[1, 2, 3].map((page) => (
   <button
   key={page}
-  className="w-8 h-8 flex items-center justify-center rounded-lg text-sm font-semibold transition-colors"
+  className="w-8 h-8 flex items-center justify-center rounded-control text-sm font-semibold transition-colors"
   style={page === 1
   ? { backgroundColor: 'var(--color-action)', color: '#fff' }
   : { border: '1px solid var(--color-rule)', color: 'var(--color-muted)' }}
@@ -216,7 +216,7 @@ export default function ReceptionistNotificationsPage() {
   {page}
   </button>
   ))}
-  <button className="w-8 h-8 flex items-center justify-center rounded-lg border border-rule text-muted hover:bg-canvas transition-colors" aria-label="Next">
+  <button className="w-8 h-8 flex items-center justify-center rounded-control border border-rule text-muted hover:bg-canvas transition-colors" aria-label="Next">
   <ChevronRight size={16} />
   </button>
   </div>

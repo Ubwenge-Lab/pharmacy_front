@@ -69,7 +69,7 @@ export default function NurseSchedulePage() {
   <div className="space-y-6">
   {/* Header */}
   <div className="rounded-tile px-4 py-5 sm:p-8" style={{ background: 'var(--color-wash)' }}>
-  <h1 className="text-2xl sm:text-3xl font-bold" style={{ color: NAVY }}>{t('hospital.nurseScheduleTitle')}</h1>
+  <h1 className="text-2xl sm:font-display text-[24px] tracking-[-0.02em]" style={{ color: NAVY }}>{t('hospital.nurseScheduleTitle')}</h1>
   <p className="mt-1 text-sm" style={{ color: 'var(--color-action)' }}>{t('hospital.nurseScheduleSubtitle')}</p>
   </div>
 
@@ -93,7 +93,7 @@ export default function NurseSchedulePage() {
 
   {/* Filter bar */}
   <div className="flex flex-wrap items-center gap-2 sm:gap-3 rounded-tile bg-tile p-3 sm:p-4 shadow-sm border border-rule">
-  <div className="flex rounded-lg bg-canvas p-1">
+  <div className="flex rounded-control bg-canvas p-1">
   {VIEW_MODES.map((mode) => (
   <button
   key={mode}
@@ -106,7 +106,7 @@ export default function NurseSchedulePage() {
   ))}
   </div>
   <div className="relative min-w-[150px]">
-  <select className="w-full appearance-none rounded-lg border border-rule bg-tile py-2 pl-3 pr-8 text-sm text-muted focus:outline-none focus:ring-2 focus:ring-action/30">
+  <select className="w-full appearance-none rounded-control border border-rule bg-tile py-2 pl-3 pr-8 text-sm text-muted focus:outline-none focus:ring-2 focus:ring-action/30">
   <option>{t('hospital.allDepartments')}</option>
   </select>
   <ChevronDownIcon className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
@@ -115,7 +115,7 @@ export default function NurseSchedulePage() {
   type="date"
   value={dateFilter}
   onChange={(e) => setDateFilter(e.target.value)}
-  className="min-w-[140px] rounded-lg border border-rule px-3 py-2 text-sm text-muted focus:outline-none focus:ring-2 focus:ring-action/30"
+  className="min-w-[140px] rounded-control border border-rule px-3 py-2 text-sm text-muted focus:outline-none focus:ring-2 focus:ring-action/30"
   />
   </div>
 

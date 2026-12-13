@@ -130,7 +130,7 @@ export default function HospitalCheckingQueuePage() {
   <div key={card.label} className="rounded-control bg-tile p-5 shadow-sm" style={{ borderLeft: `4px solid ${card.borderColor}` }}>
   <div className="flex items-center justify-between">
   <div>
-  <h2 className="text-3xl font-bold text-ink">{card.title}</h2>
+  <h2 className="font-display text-[24px] tracking-[-0.02em] text-ink">{card.title}</h2>
   <p className="mt-1 text-sm text-muted">{card.label}</p>
   </div>
   <div className="flex h-12 w-12 items-center justify-center rounded-full" style={{ backgroundColor: card.iconBg }}>

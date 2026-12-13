@@ -142,7 +142,7 @@ export default function HospitalDoctorPatientsPage() {
   <div className="space-y-6">
   {/* Hero */}
   <div className="rounded-tile p-8" style={{ background: 'var(--color-wash)' }}>
-  <h1 className="text-3xl font-bold" style={{ color: 'var(--color-action-press)' }}>{t('hospital.patientsTitle')}</h1>
+  <h1 className="font-display text-[24px] tracking-[-0.02em]" style={{ color: 'var(--color-action-press)' }}>{t('hospital.patientsTitle')}</h1>
   <p className="mt-1 text-sm" style={{ color: 'var(--color-action)' }}>
   {t('hospital.patientsSubtitle')}
   </p>
@@ -165,14 +165,14 @@ export default function HospitalDoctorPatientsPage() {
   placeholder={t('hospital.searchByIdShort')}
   value={search}
   onChange={e => applyFilter(() => setSearch(e.target.value))}
-  className="pl-9 pr-4 py-2 text-sm border border-rule rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-action/30 focus:border-transparent"
+  className="pl-9 pr-4 py-2 text-sm border border-rule rounded-control w-full focus:outline-none focus:ring-2 focus:ring-action/30 focus:border-transparent"
   />
   </div>
 
   <select
   value={statusFilter}
   onChange={e => applyFilter(() => setStatus(e.target.value as PatientStatus | 'ALL'))}
-  className="px-3 py-2 text-sm border border-rule rounded-lg text-muted focus:outline-none focus:ring-2 focus:ring-action/30 bg-tile"
+  className="px-3 py-2 text-sm border border-rule rounded-control text-muted focus:outline-none focus:ring-2 focus:ring-action/30 bg-tile"
   >
   <option value="ALL">{t('hospital.allStatus')}</option>
   <option value="ACTIVE">{t('hospital.active')}</option>
@@ -183,7 +183,7 @@ export default function HospitalDoctorPatientsPage() {
   <select
   value={conditionFilter}
   onChange={e => applyFilter(() => setCondition(e.target.value))}
-  className="px-3 py-2 text-sm border border-rule rounded-lg text-muted focus:outline-none focus:ring-2 focus:ring-action/30 bg-tile"
+  className="px-3 py-2 text-sm border border-rule rounded-control text-muted focus:outline-none focus:ring-2 focus:ring-action/30 bg-tile"
   >
   {conditions.map(c => (
   <option key={c} value={c}>{c === 'ALL' ? t('hospital.allConditions') : c}</option>
@@ -193,7 +193,7 @@ export default function HospitalDoctorPatientsPage() {
   <select
   value={lastVisitFilter}
   onChange={e => applyFilter(() => setLastVisit(e.target.value))}
-  className="px-3 py-2 text-sm border border-rule rounded-lg text-muted focus:outline-none focus:ring-2 focus:ring-action/30 bg-tile"
+  className="px-3 py-2 text-sm border border-rule rounded-control text-muted focus:outline-none focus:ring-2 focus:ring-action/30 bg-tile"
   >
   <option value="ALL">{t('hospital.lastVisitFilter')}</option>
   <option value="7">{t('hospital.last7Days')}</option>
@@ -201,7 +201,7 @@ export default function HospitalDoctorPatientsPage() {
   <option value="90">{t('hospital.last90Days')}</option>
   </select>
 
-  <button className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-action border border-action/30 rounded-lg hover:bg-wash transition-colors">
+  <button className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-action border border-action/30 rounded-control hover:bg-wash transition-colors">
   <FunnelIcon className="w-4 h-4" />
   {t('common.filter')}
   </button>
@@ -361,10 +361,10 @@ function StatCard({ label, value, icon, color, trend }: {
   <div className="flex items-start justify-between mb-3">
   <div>
   <p className="text-sm text-muted">{label}</p>
-  <p className="text-3xl font-bold text-ink mt-1">{value}</p>
+  <p className="font-display text-[24px] tracking-[-0.02em] text-ink mt-1">{value}</p>
   <p className="text-xs text-muted mt-1">{trend}</p>
   </div>
-  <div className={`w-10 h-10 ${p.bg} ${p.text} rounded-lg flex items-center justify-center shrink-0`}>
+  <div className={`w-10 h-10 ${p.bg} ${p.text} rounded-control flex items-center justify-center shrink-0`}>
   {icon}
   </div>
   </div>

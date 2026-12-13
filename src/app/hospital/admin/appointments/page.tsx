@@ -115,7 +115,7 @@ export default function HospitalAdminAppointmentsPage() {
   <div className="space-y-6">
   {/* Hero */}
   <div className="rounded-tile p-8" style={{ background: 'var(--color-wash)' }}>
-  <h1 className="text-3xl font-bold" style={{ color: 'var(--color-action-press)' }}>{t('hospital.appointmentsTitle')}</h1>
+  <h1 className="font-display text-[24px] tracking-[-0.02em]" style={{ color: 'var(--color-action-press)' }}>{t('hospital.appointmentsTitle')}</h1>
   <p className="mt-1 text-sm font-medium" style={{ color: 'var(--color-action)' }}>{t('hospital.appointmentsSubtitle')}</p>
   </div>
 
@@ -134,19 +134,19 @@ export default function HospitalAdminAppointmentsPage() {
   value={search}
   onChange={e => setSearch(e.target.value)}
   placeholder={t('hospital.searchPlaceholder')}
-  className="w-full pl-9 pr-4 py-2 text-sm border border-rule rounded-lg focus:outline-none focus:ring-2 focus:ring-action/30 focus:border-transparent"
+  className="w-full pl-9 pr-4 py-2 text-sm border border-rule rounded-control focus:outline-none focus:ring-2 focus:ring-action/30 focus:border-transparent"
   />
   </div>
   <div className="flex flex-wrap items-center gap-3">
-  <select value={doctor} onChange={e => setDoctor(e.target.value)} className="px-3 py-2 text-sm border border-rule rounded-lg text-muted bg-tile focus:outline-none focus:ring-2 focus:ring-action/30">
+  <select value={doctor} onChange={e => setDoctor(e.target.value)} className="px-3 py-2 text-sm border border-rule rounded-control text-muted bg-tile focus:outline-none focus:ring-2 focus:ring-action/30">
   <option value="">{t('hospital.allDoctors')}</option>
   {doctors.map(d => <option key={d} value={d}>{d}</option>)}
   </select>
-  <select value={department} onChange={e => setDepartment(e.target.value)} className="px-3 py-2 text-sm border border-rule rounded-lg text-muted bg-tile focus:outline-none focus:ring-2 focus:ring-action/30">
+  <select value={department} onChange={e => setDepartment(e.target.value)} className="px-3 py-2 text-sm border border-rule rounded-control text-muted bg-tile focus:outline-none focus:ring-2 focus:ring-action/30">
   <option value="">{t('hospital.allDepartments')}</option>
   {departments.map(d => <option key={d} value={d}>{d}</option>)}
   </select>
-  <select value={status} onChange={e => setStatus(e.target.value)} className="px-3 py-2 text-sm border border-rule rounded-lg text-muted bg-tile focus:outline-none focus:ring-2 focus:ring-action/30">
+  <select value={status} onChange={e => setStatus(e.target.value)} className="px-3 py-2 text-sm border border-rule rounded-control text-muted bg-tile focus:outline-none focus:ring-2 focus:ring-action/30">
   <option value="">{t('hospital.allStatuses')}</option>
   {ALL_STATUSES.map(s => <option key={s} value={s}>{STATUS_STYLE[s].label}</option>)}
   </select>
@@ -154,9 +154,9 @@ export default function HospitalAdminAppointmentsPage() {
   type="date"
   value={date}
   onChange={e => setDate(e.target.value)}
-  className="px-3 py-2 text-sm border border-rule rounded-lg text-muted bg-tile focus:outline-none focus:ring-2 focus:ring-action/30"
+  className="px-3 py-2 text-sm border border-rule rounded-control text-muted bg-tile focus:outline-none focus:ring-2 focus:ring-action/30"
   />
-  <button onClick={reset} className="px-4 py-2 text-sm font-medium text-muted border border-rule rounded-lg hover:bg-canvas transition-colors">
+  <button onClick={reset} className="px-4 py-2 text-sm font-medium text-muted border border-rule rounded-control hover:bg-canvas transition-colors">
   {t('hospital.resetFilter')}
   </button>
   </div>
@@ -216,7 +216,7 @@ export default function HospitalAdminAppointmentsPage() {
   disabled={isUpdating}
   value=""
   onChange={e => e.target.value && handleStatusChange(a.id, e.target.value as AppointmentStatus)}
-  className="text-xs border border-rule rounded-lg px-2 py-1.5 bg-tile text-muted focus:outline-none focus:ring-2 focus:ring-action/30 disabled:opacity-50"
+  className="text-xs border border-rule rounded-control px-2 py-1.5 bg-tile text-muted focus:outline-none focus:ring-2 focus:ring-action/30 disabled:opacity-50"
   >
   <option value="">{isUpdating ? 'Updating…' : 'Change to…'}</option>
   {ALL_STATUSES.filter(s => s !== a.status).map(s => (

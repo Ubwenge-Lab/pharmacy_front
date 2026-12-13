@@ -104,7 +104,7 @@ function OrderDetailDialog({ order, onClose }: { order: any; onClose: () => void
         onClick={onClose}
       />
 
-      <div className="relative bg-tile  w-full sm:max-w-2xl sm:rounded-tile rounded-t-3xl shadow-lg flex flex-col max-h-[92vh] sm:max-h-[88vh] overflow-hidden">
+      <div className="relative bg-tile  w-full sm:max-w-2xl sm:rounded-tile rounded-t-3xl shadow-sm flex flex-col max-h-[92vh] sm:max-h-[88vh] overflow-hidden">
 
         {/* Header */}
         <div className="relative bg-action p-6 text-white shrink-0">
@@ -118,7 +118,7 @@ function OrderDetailDialog({ order, onClose }: { order: any; onClose: () => void
 
           <div className="pr-10">
             <p className="text-xs font-semibold text-muted uppercase tracking-widest mb-1">{t('orders.orderDetails')}</p>
-            <h2 className="text-2xl font-bold mb-1">
+            <h2 className="font-display text-[19px] tracking-[-0.01em] mb-1">
               #{order.orderNumber || order.id?.slice(0, 8)}
             </h2>
             <p className="text-sm text-muted">
@@ -415,8 +415,8 @@ export default function OrdersPage() {
             onClick={() => setFilter('all')}
             className={`relative flex flex-col items-center justify-center gap-1.5 py-4 px-3 rounded-tile border-2 transition-all duration-200 ${
               filter === 'all'
-                ? 'border-action bg-action-press text-white shadow-lg scale-[1.02]'
-                : 'border-rule  bg-tile  text-ink  hover:border-action/40 hover:shadow-md'
+                ? 'border-action bg-action-press text-white shadow-sm scale-[1.02]'
+                : 'border-rule  bg-tile  text-ink  hover:border-action/40 hover:shadow-sm'
             }`}
           >
             <ArchiveBoxIcon className={`w-6 h-6 ${filter === 'all' ? 'text-white' : 'text-ink '}`} />
@@ -432,8 +432,8 @@ export default function OrdersPage() {
             onClick={() => setFilter('pending')}
             className={`relative flex flex-col items-center justify-center gap-1.5 py-4 px-3 rounded-tile border-2 transition-all duration-200 ${
               filter === 'pending'
-                ? 'border-accent bg-accent text-white shadow-lg scale-[1.02]'
-                : 'border-rule  bg-tile  text-ink  hover:border-accent/60 hover:shadow-md'
+                ? 'border-accent bg-accent text-white shadow-sm scale-[1.02]'
+                : 'border-rule  bg-tile  text-ink  hover:border-accent/60 hover:shadow-sm'
             }`}
           >
             <ClockIcon className={`w-6 h-6 ${filter === 'pending' ? 'text-white' : 'text-accent'}`} />
@@ -449,8 +449,8 @@ export default function OrdersPage() {
             onClick={() => setFilter('completed')}
             className={`relative flex flex-col items-center justify-center gap-1.5 py-4 px-3 rounded-tile border-2 transition-all duration-200 ${
               filter === 'completed'
-                ? 'border-action bg-action text-white shadow-lg scale-[1.02]'
-                : 'border-rule  bg-tile  text-ink  hover:border-action/60 hover:shadow-md'
+                ? 'border-action bg-action text-white shadow-sm scale-[1.02]'
+                : 'border-rule  bg-tile  text-ink  hover:border-action/60 hover:shadow-sm'
             }`}
           >
             <CheckCircleIcon className={`w-6 h-6 ${filter === 'completed' ? 'text-white' : 'text-action'}`} />
@@ -495,7 +495,7 @@ export default function OrdersPage() {
                 <button
                   key={order.id}
                   onClick={() => setSelectedOrder(order)}
-                  className="w-full text-left bg-tile  rounded-tile shadow-sm hover:shadow-lg border border-rule  hover:border-action/30 transition-all duration-200 overflow-hidden group active:scale-[0.99]"
+                  className="w-full text-left bg-tile  rounded-tile shadow-sm hover:shadow-sm border border-rule  hover:border-action/30 transition-all duration-200 overflow-hidden group active:scale-[0.99]"
                 >
                   <div className="flex">
                     <div className={`w-1.5 shrink-0 rounded-l-2xl ${TONE_BAR[meta.tone]}`} />
@@ -517,13 +517,13 @@ export default function OrdersPage() {
                             {order.orderItems?.slice(0, 2).map((item: any) => (
                               <span
                                 key={item.id}
-                                className="text-xs bg-wash  text-ink  px-2.5 py-1 rounded-lg font-medium"
+                                className="text-xs bg-wash  text-ink  px-2.5 py-1 rounded-control font-medium"
                               >
                                 {item.medication?.name} ×{item.quantity}
                               </span>
                             ))}
                             {(order.orderItems?.length ?? 0) > 2 && (
-                              <span className="text-xs bg-canvas  text-muted  px-2.5 py-1 rounded-lg font-medium">
+                              <span className="text-xs bg-canvas  text-muted  px-2.5 py-1 rounded-control font-medium">
                                 +{order.orderItems.length - 2} more
                               </span>
                             )}

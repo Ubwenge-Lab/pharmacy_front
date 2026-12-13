@@ -391,7 +391,7 @@ export default function POSPage() {
   {/* Header + summary */}
   <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
   <div>
-  <h1 className="text-2xl font-bold text-ink">Point of Sale</h1>
+  <h1 className="font-display text-[19px] tracking-[-0.01em] text-ink">Point of Sale</h1>
   {summary && (
   <p className="text-sm text-muted mt-1">
   Today: <b>{summary.totalTransactions}</b> sales · <b>{summary.totalRevenue.toLocaleString()} RWF</b>
@@ -406,13 +406,13 @@ export default function POSPage() {
   )}
   <button
   onClick={() => setScanModal(true)}
-  className="text-xs font-medium px-3 py-2 rounded-lg border border-action text-action hover:bg-action/10 flex items-center gap-1.5"
+  className="text-xs font-medium px-3 py-2 rounded-control border border-action text-action hover:bg-action/10 flex items-center gap-1.5"
   >
   <HashtagIcon className="w-4 h-4" /> Scan Rx
   </button>
   <button
   onClick={handleShowQr}
-  className="text-xs font-medium px-3 py-2 rounded-lg border border-rule-strong text-muted hover:border-action hover:text-action flex items-center gap-1.5"
+  className="text-xs font-medium px-3 py-2 rounded-control border border-rule-strong text-muted hover:border-action hover:text-action flex items-center gap-1.5"
   >
   <QrCodeIcon className="w-4 h-4" /> Branch QR
   </button>
@@ -442,7 +442,7 @@ export default function POSPage() {
   <button
   key={med.id}
   onClick={() => addToCart(med)}
-  className="bg-tile border border-rule rounded-control p-3 text-left hover:border-action hover:shadow-md transition-all group"
+  className="bg-tile border border-rule rounded-control p-3 text-left hover:border-action hover:shadow-sm transition-all group"
   >
   <p className="font-medium text-sm text-ink truncate group-hover:text-action">{med.name}</p>
   <p className="text-xs text-muted mt-0.5 truncate">{med.category}</p>
@@ -526,13 +526,13 @@ export default function POSPage() {
   placeholder="Customer name (opt.)"
   value={patientName}
   onChange={e => setPatientName(e.target.value)}
-  className="text-xs px-3 py-2 rounded-lg border border-rule bg-canvas text-ink focus:outline-none focus:ring-1 focus:ring-action"
+  className="text-xs px-3 py-2 rounded-control border border-rule bg-canvas text-ink focus:outline-none focus:ring-1 focus:ring-action"
   />
   <input
   placeholder="Phone (opt.)"
   value={patientPhone}
   onChange={e => setPatientPhone(e.target.value)}
-  className="text-xs px-3 py-2 rounded-lg border border-rule bg-canvas text-ink focus:outline-none focus:ring-1 focus:ring-action"
+  className="text-xs px-3 py-2 rounded-control border border-rule bg-canvas text-ink focus:outline-none focus:ring-1 focus:ring-action"
   />
   </div>
 
@@ -545,7 +545,7 @@ export default function POSPage() {
   placeholder="0"
   value={discount || ''}
   onChange={e => setDiscount(parseFloat(e.target.value) || 0)}
-  className="flex-1 text-xs px-3 py-2 rounded-lg border border-rule bg-canvas text-ink focus:outline-none focus:ring-1 focus:ring-action"
+  className="flex-1 text-xs px-3 py-2 rounded-control border border-rule bg-canvas text-ink focus:outline-none focus:ring-1 focus:ring-action"
   />
   <span className="text-xs text-muted">RWF</span>
   </div>
@@ -571,7 +571,7 @@ export default function POSPage() {
   <button
   key={pm}
   onClick={() => setPaymentMethod(pm)}
-  className={`text-xs py-2 rounded-lg font-medium transition-colors ${
+  className={`text-xs py-2 rounded-control font-medium transition-colors ${
   paymentMethod === pm
   ? 'bg-action text-white'
   : 'bg-canvas text-muted hover:bg-rule'

@@ -129,7 +129,7 @@ export default function StaffOrdersPage() {
             <ShoppingCartIcon className="w-5 h-5 text-action" />
           </div>
           <p className="text-xs text-muted font-medium">{t('orders2.orderTotal')}</p>
-          <p className="text-3xl font-bold text-ink mt-1">{orders.length}</p>
+          <p className="font-display text-[24px] tracking-[-0.02em] text-ink mt-1">{orders.length}</p>
         </div>
 
         {/* Pending */}
@@ -138,7 +138,7 @@ export default function StaffOrdersPage() {
             <ClockIcon className="w-5 h-5 text-accent" />
           </div>
           <p className="text-xs text-accent font-medium">{t('orders2.orderPending')}</p>
-          <p className="text-3xl font-bold text-accent mt-1">{pendingCount}</p>
+          <p className="font-display text-[24px] tracking-[-0.02em] text-accent mt-1">{pendingCount}</p>
         </div>
 
         {/* Active */}
@@ -147,7 +147,7 @@ export default function StaffOrdersPage() {
             <BoltIcon className="w-5 h-5 text-action" />
           </div>
           <p className="text-xs text-action font-medium">{t('orders2.orderActive')}</p>
-          <p className="text-3xl font-bold text-action mt-1">{activeCount}</p>
+          <p className="font-display text-[24px] tracking-[-0.02em] text-action mt-1">{activeCount}</p>
         </div>
 
         {/* Completed */}
@@ -156,7 +156,7 @@ export default function StaffOrdersPage() {
             <CheckCircleIcon className="w-5 h-5 text-muted" />
           </div>
           <p className="text-xs text-muted font-medium">{t('orders2.orderCompleted')}</p>
-          <p className="text-3xl font-bold text-muted mt-1">{completedCount}</p>
+          <p className="font-display text-[24px] tracking-[-0.02em] text-muted mt-1">{completedCount}</p>
         </div>
       </div>
 
@@ -257,7 +257,7 @@ export default function StaffOrdersPage() {
 
                     {/* Prescription */}
                     {order.prescription && (
-                      <div className="px-3 py-2 rounded-lg bg-wash text-sm text-action">
+                      <div className="px-3 py-2 rounded-control bg-wash text-sm text-action">
                         {t('staffPages.prescriptionAttachedStatus')}{' '}
                         <span className="font-semibold">{order.prescription.status}</span>
                       </div>
@@ -320,26 +320,26 @@ export default function StaffOrdersPage() {
       {/* ── Reject modal ── */}
       {showRejectModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-tile rounded-tile shadow-lg p-6 w-full max-w-md">
+          <div className="bg-tile rounded-tile shadow-sm p-6 w-full max-w-md">
             <h3 className="text-lg font-bold text-ink mb-3">{t('orders2.rejectOrder')}</h3>
             <textarea
               value={rejectReason}
               onChange={e => setRejectReason(e.target.value)}
               rows={4}
               placeholder={t('checkout2.rejectReasonPlaceholder')}
-              className="w-full px-4 py-3 border-2 border-rule-strong rounded-control text-sm focus:ring-2 focus:ring-accent focus:border-transparent outline-none resize-none"
+              className="w-full px-4 py-3 border border-rule rounded-control text-sm focus:ring-2 focus:ring-accent focus:border-transparent outline-none resize-none"
             />
             <div className="flex gap-3 mt-4">
               <button
                 onClick={() => { setShowRejectModal(false); setRejectingOrderId(null); setRejectReason(''); }}
-                className="flex-1 py-2.5 border-2 border-rule-strong text-ink rounded-lg text-sm font-medium"
+                className="flex-1 py-2.5 border border-rule text-ink rounded-control text-sm font-medium"
               >
                 {t('common.cancel')}
               </button>
               <button
                 onClick={handleRejectOrder}
                 disabled={!!updatingId || !rejectReason.trim()}
-                className="flex-1 py-2.5 bg-accent-wash hover:bg-accent-wash text-white rounded-lg text-sm font-medium disabled:opacity-50"
+                className="flex-1 py-2.5 bg-accent-wash hover:bg-accent-wash text-white rounded-control text-sm font-medium disabled:opacity-50"
               >
                 {t('staffPages.confirmRejection')}
               </button>

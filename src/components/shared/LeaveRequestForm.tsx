@@ -94,7 +94,7 @@ export default function LeaveRequestForm({ onSubmitted }: LeaveRequestFormProps)
           value={leaveType}
           onChange={(e) => setLeaveType(e.target.value as LeaveType)}
           disabled={loadingTypes}
-          className="w-full px-3 py-2 border border-rule-strong rounded-lg text-sm focus:ring-2 focus:ring-action/30 outline-none"
+          className="w-full px-3 py-2 border border-rule-strong rounded-control text-sm focus:ring-2 focus:ring-action/30 outline-none"
         >
           {types.map((ty) => (
             <option key={ty.type} value={ty.type}>
@@ -120,7 +120,7 @@ export default function LeaveRequestForm({ onSubmitted }: LeaveRequestFormProps)
             value={startDate}
             min={new Date().toISOString().split('T')[0]}
             onChange={(e) => setStartDate(e.target.value)}
-            className="w-full px-3 py-2 border border-rule-strong rounded-lg text-sm focus:ring-2 focus:ring-action/30 outline-none"
+            className="w-full px-3 py-2 border border-rule-strong rounded-control text-sm focus:ring-2 focus:ring-action/30 outline-none"
           />
         </div>
         <div>
@@ -131,7 +131,7 @@ export default function LeaveRequestForm({ onSubmitted }: LeaveRequestFormProps)
             value={endDate}
             min={startDate || new Date().toISOString().split('T')[0]}
             onChange={(e) => setEndDate(e.target.value)}
-            className="w-full px-3 py-2 border border-rule-strong rounded-lg text-sm focus:ring-2 focus:ring-action/30 outline-none"
+            className="w-full px-3 py-2 border border-rule-strong rounded-control text-sm focus:ring-2 focus:ring-action/30 outline-none"
           />
         </div>
       </div>
@@ -145,7 +145,7 @@ export default function LeaveRequestForm({ onSubmitted }: LeaveRequestFormProps)
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           placeholder={t('leave.reasonPlaceholder')}
-          className="w-full px-3 py-2 border border-rule-strong rounded-lg text-sm focus:ring-2 focus:ring-action/30 outline-none resize-none"
+          className="w-full px-3 py-2 border border-rule-strong rounded-control text-sm focus:ring-2 focus:ring-action/30 outline-none resize-none"
         />
       </div>
 
@@ -159,7 +159,7 @@ export default function LeaveRequestForm({ onSubmitted }: LeaveRequestFormProps)
           value={attachmentUrl}
           onChange={(e) => setAttachmentUrl(e.target.value)}
           placeholder={t('leave.attachmentPlaceholder')}
-          className="w-full px-3 py-2 border border-rule-strong rounded-lg text-sm focus:ring-2 focus:ring-action/30 outline-none"
+          className="w-full px-3 py-2 border border-rule-strong rounded-control text-sm focus:ring-2 focus:ring-action/30 outline-none"
         />
       </div>
 

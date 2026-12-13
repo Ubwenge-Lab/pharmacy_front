@@ -80,7 +80,7 @@ export default function NearbyPharmacyList({
             onClick={() => onSelect(pharmacy)}
             className={`
               bg-tile rounded-tile p-4 shadow cursor-pointer
-              transition-all duration-200 hover:shadow-lg
+              transition-all duration-200 hover:shadow-sm
               ${isSelected
                 ? 'ring-2 ring-action-press ring-offset-1'
                 : 'hover:scale-[1.01]'}
@@ -155,7 +155,7 @@ export default function NearbyPharmacyList({
                             e.stopPropagation();
                             onViewDetails(pharmacy.id);
                           }}
-                          className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg text-white transition-all hover:opacity-90 bg-action-press"
+                          className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-control text-white transition-all hover:opacity-90 bg-action-press"
                         >
                           {t('search.details')}
                           <ChevronRightIcon className="w-3 h-3" />

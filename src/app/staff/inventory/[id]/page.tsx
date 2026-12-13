@@ -77,7 +77,7 @@ export default function StaffEditMedicationPage() {
     }
   };
 
-  const inputCls = "w-full px-3 py-2.5 border border-rule rounded-lg text-sm outline-none focus:border-action/30 transition-colors";
+  const inputCls = "w-full px-3 py-2.5 border border-rule rounded-control text-sm outline-none focus:border-action/30 transition-colors";
   const labelCls = "block text-sm font-semibold text-ink mb-1";
 
   if (loading) return <div className="flex justify-center py-20"><LoadingSpinner /></div>;
@@ -91,7 +91,7 @@ export default function StaffEditMedicationPage() {
       </button>
 
       <div className="rounded-tile p-6 text-white bg-action-press">
-        <h1 className="text-2xl font-bold">{t('staff.editMedication')}</h1>
+        <h1 className="font-display text-[19px] tracking-[-0.01em]">{t('staff.editMedication')}</h1>
         <p className="mt-1 text-white/70">{med?.name}</p>
       </div>
 

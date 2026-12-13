@@ -163,7 +163,7 @@ export default function BranchNotificationsPage() {
   {/* Header */}
   <div className="flex justify-between items-start">
   <div>
-  <h1 className="text-3xl font-bold text-[#1B4080]">{t('notifications2.notifications')}</h1>
+  <h1 className="font-display text-[24px] tracking-[-0.02em] text-[#1B4080]">{t('notifications2.notifications')}</h1>
   <p className="mt-1 text-[#35BAF5]">
   {unreadCount > 0 ? `${unreadCount} unread notifications` : 'You are all caught up'}
   </p>
@@ -184,7 +184,7 @@ export default function BranchNotificationsPage() {
 
   {/* <button
   onClick={markAllAsRead}
-  className="px-4 py-2 text-ink hover:text-ink font-medium hover:bg-canvas rounded-lg transition-colors"
+  className="px-4 py-2 text-ink hover:text-ink font-medium hover:bg-canvas rounded-control transition-colors"
   >
   Mark all as read
   </button> */}
@@ -193,30 +193,30 @@ export default function BranchNotificationsPage() {
 
   {/* Summary Cards */}
   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-  <div className="bg-tile border-l-4 border-action/30 rounded-lg shadow-md p-6">
+  <div className="bg-tile border-l-4 border-action/30 rounded-control shadow-sm p-6">
   <div className="flex items-center justify-between">
   <div>
-  <p className="text-4xl font-bold text-ink">{orderCount}</p>
+  <p className="font-display text-[30px] tracking-[-0.02em] text-ink">{orderCount}</p>
   <p className="text-sm text-muted mt-1">{t('notifications2.orderNotifications')}</p>
   </div>
   <ShoppingCartIcon className="w-12 h-12 text-action" />
   </div>
   </div>
 
-  <div className="bg-tile border-l-4 border-accent/30 rounded-lg shadow-md p-6">
+  <div className="bg-tile border-l-4 border-accent/30 rounded-control shadow-sm p-6">
   <div className="flex items-center justify-between">
   <div>
-  <p className="text-4xl font-bold text-ink">{inventoryCount}</p>
+  <p className="font-display text-[30px] tracking-[-0.02em] text-ink">{inventoryCount}</p>
   <p className="text-sm text-muted mt-1">{t('notifications2.stockAlerts')}</p>
   </div>
   <ExclamationTriangleIcon className="w-12 h-12 text-accent" />
   </div>
   </div>
 
-  <div className="bg-tile border-l-4 border-action/30 rounded-lg shadow-md p-6">
+  <div className="bg-tile border-l-4 border-action/30 rounded-control shadow-sm p-6">
   <div className="flex items-center justify-between">
   <div>
-  <p className="text-4xl font-bold text-ink">{unreadCount}</p>
+  <p className="font-display text-[30px] tracking-[-0.02em] text-ink">{unreadCount}</p>
   <p className="text-sm text-muted mt-1">{t('notifications2.unread')}</p>
   </div>
   <BellIcon className="w-12 h-12 text-action" />
@@ -233,7 +233,7 @@ export default function BranchNotificationsPage() {
   { id: 'OTHER',  label: 'Other',  icon: UserGroupIcon,  count: otherCount },
   ] as const).map(({ id, label, icon: Icon, count }) => (
   <button key={id} onClick={() => setFilter(id)}
-  className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-all ${
+  className={`flex items-center gap-2 px-4 py-2 rounded-control font-medium transition-all ${
   filter === id ? 'text-white' : 'text-ink hover:bg-canvas'
   }`}
   style={filter === id ? { background: 'var(--color-action)' } : {}}>
@@ -248,7 +248,7 @@ export default function BranchNotificationsPage() {
   <h2 className="text-xl font-bold text-ink">{t('notifications2.allNotifications')}</h2>
 
   {filteredNotifications.length === 0 ? (
-  <div className="bg-tile rounded-control shadow-md p-16 text-center">
+  <div className="bg-tile rounded-control shadow-sm p-16 text-center">
   <BellIcon className="w-16 h-16 text-muted mx-auto mb-4" />
   <p className="text-muted text-lg">{t('notifications2.noNotificationsYet')}</p>
   </div>
@@ -265,10 +265,10 @@ export default function BranchNotificationsPage() {
   }}
   className={`${colors.bg} ${
   !notif.isRead ? `border-l-4 ${colors.border}` : 'border border-rule'
-  } rounded-lg p-6 hover:shadow-md transition-all cursor-pointer`}
+  } rounded-control p-6 hover:shadow-sm transition-all cursor-pointer`}
   >
   <div className="flex gap-4">
-  <div className={`w-12 h-12 rounded-lg ${colors.bg} flex items-center justify-center shrink-0`}>
+  <div className={`w-12 h-12 rounded-control ${colors.bg} flex items-center justify-center shrink-0`}>
   <Icon className={`w-6 h-6 ${colors.icon}`} />
   </div>
   <div className="flex-1">

@@ -87,7 +87,7 @@ export default function LeaveHistoryList({ requests, onChanged }: LeaveHistoryLi
               <button
                 onClick={() => handleCancel(req.id)}
                 disabled={cancellingId === req.id}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium border border-rule text-muted hover:bg-canvas disabled:opacity-50 shrink-0"
+                className="px-3 py-1.5 rounded-control text-xs font-medium border border-rule text-muted hover:bg-canvas disabled:opacity-50 shrink-0"
               >
                 {cancellingId === req.id ? t('leave.cancelling') : t('leave.cancelRequest')}
               </button>

@@ -204,7 +204,7 @@ export default function DirectPrescriptionUploadPage() {
   <div className="max-w-2xl mx-auto py-6 px-4">
   {/* Header */}
   <div className="mb-6">
-  <h1 className="text-2xl font-bold text-ink flex items-center gap-2">
+  <h1 className="font-display text-[19px] tracking-[-0.01em] text-ink flex items-center gap-2">
   <DocumentTextIcon className="w-7 h-7 text-action" />
   Upload Physical Prescription
   </h1>
@@ -274,7 +274,7 @@ export default function DirectPrescriptionUploadPage() {
   />
   </div>
   {searchResults.length > 0 && (
-  <div className="absolute z-10 w-full mt-1 bg-tile border border-rule rounded-control shadow-lg overflow-hidden">
+  <div className="absolute z-10 w-full mt-1 bg-tile border border-rule rounded-control shadow-sm overflow-hidden">
   {searchResults.slice(0, 6).map(p => (
   <button
   key={p.id}

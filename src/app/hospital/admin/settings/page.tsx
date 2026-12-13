@@ -233,7 +233,7 @@ function ActionBtn({ label, onClick, disabled }: { label: string; onClick?: () =
   onClick={onClick}
   disabled={disabled}
   title={disabled ? 'Not available yet — see gap doc' : undefined}
-  className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg hover:opacity-90 transition-all whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+  className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-control hover:opacity-90 transition-all whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
   style={{ background: 'var(--color-wash)', color: 'var(--color-action)' }}
   >
   <Plus size={12} />
@@ -267,7 +267,7 @@ function HospitalPageCard({
   src="/hospital-logo.jpg"
   alt="Hospital logo"
   fill
-  className="object-cover rounded-lg"
+  className="object-cover rounded-control"
   />
   <div
   className="absolute -bottom-2 -right-2 w-7 h-7 rounded-full flex items-center justify-center shadow"
@@ -282,7 +282,7 @@ function HospitalPageCard({
 
   <div className="space-y-2.5 flex-1 min-w-0 text-sm">
   {loading ? (
-  [0, 1, 2].map(i => <div key={i} className="h-9 rounded-lg bg-canvas animate-pulse" />)
+  [0, 1, 2].map(i => <div key={i} className="h-9 rounded-control bg-canvas animate-pulse" />)
   ) : (
   fields.map(({ key, label }) => (
   <div key={key}>
@@ -290,7 +290,7 @@ function HospitalPageCard({
   <input
   value={settings[key]}
   onChange={(e) => setSettings(prev => ({ ...prev, [key]: e.target.value }))}
-  className="w-full text-ink font-medium border border-rule rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-action/30"
+  className="w-full text-ink font-medium border border-rule rounded-control px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-action/30"
   />
   </div>
   ))
@@ -417,7 +417,7 @@ function DepartmentsCard({
   >
   {loading ? (
   <div className="space-y-2">
-  {[0, 1, 2].map(i => <div key={i} className="h-8 rounded-lg bg-canvas animate-pulse" />)}
+  {[0, 1, 2].map(i => <div key={i} className="h-8 rounded-control bg-canvas animate-pulse" />)}
   </div>
   ) : error ? (
   <div className="text-sm text-accent py-4 text-center">{t('hospital.couldNotLoadDepartments')}</div>

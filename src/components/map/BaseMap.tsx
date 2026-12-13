@@ -309,7 +309,7 @@ export default function BaseMap({
       {/* Count badge */}
       {ready && validMarkers.length > 0 && (
         <div
-          className="absolute top-3 left-3 z-20 px-3 py-1.5 rounded-control text-white text-xs font-bold shadow-lg pointer-events-none bg-action-press"
+          className="absolute top-3 left-3 z-20 px-3 py-1.5 rounded-control text-white text-xs font-bold shadow-sm pointer-events-none bg-action-press"
         >
           {validMarkers.length} {validMarkers.length === 1 ? 'Location' : 'Locations'}
         </div>
@@ -339,14 +339,14 @@ export default function BaseMap({
       {/* Popup overlay */}
       {popupMarker && (
         <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 pointer-events-auto">
-          <div className="bg-tile rounded-tile shadow-lg border border-rule overflow-hidden w-64">
+          <div className="bg-tile rounded-tile shadow-sm border border-rule overflow-hidden w-64">
             {/* Header — gradient with icon */}
             <div
               className="px-4 py-3 flex items-center justify-between text-white"
               style={{ background: MARKER_COLORS[popupMarker.type] ?? 'var(--color-action)' }}
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-tile/20 flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-control bg-tile/20 flex items-center justify-center shrink-0">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
                     <circle cx="12" cy="10" r="3"/>

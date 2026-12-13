@@ -109,7 +109,7 @@ export default function NurseSettingsPage() {
   {/* Hero header */}
   <div className="rounded-tile px-6 sm:px-10 py-8 sm:py-10 flex items-center justify-between" style={{ background: 'var(--color-wash)' }}>
   <div>
-  <h1 className="text-3xl sm:text-4xl font-bold" style={{ color: NAVY }}>{t('hospital.settings')}</h1>
+  <h1 className="text-3xl sm:font-display text-[30px] tracking-[-0.02em]" style={{ color: NAVY }}>{t('hospital.settings')}</h1>
   <p className="mt-2 text-sm sm:text-base" style={{ color: 'var(--color-action)' }}>{t('hospital.settingsSubtitle')}</p>
   </div>
   <div className="relative opacity-20 shrink-0" style={{ color: NAVY }}>
@@ -134,16 +134,16 @@ export default function NurseSettingsPage() {
   {/* Body */}
   <div className="flex flex-col lg:flex-row gap-6 items-start">
   {/* Nurse card */}
-  <div className="w-full lg:w-72 lg:shrink-0 bg-tile rounded-tile border border-rule shadow-md p-6 sm:p-7 flex flex-col items-center text-center">
+  <div className="w-full lg:w-72 lg:shrink-0 bg-tile rounded-tile border border-rule shadow-sm p-6 sm:p-7 flex flex-col items-center text-center">
   <div className="relative mb-4">
-  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full flex items-center justify-center text-white text-2xl sm:text-3xl font-bold overflow-hidden"
+  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full flex items-center justify-center text-white text-2xl sm:font-display text-[24px] tracking-[-0.02em] overflow-hidden"
   style={{ background: GRADIENT }}>
   {avatarUrl ? (
   <img src={avatarUrl} alt={profile.name} className="w-full h-full object-cover" />
   ) : initials}
   </div>
   <button type="button" onClick={() => fileInputRef.current?.click()} aria-label="Change profile photo"
-  className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-tile shadow-md border border-rule flex items-center justify-center hover:bg-canvas transition-colors">
+  className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-tile shadow-sm border border-rule flex items-center justify-center hover:bg-canvas transition-colors">
   <Camera size={15} style={{ color: NAVY }} />
   </button>
   <input ref={fileInputRef} type="file" accept="image/*" onChange={handleAvatarChange} className="hidden" />
@@ -171,7 +171,7 @@ export default function NurseSettingsPage() {
   <div className="flex-1 w-full space-y-6">
   {/* Profile Tab */}
   {activeTab === 'profile' && (
-  <div className="bg-tile rounded-tile border border-rule shadow-md p-6 sm:p-8">
+  <div className="bg-tile rounded-tile border border-rule shadow-sm p-6 sm:p-8">
   <div className="flex items-center justify-between mb-6">
   <h2 className="text-base font-bold" style={{ color: NAVY }}>{t('hospital.profileInfo')}</h2>
   <button onClick={() => setEditingProfile(!editingProfile)}
@@ -210,7 +210,7 @@ export default function NurseSettingsPage() {
 
   {/* Department Tab */}
   {activeTab === 'department' && (
-  <div className="bg-tile rounded-tile border border-rule shadow-md p-6 sm:p-8">
+  <div className="bg-tile rounded-tile border border-rule shadow-sm p-6 sm:p-8">
   <div className="flex items-center justify-between mb-6">
   <h2 className="text-base font-bold" style={{ color: NAVY }}>{t('hospital.departmentDetails')}</h2>
   <span className="flex items-center gap-1.5 text-sm font-semibold text-action">
@@ -236,7 +236,7 @@ export default function NurseSettingsPage() {
 
   {/* Change Password Tab */}
   {activeTab === 'changePassword' && (
-  <div className="bg-tile rounded-tile border border-rule shadow-md p-6 sm:p-8">
+  <div className="bg-tile rounded-tile border border-rule shadow-sm p-6 sm:p-8">
   <h2 className="text-base font-bold mb-6" style={{ color: NAVY }}>{t('hospital.changePassword')}</h2>
   <div className="space-y-5">
   {([

@@ -212,7 +212,7 @@ export default function StaffDetailPage() {
   <UserCircleIcon className="w-8 h-8 text-[var(--color-action)]" />
   </div>
   <div>
-  <h1 className="text-2xl font-bold text-[var(--color-action-press)]">{staff.firstName} {staff.lastName}</h1>
+  <h1 className="font-display text-[19px] tracking-[-0.01em] text-[var(--color-action-press)]">{staff.firstName} {staff.lastName}</h1>
   <div className="flex items-center gap-3 mt-1">
   <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold bg-tile/20 text-white`}>
   {staff.user.role}
@@ -263,7 +263,7 @@ export default function StaffDetailPage() {
   { icon: ClockIcon,  label: t('staffMgmt.memberSince'), value: formatDate(staff.createdAt) },
   ].map(({ icon: Icon, label, value }) => (
   <div key={label} className="flex items-start gap-3">
-  <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
+  <div className="w-8 h-8 rounded-control flex items-center justify-center shrink-0 mt-0.5"
   style={{ backgroundColor: '#F0F7F6' }}>
   <Icon className="w-4 h-4" style={{ color: TEAL }} />
   </div>
@@ -377,7 +377,7 @@ export default function StaffDetailPage() {
   {/* Edit Permissions Modal */}
   {isEditingPermissions && (
   <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-  <div className="bg-tile rounded-tile shadow-lg w-full max-w-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-200">
+  <div className="bg-tile rounded-tile shadow-sm w-full max-w-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-200">
   {/* Modal Header */}
   <div className="p-6 border-b border-rule flex items-center justify-between">
   <div>
@@ -388,7 +388,7 @@ export default function StaffDetailPage() {
   </div>
   <button
   onClick={() => setIsEditingPermissions(false)}
-  className="p-1 rounded-lg text-muted hover:bg-canvas hover:text-muted transition-all"
+  className="p-1 rounded-control text-muted hover:bg-canvas hover:text-muted transition-all"
   aria-label="Close modal"
   >
   <XMarkIcon className="w-5 h-5" />
@@ -410,7 +410,7 @@ export default function StaffDetailPage() {
   type="button"
   key={perm}
   onClick={() => togglePermission(perm)}
-  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+  className={`px-3 py-1.5 rounded-control text-xs font-medium transition-all ${
   isSelected
   ? 'bg-wash text-action border border-action/30'
   : 'bg-canvas text-muted hover:bg-rule border border-transparent'

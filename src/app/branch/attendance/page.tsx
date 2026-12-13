@@ -71,7 +71,7 @@ export default function BranchAttendancePage() {
   <div className="space-y-5">
   {/* Hero */}
   <div className="rounded-tile p-6 bg-[#EBF4FF]">
-  <h1 className="text-2xl font-bold text-[var(--color-action-press)]">{t('attendance.attendance')}</h1>
+  <h1 className="font-display text-[19px] tracking-[-0.01em] text-[var(--color-action-press)]">{t('attendance.attendance')}</h1>
   <p className="text-sm font-medium text-[var(--color-action)] mt-1">{records.length} {t('staffMgmt.records')}</p>
   </div>
 
@@ -79,7 +79,7 @@ export default function BranchAttendancePage() {
   <div className="flex flex-wrap gap-2">
   {statuses.map(s => (
   <button key={s} onClick={() => setFilter(s)}
-  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+  className={`px-3 py-1.5 rounded-control text-xs font-semibold transition-all ${
   filter === s ? 'text-white' : 'bg-tile border border-rule text-muted hover:bg-canvas'
   }`}
   style={filter === s ? { backgroundColor: 'var(--color-action)' } : {}}>
@@ -124,21 +124,21 @@ export default function BranchAttendancePage() {
   <div className="flex gap-1.5">
   {r.status === 'PENDING' && <>
   <button onClick={() => handleAction(r.id, 'approve-clock-in')} disabled={!!actionId}
-  className="p-1.5 rounded-lg border border-action/30 text-action hover:bg-wash disabled:opacity-50">
+  className="p-1.5 rounded-control border border-action/30 text-action hover:bg-wash disabled:opacity-50">
   <CheckCircleIcon className="w-4 h-4" />
   </button>
   <button onClick={() => handleAction(r.id, 'reject-clock-in')} disabled={!!actionId}
-  className="p-1.5 rounded-lg border border-accent/30 text-accent hover:bg-accent-wash disabled:opacity-50">
+  className="p-1.5 rounded-control border border-accent/30 text-accent hover:bg-accent-wash disabled:opacity-50">
   <XCircleIcon className="w-4 h-4" />
   </button>
   </>}
   {r.status === 'CLOCKED_OUT' && <>
   <button onClick={() => handleAction(r.id, 'approve-clock-out')} disabled={!!actionId}
-  className="p-1.5 rounded-lg border border-action/30 text-action hover:bg-wash disabled:opacity-50">
+  className="p-1.5 rounded-control border border-action/30 text-action hover:bg-wash disabled:opacity-50">
   <CheckCircleIcon className="w-4 h-4" />
   </button>
   <button onClick={() => handleAction(r.id, 'reject-clock-out')} disabled={!!actionId}
-  className="p-1.5 rounded-lg border border-accent/30 text-accent hover:bg-accent-wash disabled:opacity-50">
+  className="p-1.5 rounded-control border border-accent/30 text-accent hover:bg-accent-wash disabled:opacity-50">
   <XCircleIcon className="w-4 h-4" />
   </button>
   </>}

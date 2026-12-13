@@ -53,7 +53,7 @@ export default function SystemAdminTopbar({ onMenuClick }: SystemAdminTopbarProp
         <div className="flex items-center gap-3">
         <button
           onClick={onMenuClick}
-          className="lg:hidden p-2 rounded-lg hover:bg-canvas transition-colors"
+          className="lg:hidden p-2 rounded-control hover:bg-canvas transition-colors"
           aria-label="Open sidebar"
         >
           <svg className="w-5 h-5 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -79,7 +79,7 @@ export default function SystemAdminTopbar({ onMenuClick }: SystemAdminTopbarProp
           <div className="relative" ref={notifRef}>
           <button
               onClick={() => setShowNotifications(!showNotifications)}
-              className="relative p-2 text-muted hover:bg-canvas rounded-lg transition-all"
+              className="relative p-2 text-muted hover:bg-canvas rounded-control transition-all"
               aria-label="Notifications"
             >
             <BellIcon className="w-6 h-6" />
@@ -92,7 +92,7 @@ export default function SystemAdminTopbar({ onMenuClick }: SystemAdminTopbarProp
 
           {/* Notifications Dropdown */}
             {showNotifications && (
-              <div className="absolute right-0 mt-2 w-80 bg-tile rounded-control shadow-lg border border-rule py-2 z-50">
+              <div className="absolute right-0 mt-2 w-80 bg-tile rounded-control shadow-sm border border-rule py-2 z-50">
               <div className="px-4 py-3 border-b border-rule">
                 <h3 className="font-bold text-ink">
                   {t('common.notifications')}
@@ -129,7 +129,7 @@ export default function SystemAdminTopbar({ onMenuClick }: SystemAdminTopbarProp
           <div className="relative" ref={profileRef}>
           <button
               onClick={() => setShowProfile(!showProfile)}
-              className="flex items-center gap-3 p-2 hover:bg-canvas rounded-lg transition-all"
+              className="flex items-center gap-3 p-2 hover:bg-canvas rounded-control transition-all"
             >
             <div className="text-right hidden sm:block">
               <p className="text-sm font-semibold text-ink">
@@ -146,7 +146,7 @@ export default function SystemAdminTopbar({ onMenuClick }: SystemAdminTopbarProp
 
           {/* Profile Dropdown */}
             {showProfile && (
-              <div className="absolute right-0 mt-2 w-64 bg-tile rounded-control shadow-lg border border-rule py-2 z-50">
+              <div className="absolute right-0 mt-2 w-64 bg-tile rounded-control shadow-sm border border-rule py-2 z-50">
               <div className="px-4 py-3 border-b border-rule">
                 <p className="font-bold text-ink">System Admin</p>
                 <p className="text-sm text-muted">{user?.email}</p>

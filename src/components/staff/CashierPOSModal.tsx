@@ -182,7 +182,7 @@ export default function CashierPOSModal({
   const tabBtn = (key: 'verify' | 'record', icon: React.ReactNode, label: string) => (
     <button
       onClick={() => setTab(key)}
-      className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-medium rounded-lg transition-all ${
+      className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-medium rounded-control transition-all ${
         tab === key ? 'bg-action-press text-white shadow-sm' : 'text-muted hover:text-ink bg-canvas'
       }`}
     >
@@ -197,7 +197,7 @@ export default function CashierPOSModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0" onClick={onClose} />
 
-      <div className="relative bg-tile rounded-tile shadow-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <div className="relative bg-tile rounded-tile shadow-sm w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-start justify-between p-6 border-b border-rule">
           <div>
@@ -215,7 +215,7 @@ export default function CashierPOSModal({
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-canvas text-muted hover:text-muted transition-colors"
+            className="p-1.5 rounded-control hover:bg-canvas text-muted hover:text-muted transition-colors"
             aria-label={t('common.close') || 'Close'}
           >
             <XMarkIcon className="w-[18px] h-[18px]" />
@@ -429,7 +429,7 @@ export default function CashierPOSModal({
                         onChange={(e) => setAmountReceived(e.target.value)}
                         className="w-full px-3 py-2.5 rounded-control border border-rule text-sm focus:outline-none focus:ring-2"
                       />
-                      <div className="flex justify-between text-sm rounded-lg bg-canvas px-3 py-2">
+                      <div className="flex justify-between text-sm rounded-control bg-canvas px-3 py-2">
                         <span className="text-muted">{t('cashier.change')}</span>
                         <span className={`font-semibold ${change > 0 ? 'text-action' : 'text-ink'}`}>
                           {formatCurrency(change)}

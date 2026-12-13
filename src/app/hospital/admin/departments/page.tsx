@@ -139,7 +139,7 @@ export default function HospitalAdminDepartmentsPage() {
   <div className="rounded-tile px-6 py-7 flex items-start justify-between" style={{ background: 'var(--color-wash)' }}>
   <div className="space-y-3">
   <div>
-  <h1 className="text-2xl sm:text-3xl font-bold" style={{ color: NAVY }}>{t('hospital.departments')}</h1>
+  <h1 className="text-2xl sm:font-display text-[24px] tracking-[-0.02em]" style={{ color: NAVY }}>{t('hospital.departments')}</h1>
   <p className="mt-1 text-sm font-medium" style={{ color: 'var(--color-action)' }}>
   {t('hospital.departmentsSubtitle')}
   </p>
@@ -186,7 +186,7 @@ export default function HospitalAdminDepartmentsPage() {
   const RowIcon = row.icon;
   return (
   <div key={row.label} className="flex items-center gap-3">
-  <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style={{ background: `${group.color}12` }}>
+  <div className="w-7 h-7 rounded-control flex items-center justify-center shrink-0" style={{ background: `${group.color}12` }}>
   <RowIcon size={14} style={{ color: group.color }} />
   </div>
   <p className="text-sm text-muted">
@@ -217,19 +217,19 @@ export default function HospitalAdminDepartmentsPage() {
   value={search}
   onChange={e => setSearch(e.target.value)}
   placeholder={t('hospital.searchPlaceholder')}
-  className="w-full pl-9 pr-3 py-2 text-sm border border-rule rounded-lg bg-tile focus:outline-none focus:ring-2 focus:ring-action/30"
+  className="w-full pl-9 pr-3 py-2 text-sm border border-rule rounded-control bg-tile focus:outline-none focus:ring-2 focus:ring-action/30"
   />
   </div>
   </div>
   <div>
   <label className="block text-xs font-semibold text-muted mb-1">{t('hospital.selectDepartment')}</label>
-  <select value={dept} onChange={e => setDept(e.target.value)} className="w-full px-3 py-2 text-sm border border-rule rounded-lg bg-tile text-muted focus:outline-none focus:ring-2 focus:ring-action/30">
+  <select value={dept} onChange={e => setDept(e.target.value)} className="w-full px-3 py-2 text-sm border border-rule rounded-control bg-tile text-muted focus:outline-none focus:ring-2 focus:ring-action/30">
   {departments.map(d => <option key={d} value={d}>{d}</option>)}
   </select>
   </div>
   <div>
   <label className="block text-xs font-semibold text-muted mb-1">{t('hospital.availability')}</label>
-  <select value={availability} onChange={e => setAvailability(e.target.value)} className="w-full px-3 py-2 text-sm border border-rule rounded-lg bg-tile text-muted focus:outline-none focus:ring-2 focus:ring-action/30">
+  <select value={availability} onChange={e => setAvailability(e.target.value)} className="w-full px-3 py-2 text-sm border border-rule rounded-control bg-tile text-muted focus:outline-none focus:ring-2 focus:ring-action/30">
   <option value="All">{t('hospital.all')}</option>
   <option value="Available">{t('hospital.available')}</option>
   <option value="Unavailable">{t('hospital.unavailable')}</option>

@@ -79,7 +79,7 @@ export default function AuditLogsPage() {
   <div className="space-y-6">
   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
   <div>
-  <h1 className="text-2xl font-bold text-ink">System Audit Logs</h1>
+  <h1 className="font-display text-[19px] tracking-[-0.01em] text-ink">System Audit Logs</h1>
   <p className="text-sm text-muted mt-1">
   Monitor all critical actions across the platform ({total} records).
   </p>
@@ -92,7 +92,7 @@ export default function AuditLogsPage() {
   <select
   value={outcomeFilter}
   onChange={(e) => setOutcomeFilter(e.target.value)}
-  className="px-3 py-2 rounded-lg border border-rule bg-tile text-sm text-ink focus:outline-none focus:ring-2 focus:ring-action"
+  className="px-3 py-2 rounded-control border border-rule bg-tile text-sm text-ink focus:outline-none focus:ring-2 focus:ring-action"
   >
   <option value="">All outcomes</option>
   <option value="SUCCESS">Success</option>
@@ -101,7 +101,7 @@ export default function AuditLogsPage() {
   <select
   value={limit}
   onChange={(e) => setLimit(parseInt(e.target.value))}
-  className="px-3 py-2 rounded-lg border border-rule bg-tile text-sm text-ink focus:outline-none focus:ring-2 focus:ring-action"
+  className="px-3 py-2 rounded-control border border-rule bg-tile text-sm text-ink focus:outline-none focus:ring-2 focus:ring-action"
   >
   <option value={50}>50 rows</option>
   <option value={100}>100 rows</option>
@@ -110,7 +110,7 @@ export default function AuditLogsPage() {
   <button
   onClick={fetchLogs}
   disabled={loading}
-  className="px-3 py-2 rounded-lg bg-action hover:bg-action/90 text-white text-sm font-medium flex items-center gap-1.5 disabled:opacity-50"
+  className="px-3 py-2 rounded-control bg-action hover:bg-action/90 text-white text-sm font-medium flex items-center gap-1.5 disabled:opacity-50"
   >
   <ArrowPathIcon className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
   </button>

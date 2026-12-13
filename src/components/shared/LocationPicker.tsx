@@ -254,7 +254,7 @@ export default function LocationPicker({
             type="button"
             onClick={handleUseMyLocation}
             disabled={gpsLoading}
-            className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-action/30 text-action hover:bg-wash disabled:opacity-50 transition-all"
+            className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-control border border-action/30 text-action hover:bg-wash disabled:opacity-50 transition-all"
           >
             {gpsLoading
               ? <ArrowPathIcon className="w-3.5 h-3.5 animate-spin" />
@@ -291,7 +291,7 @@ export default function LocationPicker({
 
       {/* Coordinate display */}
       {hasPinned ? (
-        <div className="flex items-center gap-2 px-3 py-2 bg-wash border border-action/30 rounded-lg">
+        <div className="flex items-center gap-2 px-3 py-2 bg-wash border border-action/30 rounded-control">
           <MapPinIcon className="w-4 h-4 text-action shrink-0" />
           <span className="text-xs text-action font-medium">
             Lat: {latitude?.toFixed(6)} &nbsp;|&nbsp; Lng: {longitude?.toFixed(6)}
@@ -301,7 +301,7 @@ export default function LocationPicker({
           </span>
         </div>
       ) : (
-        <div className="flex items-center gap-2 px-3 py-2 bg-accent-wash border border-accent/30 rounded-lg">
+        <div className="flex items-center gap-2 px-3 py-2 bg-accent-wash border border-accent/30 rounded-control">
           <MapPinIcon className="w-4 h-4 text-accent shrink-0" />
           <span className="text-xs text-accent">No location pinned yet — click the map above</span>
         </div>

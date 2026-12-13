@@ -86,7 +86,7 @@ export default function DoctorMessagesPage() {
   <div className="max-w-7xl mx-auto p-4 lg:p-8 h-[calc(100vh-140px)] flex flex-col gap-6">
   {/* Hero */}
   <div className="rounded-tile px-8 py-8 shrink-0" style={{ background: 'var(--color-wash)' }}>
-  <h1 className="text-3xl font-bold tracking-tight" style={{ color: 'var(--color-action-press)' }}>
+  <h1 className="font-display text-[24px] tracking-[-0.02em]" style={{ color: 'var(--color-action-press)' }}>
   {t('hospital.doctorMessagingHub', 'Notifications & Messages')}
   </h1>
   <p className="mt-1 text-sm font-medium" style={{ color: 'var(--color-action)' }}>

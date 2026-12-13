@@ -100,7 +100,7 @@ export default function PatientRegistrationPage() {
   <div className="space-y-6">
   {/* Hero */}
   <div className="rounded-tile px-8 py-7" style={{ background: 'var(--color-wash)' }}>
-  <h1 className="text-3xl font-bold" style={{ color: NAVY }}>Patient Search &amp; Registration</h1>
+  <h1 className="font-display text-[24px] tracking-[-0.02em]" style={{ color: NAVY }}>Patient Search &amp; Registration</h1>
   <p className="mt-1 text-sm font-medium" style={{ color: TEAL }}>
   Search the national database using National ID or Phone Number to register and link a patient to this hospital.
   </p>
@@ -133,7 +133,7 @@ export default function PatientRegistrationPage() {
   <p className="mt-1 text-xs text-accent">Check the ID or phone number and try again, or use Walk-in Registration to add a new patient.</p>
   </div>
   <button onClick={handleReset}
-  className="mt-1 rounded-lg border border-accent/30 bg-tile px-4 py-2 text-xs font-semibold text-accent hover:bg-accent-wash">
+  className="mt-1 rounded-control border border-accent/30 bg-tile px-4 py-2 text-xs font-semibold text-accent hover:bg-accent-wash">
   Clear &amp; Search Again
   </button>
   </div>

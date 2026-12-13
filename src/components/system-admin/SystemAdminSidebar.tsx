@@ -73,7 +73,7 @@ export default function SystemAdminSidebar({ open = false, onClose, collapsed = 
           <div className="flex items-center gap-1">
             <button
               onClick={onClose}
-              className="lg:hidden p-1 rounded-lg transition-colors"
+              className="lg:hidden p-1 rounded-control transition-colors"
               style={{ color: 'var(--color-muted)' }}
               aria-label="Close sidebar"
             >
@@ -81,7 +81,7 @@ export default function SystemAdminSidebar({ open = false, onClose, collapsed = 
             </button>
             <button
               onClick={onToggleCollapsed}
-              className="hidden lg:flex p-1.5 rounded-lg transition-colors"
+              className="hidden lg:flex p-1.5 rounded-control transition-colors"
               style={{ color: 'var(--color-muted)' }}
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}

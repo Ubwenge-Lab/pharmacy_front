@@ -84,17 +84,43 @@ export default function PharmacyPopup({ pharmacy, onViewDetails, onClose }: Prop
       </div>
 
       {/* Footer CTA */}
-      {onViewDetails && (
-        <div className="px-4 pb-4">
+      <div className="px-4 pb-4 flex gap-2">
+        {(() => {
+          // Navigation is not built into the map — no routing engine, and
+          // turn-by-turn is a solved problem in native apps. Hand off instead:
+          // a universal Maps link opens the phone's own navigator with the
+          // branch as the destination.
+          const destination =
+            pharmacy.latitude != null && pharmacy.longitude != null
+              ? `${pharmacy.latitude},${pharmacy.longitude}`
+              : encodeURIComponent(pharmacy.address ?? pharmacy.name);
+          const directionsUrl =
+            pharmacy.latitude != null && pharmacy.longitude != null
+              ? `https://www.google.com/maps/dir/?api=1&destination=${destination}&travelmode=driving`
+              : `https://www.google.com/maps/search/?api=1&query=${destination}`;
+
+          return (
+            <a
+              href={directionsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 py-2.5 rounded-control border border-rule text-center text-[12px] font-semibold text-action hover:bg-canvas"
+            >
+              Directions
+            </a>
+          );
+        })()}
+
+        {onViewDetails && (
           <button
             onClick={() => onViewDetails(pharmacy.id)}
-            className="w-full py-2.5 rounded-control text-white text-sm font-semibold transition-all hover:opacity-90 active:scale-95"
+            className="flex-1 py-2.5 rounded-control text-white text-[12px] font-semibold transition-all hover:opacity-90 active:scale-95"
             style={{ background: 'var(--color-action-press)' }}
           >
-            View Full Details →
+            View details
           </button>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

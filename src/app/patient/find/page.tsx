@@ -265,6 +265,17 @@ export default function FindMedicinePage() {
                   )}
 
                   <div className="ml-auto flex gap-1.5">
+                    <a
+                      href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+                        `${row.branchName}, ${row.address}`,
+                      )}&travelmode=driving`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-control border border-rule px-2.5 py-1 text-[10.5px] font-semibold text-muted"
+                    >
+                      <MapPinIcon className="h-3.5 w-3.5" aria-hidden />
+                      Directions
+                    </a>
                     <button
                       type="button"
                       onClick={() => void choose(row, 'PICKUP')}

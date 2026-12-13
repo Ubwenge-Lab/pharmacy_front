@@ -1,75 +1,49 @@
+// src/components/patient/PatientTopbar.tsx
 'use client';
 
-import { useTranslation } from 'react-i18next';
-import { BellIcon, ShoppingCartIcon, Bars3Icon } from '@heroicons/react/24/outline';
-import Link from 'next/link';
+import { Bars3Icon } from '@heroicons/react/24/outline';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
-import UserAccountBlock from '@/components/shared/UserAccountBlock';
-import { useCart } from '@/context/CartContext';
-import { useUnreadNotifications } from '@/hooks/useUnreadNotifications';
-import SupportButton from '@/components/patient/SupportButton';
+import { useAuth } from '@/context/AuthContext';
 
-interface PatientTopbarProps {
-  onMenuClick?: () => void;
-}
-
-export default function PatientTopbar({ onMenuClick }: PatientTopbarProps) {
-  const { t } = useTranslation();
-  const { getItemCount } = useCart();
-  const { unreadCount } = useUnreadNotifications('patient');
-
-  const cartCount = getItemCount();
+/**
+ * Patient top bar — name and role, never the email.
+ * Sign-out lives in the sidebar footer, as on the other portals.
+ */
+export default function PatientTopbar({ onMenuClick }: { onMenuClick?: () => void }) {
+  const { user } = useAuth();
+  const name = [user?.profile?.firstName, user?.profile?.lastName].filter(Boolean).join(' ') || 'Patient';
+  const initials = `${user?.profile?.firstName?.charAt(0) ?? ''}${user?.profile?.lastName?.charAt(0) ?? ''}` || 'U';
 
   return (
-    <header className="sticky top-0 z-30 h-14 border-b border-rule bg-canvas flex items-center justify-between px-4 lg:px-6">
-      <div className="flex items-center gap-3">
-        <button
-          onClick={onMenuClick}
-          className="lg:hidden rounded-control p-2 hover:bg-tile transition-colors"
-          aria-label="Open sidebar"
-        >
-          <Bars3Icon className="h-[18px] w-[18px] text-muted" />
-        </button>
-        <p className="font-display text-[15px] tracking-[-0.01em] text-ink">
-          {t('topbar.eVuzeHealthcare')}
-        </p>
-      </div>
-
-      <div className="flex items-center gap-2 lg:gap-3">
-        {/* Support lives here, not in a floating bubble: above a bottom dock there
-            is no corner of a phone screen that stays clear of content. */}
-        <SupportButton />
-
-        <LanguageSwitcher />
-
-        <Link href="/patient/cart">
+    <div className="sticky top-0 z-30 border-b border-rule bg-canvas/90 px-4 py-2.5 backdrop-blur-sm lg:px-6">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2">
           <button
-            className="relative rounded-control p-2 hover:bg-tile transition-colors"
-            aria-label="View shopping cart"
+            onClick={onMenuClick}
+            className="rounded-control p-1.5 text-muted transition-colors hover:bg-tile lg:hidden"
+            aria-label="Open menu"
           >
-            <ShoppingCartIcon className="h-[18px] w-[18px] text-muted" />
-            {cartCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold tabular-nums text-white">
-                {cartCount}
-              </span>
-            )}
+            <Bars3Icon className="h-5 w-5" />
           </button>
-        </Link>
+          <p className="truncate text-[11px] text-muted">
+            E-Vuze healthcare<span className="mx-1.5 text-rule">/</span>
+            <span className="text-ink">Patient portal</span>
+          </p>
+        </div>
 
-        <Link href="/patient/notifications">
-          <button
-            className="relative rounded-control p-2 hover:bg-tile transition-colors"
-            aria-label="Notifications"
-          >
-            <BellIcon className="h-[18px] w-[18px] text-muted" />
-            {unreadCount > 0 && (
-              <span className="absolute top-1 right-1 w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--color-accent)' }} />
-            )}
-          </button>
-        </Link>
-
-        <UserAccountBlock />
+        <div className="flex shrink-0 items-center gap-2">
+          <LanguageSwitcher />
+          <div className="flex items-center gap-2 rounded-control border border-rule bg-tile px-2 py-1">
+            <span className="grid h-6 w-6 place-items-center rounded-full bg-wash text-[9px] font-semibold uppercase text-action">
+              {initials}
+            </span>
+            <span className="hidden min-w-0 sm:block">
+              <span className="block max-w-[150px] truncate text-[10.5px] font-semibold leading-tight text-ink">{name}</span>
+              <span className="block text-[8.5px] uppercase tracking-[0.1em] text-muted">Patient</span>
+            </span>
+          </div>
+        </div>
       </div>
-    </header>
+    </div>
   );
 }

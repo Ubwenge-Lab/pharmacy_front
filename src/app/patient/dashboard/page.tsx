@@ -1,28 +1,16 @@
 // src/app/patient/dashboard/page.tsx
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useTranslation } from 'react-i18next';
-import api from '@/lib/api';
-import toast from 'react-hot-toast';
-import { useAuth } from '@/context/AuthContext';
 import dynamic from 'next/dynamic';
-import { Order } from '@/types';
-import {
-  MagnifyingGlassIcon,
-  ClipboardDocumentListIcon,
-  BellIcon,
-  ChevronRightIcon,
-} from '@heroicons/react/24/outline';
-import { formatCurrency } from '@/lib/currency';
+import api from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
 import { fetchPharmacyLocations } from '@/services/pharmacies';
 import { PharmacyLocation, DEFAULT_CENTER, DEFAULT_ZOOM } from '@/features/map/pharmacyData';
 import { MapSkeleton } from '@/components/map/MapStates';
-import { Button, Kpi, Panel, PanelBody, PanelHeader, Tag, EmptyState, cn } from '@/components/ui';
-import { PageHeading } from '@/components/patient/PatientShell';
+import PageHeader from '@/components/shell/PageHeader';
 
 const MapView = dynamic(() => import('@/components/map/MapView'), {
   ssr: false,
@@ -30,315 +18,251 @@ const MapView = dynamic(() => import('@/components/map/MapView'), {
 });
 
 /**
- * The patient's home screen.
+ * Patient home.
  *
- * The old version greeted by email local-part ("Good evening, patient-0000091"),
- * promised "Your health metrics are looking excellent today" from a hardcoded
- * string, and spent the top half of a phone screen on a decorative banner. The
- * greeting now uses the profile's first name and the banner is gone; what is
- * left is what the patient came to do: find medicine, see the order in flight,
- * and their two counts.
+ * Rebuilt on the same pattern as the staff and hospital dashboards: a greeting
+ * with a facts strip, live orders as a work list with two-line rows, one dark
+ * "next up" card, and a framed rail for the map. The previous version opened
+ * with three metric tiles of different colours and a full-bleed Leaflet canvas,
+ * which is what made the patient area feel like a different product.
  */
 
 const LIVE = ['PENDING', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'READY_FOR_PICKUP'];
 const DONE = ['DELIVERED', 'COMPLETED', 'CANCELLED'];
 
+interface Order {
+  id: string;
+  orderNumber?: string;
+  status: string;
+  total?: number;
+  totalAmount?: number;
+  createdAt?: string;
+  deliveryAddress?: string | null;
+  pharmacy?: { name?: string } | null;
+  items?: { quantity?: number; medication?: { name?: string } | null }[];
+  orderItems?: { quantity?: number; medication?: { name?: string } | null }[];
+}
+
+const human = (value?: string) => (value ?? '').toLowerCase().replace(/_/g, ' ');
+
+const age = (iso?: string) => {
+  if (!iso) return '';
+  const hours = Math.floor((Date.now() - new Date(iso).getTime()) / 3_600_000);
+  if (hours < 1) return 'just now';
+  if (hours < 24) return `${hours}h`;
+  return `${Math.floor(hours / 24)}d`;
+};
+
 export default function PatientDashboard() {
-  const { t } = useTranslation();
-  const router = useRouter();
   const { user } = useAuth();
-  const firstName = user?.profile?.firstName || user?.email?.split('@')[0] || 'there';
-
-  const statusLabel = (status: string) => {
-    const map: Record<string, string> = {
-      PENDING: t('orders2.statusPending', 'Pending'),
-      ACCEPTED: t('orders2.statusAccepted', 'Accepted'),
-      PREPARING: t('orders2.statusPreparing', 'Preparing'),
-      OUT_FOR_DELIVERY: t('orders2.statusOutForDelivery', 'Out for delivery'),
-      READY_FOR_PICKUP: t('orders2.statusReadyForPickup', 'Ready for pickup'),
-      DELIVERED: t('orders2.statusDelivered', 'Delivered'),
-      CANCELLED: t('orders2.statusCancelled', 'Cancelled'),
-      COMPLETED: t('orders2.statusDelivered', 'Delivered'),
-    };
-    return map[status] ?? status;
-  };
-
-  const greeting = () => {
-    const h = new Date().getHours();
-    if (h < 12) return t('dashboard.goodMorning', 'Good morning');
-    if (h < 17) return t('dashboard.goodAfternoon', 'Good afternoon');
-    return t('dashboard.goodEvening', 'Good evening');
-  };
+  const router = useRouter();
 
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [ordersFailed, setOrdersFailed] = useState(false);
-  const [mapPharmacies, setMapPharmacies] = useState<PharmacyLocation[]>([]);
+  const [pharmacies, setPharmacies] = useState<PharmacyLocation[]>([]);
   const [mapLoading, setMapLoading] = useState(true);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const firstName = user?.profile?.firstName || user?.email?.split('@')[0] || 'there';
 
   useEffect(() => {
+    let cancelled = false;
     (async () => {
       try {
         const res = await api.get<Order[]>('/orders/my-orders');
-        setOrders(Array.isArray(res.data) ? res.data : []);
+        if (!cancelled) setOrders(res.data ?? []);
       } catch {
-        setOrdersFailed(true);
-        setOrders([]);
-        toast.error(t('errors.failedToLoadOrders', 'Could not load your orders'));
+        if (!cancelled) {
+          setOrders([]);
+          setOrdersFailed(true);
+        }
       }
-    })();
-    (async () => {
       try {
         const data = await fetchPharmacyLocations();
-        setMapPharmacies((data ?? []).slice(0, 6));
+        if (!cancelled) setPharmacies(data ?? []);
       } catch {
-        setMapPharmacies([]);
+        if (!cancelled) setPharmacies([]);
       } finally {
-        setMapLoading(false);
+        if (!cancelled) setMapLoading(false);
       }
     })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const liveOrders = useMemo(
-    () =>
-      (orders ?? [])
-        .filter((o) => LIVE.includes(o.status))
-        .sort((a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime()),
-    [orders],
-  );
-  const completed = (orders ?? []).filter((o) => DONE.includes(o.status)).length;
-  const recent = (orders ?? []).slice(0, 3);
-  const nextOrder = liveOrders[0];
+  const live = useMemo(() => (orders ?? []).filter((order) => LIVE.includes(order.status)), [orders]);
+  const completed = (orders ?? []).filter((order) => DONE.includes(order.status)).length;
+  const nextOrder = live[0];
+
+  const greeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  };
 
   return (
-    <div className="space-y-3 lg:space-y-4">
-      <PageHeading
+    <div className="flex flex-col gap-3">
+      <PageHeader
+        eyebrow="Patient · today"
         title={`${greeting()}, ${firstName}.`}
         lede={
-          orders === null
-            ? t('dashboard.healthMetrics', 'Your medicines and orders in one place.')
-            : liveOrders.length > 0
-              ? `${liveOrders.length} order${liveOrders.length === 1 ? '' : 's'} in progress. The latest is ${statusLabel(nextOrder.status).toLowerCase()}.`
-              : t('dashboard.startShopping', 'Nothing on order. Find a pharmacy near you to start.')
+          live.length > 0
+            ? `${live.length} ${live.length === 1 ? 'order is' : 'orders are'} moving. The latest is below.`
+            : 'Nothing on its way right now. Find what is in stock near you.'
         }
-        action={
-          <Link href="/patient/search" className="hidden sm:block">
-            <Button size="md">
-              <MagnifyingGlassIcon className="h-4 w-4" aria-hidden />
-              {t('dashboard.browseNearbyPharmacies', 'Find a pharmacy')}
-            </Button>
+        facts={[
+          { label: 'Active', value: String(live.length) },
+          { label: 'Completed', value: String(completed) },
+          { label: 'Pharmacies', value: String(pharmacies.length) },
+        ]}
+        actions={
+          <Link href="/patient/find" className="rounded-control bg-action px-3 py-1.5 text-[11.5px] font-semibold text-white">
+            Find medicine
           </Link>
         }
       />
 
-      {/* The one place to start on a phone: full-width primary, above the fold. */}
-      <Link
-        href="/patient/search"
-        className="flex min-h-[52px] items-center justify-center gap-2.5 rounded-tile border border-action bg-action px-4 text-[13.5px] font-semibold text-white transition-colors hover:bg-action-press sm:hidden"
-      >
-        <MagnifyingGlassIcon className="h-5 w-5" aria-hidden />
-        {t('dashboard.browseNearbyPharmacies', 'Find a pharmacy')}
-      </Link>
-
-      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-        <Kpi
-          label={t('analytics.activeOrders', 'In progress')}
-          value={orders === null ? '—' : String(liveOrders.length)}
-          context={liveOrders.length > 0 ? statusLabel(nextOrder.status) : 'nothing in flight'}
-          tone={liveOrders.length > 0 ? 'lead' : 'default'}
-        />
-        <Kpi
-          label={t('orders2.orderCompleted', 'Completed')}
-          value={orders === null ? '—' : String(completed)}
-          context={`${(orders ?? []).length} order${(orders ?? []).length === 1 ? '' : 's'} in total`}
-        />
-        <Kpi
-          label={t('dashboard.nearbyPharmacies', 'Pharmacies')}
-          value={mapLoading ? '—' : String(mapPharmacies.length)}
-          context="shown on the map"
-          className="hidden lg:block"
-        />
-        <Kpi
-          label={t('orders2.inProgressOrders', 'Live now')}
-          value={nextOrder ? statusLabel(nextOrder.status) : '—'}
-          context={nextOrder ? `#${nextOrder.id.slice(0, 8)} · see the card below` : 'no order in flight'}
-          className="hidden lg:block"
-        />
-      </div>
-
-      {/* Live order: the thing a patient opens the app for. */}
-      {nextOrder && (
-        <Panel className="border-action/40">
-          <PanelBody className="flex items-center gap-3 py-3">
-            <div className="min-w-0 flex-1">
-              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">
-                {t('orders2.inProgressOrders', 'Latest order')} · #{nextOrder.id.slice(0, 8)}
-              </p>
-              <p className="mt-0.5 truncate text-[13.5px] font-semibold text-ink">
-                {nextOrder.pharmacy?.name ?? '—'}
-              </p>
-              <p className="mt-0.5 text-[11.5px] text-muted">
-                {statusLabel(nextOrder.status)} · {formatCurrency(nextOrder.total)}
-              </p>
-            </div>
-            <Link href={`/patient/orders/${nextOrder.id}`}>
-              <Button size="sm" variant="secondary">
-                {t('common.view', 'Track')}
-                <ChevronRightIcon className="h-3.5 w-3.5" aria-hidden />
-              </Button>
-            </Link>
-          </PanelBody>
-        </Panel>
-      )}
-
-      <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-12">
-        {/* Recent orders */}
-        <Panel className="lg:col-span-7">
-          <PanelHeader
-            title={t('dashboard.recentMedicalOrders', 'Recent orders')}
-            action={
-              <Link href="/patient/orders" className="flex min-h-11 items-center text-[11.5px] font-semibold text-action hover:underline">
-                {t('common.viewAll', 'View all')}
+      <div className="grid grid-cols-12 items-start gap-3">
+        <div className="col-span-12 flex flex-col gap-3 lg:col-span-8">
+          {/* live orders */}
+          <section className="overflow-hidden rounded-tile border border-rule bg-tile">
+            <div className="flex items-baseline justify-between border-b border-rule px-4 py-2.5">
+              <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">Live orders</p>
+              <Link href="/patient/orders" className="text-[10.5px] font-semibold text-action">
+                All orders →
               </Link>
-            }
-          />
-          {orders === null ? (
-            <PanelBody className="space-y-2">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="h-[58px] animate-pulse rounded bg-canvas" />
-              ))}
-            </PanelBody>
-          ) : recent.length === 0 ? (
-            <EmptyState
-              icon={<ClipboardDocumentListIcon className="h-7 w-7" aria-hidden />}
-              title={
-                ordersFailed
-                  ? t('errors.failedToLoadOrders', 'Could not load your orders')
-                  : t('dashboard.noOrdersYet', 'No orders yet')
-              }
-              description={
-                ordersFailed
-                  ? 'Reload the page and try again.'
-                  : t('dashboard.startShopping', 'Browse a nearby pharmacy and your first order will show up here.')
-              }
-              action={
-                !ordersFailed && (
-                  <Link href="/patient/search">
-                    <Button size="sm">{t('dashboard.browseNearbyPharmacies', 'Browse pharmacies')}</Button>
-                  </Link>
-                )
-              }
-            />
-          ) : (
-            <ul className="divide-y divide-rule">
-              {recent.map((order) => {
-                const first = order.items?.[0] ?? order.orderItems?.[0];
-                const itemCount = order.orderItems?.length ?? order.items?.length ?? 0;
-                const med = first?.medication?.name ?? '—';
-                return (
-                  <li key={order.id}>
-                    <Link
-                      href={`/patient/orders/${order.id}`}
-                      className="flex min-h-[64px] items-center gap-3 px-4 py-2.5 transition-colors hover:bg-canvas"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted tabular-nums">
-                            #{order.id.slice(0, 8)}
-                          </span>
-                          <Tag tone={DONE.includes(order.status) ? 'neutral' : 'positive'}>{statusLabel(order.status)}</Tag>
-                        </div>
-                        <p className="mt-1 truncate text-[12.5px] font-medium text-ink">
-                          {med}
-                          {itemCount > 1 ? ` +${itemCount - 1}` : ''}
-                        </p>
-                        <p className="truncate text-[11px] text-muted">
-                          {order.pharmacy?.name ?? '—'}
-                          {order.createdAt ? ` · ${new Date(order.createdAt).toLocaleDateString()}` : ''}
-                        </p>
-                      </div>
-                      <span className="shrink-0 text-[12.5px] font-semibold tabular-nums text-ink">
-                        {formatCurrency(order.total)}
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Panel>
+            </div>
 
-        {/* Map */}
-        <Panel className="overflow-hidden lg:col-span-5">
-          <PanelHeader
-            title={t('dashboard.nearbyPharmacies', 'Nearby pharmacies')}
-            action={
-              <span className="text-[10px] tabular-nums text-muted">
-                {mapLoading ? '…' : `${mapPharmacies.length} ${t('dashboard.pharmaciesOnMap', 'on the map')}`}
-              </span>
-            }
-          />
-          <div className="h-[220px] border-b border-rule">
-            {mapLoading ? (
-              <MapSkeleton />
+            {orders === null ? (
+              <div className="flex flex-col gap-2 p-4">
+                {[0, 1, 2].map((key) => (
+                  <div key={key} className="h-12 animate-pulse rounded-control bg-canvas" />
+                ))}
+              </div>
+            ) : live.length === 0 ? (
+              <div className="px-4 py-6">
+                <p className="text-[12px] font-semibold text-ink">No live orders.</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-muted">
+                  {ordersFailed
+                    ? 'Orders could not be loaded just now. Try again from the orders page.'
+                    : 'When you order from a pharmacy, its progress appears here.'}
+                </p>
+              </div>
             ) : (
-              <MapView
-                pharmacies={mapPharmacies}
-                center={DEFAULT_CENTER}
-                zoom={DEFAULT_ZOOM}
-                selectedId={selectedId}
-                onSelectPharmacy={(p) => setSelectedId(p.id)}
-                onViewDetails={(id) => router.push(`/patient/pharmacies/${id}`)}
-                className="h-full"
-              />
+              <div>
+                {live.slice(0, 5).map((order) => {
+                  const item = order.items?.[0] ?? order.orderItems?.[0];
+                  return (
+                    <button
+                      key={order.id}
+                      onClick={() => router.push('/patient/orders')}
+                      className="flex w-full items-center gap-3 border-b border-rule px-4 py-2.5 text-left last:border-b-0 hover:bg-canvas"
+                    >
+                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-wash text-[9px] font-semibold text-action">
+                        {(order.pharmacy?.name ?? 'P').charAt(0)}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[11.5px] font-semibold text-ink">
+                          {item?.medication?.name ?? 'Order'} {order.orderNumber ? `· ${order.orderNumber}` : ''}
+                        </span>
+                        <span className="block truncate text-[9.5px] text-muted">
+                          {order.pharmacy?.name ?? 'Pharmacy'} · {item?.quantity ?? 1} item
+                          {age(order.createdAt) ? ` · ${age(order.createdAt)}` : ''}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-right">
+                        <span className="block text-[11px] font-semibold tabular-nums text-ink">
+                          {order.total ?? order.totalAmount ?? 0}
+                        </span>
+                        <span className="block text-[8.5px] uppercase tracking-[0.08em] text-muted">{human(order.status)}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             )}
-          </div>
-          {mapPharmacies.length > 0 && (
-            <ul className="divide-y divide-rule">
-              {mapPharmacies.slice(0, 3).map((p) => (
-                <li key={p.id}>
-                  <button
-                    onClick={() => setSelectedId(p.id)}
-                    onDoubleClick={() => router.push(`/patient/pharmacies/${p.id}`)}
-                    aria-pressed={selectedId === p.id}
-                    className={cn(
-                      'flex min-h-11 w-full items-center gap-2 border-l-2 px-4 py-2 text-left transition-colors hover:bg-canvas',
-                      selectedId === p.id ? 'border-action bg-wash' : 'border-transparent',
-                    )}
-                  >
-                    <span
-                      aria-hidden
-                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${p.status === 'OPEN' ? 'bg-action' : 'bg-alert'}`}
-                    />
-                    <span className="min-w-0 flex-1 truncate text-[12px] text-ink">{p.name}</span>
-                    <span className="shrink-0 text-[10px] uppercase tracking-[0.08em] text-muted">
-                      {p.status === 'OPEN' ? 'Open' : 'Closed'}
-                    </span>
-                    <ChevronRightIcon className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-      </div>
 
-      {/* Secondary destinations, phone only: the dock carries the rest. */}
-      <div className="grid grid-cols-2 gap-2.5 lg:hidden">
-        <Link
-          href="/patient/orders"
-          className="flex min-h-[56px] items-center gap-2.5 rounded-tile border border-rule bg-tile px-3.5 text-[12.5px] font-medium text-ink"
-        >
-          <ClipboardDocumentListIcon className="h-5 w-5 text-muted" aria-hidden />
-          {t('patient.myOrders', 'My orders')}
-        </Link>
-        <Link
-          href="/patient/notifications"
-          className="flex min-h-[56px] items-center gap-2.5 rounded-tile border border-rule bg-tile px-3.5 text-[12.5px] font-medium text-ink"
-        >
-          <BellIcon className="h-5 w-5 text-muted" aria-hidden />
-          {t('common.notifications', 'Notifications')}
-        </Link>
+            <footer className="flex items-center justify-between border-t border-rule px-4 py-2 text-[10px] text-muted">
+              <span>Live orders only · newest first</span>
+              <span>{live.length} shown</span>
+            </footer>
+          </section>
+
+          {/* next up */}
+          {nextOrder && (
+            <section className="rounded-tile bg-action-press px-4 py-3.5 text-white">
+              <div className="flex items-baseline justify-between">
+                <p className="text-[8.5px] uppercase tracking-[0.16em] text-white/50">Next up</p>
+                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[9px] font-semibold text-white/80">
+                  {human(nextOrder.status)}
+                </span>
+              </div>
+              <p className="mt-1.5 font-display text-[16px] leading-tight">
+                {nextOrder.pharmacy?.name ?? 'Your pharmacy'}
+              </p>
+              <p className="mt-0.5 text-[10.5px] text-white/60">
+                {nextOrder.deliveryAddress ? `Delivering to ${nextOrder.deliveryAddress}` : 'Collection at the counter'}
+              </p>
+              <div className="mt-3 flex items-center gap-2">
+                <Link
+                  href="/patient/orders"
+                  className="rounded-control bg-white px-3 py-1.5 text-[10.5px] font-semibold text-action-press"
+                >
+                  Track order
+                </Link>
+                <span className="text-[9.5px] text-white/45">
+                  {nextOrder.orderNumber ?? nextOrder.id.slice(-6).toUpperCase()}
+                </span>
+              </div>
+            </section>
+          )}
+        </div>
+
+        {/* rail */}
+        <aside className="col-span-12 flex flex-col gap-3 lg:col-span-4">
+          <section className="overflow-hidden rounded-tile border border-rule bg-tile">
+            <div className="flex items-baseline justify-between px-4 py-2.5">
+              <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">Nearby pharmacies</p>
+              <span className="text-[10px] text-muted">{pharmacies.length} on the map</span>
+            </div>
+            <div className="h-[236px] border-y border-rule">
+              {mapLoading ? (
+                <MapSkeleton />
+              ) : (
+                <MapView
+                  pharmacies={pharmacies}
+                  center={DEFAULT_CENTER}
+                  zoom={DEFAULT_ZOOM}
+                  onViewDetails={(id) => router.push(`/patient/pharmacies/${id}`)}
+                  showZoomControls={false}
+                />
+              )}
+            </div>
+            <div className="flex items-center justify-between px-4 py-2">
+              <span className="text-[9.5px] text-muted">OpenStreetMap</span>
+              <Link href="/patient/search" className="text-[10.5px] font-semibold text-action">
+                Open map →
+              </Link>
+            </div>
+          </section>
+
+          <section className="rounded-tile border border-rule bg-tile p-4">
+            <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">Your account</p>
+            <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
+              Prescriptions, orders and consultations live on one record. Keep your phone number current so a pharmacy can reach
+              you.
+            </p>
+            <div className="mt-2 flex items-center gap-3">
+              <Link href="/patient/profile" className="text-[10.5px] font-semibold text-action">
+                Profile →
+              </Link>
+              <Link href="/patient/notifications" className="text-[10.5px] font-semibold text-action">
+                Notifications →
+              </Link>
+            </div>
+          </section>
+        </aside>
       </div>
     </div>
   );

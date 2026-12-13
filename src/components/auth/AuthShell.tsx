@@ -32,6 +32,10 @@ interface AuthShellProps {
   footRight?: string;
   /** Small illustrative card in the panel. Copy only — it never shows real data. */
   record?: { status: string; title: string; meta: string; steps: string[] };
+  /** Panel card that reflects the current choice (signup scope, review status). */
+  scope?: { label: string; tag: string; title: string; line: string; steps: string[]; active: number };
+  /** Short pill shown next to the card heading, e.g. "Step 1 of 2". */
+  step?: string;
   /** Wider card for forms with role-specific field sets (signup). */
   wide?: boolean;
   version?: string;
@@ -48,6 +52,8 @@ export default function AuthShell({
   footLeft = 'Signed-in staff see only their facility',
   footRight = 'Facility-scoped',
   record,
+  scope,
+  step,
   wide = false,
   version = 'Email verification · v2',
   children,
@@ -65,6 +71,25 @@ export default function AuthShell({
           <p className="auth-kicker">{kicker}</p>
           <h2 className="auth-headline">{headline}</h2>
           {lede && <p className="auth-lede">{lede}</p>}
+
+          {scope && (
+            <div className="auth-scope">
+              <div className="auth-scope-head">
+                <span>{scope.label}</span>
+                <span className="auth-scope-tag">{scope.tag}</span>
+              </div>
+              <b>{scope.title}</b>
+              <p>{scope.line}</p>
+              <div className="auth-scope-steps">
+                {scope.steps.map((label, index) => (
+                  <span key={label} className={index === scope.active ? 'is-on' : undefined}>
+                    <b>{index + 1}.</b>
+                    {label}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
           {record && (
             <div className="auth-record" aria-hidden>
               <div className="auth-record-head">
@@ -112,8 +137,8 @@ export default function AuthShell({
         </div>
 
         <div className="auth-main">
-          <div style={{ width: '100%', maxWidth: wide ? 430 : 322 }}>
-            <div className="auth-card" style={wide ? { maxWidth: 430 } : undefined}>
+          <div style={{ width: '100%', maxWidth: wide ? 360 : 322 }}>
+            <div className="auth-card" style={wide ? { maxWidth: 360 } : undefined}>
               {tab && (
                 <nav className="auth-tabs" aria-label="Sign in or create an account">
                   <Link href="/login" className={`auth-tab${tab === 'signin' ? ' is-on' : ''}`} aria-current={tab === 'signin' ? 'page' : undefined}>

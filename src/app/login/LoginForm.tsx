@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { EyeIcon, EyeSlashIcon, LockClosedIcon } from '@heroicons/react/24/outline';
 import { SUPPORT_EMAIL } from '@/lib/constants';
+import { getErrorMessage } from '@/lib/errorHandler';
 
 /**
  * Sign in — portal choice, then identifier, then password.
@@ -68,7 +69,7 @@ export default function LoginForm() {
     try {
       await login(email, password);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'That email and password did not match.');
+      setError(getErrorMessage(failure) || 'That email and password did not match.');
     } finally {
       setLoading(false);
     }
@@ -139,7 +140,11 @@ export default function LoginForm() {
               />
             </div>
 
-            {error && <p style={{ margin: '0 0 10px', fontSize: 10, color: 'var(--color-accent, #B4552D)' }}>{error}</p>}
+            {error && (
+              <p role="alert" style={{ margin: '0 0 10px', fontSize: 10, color: 'var(--color-accent, #B4552D)' }}>
+                {error}
+              </p>
+            )}
 
             <button type="submit" className="auth-btn">
               Continue
@@ -186,7 +191,11 @@ export default function LoginForm() {
               </div>
             </div>
 
-            {error && <p style={{ margin: '0 0 10px', fontSize: 10, color: 'var(--color-accent, #B4552D)' }}>{error}</p>}
+            {error && (
+              <p role="alert" style={{ margin: '0 0 10px', fontSize: 10, color: 'var(--color-accent, #B4552D)' }}>
+                {error}
+              </p>
+            )}
 
             <button type="submit" disabled={loading || password.length === 0} className="auth-btn">
               {loading ? 'Signing in…' : 'Sign in'}

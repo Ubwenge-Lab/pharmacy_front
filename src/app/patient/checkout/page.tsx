@@ -12,6 +12,7 @@ import { getErrorMessage } from '@/lib/errorHandler';
 import { ArrowLeftIcon, CheckCircleIcon, DocumentTextIcon, MapPinIcon } from '@heroicons/react/24/outline';
 import { PaymentMethod } from '@/types';
 import { formatCurrency } from '@/lib/currency';
+import { DELIVERY_FEE_ESTIMATE_RWF } from '@/lib/constants';
 import { Button, Field, Input, Panel, Tag } from '@/components/ui';
 import { PageHeading } from '@/components/patient/PatientShell';
 
@@ -29,7 +30,6 @@ import { PageHeading } from '@/components/patient/PatientShell';
  * prescription two-step (upload, then create the record).
  */
 
-const ESTIMATED_DELIVERY = 1000;
 
 export default function CheckoutPage() {
   const { t } = useTranslation();
@@ -48,7 +48,7 @@ export default function CheckoutPage() {
 
   const hasPrescription = items.some((i) => i.requiresPrescription);
   const subtotal = getTotal();
-  const deliveryFee = orderType === 'DELIVERY' ? ESTIMATED_DELIVERY : 0;
+  const deliveryFee = orderType === 'DELIVERY' ? DELIVERY_FEE_ESTIMATE_RWF : 0;
   const total = subtotal + deliveryFee;
 
   const handleUploadPrescription = async () => {
@@ -207,7 +207,7 @@ export default function CheckoutPage() {
                     <span className="mt-0.5 block text-[10.5px] text-muted">
                       {type === 'PICKUP'
                         ? t('checkout2.free', 'No delivery fee')
-                        : `${formatCurrency(ESTIMATED_DELIVERY)} ${t('checkout2.estimated', 'estimated')}`}
+                        : `${formatCurrency(DELIVERY_FEE_ESTIMATE_RWF)} ${t('checkout2.estimated', 'estimated')}`}
                     </span>
                   </button>
                 );

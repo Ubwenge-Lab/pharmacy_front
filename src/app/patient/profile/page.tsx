@@ -8,6 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '@/lib/errorHandler';
+import { buildProfilePayload } from '@/lib/profilePayload';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import { BellIcon, EyeIcon, EyeSlashIcon, LockClosedIcon, UserCircleIcon } from '@heroicons/react/24/outline';
 import { PageHeading } from '@/components/patient/PatientShell';
@@ -89,10 +90,8 @@ export default function PatientProfilePage() {
     e.preventDefault();
     setSaving(true);
     try {
-      // insuranceCoverage is set by staff after verification; the API rejects it from patients.
-      const { insuranceCoverage: _verified, ...editable } = profile;
-      void _verified;
-      await api.put('/patients/profile', editable);
+      // insuranceCoverage is set by staff after verification; an empty DOB is omitted (DTO is @IsDateString).
+      await api.put('/patients/profile', buildProfilePayload(profile));
       setSaved(profile);
       toast.success(t('success.profileUpdated', 'Profile updated'));
     } catch (error) {

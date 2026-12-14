@@ -8,6 +8,7 @@ import { CalendarIcon, CheckCircleIcon, ClockIcon, PlusIcon, MagnifyingGlassIcon
 
 import { useAuth } from '@/context/AuthContext';
 import { api, unwrapData } from '@/lib/api';
+import { normalizeAppointment } from './normalizeAppointment';
 
 const BLUE = '#1E3A8A';
 const lightBlue = 'var(--color-action)';
@@ -30,7 +31,7 @@ export default function HospitalReceptionistAppointmentListPage() {
   }
   api.get(`/hospitals/${hospitalId}/receptionist/appointments`)
   .then((res) => {
-  setQueue(unwrapData(res.data) || []);
+  setQueue((unwrapData(res.data) || []).map(normalizeAppointment));
   // Assume the API might send some stats in metadata or just fallback
   })
   .catch(() => setErrorProp('Failed to fetch appointments.'))

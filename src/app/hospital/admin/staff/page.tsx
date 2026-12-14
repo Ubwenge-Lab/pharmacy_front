@@ -180,9 +180,6 @@ export default function StaffManagementPage() {
                 className="w-[190px] rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[11.5px] text-ink placeholder:text-muted/70"
               />
             </label>
-            <Link href="/hospital/admin/staff/invite" className="rounded-control bg-action px-3 py-1.5 text-[11.5px] font-semibold text-white">
-              + Invite staff
-            </Link>
           </div>
         </div>
 
@@ -269,11 +266,8 @@ export default function StaffManagementPage() {
               New nurses and front-desk staff join through the guided onboarding flow with role verification. There is no
               invite queue in the API yet, so this panel does not claim one.
             </p>
-            <div className="mt-3 flex items-center justify-between border-t border-rule pt-2">
+            <div className="mt-3 border-t border-rule pt-2">
               <span className="text-[9.5px] text-muted">Last onboarding: not recorded</span>
-              <Link href="/hospital/admin/staff/invite" className="text-[10.5px] font-semibold text-action">
-                Manage invites
-              </Link>
             </div>
           </section>
         </div>
@@ -292,12 +286,6 @@ export default function StaffManagementPage() {
           subtitle={active.user?.email ?? undefined}
           footer={
             <div className="flex flex-col gap-2">
-              <Link
-                href="/hospital/admin/staff/invite"
-                className="rounded-control bg-action px-3 py-1.5 text-center text-[11.5px] font-semibold text-white"
-              >
-                Open onboarding &amp; role
-              </Link>
               <Link
                 href="/hospital/admin/schedule"
                 className="rounded-control border border-rule px-3 py-1.5 text-center text-[11.5px] font-semibold text-action"

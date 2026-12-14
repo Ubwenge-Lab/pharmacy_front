@@ -125,7 +125,7 @@ export default function SupportBot({ open: openProp, onOpen, onClose, showTrigge
       {withTrigger && (
         <button
           onClick={requestOpen}
-          className="fixed bottom-24 right-4 z-40 grid h-12 w-12 place-items-center rounded-full bg-action text-white shadow-[0_10px_24px_-10px_rgba(27,33,28,0.6)] transition-colors hover:bg-action-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action sm:bottom-6 sm:right-6"
+          className="fixed bottom-24 right-4 z-40 grid h-12 w-12 place-items-center rounded-full bg-action text-white shadow-[0_10px_24px_-10px_rgba(27,33,28,0.6)] transition-colors hover:bg-action-press focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30 sm:bottom-6 sm:right-6"
           aria-label={t('supportBot.contactSupport', 'Contact support')}
         >
           <ChatBubbleOvalLeftEllipsisIcon className="h-5 w-5" aria-hidden />
@@ -199,7 +199,7 @@ export default function SupportBot({ open: openProp, onOpen, onClose, showTrigge
               id="sb-category"
               value={form.category}
               onChange={(e) => setForm({ ...form, category: e.target.value as Category })}
-              className="w-full rounded-control border border-rule-strong bg-tile px-2.5 py-2 text-[12.5px] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
+              className="w-full rounded-control border border-rule-strong bg-tile px-2.5 py-2 text-[12.5px] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30"
             >
               <option value="">{t('supportBot.chooseOne', 'Choose one')}</option>
               {CATEGORIES.map((c) => (

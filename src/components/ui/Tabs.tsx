@@ -32,8 +32,8 @@ export function Tabs({
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(item.id)}
             className={cn(
-              '-mb-px min-h-8 border-b-2 px-3 text-xs font-semibold transition-colors',
-              'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action',
+              '-mb-px min-h-8 border-b-2 px-3 text-xs font-semibold transition-colors duration-[120ms]',
+              'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30',
               selected
                 ? 'border-action text-ink'
                 : 'border-transparent text-muted hover:text-ink',

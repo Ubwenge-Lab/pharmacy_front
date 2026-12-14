@@ -75,7 +75,7 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
 
       <SupportBot open={supportOpen} onOpen={() => setSupportOpen(true)} onClose={() => setSupportOpen(false)} />
 
-      <div className={`app-main min-w-0 transition-[margin] duration-300 ${collapsed ? 'is-collapsed' : ''}`}>
+      <div className={`app-main min-w-0 transition-[margin] duration-[160ms] ease-out ${collapsed ? 'is-collapsed' : ''}`}>
         <StaffTopbar onMenuClick={() => setSidebarOpen(true)} />
         <main className="px-4 py-3 lg:px-6 lg:py-4">{children}</main>
       </div>

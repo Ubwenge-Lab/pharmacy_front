@@ -29,7 +29,7 @@ import { Button, Dialog, Field, Input, Panel, Tag } from '@/components/ui';
 
 const selectClasses =
   'min-h-10 w-full rounded-control border border-rule-strong bg-tile px-3 py-2 text-sm text-ink ' +
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action';
+  'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30';
 
 function ReadOnly({ value }: { value: string | number | null | undefined }) {
   const empty = value === null || value === undefined || value === '';
@@ -281,7 +281,7 @@ export default function EditMedicationPage() {
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
                   rows={3}
-                  className="w-full resize-none rounded-control border border-rule-strong bg-tile px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
+                  className="w-full resize-none rounded-control border border-rule-strong bg-tile px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30"
                 />
               ) : (
                 <ReadOnly value={form.description} />

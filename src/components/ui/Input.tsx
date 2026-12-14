@@ -5,8 +5,8 @@ import { cn } from './cn';
 
 export const inputClasses = [
   'w-full min-h-10 rounded-control border border-rule-strong bg-tile px-3 py-2 text-sm text-ink',
-  'placeholder:text-muted/70 hover:border-muted',
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action',
+  'placeholder:text-muted/70 hover:border-muted transition-colors duration-[120ms]',
+  'focus-visible:border-action focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-action/30',
   'disabled:cursor-not-allowed disabled:bg-canvas disabled:text-muted',
   'aria-[invalid=true]:border-alert aria-[invalid=true]:shadow-[0_0_0_1px_var(--color-alert)]',
 ].join(' ');

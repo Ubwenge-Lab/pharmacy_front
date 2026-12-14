@@ -203,7 +203,7 @@ export default function PatientProfilePage() {
                   id="gender"
                   value={profile.gender}
                   onChange={(e) => setProfile({ ...profile, gender: e.target.value })}
-                  className="w-full rounded-control border border-rule-strong bg-tile px-2.5 py-2 text-[12.5px] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
+                  className="w-full rounded-control border border-rule-strong bg-tile px-2.5 py-2 text-[12.5px] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30"
                 >
                   <option value="MALE">{t('form.male', 'Male')}</option>
                   <option value="FEMALE">{t('form.female', 'Female')}</option>
@@ -232,7 +232,7 @@ export default function PatientProfilePage() {
                   id="provider"
                   value={profile.insuranceProvider}
                   onChange={(e) => setProfile({ ...profile, insuranceProvider: e.target.value })}
-                  className="w-full rounded-control border border-rule-strong bg-tile px-2.5 py-2 text-[12.5px] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
+                  className="w-full rounded-control border border-rule-strong bg-tile px-2.5 py-2 text-[12.5px] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30"
                 >
                   <option value="">{t('profile2.privatePay', 'None · paying privately')}</option>
                   <option value="RSSB">RSSB</option>

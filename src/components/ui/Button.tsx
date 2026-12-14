@@ -7,12 +7,12 @@ export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger' | 'inve
 export type ButtonSize = 'sm' | 'md';
 
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: 'border-transparent bg-action text-white hover:bg-action-press',
-  secondary: 'border-rule-strong bg-tile text-action hover:bg-canvas',
-  quiet: 'border-transparent bg-transparent text-muted hover:bg-canvas hover:text-ink',
-  danger: 'border-alert/50 bg-tile text-alert hover:bg-accent-wash',
+  primary: 'border-transparent bg-action text-white enabled:hover:bg-action-press',
+  secondary: 'border-rule-strong bg-tile text-action enabled:hover:bg-canvas',
+  quiet: 'border-transparent bg-transparent text-muted enabled:hover:bg-canvas enabled:hover:text-ink',
+  danger: 'border-alert/50 bg-tile text-alert enabled:hover:bg-accent-wash',
   // for buttons that sit on an inverted (action-press) surface
-  inverse: 'border-on-invert/35 bg-transparent text-on-invert hover:bg-on-invert/10',
+  inverse: 'border-on-invert/35 bg-transparent text-on-invert enabled:hover:bg-on-invert/10',
 };
 
 const SIZE: Record<ButtonSize, string> = {
@@ -45,9 +45,9 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
         onClick?.(event);
       }}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-control border font-semibold transition-colors',
-        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action',
-        'disabled:cursor-not-allowed disabled:opacity-45',
+        'inline-flex items-center justify-center gap-2 rounded-control border font-semibold transition-[background-color,color,transform] duration-[120ms]',
+        'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30 enabled:active:scale-[0.98] motion-reduce:active:scale-100',
+        'disabled:cursor-not-allowed disabled:opacity-50',
         loading && 'cursor-progress',
         VARIANT[variant],
         SIZE[size],

@@ -17,27 +17,19 @@
 }
 
 @theme {
-  --color-brand-navy:       #1E4D8C;
-  --color-brand-navy-dark:  #1a3d6f;
-  --color-brand-teal:       #2D9B8A;
-  --color-brand-teal-light: #F0F7F6;
-
-  --color-brand-blue-light:       #0284C7;
-  --color-brand-hero:       #E0F2FE;
-
   /* ── Apothecary system (see DESIGN.md) ──────────────────────────────────
      Opt-in per screen: existing pages keep their current classes until they
      are migrated. Nothing below is applied globally on purpose.            */
   --color-canvas:        #FBF8F3;
   --color-tile:          #FFFDF9;
   --color-ink:           #1B211C;
-  --color-muted:         #6B6A62;
-  --color-rule:          #E4DCCD;
+  --color-muted:         #5B6670;
+  --color-rule:          #E6E1D6;
   --color-rule-strong:   #D3C8B4;
 
   --color-action:        #1F5D4C;
-  --color-action-press:  #0F3A2E;
-  --color-wash:          #EAF1EC;
+  --color-action-press:  #17463A;
+  --color-wash:          #EAF2EE;
 
   --color-accent:        #B4552D;
   --color-accent-wash:   #F8EBE3;
@@ -52,7 +44,7 @@
   --color-on-invert:     #F6F1E6;
 
   --radius-tile:    9px;
-  --radius-control: 2px;
+  --radius-control: 8px;
 }
 
 /* ── Dark theme ───────────────────────────────────────────────────────────
@@ -99,6 +91,8 @@ body {
 
 .app-side { width: 236px; }
 .app-main { margin-left: 0; }
+.app-side { transition: width 160ms ease-out, transform 160ms ease-out; }
+.app-main { transition: margin-left 160ms ease-out; }
 
 @media (min-width: 1024px) {
   .app-side { width: 236px; }
@@ -472,4 +466,36 @@ body {
 @media (max-width: 640px) {
   .auth-eye { min-width: 44px; min-height: 44px; right: 0; }
   .auth-btn, .auth-input { min-height: 44px; }
+}
+
+
+/* ── Interaction spec (DESIGN-SYSTEM.md section 5) ──────────────────────────
+   Defaults for every control, so a page that uses a bare <button> still
+   behaves like the system. Component classes (Button, Input, Tabs) refine them. */
+:where(a, button, [role='button'], [role='tab'], summary, select, input, textarea):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-action) 30%, transparent);
+  outline-offset: 1px;
+}
+:where(input:not([type='checkbox']):not([type='radio']), select, textarea):focus-visible {
+  border-color: var(--color-action);
+}
+:where(button, [role='button']):disabled,
+:where(input, select, textarea):disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+:where(button:not(:disabled), [role='button']):active { transition: transform 80ms ease-out; }
+:where(button, [role='tab'], a, select, input, textarea) {
+  transition-timing-function: ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; scroll-behavior: auto !important; }
+}
+
+/* Phones: every control is at least 44px tall (WCAG 2.5.8 target size). */
+@media (max-width: 640px) {
+  button:not([data-compact]), [role='tab'], select,
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']) {
+    min-height: 44px;
+  }
 }

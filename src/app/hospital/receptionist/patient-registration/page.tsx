@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Search, CheckCircle, UserX, UserCheck, Phone, CreditCard } from 'lucide-react';
 import api from '@/lib/api';
+import { notifySuccess, notifyError } from '@/lib/notify';
 import { useHospitalId } from '@/lib/hospital';
 
 const NAVY = 'var(--color-action-press)';
@@ -80,8 +81,9 @@ export default function PatientRegistrationPage() {
   address:  patient.address,
   });
   setRegistered(true);
-  } catch {
-  setRegistered(true); // optimistic — show success even if network fails
+  notifySuccess('Patient registered');
+  } catch (err) {
+  notifyError(err, 'Patient could not be registered');
   } finally {
   setRegistering(false);
   }

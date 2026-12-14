@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import { api, unwrapData } from '@/lib/api';
+import { buildMrnIndex, patientRef, type RosterRow } from '@/lib/doctorPatients';
 
 /**
  * Patient record — family D.
@@ -87,6 +88,7 @@ export default function PatientRecordPage() {
   const params = useParams();
   const router = useRouter();
   const patientId = params.patientId as string;
+  const [mrn, setMrn] = useState<string | null>(null);
 
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
@@ -108,17 +110,22 @@ export default function PatientRecordPage() {
 
         setAppointments(mine);
 
-        const prescriptionsRes = await api
-          .get(`/prescriptions/for-patient/${patientId}`, { signal })
-          .catch(() => ({ data: [] }));
-        setPrescriptions(unwrapData<Prescription>(prescriptionsRes.data));
-
+        // Unknown id or no shared appointments: stop here so we never probe
+        // /prescriptions/for-patient with an id the backend will 404.
         if (mine.length === 0) {
           setLoading(false);
           return;
         }
 
+        const prescriptionsRes = await api
+          .get(`/prescriptions/for-patient/${patientId}`, { signal })
+          .catch(() => ({ data: [] }));
+        setPrescriptions(unwrapData<Prescription>(prescriptionsRes.data));
+
         const hospitalId = mine[0].hospitalId;
+        // The MRN is on the hospital registration, not on the appointment's patient row.
+        const rosterRes = await api.get(`/hospitals/${hospitalId}/patients`, { signal }).catch(() => ({ data: [] }));
+        setMrn(buildMrnIndex(unwrapData<RosterRow>(rosterRes.data)).get(patientId) ?? null);
         const admissionsRes = await api
           .get(`/inpatient/admissions?hospitalId=${hospitalId}`, { signal })
           .catch(() => ({ data: [] }));
@@ -238,7 +245,7 @@ export default function PatientRecordPage() {
             <div className="min-w-0">
               <h1 className="truncate font-display text-[25px] leading-tight tracking-[-0.02em] text-ink">{name}</h1>
               <p className="mt-0.5 text-[11px] text-muted">
-                Ref {patient?.mrn ?? `#${patientId.slice(-6).toUpperCase()}`}
+                {mrn ?? patient?.mrn ? '' : 'Ref '}{patientRef(patientId, mrn ?? patient?.mrn)}
                 {patient?.phone ? ` · ${patient.phone}` : ''}
                 {age !== null ? ` · ${age}y` : ''}
               </p>

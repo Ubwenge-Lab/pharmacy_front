@@ -13,6 +13,8 @@ import {
   ChevronRightIcon,
 } from '@heroicons/react/24/outline';
 import { api, unwrapData } from '@/lib/api';
+import { useHospitalId } from '@/lib/hospital';
+import { buildMrnIndex, patientRecordHref, patientRef, type RosterRow } from '@/lib/doctorPatients';
 import type { PatientStatus } from '@/types/hospital';
 
 // Local type — derived from GET /appointments. Age/gender not returned by
@@ -42,6 +44,7 @@ const STATUS_BADGE: Record<PatientStatus, string> = {
 export default function HospitalDoctorPatientsPage() {
   const { t } = useTranslation();
   const router = useRouter();
+  const hospitalId = useHospitalId();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatus] = useState<PatientStatus | 'ALL'>('ALL');
   const [conditionFilter, setCondition] = useState('ALL');
@@ -63,6 +66,12 @@ export default function HospitalDoctorPatientsPage() {
   // in the frontend without an additional round-trip.
   // Age, gender, MRN are not included — see DOCTOR_REMAINING_PAGES_API_GAPS.md.
   const res = await api.get('/appointments');
+  // MRN lives on the hospital registration, keyed by patient id. Optional: the list still works without it.
+  const mrnIndex = hospitalId
+  ? await api.get(`/hospitals/${hospitalId}/patients`)
+  .then(r => buildMrnIndex(unwrapData<RosterRow>(r.data)))
+  .catch(() => new Map<string, string>())
+  : new Map<string, string>();
   const raw = unwrapData<{
   patientId: string; date: string; scheduledAt?: string; reason?: string;
   patient: { firstName: string; lastName: string };
@@ -82,7 +91,7 @@ export default function HospitalDoctorPatientsPage() {
   if (!existing || (isValidDate && aDateMs > existing.lastVisitMs)) {
   map.set(a.patientId, {
   id:  a.patientId,
-  patientId:  a.patientId.slice(-8).toUpperCase(),
+  patientId:  patientRef(a.patientId, mrnIndex.get(a.patientId)),
   name:  `${a.patient?.firstName ?? ''} ${a.patient?.lastName ?? ''}`.trim() || '—',
   age:  0,
   gender: '—',
@@ -105,7 +114,7 @@ export default function HospitalDoctorPatientsPage() {
   }
   }
   loadPatients();
-  }, []);
+  }, [hospitalId]);
 
   const total = patients.length;
   const activeCount = patients.filter(p => p.status === 'ACTIVE').length;
@@ -248,7 +257,7 @@ export default function HospitalDoctorPatientsPage() {
   <tr
   key={p.id}
   className="hover:bg-wash/40 transition-colors cursor-pointer"
-  onClick={() => router.push(`/hospital/doctor/patient/${p.id}`)}
+  onClick={() => router.push(patientRecordHref(p.id))}
   >
   <td className="px-6 py-4 text-sm font-medium text-ink">{p.name}</td>
   <td className="px-6 py-4 text-sm text-muted">{p.patientId}</td>

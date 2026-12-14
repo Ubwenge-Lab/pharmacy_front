@@ -18,10 +18,6 @@ jest.mock('@/lib/hospital', () => ({
   }),
 }));
 jest.mock('next/link', () => ({ __esModule: true, default: ({ children, href }: any) => <a href={href}>{children}</a> }));
-jest.mock('@heroicons/react/24/outline', () => {
-  const i = () => <span />;
-  return { CalendarIcon: i, UsersIcon: i, UserPlusIcon: i, BanknotesIcon: i };
-});
 
 import api from '@/lib/api';
 import { useHospitalId } from '@/lib/hospital';

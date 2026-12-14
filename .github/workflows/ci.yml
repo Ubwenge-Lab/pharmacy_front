@@ -39,8 +39,7 @@ jobs:
       # some hang. Lint, typecheck, build and audit remain hard gates. Remove
       # continue-on-error once the suites are repaired.
       - name: Test (with coverage)
-        continue-on-error: true
-        timeout-minutes: 10
+        timeout-minutes: 15
         run: npm test -- --ci --coverage --forceExit --testTimeout=30000
 
       # ── Build ────────────────────────────────────────────────────────────────

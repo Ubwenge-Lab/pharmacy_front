@@ -8,10 +8,6 @@ jest.mock('@/lib/api', () => {
   const apiObj = { get: jest.fn(), post: jest.fn(), patch: jest.fn() };
   return { __esModule: true, default: apiObj, api: apiObj, unwrapData: jest.fn((d: any) => Array.isArray(d) ? d : (d?.data ?? [])), authApi: { changePassword: jest.fn() } };
 });
-jest.mock('@heroicons/react/24/outline', () => {
-  const i = () => <span />;
-  return { MagnifyingGlassIcon: i, UserGroupIcon: i, UserPlusIcon: i, CalendarDaysIcon: i, FunnelIcon: i, EllipsisVerticalIcon: i, ChevronLeftIcon: i, ChevronRightIcon: i };
-});
 
 import api from '@/lib/api';
 import DoctorPatientPage from '@/app/hospital/doctor/patient/page';

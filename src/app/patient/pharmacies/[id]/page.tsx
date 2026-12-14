@@ -10,7 +10,7 @@ import api from '@/lib/api';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import { useCart } from '@/context/CartContext';
 import { ArrowLeftIcon, BeakerIcon, MapPinIcon, PhoneIcon, ShoppingCartIcon } from '@heroicons/react/24/outline';
-import { Medication, Pharmacy, Branch } from '@/types';
+import { Medication, Pharmacy } from '@/types';
 import { formatCurrency } from '@/lib/currency';
 import { Button, EmptyState, Input, Panel, Tag } from '@/components/ui';
 import toast from 'react-hot-toast';
@@ -37,7 +37,6 @@ export default function PharmacyDetailsPage() {
   const router = useRouter();
   const { addToCart } = useCart();
   const [pharmacy, setPharmacy] = useState<Pharmacy | null>(null);
-  const [branchId, setBranchId] = useState('');
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState('');
@@ -47,19 +46,14 @@ export default function PharmacyDetailsPage() {
     let cancelled = false;
     (async () => {
       try {
-        const [pharmacyRes, branchesRes] = await Promise.all([
-          api.get<Pharmacy>(`/pharmacies/${params.id}`),
-          api.get<Branch[]>(`/branches/pharmacy/${params.id}`).catch(() => ({ data: [] })),
-        ]);
+        // There is no GET /branches/pharmacy/:id on the API (it always 404ed and
+        // the result was discarded); the branch comes from the medication row.
+        const pharmacyRes = await api.get<Pharmacy>(`/pharmacies/${params.id}`);
         if (cancelled) return;
 
         const p = (pharmacyRes.data as unknown as { data?: Pharmacy })?.data ?? pharmacyRes.data;
         setPharmacy(p);
 
-        const raw = (branchesRes.data as unknown as { data?: Branch[] })?.data ?? branchesRes.data;
-        const branches = Array.isArray(raw) ? raw : [];
-        const approved = branches.find((b) => b.branchStatus === 'APPROVED') ?? branches[0];
-        if (approved) setBranchId(approved.id);
       } catch {
         if (!cancelled) setFailed(true);
       } finally {
@@ -74,7 +68,7 @@ export default function PharmacyDetailsPage() {
   const handleAddToCart = (medication: MedRow) => {
     const resolvedPharmacyId = medication.pharmacyId || pharmacy?.pharmacyId || pharmacy?.id || '';
     const resolvedBranchId =
-      pharmacy?.pharmacyId ? pharmacy.id : medication.branchId || medication.branch?.id || branchId;
+      pharmacy?.pharmacyId ? pharmacy.id : medication.branchId || medication.branch?.id || '';
 
     addToCart({
       medicationId: medication.id,

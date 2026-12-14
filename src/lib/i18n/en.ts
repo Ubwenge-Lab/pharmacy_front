@@ -403,7 +403,7 @@ export const en = {
     processing: 'Processing...',
     verifying: 'Verifying...',
     submitOtp: 'Submit OTP',
-    payNow: 'Pay {amount} RWF Now',
+    payNow: 'Pay {amount} Now',
   },
   profile: {
     title: 'My Profile',

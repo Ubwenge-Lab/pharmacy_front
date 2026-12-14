@@ -35,9 +35,7 @@ jobs:
         run: npx tsc --noEmit
 
       # ── Unit and component tests ──────────────────────────────────────────────
-      # ADVISORY (owner decision 2026-12-10): 11+ suites already fail on dev and
-      # some hang. Lint, typecheck, build and audit remain hard gates. Remove
-      # continue-on-error once the suites are repaired.
+      # Required check: failing tests block the merge.
       - name: Test (with coverage)
         timeout-minutes: 15
         run: npm test -- --ci --coverage --forceExit --testTimeout=30000

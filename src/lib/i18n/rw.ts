@@ -397,7 +397,7 @@ export const rw = {
     processing: 'Biratunganywa...',
     verifying: 'Biragenzurwa...',
     submitOtp: 'Ohereza OTP',
-    payNow: 'Ishyura {amount} RWF Nonaha',
+    payNow: 'Ishyura {amount} Nonaha',
   },
   profile: {
     title: 'Umwirondoro Wanjye',

@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pill, Phone, Plus, Minus, Trash2 } from 'lucide-react';
 import { api, unwrapData } from '@/lib/api';
-import { ArrowPathIcon, InformationCircleIcon } from '@heroicons/react/24/outline';
+import { ArrowPathIcon } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
 
 const NAVY = 'var(--color-action-press)';
@@ -251,16 +251,6 @@ export default function HospitalDoctorPrescriptionPage() {
   </p>
   )}
   </div>
-  </div>
-
-  {/* Gap notice — prescription history requires MRN not in appointments response */}
-  <div className="mx-6 mt-4 flex items-start gap-2 bg-accent-wash border border-accent/30 rounded-control px-4 py-3">
-  <InformationCircleIcon className="w-4 h-4 text-accent shrink-0 mt-0.5" />
-  <p className="text-xs text-accent">
-  <span className="font-semibold">Prescription history unavailable:</span>{' '}
-  Loading a patient&apos;s past prescriptions requires their MRN, which is not included in the appointments response.
-  See <code className="bg-accent-wash px-1 rounded">DOCTOR_REMAINING_PAGES_API_GAPS.md</code>.
-  </p>
   </div>
 
   {/* Prescription form */}

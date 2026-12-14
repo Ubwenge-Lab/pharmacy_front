@@ -78,3 +78,9 @@ export const COMPLETED_STATUSES: readonly string[] = [
   'CANCELLED',
   'COMPLETED',
 ];
+
+// ── Delivery fee estimate (RWF) ────────────────────────────────────────────
+// Display-only estimate shown at checkout. The backend is the source of truth and
+// charges a flat fee: back-end/src/orders/orders.service.ts (`deliveryFee = 2000`).
+// Keep this in step with that constant until the API exposes the fee.
+export const DELIVERY_FEE_ESTIMATE_RWF = 2000;

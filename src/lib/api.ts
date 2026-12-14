@@ -28,6 +28,22 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+// Auth-form endpoints answer 401 for "wrong credentials / bad code", not for an
+// expired session. They must reach the form so it can show the server message,
+// not trigger the session-expiry redirect (which hard-reloads /login).
+const AUTH_FORM_PATHS = [
+  '/auth/login',
+  '/auth/register',
+  '/auth/verify-email',
+  '/auth/resend-verification',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+  '/auth/refresh',
+];
+
+export const isAuthFormRequest = (url?: string): boolean =>
+  !!url && AUTH_FORM_PATHS.some((path) => url.includes(path));
+
 // Response interceptor - Handle token refresh
 api.interceptors.response.use(
   (response) => response,
@@ -45,7 +61,11 @@ api.interceptors.response.use(
       return api(originalRequest);
     }
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (
+      error.response?.status === 401 &&
+      !originalRequest._retry &&
+      !isAuthFormRequest(originalRequest?.url)
+    ) {
       originalRequest._retry = true;
 
       const refreshToken = Cookies.get('refreshToken');

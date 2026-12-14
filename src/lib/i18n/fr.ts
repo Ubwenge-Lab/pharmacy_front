@@ -397,7 +397,7 @@ export const fr = {
     processing: 'Traitement...',
     verifying: 'Vérification...',
     submitOtp: 'Soumettre l\'OTP',
-    payNow: 'Payer {amount} RWF maintenant',
+    payNow: 'Payer {amount} maintenant',
   },
   profile: {
     title: 'Mon profil',

@@ -2,6 +2,15 @@
 
 Written for an agent picking this up cold. Read this top to bottom once; it should let you continue without re-discovery. Everything here was verified against the running app unless marked otherwise.
 
+## Companion documents (read in this order)
+
+1. **`docs/DESIGN-SYSTEM.md`** — the locked design system: tokens, type scale, components, interaction spec, do/don't. If a screen disagrees with it, the screen is wrong.
+2. **`docs/FIX-REGISTER.md`** — every bug found, what fixed it, and the 22 open items **with acceptance criteria**.
+3. **`docs/WEB-QA-BACKLOG.md`** — the owner's walkthrough grouped by severity.
+4. **`docs/TEST-ACCOUNTS.md`** — verified logins.
+5. **`docs/E2E-REPORT.md`** — Playwright result and findings.
+6. **`docs/MOBILE-PLAN.md`** — the untouched Flutter plan.
+
 ---
 
 ## 1. Product in one page
@@ -138,6 +147,8 @@ Full table in **`docs/TEST-ACCOUNTS.md`**. Short version — password `Test@1234
 
 ## 7. The design system (what "premium" means here)
 
+> This section is the summary. **`docs/DESIGN-SYSTEM.md` is the locked specification** — tokens, component inventory, interaction rules and the change process. Build against that file.
+
 **Tokens** (`app/globals.css`): canvas `#FBF8F3`, tile `#FFFDF9`, ink `#1B211C`, muted `#5B6670`, rule `#E6E1D6`, action `#1F5D4C`, press `#17463A`, wash `#EAF2EE`, clay `#B4552D`, amber `#8A6A1F`. Deep auth panel `#123A31`.
 
 **Type:** Fraunces for display only; Inter for everything else. Interior title 26px, dashboard 24px, card title 19px, body 11–12px, labels 8.5px uppercase with 0.14em tracking.
@@ -187,7 +198,7 @@ Full table in **`docs/TEST-ACCOUNTS.md`**. Short version — password `Test@1234
 | Super admin | **needs revisit** |
 | Interaction polish (toasts, hover, focus, motion) | **missing** |
 
-Full itemised list: **`docs/WEB-QA-BACKLOG.md`** (28 items, P0–P3).
+Full itemised list: **`docs/WEB-QA-BACKLOG.md`** (28 items, P0–P3); acceptance criteria per defect: **`docs/FIX-REGISTER.md` §B**.
 
 ---
 

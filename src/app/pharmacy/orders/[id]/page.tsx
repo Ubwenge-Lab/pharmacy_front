@@ -1,6 +1,7 @@
 // frontend/src/app/pharmacy/orders/[id]/page.tsx
 'use client';
 
+import PrescriptionScanPanel from '@/components/shared/PrescriptionScanPanel';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useRouter } from 'next/navigation';
@@ -324,17 +325,7 @@ export default function PharmacyOrderDetailPage() {
             {order.prescription ? (
               <div className="mt-2 space-y-2">
                 <Tag tone={statusTone(order.prescription.status)}>{statusLabel(order.prescription.status)}</Tag>
-                {order.prescription.fileUrl && (
-                  <a
-                    href={order.prescription.fileUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1.5 text-[12px] text-action underline-offset-2 hover:underline"
-                  >
-                    <DocumentTextIcon className="h-3.5 w-3.5" aria-hidden />
-                    {t('orders2.viewPrescription', 'View prescription')}
-                  </a>
-                )}
+                {order.prescription.id && <PrescriptionScanPanel prescriptionId={order.prescription.id} />}
               </div>
             ) : (
               <p className="mt-2 text-[11.5px] text-muted">

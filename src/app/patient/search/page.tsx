@@ -184,6 +184,12 @@ export default function SearchPage() {
   return (
     <div className="space-y-3">
       <PageHeading
+        eyebrow="Patient - Care"
+        facts={[
+          { label: 'Pharmacies', value: mapLoading ? '-' : String(allPharmacies.length) },
+          { label: 'On the map', value: mapLoading ? '-' : String(mapPharmacies.length) },
+          { label: 'Your location', value: geoStatus === 'success' ? 'Shared this visit' : geoStatus === 'denied' ? 'Blocked' : 'Not shared' },
+        ]}
         title={t('patient.findPharmacyAndMedicine', 'Find a pharmacy or medicine')}
         lede={t('search.searchNearby', 'Search your area, or browse every pharmacy on E-Vuze.')}
       />
@@ -312,45 +318,44 @@ export default function SearchPage() {
             </div>
           )}
           {!medLoading && searched && medications.length > 0 && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {medications.map((med) => (
-                <div key={med.id} className="bg-tile  rounded-tile shadow-sm hover:shadow-xl transition-all overflow-hidden">
-                  <div className="p-6 space-y-4">
-                    <div>
-                      <h3 className="font-bold text-xl text-ink  mb-1">{med.name}</h3>
-                      <p className="text-sm text-muted">{t('search.availableAt')} {med.pharmacy?.name}</p>
+            <Panel className="overflow-hidden p-0">
+              <div className="flex items-baseline justify-between border-b border-rule px-3 py-2">
+                <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">{t('medications.medications', 'Medicines')}</span>
+                <span className="text-[10px] tabular-nums text-muted">{medications.length}</span>
+              </div>
+              <div className="divide-y divide-rule">
+                {medications.map((med) => (
+                  <div key={med.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
+                    <div className="min-w-0">
+                      <p className="truncate text-[12.5px] font-semibold text-ink">{med.name}</p>
+                      <p className="truncate text-[10.5px] text-muted">{t('search.availableAt', 'Available at')} {med.pharmacy?.name}</p>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span className="font-display text-[19px] tracking-[-0.01em] text-action">
-                        RWF {med.price?.toLocaleString()}
+                    <div className="flex items-center gap-3">
+                      <span className="text-[12.5px] font-semibold tabular-nums text-ink">RWF {med.price?.toLocaleString()}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-[9px] font-semibold ${med.quantity > 0 ? 'bg-wash text-action' : 'bg-accent-wash text-accent'}`}>
+                        {med.quantity > 0 ? `${t('inventory.inStock', 'In stock')} (${med.quantity})` : t('inventory.outOfStock', 'Out of stock')}
                       </span>
-                      <span className={`px-3 py-1 rounded-full text-xs font-semibold ${med.quantity > 0 ? 'bg-wash text-action-press' : 'bg-accent-wash text-accent'}`}>
-                        {med.quantity > 0 ? `${t('inventory.inStock')} (${med.quantity})` : t('inventory.outOfStock')}
-                      </span>
+                      <Button size="sm" onClick={() => handleAddToCart(med)} disabled={med.quantity === 0} className="min-h-[44px] sm:min-h-0">
+                        {t('medications.addToCart', 'Add to cart')}
+                      </Button>
                     </div>
-                    <button
-                      onClick={() => handleAddToCart(med)}
-                      disabled={med.quantity === 0}
-                      className="w-full py-3 rounded-control text-white font-semibold transition-all disabled:opacity-40 bg-action"
-                    >
-                      {t('medications.addToCart')}
-                    </button>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+              <p className="border-t border-rule px-3 py-2 text-[9.5px] tabular-nums text-muted">End of results - {medications.length} of {medications.length}</p>
+            </Panel>
           )}
           {!medLoading && searched && medications.length === 0 && (
-            <div className="bg-tile  rounded-tile p-12 text-center shadow">
-              <p className="text-5xl mb-3">💊</p>
-              <p className="text-muted text-lg">{t('search.noMedicationsFound')}</p>
-            </div>
+            <Panel className="p-6 text-center">
+              <p className="text-[12.5px] font-semibold text-ink">{t('search.noMedicationsFound', 'No medicines found')}</p>
+              <p className="mt-1 text-[11px] text-muted">Check the spelling, or try the generic name.</p>
+            </Panel>
           )}
           {!searched && (
-            <div className="bg-tile  rounded-tile p-12 text-center shadow">
-              <p className="text-5xl mb-3">🔍</p>
-              <p className="text-muted text-lg">{t('search.enterMedicationName')}</p>
-            </div>
+            <Panel className="p-6 text-center">
+              <p className="text-[12.5px] font-semibold text-ink">{t('search.enterMedicationName', 'Enter a medicine name')}</p>
+              <p className="mt-1 text-[11px] text-muted">Search above to see which pharmacies stock it.</p>
+            </Panel>
           )}
         </>
       )}

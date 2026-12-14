@@ -37,12 +37,12 @@ interface BackendAppointment {
 const PAGE_SIZE = 8;
 
 const statusMap: Record<string, { bg: string; color: string; dot: string }> = {
-  PENDING:  { bg: 'var(--color-wash)', color: 'var(--color-action)', dot: '#3B82F6' },
+  PENDING:  { bg: 'var(--color-wash)', color: 'var(--color-action)', dot: 'var(--color-action)' },
   SCHEDULED:  { bg: 'var(--color-accent-wash)', color: 'var(--color-accent)', dot: 'var(--color-accent)' },
-  CONFIRMED:  { bg: 'var(--color-wash)', color: 'var(--color-action)', dot: '#3B82F6' },
-  ARRIVED:  { bg: 'var(--color-wash)', color: 'var(--color-action)', dot: '#22C55E' },
-  IN_TRIAGE:  { bg: 'var(--color-accent-wash)', color: '#C2410C', dot: '#FB923C' },
-  READY_FOR_DOCTOR: { bg: 'var(--color-accent-wash)', color: 'var(--color-accent)', dot: '#F97316' },
+  CONFIRMED:  { bg: 'var(--color-wash)', color: 'var(--color-action)', dot: 'var(--color-action)' },
+  ARRIVED:  { bg: 'var(--color-wash)', color: 'var(--color-action)', dot: 'var(--color-action)' },
+  IN_TRIAGE:  { bg: 'var(--color-accent-wash)', color: 'var(--color-accent)', dot: 'var(--color-accent)' },
+  READY_FOR_DOCTOR: { bg: 'var(--color-accent-wash)', color: 'var(--color-accent)', dot: 'var(--color-accent)' },
   COMPLETED:  { bg: 'var(--color-wash)', color: 'var(--color-action)', dot: 'var(--color-action)' },
   CANCELLED:  { bg: 'var(--color-accent-wash)', color: 'var(--color-accent)', dot: 'var(--color-accent)' },
   NO_SHOW:  { bg: 'var(--color-canvas)', color: 'var(--color-muted)', dot: 'var(--color-muted)' },
@@ -97,13 +97,6 @@ export default function HospitalDoctorAppointmentsPage() {
   const completedCount = appointments.filter(a => a.status === 'COMPLETED').length;
   const cancelledCount = appointments.filter(a => a.status === 'CANCELLED').length;
 
-  const statCards = [
-  { label: t('hospital.today', 'Today'), value: todayCount, icon: CalendarIcon, iconColor: '#7C3AED', bgColor: '#F3E8FF' },
-  { label: t('hospital.upcoming', 'Upcoming'), value: upcomingCount, icon: ClockIcon, iconColor: 'var(--color-action)', bgColor: '#E0F2FE' },
-  { label: t('hospital.completed', 'Completed'), value: completedCount, icon: CheckCircleIcon, iconColor: 'var(--color-action)', bgColor: '#DCFCE7' },
-  { label: t('hospital.cancelled', 'Cancelled'), value: cancelledCount, icon: XCircleIcon, iconColor: 'var(--color-accent)', bgColor: '#FEE2E2' },
-  ];
-
   const filterTabs = [
   { id: 'ALL', label: t('hospital.allTabs', 'All') },
   { id: 'SCHEDULED', label: t('hospital.scheduled', 'Scheduled') },
@@ -157,30 +150,6 @@ export default function HospitalDoctorAppointmentsPage() {
   </button>
   </div>
   )}
-
-  {/* Stat cards */}
-  <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-  {statCards.map(stat => {
-  const Icon = stat.icon;
-  return (
-  <div key={stat.label} className="bg-tile rounded-tile border border-rule p-5 shadow-sm">
-  <div className="flex items-start justify-between">
-  <div>
-  <h3 className="text-sm font-semibold text-ink">{stat.label}</h3>
-  {loading
-  ? <div className="mt-2 h-7 w-14 bg-rule rounded animate-pulse" />
-  : <p className="mt-2 font-display text-[24px] tracking-[-0.02em] text-ink">{stat.value}</p>
-  }
-  <p className="text-xs text-muted mt-0.5">{t('hospital.appointmentsWord', 'Appointments')}</p>
-  </div>
-  <div className="rounded-control p-2.5 shrink-0" style={{ backgroundColor: stat.bgColor }}>
-  <Icon className="w-5 h-5" style={{ color: stat.iconColor }} />
-  </div>
-  </div>
-  </div>
-  );
-  })}
-  </div>
 
   {/* Filters */}
   <div className="bg-tile rounded-tile border border-rule p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">

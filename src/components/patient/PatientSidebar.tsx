@@ -11,6 +11,7 @@ import {
   ClipboardDocumentListIcon,
   BellIcon,
   UserCircleIcon,
+  ChatBubbleLeftRightIcon,
   ArrowRightOnRectangleIcon,
   ChevronDoubleLeftIcon,
   ChevronDoubleRightIcon,
@@ -51,6 +52,7 @@ export default function PatientSidebar({ open = false, onClose, collapsed = fals
         { href: '/patient/search', label: 'Pharmacies', icon: MapPinIcon },
         { href: '/patient/orders', label: 'Orders', icon: ClipboardDocumentListIcon },
         { href: '/patient/cart', label: 'Cart', icon: ShoppingCartIcon },
+        { href: '/patient/messages', label: 'Messages', icon: ChatBubbleLeftRightIcon },
       ],
     },
     {

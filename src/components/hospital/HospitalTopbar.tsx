@@ -31,7 +31,7 @@ export default function HospitalTopbar({ userName, roleLabel, hospitalName, onMe
     .slice(0, 2);
 
   return (
-    <header className="sticky top-0 z-30 h-16 bg-tile border-b border-rule flex items-center justify-between px-4 lg:px-6">
+    <header className="sticky top-0 z-30 h-14 bg-tile border-b border-rule flex items-center justify-between px-4 lg:px-6">
       {/* Left: menu + hospital name */}
       <div className="flex items-center gap-3 min-w-0 flex-1">
         <button

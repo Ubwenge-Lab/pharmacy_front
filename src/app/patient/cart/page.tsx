@@ -60,6 +60,12 @@ export default function CartPage() {
   return (
     <div className="space-y-3">
       <PageHeading
+        eyebrow="Patient - Care"
+        facts={[
+          { label: 'Items', value: String(itemCount) },
+          { label: 'Pharmacy', value: pharmacyName ?? 'None' },
+          { label: 'Subtotal', value: formatCurrency(subtotal) },
+        ]}
         title={t('cart.title', 'Cart')}
         lede={
           `${itemCount} ${itemCount === 1 ? t('cart.item', 'item') : t('cart.items', 'items')}` +

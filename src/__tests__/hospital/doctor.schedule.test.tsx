@@ -12,6 +12,7 @@ jest.mock('@heroicons/react/24/outline', () => {
   const i = () => <span />;
   return { ChevronLeftIcon: i, ChevronRightIcon: i, CalendarIcon: i, PlusIcon: i };
 });
+jest.mock('next/link', () => ({ __esModule: true, default: ({ href, children, ...rest }: any) => <a href={href} {...rest}>{children}</a> }));
 
 import api from '@/lib/api';
 import DoctorSchedulePage from '@/app/hospital/doctor/schedule/page';
@@ -46,15 +47,16 @@ describe('DoctorSchedulePage', () => {
   test('renders week view by default', async () => {
     mockGet.mockResolvedValue({ data: [] });
     render(<DoctorSchedulePage />);
-    await waitFor(() => expect(document.body.innerHTML).toContain('hospital.weeklyOverview'));
+    await waitFor(() => expect(screen.getByText('Week')).toBeTruthy());
+    expect(screen.getByText('End of week', { exact: false })).toBeTruthy();
   });
 
   test('month toggle button switches to month view', async () => {
     mockGet.mockResolvedValue({ data: [] });
     render(<DoctorSchedulePage />);
-    await waitFor(() => screen.getByText('hospital.monthlyView'));
-    fireEvent.click(screen.getByText('hospital.monthlyView'));
-    expect(document.body).toBeTruthy();
+    await waitFor(() => screen.getByText('Month'));
+    fireEvent.click(screen.getByText('Month'));
+    expect(await screen.findByText('End of month', { exact: false })).toBeTruthy();
   });
 
   test('shows error state when API fails', async () => {
@@ -67,5 +69,21 @@ describe('DoctorSchedulePage', () => {
     mockGet.mockResolvedValue({ data: [makeAppt('a1')] });
     render(<DoctorSchedulePage />);
     await waitFor(() => expect(document.body.textContent!.length).toBeGreaterThan(100));
+  });
+
+  test('an appointment entry opens that appointment (no dead affordance)', async () => {
+    const today = new Date();
+    today.setHours(10, 0, 0, 0);
+    mockGet.mockResolvedValue({ data: [{ id: 'a1', date: today.toISOString(), status: 'SCHEDULED', type: 'IN_PERSON', patient: { firstName: 'Jane', lastName: 'Doe' } }] });
+    render(<DoctorSchedulePage />);
+    const link = await screen.findByText('Jane Doe');
+    expect(link.closest('a')?.getAttribute('href')).toBe('/hospital/doctor/appointments/a1');
+  });
+
+  test('has no reserve-slot button without a backend to serve it', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    render(<DoctorSchedulePage />);
+    await waitFor(() => screen.getByText('Week'));
+    expect(screen.queryByText(/reserve/i)).toBeNull();
   });
 });

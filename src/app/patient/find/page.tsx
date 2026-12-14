@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import api from '@/lib/api';
+import { fetchDeliveryQuote, type DeliveryQuote } from '@/lib/availabilityApi';
 import { PageHeading } from '@/components/patient/PatientShell';
 import { Button, Input, Panel } from '@/components/ui';
 import { MagnifyingGlassIcon, MapPinIcon, TruckIcon, ShoppingBagIcon } from '@heroicons/react/24/outline';
@@ -39,14 +40,6 @@ interface AvailabilityRow {
   deliveryEligible: boolean;
 }
 
-interface Quote {
-  deliverable: boolean;
-  fee?: number;
-  etaMinutes?: number;
-  distanceKm?: number;
-  reason?: string;
-}
-
 const KIGALI_CENTRE: [number, number] = [-1.9441, 30.0619];
 
 export default function FindMedicinePage() {
@@ -67,7 +60,7 @@ export default function FindMedicinePage() {
   const [selected, setSelected] = useState<AvailabilityRow | null>(null);
   const [mode, setMode] = useState<'PICKUP' | 'DELIVERY'>('PICKUP');
   const [address, setAddress] = useState('');
-  const [quote, setQuote] = useState<Quote | null>(null);
+  const [quote, setQuote] = useState<DeliveryQuote | null>(null);
   const [placing, setPlacing] = useState(false);
 
   const useMyLocation = () => {
@@ -134,10 +127,7 @@ export default function FindMedicinePage() {
     setQuote(null);
     if (nextMode === 'DELIVERY') {
       try {
-        const res = await api.get(
-          `/availability/delivery-quote?branchId=${row.branchId}&lat=${origin.lat}&lng=${origin.lng}`,
-        );
-        setQuote(res.data);
+        setQuote(await fetchDeliveryQuote({ branchId: row.branchId, lat: origin.lat, lng: origin.lng }));
       } catch {
         setQuote({ deliverable: false, reason: 'Could not quote delivery for this branch.' });
       }

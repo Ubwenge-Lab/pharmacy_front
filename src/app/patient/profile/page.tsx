@@ -116,6 +116,7 @@ export default function PatientProfilePage() {
       await api.put('/auth/change-password', {
         currentPassword: passwords.currentPassword,
         newPassword: passwords.newPassword,
+        confirmPassword: passwords.confirmPassword,
       });
       setPasswords({ currentPassword: '', newPassword: '', confirmPassword: '' });
       toast.success(t('form.passwordChanged', 'Password changed. Other devices have been signed out.'));

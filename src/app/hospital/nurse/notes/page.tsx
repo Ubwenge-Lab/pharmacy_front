@@ -72,7 +72,7 @@ export default function NursingNotesPage() {
   }, [notes, search, patientFilter]);
 
   const stats = [
-  { label: t('hospital.notesToday'), value: notes.filter((n) => n.date === TODAY).length, icon: <FileText className="w-5 h-5 text-[var(--color-action)]" />, bgColor: 'bg-[#F0F9FF]', borderColor: 'border-[#E0F2FE]' },
+  { label: t('hospital.notesToday'), value: notes.filter((n) => n.date === TODAY).length, icon: <FileText className="w-5 h-5 text-[var(--color-action)]" />, bgColor: 'bg-wash', borderColor: 'border-action/30' },
   { label: t('hospital.recentNotes'), value: notes.length, icon: <Clock className="w-5 h-5 text-muted" />, bgColor: 'bg-canvas', borderColor: 'border-rule' },
   { label: t('hospital.patientsMonitored'), value: new Set(notes.map((n) => n.patientName)).size, icon: <Users className="w-5 h-5 text-action" />, bgColor: 'bg-wash', borderColor: 'border-action/30' },
   { label: t('hospital.pendingDocumentation'), value: 0, icon: <AlertCircle className="w-5 h-5 text-accent" />, bgColor: 'bg-accent-wash', borderColor: 'border-accent/30' },
@@ -184,7 +184,7 @@ export default function NursingNotesPage() {
   className="w-full pl-4 pr-10 py-3 bg-[var(--color-canvas)] border border-[var(--color-rule)] rounded-control text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-action)] appearance-none cursor-pointer disabled:opacity-60"
   >
   <option value="">{patientsLoading ? t('common.loading', 'Loading...') : t('hospital.selectPatient')}</option>
-  {patients.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+  {patients.filter((p) => p.patientUuid).map((p) => <option key={p.id} value={p.patientUuid}>{p.name}</option>)}
   </select>
   <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-muted)] w-5 h-5 pointer-events-none" />
   </div>
@@ -216,7 +216,7 @@ export default function NursingNotesPage() {
   <button
   onClick={submitDocumentation}
   disabled={!selectedPatientId || !observationNotes || submitting}
-  className="px-8 py-3 bg-[var(--color-action)] text-white text-sm font-bold rounded-control hover:bg-[#0EA5E9] transition-all shadow-sm flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+  className="px-8 py-3 bg-[var(--color-action)] text-white text-sm font-bold rounded-control hover:bg-[var(--color-action-press)] transition-all shadow-sm flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
   >
   <Save className="w-4 h-4" /> {submitting ? t('common.saving') : t('hospital.submitDocumentation')}
   </button>

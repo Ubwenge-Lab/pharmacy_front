@@ -75,6 +75,14 @@ describe('storeRotatedTokens (change-password rotates the session)', () => {
     expect(Cookies.get('refreshToken')).toBe('new-refresh');
   });
 
+  it('also stores the fresh pair from PUT /auth/branch/change-password', () => {
+    storeRotatedTokens({
+      config: { url: '/auth/branch/change-password', method: 'put' },
+      data: { accessToken: jwt, refreshToken: 'branch-refresh' },
+    });
+    expect(Cookies.get('refreshToken')).toBe('branch-refresh');
+  });
+
   it('ignores other endpoints and responses without tokens', () => {
     storeRotatedTokens({ config: { url: '/auth/login', method: 'post' }, data: { accessToken: jwt, refreshToken: 'r' } });
     storeRotatedTokens({ config: { url: '/auth/change-password', method: 'put' }, data: { message: 'ok' } });

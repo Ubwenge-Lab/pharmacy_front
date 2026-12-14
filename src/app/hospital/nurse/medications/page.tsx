@@ -438,7 +438,7 @@ export default function MedicationAdministrationPage() {
   <button
   onClick={() => handleRecord(med)}
   disabled={recordingId === med.id}
-  className="px-4 py-2 bg-[var(--color-action)] text-white rounded-control text-xs font-bold hover:bg-[#0EA5E9] transition-all shadow-sm disabled:opacity-50"
+  className="px-4 py-2 bg-[var(--color-action)] text-white rounded-control text-xs font-bold hover:bg-[var(--color-action-press)] transition-all shadow-sm disabled:opacity-50"
   >
   {recordingId === med.id ? '…' : t('hospital.record')}
   </button>
@@ -455,7 +455,7 @@ export default function MedicationAdministrationPage() {
   <button className="px-4 py-2 bg-canvas text-[var(--color-action-press)] rounded-control text-xs font-bold hover:bg-rule transition-all">
   {t('hospital.details')}
   </button>
-  <button className="px-3 py-2 text-[var(--color-action)] hover:text-[#0EA5E9] rounded-control text-xs font-bold transition-all">
+  <button className="px-3 py-2 text-[var(--color-action)] hover:text-[var(--color-action-press)] rounded-control text-xs font-bold transition-all">
   {t('hospital.history')}
   </button>
   </>

@@ -1,6 +1,6 @@
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import Cookies from 'js-cookie';
-import { api, isAuthFormRequest } from '@/lib/api';
+import { api, isAuthFormRequest, storeRotatedTokens } from '@/lib/api';
 
 jest.mock('react-hot-toast', () => ({ __esModule: true, default: { error: jest.fn() } }));
 
@@ -54,5 +54,31 @@ describe('api 401 interceptor', () => {
 
     await expect(api.get('/patients/profile')).rejects.toBeTruthy();
     expect(Cookies.get('accessToken')).toBeUndefined();
+  });
+});
+
+describe('storeRotatedTokens (change-password rotates the session)', () => {
+  // unsigned JWT with { role: 'PATIENT' } payload, enough for jwtDecode
+  const jwt = `x.${Buffer.from(JSON.stringify({ role: 'PATIENT' })).toString('base64url')}.y`;
+
+  beforeEach(() => {
+    Cookies.set('accessToken', 'old-access');
+    Cookies.set('refreshToken', 'old-refresh');
+  });
+
+  it('stores the fresh pair returned by PUT /auth/change-password', () => {
+    storeRotatedTokens({
+      config: { url: '/auth/change-password', method: 'put' },
+      data: { accessToken: jwt, refreshToken: 'new-refresh' },
+    });
+    expect(Cookies.get('accessToken')).toBe(jwt);
+    expect(Cookies.get('refreshToken')).toBe('new-refresh');
+  });
+
+  it('ignores other endpoints and responses without tokens', () => {
+    storeRotatedTokens({ config: { url: '/auth/login', method: 'post' }, data: { accessToken: jwt, refreshToken: 'r' } });
+    storeRotatedTokens({ config: { url: '/auth/change-password', method: 'put' }, data: { message: 'ok' } });
+    expect(Cookies.get('accessToken')).toBe('old-access');
+    expect(Cookies.get('refreshToken')).toBe('old-refresh');
   });
 });

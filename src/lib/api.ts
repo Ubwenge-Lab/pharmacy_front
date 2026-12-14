@@ -46,7 +46,7 @@ export const isAuthFormRequest = (url?: string): boolean =>
   !!url && AUTH_FORM_PATHS.some((path) => url.includes(path));
 
 // Response interceptor - Handle token refresh
-// PUT /auth/change-password revokes every older access token (tokenVersion bump)
+// PUT /auth/change-password (and /auth/branch/change-password) revokes every older access token (tokenVersion bump)
 // and returns a fresh pair for THIS session. Store it, or the next request 401s.
 export const storeRotatedTokens = (response: {
   config?: { url?: string; method?: string };
@@ -55,7 +55,7 @@ export const storeRotatedTokens = (response: {
   const { config, data } = response;
   if (
     config?.method?.toLowerCase() === 'put' &&
-    config.url?.includes('/auth/change-password') &&
+    /\/auth\/(branch\/)?change-password/.test(config.url ?? '') &&
     data?.accessToken &&
     data?.refreshToken
   ) {

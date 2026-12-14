@@ -13,7 +13,7 @@ import api from '@/lib/api';
 import { useHospitalId } from '@/lib/hospital';
 
 const NAVY = 'var(--color-action-press)';
-const SKY = '#0EA5E9';
+const SKY = 'var(--color-action)';
 
 const STATUS_COLOR: Record<string, string> = {
   COMPLETED: 'var(--color-muted)',
@@ -59,7 +59,7 @@ export default function NurseSchedulePage() {
   }, [hospitalId, view, dateFilter]);
 
   const shiftStats = [
-  { key: 'shift', icon: ClockIcon, color: '#0EA5E9', title: t('hospital.currentShift'), subtitle: t('hospital.onDuty') },
+  { key: 'shift', icon: ClockIcon, color: 'var(--color-action)', title: t('hospital.currentShift'), subtitle: t('hospital.onDuty') },
   { key: 'unit', icon: FolderIcon, color: '#7C3AED', title: t('hospital.unit'), subtitle: t('hospital.generalMed') },
   { key: 'duties', icon: CheckCircleIcon, color: 'var(--color-action)', title: String(schedule.length), subtitle: t('hospital.dutiesToday') },
   { key: 'total', icon: CalendarDaysIcon, color: '#F97316', title: t('hospital.shifts'), subtitle: t('hospital.thisWeek') },

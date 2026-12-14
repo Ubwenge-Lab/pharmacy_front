@@ -1,7 +1,7 @@
 // frontend/src/app/patient/checkout/page.tsx
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -13,6 +13,7 @@ import { ArrowLeftIcon, CheckCircleIcon, DocumentTextIcon, MapPinIcon } from '@h
 import { PaymentMethod } from '@/types';
 import { formatCurrency } from '@/lib/currency';
 import { DELIVERY_FEE_ESTIMATE_RWF } from '@/lib/constants';
+import { fetchDeliveryFee } from '@/lib/deliveryQuote';
 import { Button, Field, Input, Panel, Tag } from '@/components/ui';
 import { PageHeading } from '@/components/patient/PatientShell';
 
@@ -48,7 +49,13 @@ export default function CheckoutPage() {
 
   const hasPrescription = items.some((i) => i.requiresPrescription);
   const subtotal = getTotal();
-  const deliveryFee = orderType === 'DELIVERY' ? DELIVERY_FEE_ESTIMATE_RWF : 0;
+  const [quotedFee, setQuotedFee] = useState<number>(DELIVERY_FEE_ESTIMATE_RWF);
+  useEffect(() => {
+    let cancelled = false;
+    fetchDeliveryFee('DELIVERY').then((fee) => { if (!cancelled) setQuotedFee(fee); });
+    return () => { cancelled = true; };
+  }, []);
+  const deliveryFee = orderType === 'DELIVERY' ? quotedFee : 0;
   const total = subtotal + deliveryFee;
 
   const handleUploadPrescription = async () => {
@@ -207,7 +214,7 @@ export default function CheckoutPage() {
                     <span className="mt-0.5 block text-[10.5px] text-muted">
                       {type === 'PICKUP'
                         ? t('checkout2.free', 'No delivery fee')
-                        : `${formatCurrency(DELIVERY_FEE_ESTIMATE_RWF)} ${t('checkout2.estimated', 'estimated')}`}
+                        : `${formatCurrency(quotedFee)} ${t('checkout2.estimated', 'estimated')}`}
                     </span>
                   </button>
                 );

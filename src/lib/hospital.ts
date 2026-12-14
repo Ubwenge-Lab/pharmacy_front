@@ -233,7 +233,11 @@ export function useHospitalDashboardStats(hospitalId: string | undefined): Hospi
 // copy-pasted per page. Falls back to MOCK_PATIENTS only when there's no
 // hospitalId, or (in non-production) when the request errors.
 export interface HospitalPatientRow {
+  /** Admission id (use for /inpatient/admissions/:id routes). */
   id: string;
+  /** Patient UUID (use for any API field named patientId). Empty when the payload carries none. */
+  patientUuid: string;
+  /** Display identifier: MRN, falling back to the patient id. */
   patientId: string;
   name: string;
   age: string;
@@ -302,6 +306,7 @@ export function useHospitalAdmissions(hospitalId: string | undefined): HospitalA
 
           return {
             id: item.id,
+            patientUuid: String(patient.id ?? item.patientId ?? ''),
             patientId,
             name: patientName,
             age: patient.age ? String(patient.age) : '—',

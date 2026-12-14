@@ -5,11 +5,8 @@
 import { useTranslation } from 'react-i18next';
 import { useState, useMemo } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { api } from '@/lib/api';
+import { authApi } from '@/lib/api';
 import toast from 'react-hot-toast';
-
-const BLUE = '#1E3A8A';
-const lightBlue = '#1E40AF';
 
 export default function HospitalReceptionistChangePasswordPage() {
   const { t } = useTranslation();
@@ -86,10 +83,7 @@ export default function HospitalReceptionistChangePasswordPage() {
   setSubmitting(true);
   try {
   if (!user) throw new Error('Not logged in');
-  await api.post('/auth/change-password', {
-  currentPassword,
-  newPassword
-  });
+  await authApi.changePassword({ currentPassword, newPassword, confirmPassword });
   toast.success(t('hospital.alertUpdated'));
   resetForm();
   } catch (err) {
@@ -103,10 +97,10 @@ export default function HospitalReceptionistChangePasswordPage() {
   <div className="space-y-6">
   {/* Hero Header */}
   <div className="rounded-tile p-8" style={{ background: 'var(--color-wash)' }}>
-  <h1 className="text-3xl font-extrabold" style={{ color: BLUE }}>
+  <h1 className="text-3xl font-extrabold" style={{ color: 'var(--color-action-press)' }}>
   {t('hospital.changePasswordTitle', 'Change Password')}
   </h1>
-  <p className="mt-1 text-sm" style={{ color: lightBlue }}>
+  <p className="mt-1 text-sm" style={{ color: 'var(--color-action)' }}>
   {t('hospital.changePasswordSubtitle', 'Update your password to ensure account security.')}
   </p>
   </div>
@@ -187,7 +181,7 @@ export default function HospitalReceptionistChangePasswordPage() {
 
   <button
   type="submit" disabled={submitting}
-  className="rounded-control bg-wash hover:bg-wash text-white px-4 py-2 text-sm font-semibold"
+  className="rounded-control bg-action hover:bg-action-press text-white px-4 py-2 text-sm font-semibold"
   >
   {submitting ? t('hospital.updating') : t('hospital.updatePassword')}
   </button>

@@ -187,9 +187,7 @@ export default function HospitalDoctorSettingsPage() {
   <div className="flex items-start gap-2 bg-accent-wash border border-accent/30 rounded-control px-4 py-3 mb-6">
   <InformationCircleIcon className="w-4 h-4 text-accent shrink-0 mt-0.5" />
   <p className="text-xs text-accent">
-  <span className="font-semibold">Read-only:</span> Doctor profile editing requires the Hospital Admin role
-  (<code className="bg-accent-wash px-1 rounded">PATCH /api/doctors/:id</code> is HOSPITAL_ADMIN only).
-  See <code className="bg-accent-wash px-1 rounded">DOCTOR_REMAINING_PAGES_API_GAPS.md</code>.
+  <span className="font-semibold">Read-only.</span> Your hospital administrator updates these details. Ask them to change anything that is wrong.
   </p>
   </div>
 
@@ -251,8 +249,7 @@ export default function HospitalDoctorSettingsPage() {
   </div>
   ))}
   <p className="text-xs text-muted pt-2">
-  License number and working hours are not yet returned by <code className="bg-canvas px-1 rounded">GET /doctors/dashboard</code>.
-  See <code className="bg-canvas px-1 rounded">DOCTOR_REMAINING_PAGES_API_GAPS.md</code>.
+  Licence number and working hours are not shown here yet.
   </p>
   </div>
   )}

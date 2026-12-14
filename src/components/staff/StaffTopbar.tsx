@@ -22,8 +22,8 @@ export default function StaffTopbar({ onMenuClick }: StaffTopbarProps) {
   const { name: displayName, initials, role: roleLabel } = useStaffIdentity();
 
   return (
-    <div className="sticky top-0 z-30 border-b border-rule bg-canvas/90 px-4 py-2.5 backdrop-blur-sm lg:px-6">
-      <div className="flex items-center justify-between gap-3">
+    <div className="sticky top-0 z-30 flex h-14 items-center border-b border-rule bg-canvas/90 px-4 backdrop-blur-sm lg:px-6">
+      <div className="flex w-full items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <button
             onClick={onMenuClick}

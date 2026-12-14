@@ -179,6 +179,13 @@ export default function PatientNotificationsPage() {
   return (
     <div className="space-y-3">
       <PageHeading
+        eyebrow="Patient - Account"
+        facts={[
+          { label: 'Unread', value: String(unread) },
+          { label: 'Total', value: String(counts.all) },
+          { label: 'Orders', value: String(counts.orders) },
+          { label: 'Prescriptions', value: String(counts.prescriptions) },
+        ]}
         title={t('notifications.title', 'Alerts')}
         lede={
           unread > 0
@@ -250,7 +257,7 @@ export default function PatientNotificationsPage() {
                 <button
                   onClick={(e) => handleDelete(e, n.id)}
                   disabled={busyId === n.id}
-                  className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-control text-muted transition-colors hover:bg-canvas hover:text-accent disabled:opacity-50"
+                  className="mt-0.5 grid h-11 w-11 shrink-0 sm:h-8 sm:w-8 place-items-center rounded-control text-muted transition-colors hover:bg-canvas hover:text-accent disabled:opacity-50"
                   aria-label={t('notifications.delete', 'Delete notification')}
                 >
                   <TrashIcon className="h-4 w-4" aria-hidden />
@@ -258,6 +265,7 @@ export default function PatientNotificationsPage() {
               </div>
             );
           })}
+          <p className="px-3.5 py-2 text-[9.5px] tabular-nums text-muted">End of alerts - {visible.length} of {counts.all}</p>
         </Panel>
       )}
     </div>

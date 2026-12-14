@@ -182,6 +182,13 @@ export default function CheckoutPage() {
       </button>
 
       <PageHeading
+        eyebrow="Patient - Care"
+        facts={[
+          { label: 'Items', value: String(items.reduce((n, i) => n + i.quantity, 0)) },
+          { label: 'Subtotal', value: formatCurrency(subtotal) },
+          { label: orderType === 'DELIVERY' ? 'Delivery fee' : 'Collection', value: orderType === 'DELIVERY' ? formatCurrency(deliveryFee) : 'No fee' },
+          { label: 'Total', value: formatCurrency(total) },
+        ]}
         title={t('checkout2.title', 'Checkout')}
         lede={`${items.reduce((n, i) => n + i.quantity, 0)} ${
           items.reduce((n, i) => n + i.quantity, 0) === 1 ? t('cart.item', 'item') : t('cart.items', 'items')

@@ -19,7 +19,7 @@ export default function PageHeader({
 }: {
   eyebrow?: string;
   title: string;
-  lede?: string;
+  lede?: ReactNode;
   facts?: Array<{ label: string; value: string }>;
   actions?: ReactNode;
 }) {

@@ -6,6 +6,7 @@ import { Pill, Phone, Plus, Minus, Trash2 } from 'lucide-react';
 import { api, unwrapData } from '@/lib/api';
 import { ArrowPathIcon } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
+import PageHeader from '@/components/shell/PageHeader';
 
 const NAVY = 'var(--color-action-press)';
 const TEAL = 'var(--color-action)';
@@ -169,10 +170,20 @@ export default function HospitalDoctorPrescriptionPage() {
   }
 
   return (
-  <div className="flex gap-4 h-[calc(100vh-88px)] min-h-0">
+  <div className="space-y-4 p-4 lg:p-6">
+  <PageHeader
+  eyebrow={t('hospital.prescriptionEyebrow', 'Doctor - Prescriptions')}
+  title={t('hospital.prescriptionTitle', 'Issue a prescription')}
+  lede={t('hospital.prescriptionLede', 'Choose a patient you have seen, then write the diagnosis and medications.')}
+  facts={[
+  { label: t('hospital.patientsTitle', 'Patients'), value: loadingPts ? '-' : String(patients.length) },
+  { label: t('hospital.selectedPatient', 'Selected'), value: selected ? `${selected.firstName} ${selected.lastName}`.trim() : 'None' },
+  ]}
+  />
+  <div className="flex flex-col gap-4 lg:h-[calc(100vh-260px)] lg:min-h-[480px] lg:flex-row">
 
   {/* Patient list */}
-  <div className="w-52 shrink-0 bg-tile rounded-tile border border-rule shadow-sm flex flex-col overflow-hidden">
+  <div className="max-h-[260px] w-full shrink-0 bg-tile lg:max-h-none lg:w-52 rounded-tile border border-rule flex flex-col overflow-hidden">
   <div className="px-4 pt-4 pb-2">
   <h2 className="text-sm font-bold mb-3" style={{ color: NAVY }}>{t('hospital.patientsTitle', 'Patients')}</h2>
   <input
@@ -209,16 +220,16 @@ export default function HospitalDoctorPrescriptionPage() {
   key={p.patientId}
   onClick={() => { setSelectedId(p.patientId); setDiagnosis(''); setMedications([newMed()]); }}
   className="w-full text-left px-3 py-2.5 rounded-control transition-all flex items-center gap-2.5"
-  style={isActive ? { background: '#3B82F6', color: '#fff' } : { color: NAVY }}
+  style={isActive ? { background: 'var(--color-wash)', color: 'var(--color-action)', boxShadow: 'inset 2px 0 0 var(--color-action)' } : { color: NAVY }}
   >
   <span className="w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-[10px] font-bold"
-  style={{ background: isActive ? 'rgba(255,255,255,0.3)' : 'var(--color-rule)', color: isActive ? '#fff' : NAVY }}>
+  style={{ background: isActive ? 'var(--color-tile)' : 'var(--color-rule)', color: isActive ? 'var(--color-action)' : NAVY }}>
   {p.firstName[0]}{p.lastName[0]}
   </span>
   <div className="min-w-0">
   <p className="text-xs font-semibold leading-tight truncate">{p.firstName} {p.lastName}</p>
   {p.lastReason && (
-  <p className="text-xs mt-0.5 leading-tight truncate" style={{ color: isActive ? 'rgba(255,255,255,0.75)' : 'var(--color-muted)' }}>
+  <p className="text-xs mt-0.5 leading-tight truncate" style={{ color: 'var(--color-muted)' }}>
   {p.lastReason}
   </p>
   )}
@@ -240,7 +251,7 @@ export default function HospitalDoctorPrescriptionPage() {
   <>
   {/* Patient header */}
   <div className="flex items-center gap-4 px-6 py-4 border-b border-rule">
-  <div className="w-14 h-14 rounded-full flex items-center justify-center text-lg font-bold text-white shrink-0" style={{ background: '#CBD5E1' }}>
+  <div className="w-14 h-14 rounded-full flex items-center justify-center text-lg font-semibold shrink-0" style={{ background: 'var(--color-wash)', color: 'var(--color-action)' }}>
   {selected.firstName[0]}{selected.lastName[0]}
   </div>
   <div>
@@ -258,7 +269,7 @@ export default function HospitalDoctorPrescriptionPage() {
   <form onSubmit={handleSubmit} className="space-y-5">
   <h3 className="text-sm font-bold" style={{ color: NAVY }}>
   {t('hospital.prescriptionFor', 'Issue prescription for')}{' '}
-  <span style={{ color: '#3B82F6' }}>{selected.firstName} {selected.lastName}</span>
+  <span style={{ color: 'var(--color-action)' }}>{selected.firstName} {selected.lastName}</span>
   </h3>
 
   <div>
@@ -282,9 +293,9 @@ export default function HospitalDoctorPrescriptionPage() {
   </div>
   {drugStock.length > 0 && (
   <datalist id="drug-names">
-  {drugStock.map(d => (
+  {drugStock.map((d, di) => (
   <option
-  key={d.id}
+  key={`${d.id}-${di}`}
   value={`${d.drug.brandName} ${d.drug.dosageStrength}`.trim()}
   />
   ))}
@@ -382,6 +393,7 @@ export default function HospitalDoctorPrescriptionPage() {
   </div>
   </>
   )}
+  </div>
   </div>
   </div>
   );

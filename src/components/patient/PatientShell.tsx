@@ -15,6 +15,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
+import PageHeader from '@/components/shell/PageHeader';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/context/AuthContext';
@@ -195,25 +196,28 @@ export function PatientTopbar({ title }: { title?: React.ReactNode }) {
   );
 }
 
-/** Page title block used by every patient screen: display face, one line of context. */
+/**
+ * Page opening used by every patient screen: the shared PageHeader (eyebrow, serif
+ * title, one sentence, facts on a hairline) with the patient portal's eyebrow.
+ */
 export function PageHeading({
   title,
   lede,
   action,
+  eyebrow,
+  facts,
   className,
 }: {
   title: string;
   lede?: React.ReactNode;
   action?: React.ReactNode;
+  eyebrow?: string;
+  facts?: Array<{ label: string; value: string }>;
   className?: string;
 }) {
   return (
-    <div className={cn('flex items-start justify-between gap-3', className)}>
-      <div className="min-w-0">
-        <h1 className="font-display text-[24px] leading-[1.15] tracking-[-0.02em] text-ink lg:text-[28px]">{title}</h1>
-        {lede && <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{lede}</p>}
-      </div>
-      {action && <div className="shrink-0">{action}</div>}
+    <div className={className}>
+      <PageHeader eyebrow={eyebrow ?? 'Patient'} title={title} lede={lede} facts={facts} actions={action} />
     </div>
   );
 }

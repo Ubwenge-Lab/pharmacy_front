@@ -166,8 +166,14 @@ export default function FindMedicinePage() {
   return (
     <div className="space-y-3">
       <PageHeading
+        eyebrow="Patient - Care"
         title="Find your medicine"
         lede="See which pharmacy near you has it in stock, what it costs, and whether it can come to you."
+        facts={[
+          { label: 'Searching around', value: origin.label },
+          { label: 'Location', value: origin.consented ? 'Saved with consent' : 'Not saved' },
+          { label: 'Branches in stock', value: searched && !loading ? String(rows.length) : '-' },
+        ]}
       />
 
       <Panel className="p-3">
@@ -261,7 +267,7 @@ export default function FindMedicinePage() {
                       )}&travelmode=driving`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-control border border-rule px-2.5 py-1 text-[10.5px] font-semibold text-muted"
+                      className="inline-flex min-h-[44px] items-center gap-1 rounded-control border border-rule px-2.5 py-1 text-[10.5px] font-semibold text-muted transition-colors duration-100 hover:bg-canvas sm:min-h-0"
                     >
                       <MapPinIcon className="h-3.5 w-3.5" aria-hidden />
                       Directions
@@ -269,7 +275,7 @@ export default function FindMedicinePage() {
                     <button
                       type="button"
                       onClick={() => void choose(row, 'PICKUP')}
-                      className="inline-flex items-center gap-1 rounded-control border border-rule px-2.5 py-1 text-[10.5px] font-semibold text-action"
+                      className="inline-flex min-h-[44px] items-center gap-1 rounded-control border border-rule px-2.5 py-1 text-[10.5px] font-semibold text-action transition-colors duration-100 hover:bg-wash sm:min-h-0"
                     >
                       <ShoppingBagIcon className="h-3.5 w-3.5" aria-hidden />
                       Collect
@@ -278,7 +284,7 @@ export default function FindMedicinePage() {
                       <button
                         type="button"
                         onClick={() => void choose(row, 'DELIVERY')}
-                        className="inline-flex items-center gap-1 rounded-control bg-action px-2.5 py-1 text-[10.5px] font-semibold text-white"
+                        className="inline-flex min-h-[44px] items-center gap-1 rounded-control bg-action px-2.5 py-1 text-[10.5px] font-semibold text-white transition-colors duration-100 hover:bg-action-press sm:min-h-0"
                       >
                         <TruckIcon className="h-3.5 w-3.5" aria-hidden />
                         Deliver
@@ -336,6 +342,7 @@ export default function FindMedicinePage() {
           <div className="border-t border-rule px-3 py-2 text-[9.5px] text-muted">
             Prices and stock are as listed by the branch. Prescription-only items are checked at hand-over.
           </div>
+          <p className="border-t border-rule px-3 py-2 text-[9.5px] tabular-nums text-muted">End of results - {rows.length} of {rows.length}</p>
         </Panel>
       )}
     </div>

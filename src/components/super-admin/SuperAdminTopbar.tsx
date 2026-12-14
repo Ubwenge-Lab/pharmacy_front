@@ -76,8 +76,8 @@ export default function SuperAdminTopbar({ onMenuClick }: SuperAdminTopbarProps)
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-rule bg-tile/95 px-4 py-2 backdrop-blur lg:px-6">
-      <div className="flex items-center justify-between gap-3">
+    <header className="sticky top-0 z-30 flex h-14 items-center border-b border-rule bg-tile/95 px-4 backdrop-blur lg:px-6">
+      <div className="flex w-full items-center justify-between gap-3">
         {/* Left - section name */}
         <div className="flex min-w-0 items-center gap-2">
           <button

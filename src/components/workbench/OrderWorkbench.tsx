@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeftIcon, ArrowPathIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
 import api, { unwrapData } from '@/lib/api';
+import PageHeader from '@/components/shell/PageHeader';
 import { formatCurrency } from '@/lib/currency';
 import { getErrorMessage } from '@/lib/errorHandler';
 import { useFetch } from '@/hooks/useFetch';
@@ -202,14 +203,18 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
   }
 
   return (
-    <div className="flex h-[calc(100vh-104px)] min-h-[600px] flex-col">
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
-        <div className="flex flex-wrap items-baseline gap-3">
-          <h1 className="font-display text-[24px] tracking-[-0.02em] text-ink">{title}</h1>
-          <span className="text-[11px] text-muted">
-            {scopeLabel ?? (new Date().getHours() < 17 ? 'Day shift' : 'Evening shift')} · {visible.length} shown
-          </span>
-        </div>
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        eyebrow={scopeLabel ?? (new Date().getHours() < 17 ? 'Day shift' : 'Evening shift')}
+        title={title}
+        lede="Every order across your branches. Pick one to read it, accept it, or open the full record."
+        facts={[
+          { label: 'Open', value: loading ? '-' : String(orders.filter((o) => OPEN.includes(o.status)).length) },
+          { label: 'Pending', value: loading ? '-' : String(orders.filter((o) => o.status === 'PENDING').length) },
+          { label: 'Ready', value: loading ? '-' : String(orders.filter((o) => o.status === 'READY_FOR_PICKUP' || o.status === 'READY_FOR_CHECKOUT').length) },
+          { label: 'Showing', value: loading ? '-' : `${visible.length} of ${orders.length}` },
+        ]}
+        actions={
         <div className="flex flex-wrap items-center gap-2">
           <label className="relative">
             <MagnifyingGlassIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden />
@@ -250,9 +255,10 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
             <ArrowPathIcon className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden />
           </button>
         </div>
-      </div>
+        }
+      />
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[268px_minmax(0,1fr)_248px]">
+      <div className="grid min-h-[560px] grid-cols-1 gap-3 lg:h-[calc(100vh-300px)] lg:grid-cols-[268px_minmax(0,1fr)_248px]">
         {/* QUEUE */}
         <section className={`flex min-h-0 flex-col overflow-hidden rounded-tile border border-rule bg-tile ${selected ? 'hidden lg:flex' : ''}`}>
           <div className="flex items-baseline justify-between border-b border-rule px-3 py-2">
@@ -295,6 +301,9 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
               );
             })}
           </div>
+          {!loading && (
+            <p className="border-t border-rule px-3 py-2 text-[9.5px] tabular-nums text-muted">End of orders - {visible.length} of {orders.length}</p>
+          )}
         </section>
 
         {/* RECORD */}

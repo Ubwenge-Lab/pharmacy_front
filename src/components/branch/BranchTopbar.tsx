@@ -21,7 +21,7 @@ export default function BranchTopbar({ pharmacyName = 'E-Vuze Pharmacy', onMenuC
   const isStaff = user?.role === 'PHARMACIST' || user?.role === 'CASHIER' || user?.role === 'NURSE';
 
   return (
-    <header className="sticky top-0 z-30 h-16 bg-tile border-b border-rule flex items-center justify-between px-4 lg:px-6">
+    <header className="sticky top-0 z-30 h-14 bg-tile border-b border-rule flex items-center justify-between px-4 lg:px-6">
       <div className="flex items-center gap-3">
         <button
           onClick={onMenuClick}

@@ -17,8 +17,8 @@ export default function LeaveBalanceSummary({ balances }: LeaveBalanceSummaryPro
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
       {balances.map((b) => (
-        <div key={b.leaveType} className="bg-tile rounded-control border border-rule shadow-sm p-4">
-          <p className="text-xs font-semibold text-muted uppercase tracking-wide">{b.label}</p>
+        <div key={b.leaveType} className="bg-tile rounded-tile border border-rule p-3">
+          <p className="text-[8.5px] font-semibold text-muted uppercase tracking-[0.14em]">{b.label}</p>
           <p className="font-display text-[19px] tracking-[-0.01em] text-ink mt-1">
             {b.remainingDays}
             <span className="text-sm font-medium text-muted"> / {b.allocatedDays}</span>

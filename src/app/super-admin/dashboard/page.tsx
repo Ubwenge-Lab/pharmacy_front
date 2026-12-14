@@ -178,7 +178,7 @@ export default function SuperAdminDashboardPage() {
             meta={`${pharmacies.length} tenants`}
             segments={[
               { width: pharmacies.length ? Math.round((live.length / pharmacies.length) * 100) : 0, color: 'var(--color-action)' },
-              { width: pharmacies.length ? Math.round((pending.length / pharmacies.length) * 100) : 0, color: '#C9B37E' },
+              { width: pharmacies.length ? Math.round((pending.length / pharmacies.length) * 100) : 0, color: 'var(--color-amber)' },
             ]}
             legend={[
               { label: 'live', value: String(live.length) },

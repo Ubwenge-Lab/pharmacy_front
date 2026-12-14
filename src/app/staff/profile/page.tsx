@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
@@ -20,6 +21,9 @@ import {
   ShieldCheckIcon,
 } from '@heroicons/react/24/outline';
 import { openFile } from '@/lib/openFile';
+import PageHeader from '@/components/shell/PageHeader';
+import { Button, Panel } from '@/components/ui';
+import { SUPPORTED_LANGUAGES } from '@/lib/i18n';
 import { fetchStaffProfile, invalidateStaffProfile } from '@/services/staffProfile';
 
 interface StaffProfile {
@@ -51,13 +55,14 @@ interface EditForm {
   phone: string;
 }
 
+const labelCls = 'mb-1 text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted';
+const inputCls = 'min-h-[44px] w-full rounded-control border border-rule bg-tile px-3 py-2 text-[12px] text-ink focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 disabled:cursor-not-allowed disabled:bg-canvas disabled:text-muted sm:min-h-9';
+
 function ReadField({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-[10px] font-semibold text-muted uppercase tracking-wider mb-1">{label}</p>
-      <div className="px-3 py-2.5 bg-canvas border border-rule rounded-control text-sm text-ink font-medium">
-        {value}
-      </div>
+      <p className={labelCls}>{label}</p>
+      <p className="rounded-control border border-rule bg-canvas px-3 py-2 text-[12px] text-ink">{value}</p>
     </div>
   );
 }
@@ -67,21 +72,17 @@ function EditField({
 }: {
   label: string; value: string; onChange: (v: string) => void; disabled?: boolean;
 }) {
+  const id = `f-${label.replace(/\W+/g, '-').toLowerCase()}`;
   return (
     <div>
-      <p className="text-[10px] font-semibold text-muted uppercase tracking-wider mb-1">{label}</p>
-      <input
-        value={value}
-        onChange={e => onChange(e.target.value)}
-        disabled={disabled}
-        className="w-full px-3 py-2.5 bg-tile border-2 border-action/30 rounded-control text-sm text-ink font-medium outline-none focus:border-action/30 disabled:bg-canvas disabled:border-rule disabled:text-muted"
-      />
+      <label htmlFor={id} className={`block ${labelCls}`}>{label}</label>
+      <input id={id} value={value} onChange={e => onChange(e.target.value)} disabled={disabled} className={inputCls} />
     </div>
   );
 }
 
 export default function StaffProfilePage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { permissions, loading: permsLoading } = useStaffPermissions();
   const [profile, setProfile]       = useState<StaffProfile | null>(null);
   const [loading, setLoading]       = useState(true);
@@ -161,268 +162,178 @@ export default function StaffProfilePage() {
     } : null,
   ].filter(Boolean) as { label: string; expiry: string; url: string | null; icon: React.ComponentType<{ className?: string }> }[];
 
+  const sectionHead = 'flex items-center justify-between border-b border-rule px-4 py-2.5';
+  const sectionTitle = 'text-[9px] font-semibold uppercase tracking-[0.14em] text-muted';
+  const groups: Record<string, string[]> = {
+    Orders: ['VIEW_ORDERS', 'ACCEPT_ORDERS', 'UPDATE_ORDER_STATUS', 'CANCEL_ORDERS'],
+    Inventory: ['VIEW_INVENTORY', 'ADD_MEDICATION', 'EDIT_MEDICATION', 'DELETE_MEDICATION', 'MANAGE_STOCK_TRANSFERS'],
+    Payments: ['VIEW_PAYMENTS', 'PROCESS_PAYMENTS', 'ISSUE_REFUNDS'],
+    Prescriptions: ['VIEW_PRESCRIPTIONS', 'APPROVE_PRESCRIPTIONS', 'REJECT_PRESCRIPTIONS'],
+    Analytics: ['VIEW_ANALYTICS', 'VIEW_REPORTS', 'EXPORT_DATA'],
+    Customers: ['VIEW_CUSTOMERS', 'MANAGE_CUSTOMER_INFO'],
+    'Staff & Settings': ['VIEW_STAFF', 'MANAGE_STAFF', 'MANAGE_BRANCH_SETTINGS'],
+  };
+
   return (
-    <div className="max-w-6xl mx-auto space-y-5 p-4 lg:p-6">
+    <div className="mx-auto max-w-5xl space-y-3">
+      <PageHeader
+        eyebrow="Staff - account"
+        title={t('profile2.myProfile', 'My profile')}
+        lede={`${profile.firstName} ${profile.lastName}`}
+        facts={[
+          { label: 'Role', value: roleLabel },
+          { label: 'Pharmacy', value: profile.branch.pharmacy.name },
+          { label: 'Branch', value: profile.branch.name },
+          { label: 'Status', value: isApproved ? 'Active' : profile.status },
+        ]}
+        actions={
+          isEditing ? (
+            <>
+              <Button variant="secondary" size="sm" onClick={handleCancel} disabled={saving} className="min-h-[44px] sm:min-h-8">{t('common.cancel', 'Cancel')}</Button>
+              <Button size="sm" onClick={handleSave} loading={saving} className="min-h-[44px] sm:min-h-8">{t('common.save', 'Save')}</Button>
+            </>
+          ) : (
+            <Button variant="secondary" size="sm" onClick={handleEdit} className="min-h-[44px] sm:min-h-8">
+              <PencilSquareIcon className="h-3.5 w-3.5" aria-hidden /> {t('pharmacyOwner.editProfile', 'Edit profile')}
+            </Button>
+          )
+        }
+      />
 
-      {/* ── Hero ── */}
-      <div
-        className="rounded-tile px-8 py-8 border border-rule bg-wash"
-      >
-        <h1 className="text-3xl font-extrabold text-ink">{t('profile2.myProfile')}</h1>
-        <p className="mt-1 text-muted text-sm">
-          {profile.branch.pharmacy.name} / {roleLabel}
-        </p>
-      </div>
-
-      {/* ── Two-column layout ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-5 items-start">
-
-        {/* ── Left: Identity card ── */}
-        <div className="bg-tile rounded-tile border border-rule shadow-sm p-6 flex flex-col items-center text-center">
-          <div
-            className="w-20 h-20 rounded-full flex items-center justify-center text-white font-display text-[19px] tracking-[-0.01em] mb-3 relative"
-            style={{ background: 'var(--color-action)' }}
-          >
-            {initials}
-            <span className="absolute bottom-0 right-0 w-6 h-6 bg-tile rounded-full flex items-center justify-center border-2 border-white shadow">
-              <span className="w-3.5 h-3.5 rounded-full bg-wash flex items-center justify-center">
-                <EyeIcon className="w-2 h-2 text-white" />
-              </span>
-            </span>
-          </div>
-
-          <p className="font-bold text-ink text-base">{profile.firstName} {profile.lastName}</p>
-          <p className="text-muted text-sm mt-0.5">{roleLabel}</p>
-
-          <StatusBadge
-            status={isApproved ? 'ACTIVE' : profile.status}
-            label={isApproved ? t('common.active') : profile.status}
-            className="mt-2"
-          />
-
-          <div className="mt-5 w-full space-y-3 text-sm">
-            <div>
-              <p className="text-[10px] text-muted uppercase tracking-wider font-semibold">{t('form.pharmacy')}</p>
-              <p className="font-semibold text-ink mt-0.5">{profile.branch.pharmacy.name}</p>
-            </div>
-            <div>
-              <p className="text-[10px] text-muted uppercase tracking-wider font-semibold">{t('form.branch')}</p>
-              <p className="font-semibold text-ink mt-0.5">{profile.branch.name}</p>
-            </div>
-            {(profile.phone || profile.branch.phone) && (
-              <div>
-                <p className="text-[10px] text-muted uppercase tracking-wider font-semibold">{t('form.phone')}</p>
-                <p className="font-semibold text-ink mt-0.5">{profile.phone || profile.branch.phone}</p>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* ── Right: stacked cards ── */}
-        <div className="space-y-5">
-
-          {/* Personal Information */}
-          <div className="bg-tile rounded-tile border border-rule shadow-sm p-6">
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="font-bold text-ink text-base">{t('profile2.personalInfo')}</h2>
-
-              {isEditing ? (
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={handleCancel}
-                    disabled={saving}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs font-semibold border border-rule text-muted hover:bg-canvas disabled:opacity-50"
-                  >
-                    <XMarkIcon className="w-3.5 h-3.5" />
-                    {t('common.cancel')}
-                  </button>
-                  <button
-                    onClick={handleSave}
-                    disabled={saving}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-control text-white text-xs font-semibold disabled:opacity-50 transition-opacity hover:opacity-90"
-                    style={{ background: 'var(--color-action)' }}
-                  >
-                    {saving
-                      ? <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      : <CheckIcon className="w-3.5 h-3.5" />}
-                    {t('common.save')}
-                  </button>
-                </div>
-              ) : (
-                <button
-                  onClick={handleEdit}
-                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-control px-3 py-2 text-white text-xs font-semibold transition-opacity hover:opacity-90 bg-action"
-                  style={{ background: 'var(--color-action)' }}
-                >
-                  <PencilSquareIcon className="w-3.5 h-3.5" />
-                  {t('pharmacyOwner.editProfile')}
-                </button>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+        <div className="space-y-3">
+          <Panel className="overflow-hidden p-0">
+            <div className={sectionHead}><h2 className={sectionTitle}>{t('profile2.personalInfo', 'Personal information')}</h2></div>
+            <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2">
               {isEditing ? (
                 <>
-                  <EditField label={t('profile2.firstName')}           value={form.firstName} onChange={v => setForm(f => ({ ...f, firstName: v }))} />
-                  <EditField label={t('profile2.lastName')}            value={form.lastName}  onChange={v => setForm(f => ({ ...f, lastName: v }))} />
-                  <EditField label={t('staffPages.phoneNumberLabel')}  value={form.phone}     onChange={v => setForm(f => ({ ...f, phone: v }))} />
-                  <EditField label={t('staffPages.emailAddressLabel')} value={profile.user.email} onChange={() => {}} disabled />
+                  <EditField label={t('profile2.firstName', 'First name')} value={form.firstName} onChange={v => setForm(f => ({ ...f, firstName: v }))} />
+                  <EditField label={t('profile2.lastName', 'Last name')} value={form.lastName} onChange={v => setForm(f => ({ ...f, lastName: v }))} />
+                  <EditField label={t('staffPages.phoneNumberLabel', 'Phone')} value={form.phone} onChange={v => setForm(f => ({ ...f, phone: v }))} />
+                  <EditField label={t('staffPages.emailAddressLabel', 'Email')} value={profile.user.email} onChange={() => {}} disabled />
                 </>
               ) : (
                 <>
-                  <ReadField label={t('staffPages.fullName')}          value={`${profile.firstName} ${profile.lastName}`} />
-                  <ReadField label={t('staffPages.emailAddressLabel')} value={profile.user.email} />
-                  <ReadField label={t('staffPages.phoneNumberLabel')}  value={profile.phone || '—'} />
-                  <ReadField label={t('form.role')}                    value={roleLabel} />
+                  <ReadField label={t('staffPages.fullName', 'Full name')} value={`${profile.firstName} ${profile.lastName}`} />
+                  <ReadField label={t('staffPages.emailAddressLabel', 'Email')} value={profile.user.email} />
+                  <ReadField label={t('staffPages.phoneNumberLabel', 'Phone')} value={profile.phone || 'Not recorded'} />
+                  <ReadField label={t('form.role', 'Role')} value={roleLabel} />
                 </>
               )}
             </div>
-          </div>
+          </Panel>
 
-          {/* Registration Details */}
-          <div className="bg-tile rounded-tile border border-rule shadow-sm p-6">
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="font-bold text-ink text-base">{t('pharmacyOwner.registrationDetails')}</h2>
-              <StatusBadge
-                status={isApproved ? 'APPROVED' : 'PENDING'}
-                label={isApproved ? t('pharmacyOwner.approved') : t('branch.pending')}
-              />
+          <Panel className="overflow-hidden p-0">
+            <div className={sectionHead}>
+              <h2 className={sectionTitle}>{t('pharmacyOwner.registrationDetails', 'Registration')}</h2>
+              <StatusBadge status={isApproved ? 'APPROVED' : 'PENDING'} label={isApproved ? t('pharmacyOwner.approved', 'Approved') : t('branch.pending', 'Pending')} />
             </div>
-
-            <div className="space-y-0 text-sm divide-y divide-rule">
+            <dl className="divide-y divide-rule text-[12px]">
               {[
-                { label: t('pharmacyOwner.pharmacyName'), value: profile.branch.pharmacy.name },
-                { label: t('form.branch'),                value: profile.branch.name },
-                { label: t('staffMgmt.memberSince'),      value: memberSince },
+                { label: t('pharmacyOwner.pharmacyName', 'Pharmacy'), value: profile.branch.pharmacy.name },
+                { label: t('form.branch', 'Branch'), value: profile.branch.name },
+                { label: t('staffMgmt.memberSince', 'Member since'), value: memberSince },
+                { label: t('staffPages.licenseStatus', 'Licence'), value: isApproved ? t('staffPages.licenseValid', 'Valid') : t('staffPages.actionRequired', 'Action required') },
               ].map(({ label, value }) => (
-                <div key={label} className="flex items-center justify-between py-2.5">
-                  <p className="text-muted font-medium">{label}</p>
-                  <p className="font-semibold text-ink">{value}</p>
+                <div key={label} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                  <dt className="text-muted">{label}</dt>
+                  <dd className="font-semibold text-ink">{value}</dd>
                 </div>
               ))}
-              <div className="flex items-center justify-between py-2.5">
-                <p className="text-muted font-medium">{t('staffPages.licenseStatus')}</p>
-                <p className={`font-semibold ${isApproved ? 'text-ink' : 'text-accent'}`}>
-                  {isApproved ? t('staffPages.licenseValid') : t('staffPages.actionRequired')}
-                </p>
-              </div>
-            </div>
-          </div>
+            </dl>
+          </Panel>
 
-          {/* Submitted Documents */}
-          <div className="bg-tile rounded-tile border border-rule shadow-sm p-6">
-            <h2 className="font-bold text-ink text-base mb-4">{t('pharmacyOwner.submittedDocuments')}</h2>
-
-            <div className="space-y-3">
-              {documents.length === 0 && (
-                <p className="text-sm text-muted py-2">{t('staffPages.noDocOnFile')}</p>
-              )}
+          <Panel className="overflow-hidden p-0">
+            <div className={sectionHead}><h2 className={sectionTitle}>{t('pharmacyOwner.submittedDocuments', 'Documents')}</h2></div>
+            <div className="space-y-2 p-4">
+              {documents.length === 0 && <p className="text-[11.5px] text-muted">{t('staffPages.noDocOnFile', 'No documents on file.')}</p>}
               {documents.map(({ label, expiry, url, icon: Icon }) => (
-                <div key={label} className="flex items-center justify-between p-3 rounded-control border border-rule bg-canvas/50">
+                <div key={label} className="flex items-center justify-between gap-3 rounded-control border border-rule bg-canvas/50 p-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-control flex items-center justify-center bg-wash">
-                      <Icon className="w-5 h-5 text-action" />
-                    </div>
+                    <span className="grid h-8 w-8 place-items-center rounded-control bg-wash"><Icon className="h-4 w-4 text-action" /></span>
                     <div>
-                      <p className="text-sm font-semibold text-ink">{label}</p>
-                      <p className="text-xs text-muted mt-0.5">{expiry}</p>
+                      <p className="text-[12px] font-semibold text-ink">{label}</p>
+                      <p className="text-[10.5px] text-muted">{expiry}</p>
                     </div>
                   </div>
                   {url && (
-                    <button
-                      type="button"
-                      onClick={() => openFile(url)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-action/30 text-action text-xs font-semibold hover:bg-wash transition-colors"
-                    >
-                      <EyeIcon className="w-3.5 h-3.5" />
-                      {t('common.view')}
+                    <button type="button" onClick={() => openFile(url)} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-control border border-rule px-3 text-[11px] font-semibold text-action transition-colors duration-100 hover:bg-wash sm:min-h-8">
+                      <EyeIcon className="h-3.5 w-3.5" aria-hidden /> {t('common.view', 'View')}
                     </button>
                   )}
                 </div>
               ))}
-            </div>
-
-            <div className="mt-4 flex items-start gap-2 px-4 py-3 rounded-control bg-accent-wash border border-accent/30">
-              <ExclamationCircleIcon className="w-4 h-4 text-accent shrink-0 mt-0.5" />
-              <p className="text-xs text-accent">
-                {t('pharmacyOwner.documentsNotice')}
+              <p className="flex items-start gap-2 rounded-control border border-accent/30 bg-accent-wash px-3 py-2 text-[10.5px] text-accent">
+                <ExclamationCircleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                {t('pharmacyOwner.documentsNotice', 'Documents are managed by your pharmacy owner.')}
               </p>
             </div>
-          </div>
+          </Panel>
+        </div>
 
-          {/* ── Permissions panel ───────────────────────────────────────── */}
-          <div className="bg-tile rounded-tile border border-rule p-6 mt-0">
-            <div className="flex items-center gap-2 mb-4">
-              <div className="w-8 h-8 rounded-control flex items-center justify-center" style={{ backgroundColor: '#F0F7F6' }}>
-                <ShieldCheckIcon className="w-4 h-4" style={{ color: '#2D9B8A' }} />
-              </div>
+        <div className="space-y-3">
+          <Panel className="overflow-hidden p-0">
+            <div className={sectionHead}><h2 className={sectionTitle}>Settings</h2></div>
+            <div className="space-y-3 p-4">
               <div>
-                <h3 className="text-sm font-semibold text-ink">{t('staffMgmt.permissions')}</h3>
-                <p className="text-xs text-muted">
-                  {permsLoading
-                    ? t('common.loading')
-                    : `${permissions.length} ${t('staffMgmt.selected')}`}
-                </p>
+                <p className={labelCls}>Language</p>
+                <div className="flex gap-1.5">
+                  {SUPPORTED_LANGUAGES.map((lang) => (
+                    <button
+                      key={lang.code}
+                      type="button"
+                      onClick={() => { i18n.changeLanguage(lang.code); localStorage.setItem('i18nextLng', lang.code); }}
+                      aria-pressed={i18n.language === lang.code}
+                      className={`min-h-[44px] flex-1 rounded-control border px-3 text-[11.5px] font-semibold transition-colors duration-100 sm:min-h-9 ${i18n.language === lang.code ? 'border-transparent bg-wash text-action' : 'border-rule text-muted hover:bg-canvas hover:text-ink'}`}
+                    >
+                      {lang.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="border-t border-rule pt-3">
+                <p className={labelCls}>Sign-in</p>
+                <p className="text-[11px] leading-relaxed text-muted">Changing your password signs out your other devices.</p>
+                <Link href="/staff/change-password" className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 text-[11.5px] font-semibold text-action underline-offset-2 hover:underline sm:min-h-0">
+                  <LockClosedIcon className="h-3.5 w-3.5" aria-hidden /> {t('common.changePassword', 'Change password')}
+                </Link>
               </div>
             </div>
+          </Panel>
 
-            {permsLoading ? (
-              <div className="flex justify-center py-4"><LoadingSpinner /></div>
-            ) : permissions.length === 0 ? (
-              <div className="flex items-center gap-2 px-4 py-3 rounded-control bg-canvas border border-rule">
-                <LockClosedIcon className="w-4 h-4 text-muted shrink-0" />
-                <p className="text-xs text-muted">{t('staffMgmt.noPermissionsAssigned', 'No permissions assigned yet. Contact your branch manager.')}</p>
-              </div>
-            ) : (
-              // Group permissions by category for a cleaner read
-              (() => {
-                const groups: Record<string, string[]> = {
-                  Orders:        ['VIEW_ORDERS','ACCEPT_ORDERS','UPDATE_ORDER_STATUS','CANCEL_ORDERS'],
-                  Inventory:     ['VIEW_INVENTORY','ADD_MEDICATION','EDIT_MEDICATION','DELETE_MEDICATION','MANAGE_STOCK_TRANSFERS'],
-                  Payments:      ['VIEW_PAYMENTS','PROCESS_PAYMENTS','ISSUE_REFUNDS'],
-                  Prescriptions: ['VIEW_PRESCRIPTIONS','APPROVE_PRESCRIPTIONS','REJECT_PRESCRIPTIONS'],
-                  Analytics:     ['VIEW_ANALYTICS','VIEW_REPORTS','EXPORT_DATA'],
-                  Customers:     ['VIEW_CUSTOMERS','MANAGE_CUSTOMER_INFO'],
-                  'Staff & Settings': ['VIEW_STAFF','MANAGE_STAFF','MANAGE_BRANCH_SETTINGS'],
-                };
-                const groupColors: Record<string, { bg: string; text: string; dot: string }> = {
-                  Orders:             { bg: 'bg-wash',   text: 'text-action',   dot: 'bg-wash'   },
-                  Inventory:          { bg: 'bg-wash',   text: 'text-action',   dot: 'bg-wash'   },
-                  Payments:           { bg: 'bg-wash',  text: 'text-action',  dot: 'bg-wash'  },
-                  Prescriptions:      { bg: 'bg-canvas', text: 'text-muted', dot: 'bg-canvas' },
-                  Analytics:          { bg: 'bg-accent-wash',  text: 'text-accent',  dot: 'bg-accent-wash'  },
-                  Customers:          { bg: 'bg-accent-wash',   text: 'text-accent',   dot: 'bg-accent-wash'   },
-                  'Staff & Settings': { bg: 'bg-canvas',  text: 'text-ink',   dot: 'bg-muted'   },
-                };
-                return (
-                  <div className="space-y-3">
-                    {Object.entries(groups).map(([groupName, groupPerms]) => {
-                      const active = groupPerms.filter(p => permissions.includes(p));
-                      if (active.length === 0) return null;
-                      const c = groupColors[groupName];
-                      return (
-                        <div key={groupName}>
-                          <p className="text-[10px] font-semibold text-muted uppercase tracking-wider mb-1.5">
-                            {groupName}
-                          </p>
-                          <div className="flex flex-wrap gap-1.5">
-                            {active.map(perm => (
-                              <span key={perm}
-                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-control text-xs font-medium ${c.bg} ${c.text}`}>
-                                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${c.dot}`} />
-                                {perm.replace(/_/g, ' ')}
-                              </span>
-                            ))}
-                          </div>
+          <Panel className="overflow-hidden p-0">
+            <div className={sectionHead}>
+              <h2 className={sectionTitle}>{t('staffMgmt.permissions', 'Permissions')}</h2>
+              <span className="text-[10px] tabular-nums text-muted">{permsLoading ? '-' : permissions.length}</span>
+            </div>
+            <div className="p-4">
+              {permsLoading ? (
+                <div className="flex justify-center py-4"><LoadingSpinner /></div>
+              ) : permissions.length === 0 ? (
+                <p className="flex items-center gap-2 text-[11px] text-muted">
+                  <LockClosedIcon className="h-4 w-4 shrink-0" aria-hidden />
+                  {t('staffMgmt.noPermissionsAssigned', 'No permissions assigned yet. Contact your branch manager.')}
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {Object.entries(groups).map(([groupName, groupPerms]) => {
+                    const active = groupPerms.filter(p => permissions.includes(p));
+                    if (active.length === 0) return null;
+                    return (
+                      <div key={groupName}>
+                        <p className={labelCls}>{groupName}</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {active.map(perm => (
+                            <span key={perm} className="rounded-full bg-wash px-2 py-0.5 text-[10px] font-medium text-action">{perm.replace(/_/g, ' ').toLowerCase()}</span>
+                          ))}
                         </div>
-                      );
-                    })}
-                  </div>
-                );
-              })()
-            )}
-          </div>
-
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </Panel>
         </div>
       </div>
     </div>

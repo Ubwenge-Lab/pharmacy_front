@@ -12,6 +12,8 @@ import LeaveRequestForm from '@/components/shared/LeaveRequestForm';
 import LeaveHistoryList from '@/components/shared/LeaveHistoryList';
 import LeaveBalanceSummary from '@/components/shared/LeaveBalanceSummary';
 import { LeaveBalanceEntry, LeaveRequest } from '@/types/leave';
+import PageHeader from '@/components/shell/PageHeader';
+import { Tabs } from '@/components/ui';
 
 type Tab = 'request' | 'history';
 
@@ -42,42 +44,45 @@ export default function StaffLeavePage() {
     refetchBalances();
   };
 
-  return (
-    <div className="max-w-4xl mx-auto space-y-5 p-4 lg:p-6">
-      {/* Hero */}
-      <div className="rounded-tile p-6 lg:p-8 text-white bg-action-press">
-        <h1 className="text-2xl lg:font-display text-[24px] tracking-[-0.02em]">{t('leave.pageTitle')}</h1>
-        <p className="mt-1 text-white/70">{t('leave.pageSubtitle')}</p>
-      </div>
+  const list = requests ?? [];
+  const count = (status: string) => list.filter((r) => r.status === status).length;
+  const annual = (balances ?? []).find((b) => b.leaveType === 'ANNUAL');
 
-      {/* Balances */}
+  return (
+    <div className="mx-auto max-w-4xl space-y-3">
+      <PageHeader
+        eyebrow="Staff - leave"
+        title={t('leave.pageTitle', 'Leave')}
+        lede={t('leave.pageSubtitle', 'Request time off and follow your requests.')}
+        facts={[
+          { label: 'Annual left', value: annual ? `${annual.remainingDays} of ${annual.allocatedDays} days` : 'Not recorded' },
+          { label: 'Pending', value: loadingRequests ? '-' : String(count('PENDING')) },
+          { label: 'Approved', value: loadingRequests ? '-' : String(count('APPROVED')) },
+          { label: 'Rejected', value: loadingRequests ? '-' : String(count('REJECTED')) },
+        ]}
+      />
+
       {loadingBalances ? (
         <div className="flex justify-center py-8"><LoadingSpinner /></div>
       ) : (
         <LeaveBalanceSummary balances={balances ?? []} />
       )}
 
-      {/* Tabs */}
-      <div className="flex gap-2">
-        {(['request', 'history'] as Tab[]).map((tKey) => (
-          <button
-            key={tKey}
-            onClick={() => setTab(tKey)}
-            className={`px-4 py-2 rounded-control text-sm font-semibold transition-all ${
-              tab === tKey ? 'bg-action text-white' : 'bg-tile border border-rule text-muted hover:bg-canvas'
-            }`}
-          >
-            {tKey === 'request' ? t('leave.tabRequest') : t('leave.tabHistory')}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        items={[
+          { id: 'request', label: t('leave.tabRequest', 'Request leave') },
+          { id: 'history', label: `${t('leave.tabHistory', 'History')} (${list.length})` },
+        ]}
+        value={tab}
+        onChange={(id) => setTab(id as Tab)}
+      />
 
       {tab === 'request' ? (
         <LeaveRequestForm onSubmitted={refreshAll} />
       ) : loadingRequests ? (
         <div className="flex justify-center py-12"><LoadingSpinner /></div>
       ) : (
-        <LeaveHistoryList requests={requests ?? []} onChanged={refreshAll} />
+        <LeaveHistoryList requests={list} onChanged={refreshAll} />
       )}
     </div>
   );

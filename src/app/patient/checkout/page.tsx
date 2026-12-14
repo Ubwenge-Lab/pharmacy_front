@@ -239,7 +239,7 @@ export default function CheckoutPage() {
                       onChange={(e) => setDeliveryAddress(e.target.value)}
                       rows={2}
                       placeholder={t('checkout2.deliveryAddressPlaceholder', 'Street, sector, district, and a landmark')}
-                      className="w-full resize-none rounded-control border border-rule-strong bg-tile py-2 pl-8 pr-2.5 text-sm text-ink placeholder:text-muted/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
+                      className="w-full resize-none rounded-control border border-rule-strong bg-tile py-2 pl-8 pr-2.5 text-sm text-ink placeholder:text-muted/70 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30"
                     />
                   </div>
                 </Field>

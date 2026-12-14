@@ -301,7 +301,7 @@ export default function AddMedicationPage() {
 
   const inputCls =
     'min-h-10 w-full rounded-control border border-rule-strong bg-tile px-3 py-2 text-sm text-ink ' +
-    'placeholder:text-muted/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action';
+    'placeholder:text-muted/70 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30';
   const SKY = 'var(--color-action)';
   const labelCls = 'block text-[11px] font-semibold text-ink mb-1';
 

@@ -54,7 +54,7 @@ export default function BranchLayout({ children }: { children: React.ReactNode }
   <div className="fixed inset-0 bg-black/50 z-30 lg:hidden" onClick={() => setSidebarOpen(false)} />
   )}
   <BranchSidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} onOpenSupport={() => setSupportOpen(true)} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
-  <div className={`flex-1 min-w-0 transition-all duration-300 ${collapsed ? 'lg:ml-20' : 'lg:ml-64'}`}>
+  <div className={`flex-1 min-w-0 transition-[margin] duration-[160ms] ease-out ${collapsed ? 'lg:ml-20' : 'lg:ml-64'}`}>
   <BranchTopbar onMenuClick={() => setSidebarOpen(true)} />
   <main className="p-4 lg:p-6">{children}</main>
   </div>

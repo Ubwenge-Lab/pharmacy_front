@@ -24,7 +24,7 @@ interface LeaveBalanceEditorProps {
 
 const selectClasses =
   'min-h-10 w-full rounded-control border border-rule-strong bg-tile px-3 py-2 text-sm text-ink ' +
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action';
+  'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30';
 
 export default function LeaveBalanceEditor({ employees, scope, year, onChanged }: LeaveBalanceEditorProps) {
   const { t } = useTranslation();

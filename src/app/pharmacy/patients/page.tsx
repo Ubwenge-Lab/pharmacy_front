@@ -340,7 +340,7 @@ export default function PharmacyPatientsPage() {
                     placeholder="Search orders..."
                     value={orderSearchTerm}
                     onChange={(e) => setOrderSearchTerm(e.target.value)}
-                    className="pl-9 pr-4 py-2 border border-rule rounded-tile text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action w-full sm:w-64"
+                    className="pl-9 pr-4 py-2 border border-rule rounded-tile text-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30 w-full sm:w-64"
                   />
                 </div>
                 
@@ -569,7 +569,7 @@ export default function PharmacyPatientsPage() {
             placeholder={t('patients.searchPlaceholder') || 'Search patients by name, email or phone...'}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-12 pr-4 py-3 bg-tile border border-rule rounded-tile focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action text-sm font-medium"
+            className="w-full pl-12 pr-4 py-3 bg-tile border border-rule rounded-tile focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30 text-sm font-medium"
           />
         </div>
         <div className="flex items-center gap-3 w-full sm:w-auto">

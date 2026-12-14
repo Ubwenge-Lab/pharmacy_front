@@ -6,6 +6,7 @@ import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
 import { CartProvider } from '@/context/CartContext';
 import { Toaster } from 'react-hot-toast';
+import { toasterOptions } from '@/lib/notify';
 import I18nProvider from '@/components/providers/I18nProvider';
 import SentryInit from '@/components/SentryInit';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
@@ -43,7 +44,7 @@ export default function RootLayout({
           <AuthProvider>
             <CartProvider>
               {children}
-              <Toaster position="top-right" />
+              <Toaster position="top-right" toastOptions={toasterOptions} />
             </CartProvider>
           </AuthProvider>
         </I18nProvider>

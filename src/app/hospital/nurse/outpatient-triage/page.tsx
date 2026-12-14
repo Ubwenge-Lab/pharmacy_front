@@ -4,6 +4,7 @@ import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { AlertTriangle, ChevronRight, Clock, SkipForward } from 'lucide-react';
 import api from '@/lib/api';
+import { notifySuccess, notifyError } from '@/lib/notify';
 import { useHospitalId } from '@/lib/hospital';
 
 const NAVY = 'var(--color-action-press)';
@@ -119,10 +120,12 @@ function TriageForm({ patient, appointmentId, queue, onSelectNext, onSaved }: {
   notes: vitals.notes || undefined,
   });
   setSaved(true);
+  notifySuccess('Triage vitals saved');
   onSaved();
   setTimeout(() => setSaved(false), 3000);
   } catch (e: any) {
   setError(e?.response?.data?.message ?? 'Failed to save triage vitals. Please try again.');
+  notifyError(e, 'Failed to save triage vitals');
   } finally {
   setSaving(false);
   }

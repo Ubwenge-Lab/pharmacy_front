@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Search, CheckCircle } from 'lucide-react';
 import api from '@/lib/api';
+import { notifySuccess, notifyError } from '@/lib/notify';
 import { useHospitalId } from '@/lib/hospital';
 
 const NAVY = 'var(--color-action-press)';
@@ -132,10 +133,10 @@ export default function WalkinRegistrationPage() {
   const token = res.data?.queueNumber ?? res.data?.appointmentId?.slice(0, 6).toUpperCase() ?? `WK-${Math.floor(Math.random() * 900) + 100}`;
   setQueueToken(String(token));
   setSubmitted(true);
-  } catch {
-  // On failure still generate a local token so the receptionist has something to give the patient
-  setQueueToken(`WK-${String(Math.floor(Math.random() * 900) + 100)}`);
-  setSubmitted(true);
+  notifySuccess('Walk-in registered');
+  } catch (err) {
+  // No fake queue token: the patient is not in the queue if the call failed.
+  notifyError(err, 'Walk-in could not be registered');
   } finally {
   setSubmitting(false);
   }

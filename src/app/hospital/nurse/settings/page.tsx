@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Settings, CheckCircle, Pencil, Camera } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '@/lib/api';
+import { notifySuccess, notifyError } from '@/lib/notify';
 import { useHospitalId } from '@/lib/hospital';
 
 const NAVY  = 'var(--color-action-press)';
@@ -87,8 +88,9 @@ export default function NurseSettingsPage() {
   });
   setProfile((p) => ({ ...p, name: profileForm.fullName, email: profileForm.email, phone: profileForm.phone, specialty: profileForm.specialization }));
   setEditingProfile(false);
-  } catch {
-  setEditingProfile(false);
+  notifySuccess('Profile saved');
+  } catch (err) {
+  notifyError(err, 'Profile could not be saved');
   } finally {
   setSaving(false);
   }

@@ -6,6 +6,7 @@ import {
   Calendar, Save, RotateCcw, ChevronDown,
 } from 'lucide-react';
 import api from '@/lib/api';
+import { notifySuccess, notifyError } from '@/lib/notify';
 import { useHospitalId, useHospitalNurseUser, useHospitalAdmissions } from '@/lib/hospital';
 import type { NursingNote } from '@/types/hospital';
 import { useTranslation } from 'react-i18next';
@@ -98,8 +99,9 @@ export default function NursingNotesPage() {
   });
   resetForm();
   loadNotes();
-  } catch {
-  // silently fail — note was not saved
+  notifySuccess('Note saved');
+  } catch (err) {
+  notifyError(err, 'Note could not be saved');
   } finally {
   setSubmitting(false);
   }

@@ -10,6 +10,7 @@ import {
   ClockIcon,
 } from '@heroicons/react/24/outline';
 import api from '@/lib/api';
+import { notifyError } from '@/lib/notify';
 import { useHospitalId } from '@/lib/hospital';
 
 const NAVY = 'var(--color-action-press)';
@@ -64,8 +65,8 @@ export default function NurseMessagesPage() {
   await api.post(`/hospitals/${hospitalId}/messages`, { content: inputText });
   setInputText('');
   loadMessages();
-  } catch {
-  // silently fail — message was not sent
+  } catch (err) {
+  notifyError(err, 'Message could not be sent');
   } finally {
   setSending(false);
   }

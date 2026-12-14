@@ -162,6 +162,7 @@ export default function CashierPOSModal({
         timestamp: new Date().toLocaleString(),
         reference: reference || undefined,
       });
+      toast.success('Payment recorded');
     } catch (error: unknown) {
       toast.error(getErrorMessage(error));
     } finally {
@@ -172,6 +173,7 @@ export default function CashierPOSModal({
   const handleCloseAndAdvance = async () => {
     try {
       await api.patch(`/orders/${order.id}/status`, { status: 'COMPLETED' });
+      toast.success('Order completed');
       onAdvance(order.id);
     } catch (error: unknown) {
       toast.error(getErrorMessage(error));

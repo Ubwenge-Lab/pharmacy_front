@@ -58,20 +58,11 @@ describe('ReceptionistDashboardPage', () => {
     expect(() => render(<ReceptionistDashboardPage />)).not.toThrow();
   });
 
-  test('renders page content with hardcoded fallback stat values', async () => {
+  test('renders the front desk header and appointments section', async () => {
     render(<ReceptionistDashboardPage />);
     await waitFor(() => {
-      // Stat values (hardcoded while Rec-1 through Rec-6 are missing)
-      const numbers = document.querySelectorAll('[class*="font-bold"]');
-      expect(numbers.length).toBeGreaterThan(0);
-    });
-  });
-
-  test('renders a greeting with the user first name', async () => {
-    render(<ReceptionistDashboardPage />);
-    await waitFor(() => {
-      // Use heading role to avoid matching "receptionistDashboardSubtitle" translation key
-      expect(screen.getByRole('heading', { name: /Reception/i })).toBeInTheDocument();
+      expect(screen.getByText('Front desk')).toBeInTheDocument();
+      expect(screen.getByText("Today's appointments")).toBeInTheDocument();
     });
   });
 });

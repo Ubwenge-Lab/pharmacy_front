@@ -38,7 +38,7 @@ describe('DoctorConsultationsPage', () => {
   test('calls GET /appointments on mount', async () => {
     mockGet.mockResolvedValue({ data: [] });
     render(<DoctorConsultationsPage />);
-    await waitFor(() => expect(mockGet).toHaveBeenCalledWith(expect.stringContaining('/appointments')));
+    await waitFor(() => expect(mockGet).toHaveBeenCalledWith(expect.stringContaining('/appointments'), expect.anything()));
   });
 
   test('renders patient queue items after data loads', async () => {
@@ -50,8 +50,8 @@ describe('DoctorConsultationsPage', () => {
   test('selecting a patient shows consultation detail panel', async () => {
     mockGet.mockResolvedValue({ data: [makeAppt('a1')] });
     render(<DoctorConsultationsPage />);
-    await waitFor(() => screen.getByText('Pat Test'));
-    fireEvent.click(screen.getByText('Pat Test'));
+    await waitFor(() => expect(screen.getAllByText('Pat Test').length).toBeGreaterThan(0));
+    fireEvent.click(screen.getAllByText('Pat Test')[0]);
     expect(document.body.textContent!.length).toBeGreaterThan(100);
   });
 

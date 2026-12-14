@@ -52,15 +52,15 @@ import { useFetch } from '@/hooks/useFetch';
 const mockUseFetch = useFetch as jest.Mock;
 
 const MOCK_MEDICATIONS = [
-  { id: 'med-1', name: 'Amoxicillin', category: 'Antibiotics', manufacturer: 'PharmaCo', quantity: 50, lowStockThreshold: 10, unitPrice: 500 },
-  { id: 'med-2', name: 'Paracetamol', category: 'Analgesics',  manufacturer: 'MedLabs',  quantity: 3,  lowStockThreshold: 10, unitPrice: 200 },
-  { id: 'med-3', name: 'Fluconazole', category: 'Antifungals', manufacturer: 'GlobalRx', quantity: 0,  lowStockThreshold: 5,  unitPrice: 1200 },
+  { id: 'med-1', name: 'Amoxicillin', category: 'Antibiotics', manufacturer: 'PharmaCo', quantity: 50, lowStockThreshold: 10, price: 500 },
+  { id: 'med-2', name: 'Paracetamol', category: 'Analgesics',  manufacturer: 'MedLabs',  quantity: 3,  lowStockThreshold: 10, price: 200 },
+  { id: 'med-3', name: 'Fluconazole', category: 'Antifungals', manufacturer: 'GlobalRx', quantity: 0,  lowStockThreshold: 5,  price: 1200 },
 ];
 
 beforeEach(() => {
   jest.clearAllMocks();
   mockUseFetch.mockReturnValue({
-    data: MOCK_MEDICATIONS,
+    data: { medications: MOCK_MEDICATIONS },
     loading: false,
     error: null,
   });
@@ -77,7 +77,7 @@ describe('PharmacyInventoryPage', () => {
     mockUseFetch.mockReturnValue({ data: null, loading: true, error: null });
     const { default: PharmacyInventoryPage } = await import('@/app/pharmacy/inventory/page');
     render(<PharmacyInventoryPage />);
-    expect(screen.getByTestId('loading-spinner')).toBeInTheDocument();
+    expect(document.querySelector('.animate-pulse')).toBeTruthy();
   });
 
   test('renders all medications in the list', async () => {
@@ -95,7 +95,7 @@ describe('PharmacyInventoryPage', () => {
     await act(async () => { render(<PharmacyInventoryPage />); });
     await waitFor(() => {
       // Paracetamol has qty 3, threshold 10 → low stock
-      expect(screen.getByText(/Low/i)).toBeInTheDocument();
+      expect(screen.getByText('Low 1')).toBeInTheDocument();
     });
   });
 
@@ -103,7 +103,7 @@ describe('PharmacyInventoryPage', () => {
     const { default: PharmacyInventoryPage } = await import('@/app/pharmacy/inventory/page');
     await act(async () => { render(<PharmacyInventoryPage />); });
     await waitFor(() => {
-      expect(screen.getByText(/inventory.outOfStock/i)).toBeInTheDocument();
+      expect(screen.getByText('Out 1')).toBeInTheDocument();
     });
   });
 

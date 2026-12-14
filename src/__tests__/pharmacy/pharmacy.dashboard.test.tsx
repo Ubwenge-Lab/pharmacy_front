@@ -18,6 +18,7 @@ jest.mock('@/lib/api', () => {
     __esModule: true,
     default: apiObj,
     unwrapItem: jest.fn((d: any) => (Array.isArray(d) ? null : d?.data ?? d ?? null)),
+    unwrapData: jest.fn((d: any) => (Array.isArray(d) ? d : d?.data ?? [])),
   };
 });
 
@@ -26,14 +27,6 @@ jest.mock('next/link', () => ({
   default: ({ children, href }: any) => <a href={href}>{children}</a>,
 }));
 
-jest.mock('@heroicons/react/24/outline', () => {
-  const icon = () => <span />;
-  return {
-    ArrowTrendingUpIcon: icon, ArrowTrendingDownIcon: icon, UsersIcon: icon,
-    BoltIcon: icon, BuildingOffice2Icon: icon, CurrencyDollarIcon: icon,
-    ExclamationTriangleIcon: icon, CalendarIcon: icon, Bars3BottomLeftIcon: icon,
-  };
-});
 
 jest.mock('recharts', () => ({
   AreaChart: ({ children }: any) => <div>{children}</div>,
@@ -56,31 +49,24 @@ import { unwrapItem } from '@/lib/api';
 const mockGet = api.get as jest.Mock;
 const mockUnwrapItem = unwrapItem as jest.Mock;
 
-const MOCK_STATS = {
-  totalOrders: 120, pendingOrders: 5, completedOrders: 110,
-  totalRevenue: 4500000, activeStaff: 8,
+const MOCK_TODAY = {
+  date: '2026-01-01',
+  pharmacy: { id: 'ph1', name: 'Kigali Pharmacy', branches: 1 },
+  orders: { total: 10, settled: 8, waiting: 2, cancelled: 0, revenue: 150000, averageBasket: 15000 },
+  paymentMix: [],
+  branches: [{ id: 'b1', name: 'Main Branch', orders: 10, revenue: 150000 }],
+  stock: { lines: 10, healthy: 8, zero: 1, low: 1, zeroLines: [] },
+  recent: [],
 };
-const MOCK_ANALYTICS = { topMedications: [], branchPerformance: [] };
-const MOCK_DAILY_REVENUE = {
-  totalRevenue: 150000,
-  branchDaily: [{ branchName: 'Main Branch', days: [] }],
-};
-const MOCK_WEEKLY_REVENUE = { weeks: [] };
-const MOCK_PROFILE = {
-  name: 'Kigali Pharmacy', representativeName: 'Dr. Jean Damascene',
-  ownerName: 'Dr. Jean Damascene',
-};
+const MOCK_DAILY_REVENUE = { dailyTotal: [] };
 
 beforeEach(() => {
   jest.clearAllMocks();
   mockUnwrapItem.mockImplementation((d: any) => d ?? null);
   mockGet.mockImplementation((url: string) => {
-    if (url.includes('stats'))          return Promise.resolve({ data: MOCK_STATS });
-    if (url.includes('analytics'))      return Promise.resolve({ data: MOCK_ANALYTICS });
-    if (url.includes('daily-revenue'))  return Promise.resolve({ data: MOCK_DAILY_REVENUE });
-    if (url.includes('weekly-revenue')) return Promise.resolve({ data: MOCK_WEEKLY_REVENUE });
-    if (url.includes('profile'))        return Promise.resolve({ data: MOCK_PROFILE });
-    if (url.includes('/users/me'))      return Promise.resolve({ data: { firstName: 'Jean', lastName: 'Damascene' } });
+    if (url.includes('dashboard/today')) return Promise.resolve({ data: MOCK_TODAY });
+    if (url.includes('pharmacy-orders')) return Promise.resolve({ data: [] });
+    if (url.includes('daily-revenue'))   return Promise.resolve({ data: MOCK_DAILY_REVENUE });
     return Promise.resolve({ data: null });
   });
 });
@@ -105,8 +91,7 @@ describe('PharmacyDashboard', () => {
     const { default: PharmacyDashboard } = await import('@/app/pharmacy/dashboard/page');
     await act(async () => { render(<PharmacyDashboard />); });
     await waitFor(() => {
-      // Greeting includes the pharmacist's last name or first segment
-      expect(screen.getByRole('heading', { name: /Jean|Damascene/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /^Good (morning|afternoon|evening)\.$/ })).toBeInTheDocument();
     });
   });
 
@@ -114,7 +99,7 @@ describe('PharmacyDashboard', () => {
     const { default: PharmacyDashboard } = await import('@/app/pharmacy/dashboard/page');
     await act(async () => { render(<PharmacyDashboard />); });
     await waitFor(() => {
-      expect(screen.getByText(/Kigali Pharmacy/i)).toBeInTheDocument();
+      expect(screen.getByText(/Kigali Pharmacy/)).toBeInTheDocument();
     });
   });
 
@@ -128,16 +113,14 @@ describe('PharmacyDashboard', () => {
     });
   });
 
-  test('fetches all five dashboard endpoints', async () => {
+  test('fetches the dashboard endpoints', async () => {
     const { default: PharmacyDashboard } = await import('@/app/pharmacy/dashboard/page');
     await act(async () => { render(<PharmacyDashboard />); });
     await waitFor(() => expect(mockGet).toHaveBeenCalled());
 
     const urls: string[] = mockGet.mock.calls.map((c: any[]) => c[0] as string);
-    expect(urls.some(u => u.includes('stats'))).toBe(true);
-    expect(urls.some(u => u.includes('analytics'))).toBe(true);
+    expect(urls.some(u => u.includes('dashboard/today'))).toBe(true);
+    expect(urls.some(u => u.includes('pharmacy-orders'))).toBe(true);
     expect(urls.some(u => u.includes('daily-revenue'))).toBe(true);
-    expect(urls.some(u => u.includes('weekly-revenue'))).toBe(true);
-    expect(urls.some(u => u.includes('profile'))).toBe(true);
   });
 });

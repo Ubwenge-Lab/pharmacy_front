@@ -15,25 +15,13 @@ import {
 } from '@heroicons/react/24/outline';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, LineChart, Line, Area, AreaChart,
+  ResponsiveContainer, LineChart, Line, 
 } from 'recharts';
 
 function fmt(n: number) {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1_000)  return `${(n / 1_000).toFixed(0)}k`;
   return String(n ?? 0);
-}
-
-function RevenueTooltip({ active, payload, label }: any) {
-  if (!active || !payload?.length) return null;
-  return (
-  <div className="bg-tile border border-rule rounded-control shadow-sm p-3 text-xs">
-  <p className="font-semibold text-ink mb-1">{label}</p>
-  {payload.map((p: any) => (
-  <p key={p.dataKey} style={{ color: p.color }}>{formatCurrency(p.value)}</p>
-  ))}
-  </div>
-  );
 }
 
 // ── Speedometer gauge ──────────────────────────────────────────────────────
@@ -134,15 +122,6 @@ export default function BranchAnalyticsPage() {
   { icon: ArrowTrendingUpIcon, label: t('analytics.avgOrderValue2'),  value: `${fmt(avgOrderValue)}k`,  sub: '+1%' },
   ];
 
-  // Revenue trend (monthly buckets — last 7 months)
-  const months = ['Jan','Feb','March','April','May','June','July'];
-  const revenueTrend = months.map(m => ({
-  month: m,
-  revenue: completedOrders
-  .filter(o => o.createdAt && new Date(o.createdAt).toLocaleString('en-US', { month: 'short' }) === m.substring(0,3))
-  .reduce((s, o) => s + (o.total ?? 0), 0),
-  }));
-
   // Orders by status
   const statusCounts: Record<string, number> = {};
   orders.forEach(o => { statusCounts[o.status] = (statusCounts[o.status] ?? 0) + 1; });
@@ -197,26 +176,6 @@ export default function BranchAnalyticsPage() {
 
   {/* Charts row 1 */}
   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-  {/* Revenue Trend */}
-  <div className="bg-tile rounded-control p-5 border border-rule shadow-sm">
-  <h3 className="text-sm font-bold text-[var(--color-action)] mb-4">Revenue Trend</h3>
-  <ResponsiveContainer width="100%" height={200}>
-  <AreaChart data={revenueTrend} margin={{ top: 5, right: 5, left: 0, bottom: 5 }}>
-  <defs>
-  <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
-  <stop offset="5%"  stopColor="var(--color-action)" stopOpacity={0.3} />
-  <stop offset="95%" stopColor="var(--color-action)" stopOpacity={0.02} />
-  </linearGradient>
-  </defs>
-  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-canvas)" />
-  <XAxis dataKey="month" tick={{ fontSize: 10, fill: 'var(--color-muted)' }} axisLine={false} tickLine={false} />
-  <YAxis tick={{ fontSize: 10, fill: 'var(--color-muted)' }} axisLine={false} tickLine={false} tickFormatter={v => fmt(v)} width={40} />
-  <Tooltip content={<RevenueTooltip />} />
-  <Area type="monotone" dataKey="revenue" stroke="var(--color-action)" strokeWidth={2.5} fill="url(#revGrad)" dot={false} />
-  </AreaChart>
-  </ResponsiveContainer>
-  </div>
-
   {/* Orders By Status */}
   <div className="bg-tile rounded-control p-5 border border-rule shadow-sm">
   <h3 className="text-sm font-bold text-[var(--color-action)] mb-4">Orders By Status</h3>

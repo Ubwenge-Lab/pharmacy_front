@@ -9,6 +9,9 @@ import toast from 'react-hot-toast';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import { useAuth } from '@/context/AuthContext';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
+import PageHeader from '@/components/shell/PageHeader';
+import { Button, Panel } from '@/components/ui';
+import { formatCurrency } from '@/lib/currency';
 import { FDA_CATEGORIES } from '@/lib/constants';
 import { getErrorMessage } from '@/lib/errorHandler';
 
@@ -77,96 +80,84 @@ export default function StaffEditMedicationPage() {
     }
   };
 
-  const inputCls = "w-full px-3 py-2.5 border border-rule rounded-control text-sm outline-none focus:border-action/30 transition-colors";
-  const labelCls = "block text-sm font-semibold text-ink mb-1";
+  const inputCls = 'min-h-[44px] w-full rounded-control border border-rule bg-tile px-3 py-2 text-[12px] text-ink placeholder:text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 sm:min-h-9';
+  const labelCls = 'mb-1 block text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted';
+  const sectionCls = 'text-[9px] font-semibold uppercase tracking-[0.14em] text-muted';
 
   if (loading) return <div className="flex justify-center py-20"><LoadingSpinner /></div>;
 
-  return (
-    <div className="space-y-6 max-w-2xl mx-auto">
+  const qty = Number(med?.quantity ?? 0);
+  const threshold = Number(med?.lowStockThreshold ?? 10);
+  const state = qty <= 0 ? 'Out of stock' : qty <= threshold ? 'Low' : 'Healthy';
 
-      <button onClick={() => router.push('/staff/inventory')}
-        className="flex items-center gap-2 text-sm font-medium hover:underline text-ink">
-        <ArrowLeftIcon className="w-4 h-4" /> Back to Inventory
+  return (
+    <form onSubmit={handleSave} className="mx-auto max-w-3xl space-y-3">
+      <button type="button" onClick={() => router.push('/staff/inventory')} className="flex min-h-[44px] items-center gap-1.5 text-[11.5px] text-muted transition-colors duration-100 hover:text-ink sm:min-h-0">
+        <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden /> Back to inventory
       </button>
 
-      <div className="rounded-tile p-6 text-white bg-action-press">
-        <h1 className="font-display text-[19px] tracking-[-0.01em]">{t('staff.editMedication')}</h1>
-        <p className="mt-1 text-white/70">{med?.name}</p>
+      <PageHeader
+        eyebrow="Staff - stock"
+        title={med?.name ?? t('staff.editMedication', 'Edit medication')}
+        lede={t('staff.editMedication', 'Edit medication')}
+        facts={[
+          { label: 'Stock', value: String(qty) },
+          { label: 'Price', value: formatCurrency(Number(med?.price ?? 0)) },
+          { label: 'Reorder at', value: String(threshold) },
+          { label: 'State', value: state },
+        ]}
+      />
+
+      <Panel className="space-y-3 p-4">
+        <h2 className={sectionCls}>Identity</h2>
+        <div>
+          <label htmlFor="m-name" className={labelCls}>Medication name <span className="text-accent">*</span></label>
+          <input id="m-name" type="text" required value={form.name} onChange={e => setForm((f: any) => ({ ...f, name: e.target.value }))} className={inputCls} />
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor="m-chem" className={labelCls}>{t('inventory.chemicalName', 'Chemical name')}</label>
+            <input id="m-chem" type="text" value={form.chemicalName} onChange={e => setForm((f: any) => ({ ...f, chemicalName: e.target.value }))} className={inputCls} />
+          </div>
+          <div>
+            <label htmlFor="m-cat" className={labelCls}>Category <span className="text-accent">*</span></label>
+            <select id="m-cat" required value={form.category} onChange={e => setForm((f: any) => ({ ...f, category: e.target.value }))} className={inputCls}>
+              {FDA_CATEGORIES.map(c => <option key={c} value={c}>{t('medicationCategories.' + c) || c}</option>)}
+            </select>
+          </div>
+        </div>
+        <div>
+          <label htmlFor="m-desc" className={labelCls}>{t('inventory.description', 'Description')}</label>
+          <textarea id="m-desc" rows={3} value={form.description} onChange={e => setForm((f: any) => ({ ...f, description: e.target.value }))} className={`${inputCls} resize-none`} />
+        </div>
+      </Panel>
+
+      <Panel className="space-y-3 p-4">
+        <h2 className={sectionCls}>Stock and price</h2>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div>
+            <label htmlFor="m-price" className={labelCls}>Price (RWF) <span className="text-accent">*</span></label>
+            <input id="m-price" type="number" required min="0" step="any" value={form.price} onChange={e => setForm((f: any) => ({ ...f, price: e.target.value }))} className={inputCls} />
+          </div>
+          <div>
+            <label htmlFor="m-qty" className={labelCls}>Quantity (units) <span className="text-accent">*</span></label>
+            <input id="m-qty" type="number" required min="0" value={form.quantity} onChange={e => setForm((f: any) => ({ ...f, quantity: e.target.value }))} className={inputCls} />
+          </div>
+          <div>
+            <label htmlFor="m-low" className={labelCls}>{t('inventory.lowStockThresholdUnits', 'Reorder at (units)')}</label>
+            <input id="m-low" type="number" min="1" value={form.lowStockThreshold} onChange={e => setForm((f: any) => ({ ...f, lowStockThreshold: e.target.value }))} className={inputCls} />
+          </div>
+        </div>
+        <label htmlFor="rx" className="flex min-h-[44px] items-center gap-2 text-[12px] text-ink sm:min-h-0">
+          <input type="checkbox" id="rx" checked={form.requiresPrescription} onChange={e => setForm((f: any) => ({ ...f, requiresPrescription: e.target.checked }))} className="h-4 w-4 rounded accent-[var(--color-action)]" />
+          {t('inventory.requiresPrescription', 'Requires a prescription')}
+        </label>
+      </Panel>
+
+      <div className="flex gap-2">
+        <Button type="button" variant="secondary" onClick={() => router.push('/staff/inventory')} className="min-h-[44px] flex-1 sm:min-h-10">Cancel</Button>
+        <Button type="submit" loading={saving} className="min-h-[44px] flex-1 sm:min-h-10">{saving ? t('common.saving', 'Saving') : t('common.saveChanges', 'Save changes')}</Button>
       </div>
-
-      <form onSubmit={handleSave} className="bg-tile rounded-tile p-6 border border-rule space-y-5">
-
-        <div>
-          <label className={labelCls}>Medication Name <span className="text-accent">*</span></label>
-          <input type="text" required value={form.name}
-            onChange={e => setForm((f: any) => ({ ...f, name: e.target.value }))}
-            className={inputCls} />
-        </div>
-
-        <div>
-          <label className={labelCls}>{t('inventory.chemicalName')}</label>
-          <input type="text" value={form.chemicalName}
-            onChange={e => setForm((f: any) => ({ ...f, chemicalName: e.target.value }))}
-            className={inputCls} />
-        </div>
-
-        <div>
-          <label className={labelCls}>Category <span className="text-accent">*</span></label>
-          <select required value={form.category}
-            onChange={e => setForm((f: any) => ({ ...f, category: e.target.value }))}
-            className={inputCls}>
-            {FDA_CATEGORIES.map(c => <option key={c} value={c}>{t('medicationCategories.' + c) || c}</option>)}
-          </select>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className={labelCls}>Price (RWF) <span className="text-accent">*</span></label>
-            <input type="number" required min="0" step="any" value={form.price}
-              onChange={e => setForm((f: any) => ({ ...f, price: e.target.value }))}
-              className={inputCls} />
-          </div>
-          <div>
-            <label className={labelCls}>Quantity (units) <span className="text-accent">*</span></label>
-            <input type="number" required min="0" value={form.quantity}
-              onChange={e => setForm((f: any) => ({ ...f, quantity: e.target.value }))}
-              className={inputCls} />
-          </div>
-        </div>
-
-        <div>
-          <label className={labelCls}>{t('inventory.lowStockThresholdUnits')}</label>
-          <input type="number" min="1" value={form.lowStockThreshold}
-            onChange={e => setForm((f: any) => ({ ...f, lowStockThreshold: e.target.value }))}
-            className={inputCls} />
-        </div>
-
-        <div>
-          <label className={labelCls}>{t('inventory.description')}</label>
-          <textarea rows={3} value={form.description}
-            onChange={e => setForm((f: any) => ({ ...f, description: e.target.value }))}
-            className={`${inputCls} resize-none`} />
-        </div>
-
-        <div className="flex items-center gap-3">
-          <input type="checkbox" id="rx" checked={form.requiresPrescription}
-            onChange={e => setForm((f: any) => ({ ...f, requiresPrescription: e.target.checked }))}
-            className="w-4 h-4 rounded" />
-          <label htmlFor="rx" className="text-sm font-medium text-ink">{t('inventory.requiresPrescription')}</label>
-        </div>
-
-        <div className="flex gap-3 pt-2">
-          <button type="button" onClick={() => router.push('/staff/inventory')}
-            className="flex-1 py-2.5 rounded-control text-sm font-semibold border border-rule text-muted hover:bg-canvas">
-            Cancel
-          </button>
-          <button type="submit" disabled={saving}
-            className="flex-1 py-2.5 rounded-control text-sm font-semibold text-white disabled:opacity-50 bg-action">
-            {saving ? t('common.saving') : t('common.saveChanges')}
-          </button>
-        </div>
-      </form>
-    </div>
+    </form>
   );
 }

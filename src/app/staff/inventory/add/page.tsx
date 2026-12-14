@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/context/AuthContext';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
+import PageHeader from '@/components/shell/PageHeader';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import { useMedicationForm } from '@/hooks/useMedicationForm';
 import { FDA_CATEGORIES } from '@/lib/constants';
@@ -28,8 +29,8 @@ export default function StaffAddMedicationPage() {
 
   if (user?.role === 'CASHIER') return null;
 
-  const inputCls = 'w-full px-3 py-2.5 border border-rule rounded-control text-sm outline-none focus:border-action/30 transition-colors';
-  const labelCls = 'block text-sm font-semibold text-ink mb-1';
+  const inputCls = 'min-h-[44px] w-full rounded-control border border-rule bg-tile px-3 py-2 text-[12px] text-ink focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 sm:min-h-9';
+  const labelCls = 'mb-1 block text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted';
 
   return (
     <div className="space-y-6 max-w-2xl mx-auto">
@@ -38,10 +39,7 @@ export default function StaffAddMedicationPage() {
         <ArrowLeftIcon className="w-4 h-4" /> Back to Inventory
       </button>
 
-      <div className="rounded-tile p-6 text-white bg-action-press">
-        <h1 className="font-display text-[19px] tracking-[-0.01em]">{t('staff.addMedication')}</h1>
-        <p className="mt-1 text-white/70">{t('inventory.addMedicationBranchSubtitle')}</p>
-      </div>
+      <PageHeader eyebrow="Staff - stock" title={t('staff.addMedication', 'Add medication')} lede={t('inventory.addMedicationBranchSubtitle', 'Adds to your assigned branch.')} />
 
       {profileLoading ? (
         <div className="flex justify-center py-10"><LoadingSpinner /></div>

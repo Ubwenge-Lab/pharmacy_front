@@ -51,7 +51,7 @@ const stateOf = (med: Medication) =>
 
 const STATE_STYLE: Record<string, string> = {
   healthy: 'bg-wash text-action',
-  low: 'bg-[#F3EEE3] text-[#6B5A38]',
+  low: 'bg-amber-wash text-amber',
   out: 'bg-accent-wash text-accent',
 };
 
@@ -193,7 +193,7 @@ export default function InventoryPage() {
                 className="block h-full rounded-full"
                 style={{
                   width: `${Math.max(pct, 4)}%`,
-                  background: state === 'out' ? 'var(--color-accent)' : state === 'low' ? '#C9B37E' : 'var(--color-action)',
+                  background: state === 'out' ? 'var(--color-accent)' : state === 'low' ? 'var(--color-amber)' : 'var(--color-action)',
                 }}
               />
             </span>

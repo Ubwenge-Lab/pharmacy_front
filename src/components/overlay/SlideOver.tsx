@@ -48,7 +48,7 @@ export default function SlideOver({ open, onClose, label, title, subtitle, dirty
       ref={panel}
       role="complementary"
       aria-label={label}
-      className="flex w-[300px] shrink-0 flex-col border-l border-rule bg-tile"
+      className="fixed inset-y-0 right-0 z-40 flex w-[min(340px,100vw)] shrink-0 flex-col border-l border-rule bg-tile shadow-[-12px_0_32px_-24px_rgba(27,33,28,0.35)] animate-[slide-in_180ms_ease-out] lg:static lg:z-auto lg:w-[300px] lg:shadow-none"
     >
       <div className="border-b border-rule px-4 py-3">
         <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</p>

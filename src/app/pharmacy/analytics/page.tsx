@@ -8,7 +8,7 @@ import { formatCurrency } from '@/lib/currency';
 import { fetchPharmacyStats, fetchPharmacyAnalytics } from '@/services/pharmacyDashboard';
 import type { PharmacyAnalytics, PharmacyStats } from '@/types';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
-import { EmptyState, Kpi, Panel, Tabs } from '@/components/ui';
+import { EmptyState, Kpi, Panel } from '@/components/ui';
 
 /**
  * Analytics.
@@ -27,7 +27,6 @@ import { EmptyState, Kpi, Panel, Tabs } from '@/components/ui';
  * something to say.
  */
 
-type Range = '3M' | '6M' | '1Y';
 
 type StatsWithScope = PharmacyStats & {
   totalBranches?: number;
@@ -41,7 +40,6 @@ export default function PharmacyAnalyticsPage() {
   const [loading, setLoading] = useState(true);
   const [analytics, setAnalytics] = useState<PharmacyAnalytics | null>(null);
   const [stats, setStats] = useState<StatsWithScope | null>(null);
-  const [range, setRange] = useState<Range>('6M');
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -67,15 +65,6 @@ export default function PharmacyAnalyticsPage() {
   }, [stats]);
 
   const totalBranchRevenue = branches.reduce((sum, b) => sum + b.revenue, 0);
-
-  const trend = useMemo(() => {
-    const raw = stats?.revenueOverTime as unknown;
-    if (!raw) return [] as { label: string; value: number }[];
-    const rows = Array.isArray(raw)
-      ? (raw as { month?: string; label?: string; revenue?: number }[])
-      : ((raw as Record<string, { month?: string; label?: string; revenue?: number }[]>)[range] ?? []);
-    return rows.map((p) => ({ label: p.month ?? p.label ?? '', value: Number(p.revenue ?? 0) }));
-  }, [stats, range]);
 
   if (loading) {
     return (
@@ -186,53 +175,6 @@ export default function PharmacyAnalyticsPage() {
                     );
                   })}
                 </ul>
-              )}
-            </Panel>
-
-            <Panel className="p-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
-                  {t('analytics.revenueTrend', 'Revenue over time')}
-                </h2>
-                <Tabs
-                  items={[
-                    { id: '3M', label: '3M' },
-                    { id: '6M', label: '6M' },
-                    { id: '1Y', label: '1Y' },
-                  ]}
-                  value={range}
-                  onChange={(id) => setRange(id as Range)}
-                />
-              </div>
-
-              {trend.length === 0 || trend.every((p) => p.value === 0) ? (
-                <p className="mt-2 text-[11.5px] text-muted">
-                  {totalRevenue > 0
-                    ? `${t('analytics.noTrendInRange', 'No completed revenue in the last')} ${
-                        range === '1Y' ? 12 : range.replace('M', '')
-                      } ${t('analytics.months', 'months')} · ${formatCurrency(totalRevenue)} ${t('analytics.allTimeLower', 'all time')}`
-                    : t('analytics.noTrend', 'No completed revenue in this window.')}
-                </p>
-              ) : (
-                <div className="mt-3 flex items-end gap-1.5">
-                  {trend.map((p, i) => {
-                    const peak = Math.max(...trend.map((x) => x.value), 1);
-                    return (
-                      <div key={`${p.label}-${i}`} className="flex min-w-0 flex-1 flex-col items-stretch gap-1">
-                        <div className="flex h-[74px] items-end">
-                          <div
-                            className="w-full rounded-t-[3px] bg-action/85"
-                            style={{ height: `${Math.max((p.value / peak) * 100, 2)}%` }}
-                            title={`${p.label}: ${formatCurrency(p.value)}`}
-                          />
-                        </div>
-                        <span className="truncate text-center text-[8.5px] uppercase tracking-[0.04em] text-muted">
-                          {p.label}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
               )}
             </Panel>
           </div>

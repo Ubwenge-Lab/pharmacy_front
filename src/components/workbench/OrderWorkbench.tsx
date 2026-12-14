@@ -1,5 +1,6 @@
 'use client';
 
+import PrescriptionScanPanel from '@/components/shared/PrescriptionScanPanel';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -458,11 +459,7 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
                 <div>
                   <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Prescription</p>
                   <p className="mt-1 text-[11.5px] text-ink">{human(selected.prescription.status ?? 'attached')}</p>
-                  {selected.prescription.fileUrl && (
-                    <a href={selected.prescription.fileUrl} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[11px] font-semibold text-action underline">
-                      Open scan
-                    </a>
-                  )}
+                  <div className="mt-1"><PrescriptionScanPanel prescriptionId={selected.prescription.id} /></div>
                 </div>
               )}
 

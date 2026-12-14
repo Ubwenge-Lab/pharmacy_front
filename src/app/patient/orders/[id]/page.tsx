@@ -11,6 +11,7 @@ import type { Order } from '@/types';
 import { getErrorMessage } from '@/lib/errorHandler';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import StatusBadge from '@/components/shared/StatusBadge';
+import PrescriptionScanPanel from '@/components/shared/PrescriptionScanPanel';
 import toast from 'react-hot-toast';
 import { ArrowLeftIcon, MapPinIcon, PhoneIcon } from '@heroicons/react/24/outline';
 import PageHeader from '@/components/shell/PageHeader';
@@ -245,13 +246,9 @@ export default function OrderDetailsPage() {
               <h2 className={sectionLabel}>{t('orders2.prescriptionInfo', 'Prescription')}</h2>
               <div className="mt-1.5 flex items-center gap-2 text-[11.5px] text-ink">
                 <StatusBadge status={order.prescription.status} />
-                {order.prescription.fileUrl ? (
-                  <a href={order.prescription.fileUrl} target="_blank" rel="noopener noreferrer" className="text-action underline-offset-2 hover:underline">
-                    {t('orders2.viewPrescription', 'View prescription')}
-                  </a>
-                ) : (
-                  <span className="text-muted">No scan uploaded</span>
-                )}
+              </div>
+              <div className="mt-2">
+                {order.prescription.id && <PrescriptionScanPanel prescriptionId={order.prescription.id} canUpload />}
               </div>
             </Panel>
           )}

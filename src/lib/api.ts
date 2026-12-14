@@ -3,6 +3,7 @@
 import axios from 'axios';
 import Cookies from 'js-cookie';
 import toast from 'react-hot-toast';
+import { setAuthTokens } from '@/lib/auth';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 
@@ -45,8 +46,28 @@ export const isAuthFormRequest = (url?: string): boolean =>
   !!url && AUTH_FORM_PATHS.some((path) => url.includes(path));
 
 // Response interceptor - Handle token refresh
+// PUT /auth/change-password revokes every older access token (tokenVersion bump)
+// and returns a fresh pair for THIS session. Store it, or the next request 401s.
+export const storeRotatedTokens = (response: {
+  config?: { url?: string; method?: string };
+  data?: { accessToken?: string; refreshToken?: string };
+}) => {
+  const { config, data } = response;
+  if (
+    config?.method?.toLowerCase() === 'put' &&
+    config.url?.includes('/auth/change-password') &&
+    data?.accessToken &&
+    data?.refreshToken
+  ) {
+    setAuthTokens(data.accessToken, data.refreshToken);
+  }
+};
+
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    storeRotatedTokens(response);
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
 

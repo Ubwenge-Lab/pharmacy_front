@@ -20,6 +20,7 @@ import { useStaffPermissions } from '@/hooks/useStaffPermissions';
 import PermissionGate from '@/components/shared/PermissionGate';
 import CashierOrdersView from '@/components/staff/CashierOrdersView';
 import { Order, OrderStatus } from '@/types';
+import PageHeader from '@/components/shell/PageHeader';
 import { useFetch } from '@/hooks/useFetch';
 
 const NEXT_STATUSES: Partial<Record<OrderStatus, OrderStatus[]>> = {
@@ -111,54 +112,18 @@ export default function StaffOrdersPage() {
   if (loading)   return <div className="flex justify-center py-20"><LoadingSpinner /></div>;
 
   return (
-    <div className="max-w-6xl mx-auto space-y-5 p-4 lg:p-6">
-
-      {/* ── Hero ── */}
-      <div
-        className="rounded-tile px-8 py-10 border border-rule bg-wash"
-      >
-        <h1 className="text-3xl font-extrabold text-ink">{t('staffPages.orderOverview')}</h1>
-        <p className="mt-1 text-muted text-sm">{t('staffPages.orderOverviewSubtitle')}</p>
-      </div>
-
-      {/* ── 4 Stat Cards ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        {/* Total */}
-        <div className="bg-tile rounded-tile border border-rule shadow-sm p-5 flex flex-col items-center text-center">
-          <div className="w-10 h-10 rounded-full flex items-center justify-center bg-wash mb-2">
-            <ShoppingCartIcon className="w-5 h-5 text-action" />
-          </div>
-          <p className="text-xs text-muted font-medium">{t('orders2.orderTotal')}</p>
-          <p className="font-display text-[24px] tracking-[-0.02em] text-ink mt-1">{orders.length}</p>
-        </div>
-
-        {/* Pending */}
-        <div className="bg-tile rounded-tile border border-rule shadow-sm p-5 flex flex-col items-center text-center">
-          <div className="w-10 h-10 rounded-full flex items-center justify-center bg-accent-wash mb-2">
-            <ClockIcon className="w-5 h-5 text-accent" />
-          </div>
-          <p className="text-xs text-accent font-medium">{t('orders2.orderPending')}</p>
-          <p className="font-display text-[24px] tracking-[-0.02em] text-accent mt-1">{pendingCount}</p>
-        </div>
-
-        {/* Active */}
-        <div className="bg-tile rounded-tile border border-rule shadow-sm p-5 flex flex-col items-center text-center">
-          <div className="w-10 h-10 rounded-full flex items-center justify-center bg-wash mb-2">
-            <BoltIcon className="w-5 h-5 text-action" />
-          </div>
-          <p className="text-xs text-action font-medium">{t('orders2.orderActive')}</p>
-          <p className="font-display text-[24px] tracking-[-0.02em] text-action mt-1">{activeCount}</p>
-        </div>
-
-        {/* Completed */}
-        <div className="bg-tile rounded-tile border border-rule shadow-sm p-5 flex flex-col items-center text-center">
-          <div className="w-10 h-10 rounded-full flex items-center justify-center bg-canvas mb-2">
-            <CheckCircleIcon className="w-5 h-5 text-muted" />
-          </div>
-          <p className="text-xs text-muted font-medium">{t('orders2.orderCompleted')}</p>
-          <p className="font-display text-[24px] tracking-[-0.02em] text-muted mt-1">{completedCount}</p>
-        </div>
-      </div>
+    <div className="mx-auto max-w-6xl space-y-3">
+      <PageHeader
+        eyebrow="Staff - orders"
+        title={t('staffPages.orderOverview')}
+        lede={t('staffPages.orderOverviewSubtitle')}
+        facts={[
+          { label: t('orders2.orderTotal'), value: String(orders.length) },
+          { label: t('orders2.orderPending'), value: String(pendingCount) },
+          { label: t('orders2.orderActive'), value: String(activeCount) },
+          { label: t('orders2.orderCompleted'), value: String(completedCount) },
+        ]}
+      />
 
       {/* ── Filter pills ── */}
       <div className="flex flex-wrap gap-2">
@@ -166,10 +131,10 @@ export default function StaffOrdersPage() {
           <button
             key={s}
             onClick={() => setFilter(s)}
-            className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
+            className={`min-h-8 rounded-full px-3 text-[11px] font-semibold transition-colors ${
               filter === s
-                ? 'bg-action text-white shadow-sm'
-                : 'bg-tile border border-rule text-muted hover:border-rule-strong'
+                ? 'bg-wash text-action'
+                : 'border border-rule bg-tile text-muted hover:text-ink'
             }`}
           >
             {s === 'all' ? t('orders2.orderAll') : s.replace(/_/g, ' ')}

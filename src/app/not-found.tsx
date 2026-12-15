@@ -66,7 +66,7 @@ export default function NotFound() {
   <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
   <Link
   href={dashboardLink}
-  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-tile bg-canvas  text-white font-extrabold text-sm shadow-sm shadow-blue-900/10 hover:shadow-sm hover:shadow-blue-900/20 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150"
+  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-tile bg-action text-white font-semibold text-sm hover:bg-action-press transition-colors duration-150"
   >
   <HomeIcon className="w-5 h-5" />
   {dashboardLabel}

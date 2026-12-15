@@ -8,6 +8,7 @@
  *  - "Confirm + Order" — creates a structured order on behalf of the patient
  */
 
+import PageHeader from '@/components/shell/PageHeader';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import api from '@/lib/api';
@@ -172,16 +173,13 @@ export default function PrescriptionQueuePage() {
 
   if (selected) {
   return (
-  <div className="max-w-3xl mx-auto py-6 px-4">
+  <div className="mx-auto max-w-3xl space-y-3">
   <button onClick={() => setSelected(null)} className="text-sm text-action mb-4 hover:underline">
   ← Back to queue
   </button>
-  <h1 className="font-display text-[19px] tracking-[-0.01em] text-ink mb-4 flex items-center gap-2">
-  <ClipboardDocumentCheckIcon className="w-7 h-7 text-action" />
-  Review Prescription
-  </h1>
+  <PageHeader eyebrow="Branch - prescriptions" title="Review prescription" />
 
-  <div className="bg-tile rounded-tile border border-rule p-5 mb-4">
+  <div className="bg-tile rounded-tile border border-rule p-4">
   <div className="flex flex-wrap items-center gap-3 text-sm">
   <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${STATUS_COLORS[selected.status] ?? 'bg-canvas'}`}>
   {selected.status}
@@ -205,7 +203,7 @@ export default function PrescriptionQueuePage() {
   </div>
 
   {selected.fileUrl && (
-  <div className="bg-tile rounded-tile border border-rule p-5 mb-4">
+  <div className="bg-tile rounded-tile border border-rule p-4">
   <h2 className="font-semibold text-ink mb-3 flex items-center gap-2">
   <DocumentTextIcon className="w-5 h-5 text-action" /> Original prescription
   </h2>
@@ -299,47 +297,49 @@ export default function PrescriptionQueuePage() {
   // ── Queue list ────────────────────────────────────────────────────────────
 
   return (
-  <div className="max-w-5xl mx-auto py-6 px-4">
-  <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-  <div>
-  <h1 className="font-display text-[19px] tracking-[-0.01em] text-ink flex items-center gap-2">
-  <ClipboardDocumentCheckIcon className="w-7 h-7 text-action" />
-  Prescription Review Queue
-  </h1>
-  <p className="text-sm text-muted mt-1">
-  Review AI-extracted prescriptions, correct them, and confirm for fulfillment.
-  </p>
-  </div>
-  <div className="flex gap-2">
+  <div className="mx-auto max-w-5xl space-y-3">
+  <PageHeader
+  eyebrow="Branch - prescriptions"
+  title="Prescription review queue"
+  lede="Review AI-extracted prescriptions, correct them and confirm for fulfilment."
+  facts={[
+  { label: 'In this view', value: String(items.length) },
+  { label: 'Filter', value: statusFilter || 'All' },
+  ]}
+  actions={
+  <div className="flex gap-1.5" role="tablist" aria-label="Status">
   {['', 'PENDING', 'APPROVED'].map((s) => (
   <button
   key={s || 'all'}
+  role="tab"
+  aria-selected={statusFilter === s}
   onClick={() => { setStatusFilter(s); load(s); }}
-  className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${statusFilter === s ? 'bg-action text-white border-action' : 'text-muted border-rule-strong hover:border-action'}`}
+  className={`min-h-8 rounded-full px-3 text-[11px] font-semibold transition-colors ${statusFilter === s ? 'bg-wash text-action' : 'border border-rule bg-tile text-muted hover:text-ink'}`}
   >
-  {s || 'All'}
+  {s ? s.charAt(0) + s.slice(1).toLowerCase() : 'All'}
   </button>
   ))}
   </div>
-  </div>
+  }
+  />
 
   {loading ? (
   <div className="flex justify-center py-16"><LoadingSpinner /></div>
   ) : items.length === 0 ? (
-  <div className="text-center text-muted py-16">
-  <XCircleIcon className="w-10 h-10 mx-auto mb-3" />
-  <p>No prescriptions in the queue.</p>
+  <div className="rounded-tile border border-rule bg-tile py-12 text-center text-muted">
+  <XCircleIcon className="mx-auto mb-2 h-7 w-7" />
+  <p className="text-[12px]">No prescriptions in the queue.</p>
   <Link href="/branch/prescription-upload" className="text-action text-sm hover:underline inline-block mt-2">
   Upload a prescription →
   </Link>
   </div>
   ) : (
-  <div className="space-y-3">
+  <div className="space-y-2">
   {items.map((item) => (
   <button
   key={item.id}
   onClick={() => openDetail(item)}
-  className="w-full text-left bg-tile rounded-tile border border-rule p-4 hover:border-action hover:shadow-sm transition-all"
+  className="w-full rounded-tile border border-rule bg-tile p-3 text-left transition-colors hover:border-action"
   >
   <div className="flex flex-wrap items-center gap-3">
   <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${STATUS_COLORS[item.status] ?? 'bg-canvas'}`}>

@@ -7,6 +7,8 @@ import toast from 'react-hot-toast';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import { PlusIcon } from '@heroicons/react/24/outline';
 import { getErrorMessage } from '@/lib/errorHandler';
+import PageHeader from '@/components/shell/PageHeader';
+import { Button, EmptyState, Panel } from '@/components/ui';
 
 type Tab  = 'outgoing' | 'incoming';
 type BackendState = 'loading' | 'unavailable' | 'ready';
@@ -20,17 +22,6 @@ const STATUS_STYLES: Record<string, string> = {
   CANCELLED: 'bg-canvas  text-muted',
 };
 
-function StatCard({ label, value, icon }: { label: string; value: number; icon: React.ReactNode }) {
-  return (
-  <div className="bg-tile rounded-tile border border-rule shadow-sm p-5 flex flex-col items-center justify-center gap-2">
-  <div className="w-10 h-10 rounded-control bg-wash flex items-center justify-center text-[var(--color-action)]">
-  {icon}
-  </div>
-  <p className="text-xs font-semibold text-muted uppercase tracking-wider">{label}</p>
-  <p className="font-display text-[24px] tracking-[-0.02em] text-[var(--color-action-press)]">{value}</p>
-  </div>
-  );
-}
 
 export default function BranchTransfersPage() {
   const { t } = useTranslation();
@@ -126,61 +117,42 @@ export default function BranchTransfersPage() {
   const formatDate = (d: string) =>
   new Date(d).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
 
-  const inputCls = 'w-full px-3 py-2 border border-rule rounded-control text-sm outline-none focus:border-action/30';
+  const inputCls = 'min-h-[44px] w-full rounded-control border border-rule bg-tile px-3 py-2 text-[12px] text-ink outline-none focus:border-action focus:ring-2 focus:ring-action/30 sm:min-h-9';
 
   return (
-  <div className="space-y-5">
-  {/* Hero */}
-  <div className="rounded-tile p-6 bg-[#EBF4FF] flex items-center justify-between">
-  <div>
-  <h1 className="font-display text-[24px] tracking-[-0.02em] text-[var(--color-action-press)]">{t('transfers.stockTransfers')}</h1>
-  <p className="text-sm font-medium text-[var(--color-action)] mt-1">{t('transfers.requestManage')}</p>
-  <button
-  onClick={() => { setShowForm(true); fetchFormData(); }}
-  className="mt-4 flex items-center gap-2 px-4 py-2 rounded-control text-white text-sm font-semibold transition-opacity hover:opacity-90"
-  style={{ backgroundColor: 'var(--color-action)' }}
-  >
-  <PlusIcon className="w-4 h-4" />
+  <div className="space-y-3">
+  <PageHeader
+  eyebrow="Branch - stock"
+  title={t('transfers.stockTransfers')}
+  lede={t('transfers.requestManage')}
+  facts={backendState === 'ready' ? [
+  { label: 'Total', value: String(transfers.length) },
+  { label: 'Pending', value: String(transfers.filter(x => x.status === 'PENDING').length) },
+  { label: 'In transit', value: String(transfers.filter(x => x.status === 'SHIPPED').length) },
+  { label: 'Completed', value: String(transfers.filter(x => x.status === 'COMPLETED').length) },
+  ] : undefined}
+  actions={
+  <Button size="sm" onClick={() => { setShowForm(true); fetchFormData(); }}>
+  <PlusIcon className="h-4 w-4" aria-hidden />
   {t('transfers.requestTransfer')}
-  </button>
-  </div>
-  {/* Decorative arrows */}
-  <div className="hidden sm:flex flex-col gap-2 opacity-20">
-  <svg width="80" height="28" viewBox="0 0 80 28"><path d="M0 14 L70 14 M56 4 L70 14 L56 24" stroke="var(--color-action-press)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" fill="none"/></svg>
-  <svg width="80" height="28" viewBox="0 0 80 28"><path d="M80 14 L10 14 M24 4 L10 14 L24 24" stroke="var(--color-action-press)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" fill="none"/></svg>
-  </div>
-  </div>
+  </Button>
+  }
+  />
 
   {backendState === 'loading' && <div className="flex justify-center py-16"><LoadingSpinner /></div>}
 
   {backendState === 'unavailable' && (
-  <div className="bg-tile rounded-tile border border-rule p-16 text-center">
-  <p className="text-4xl mb-4">🔄</p>
-  <h3 className="font-semibold text-ink mb-1">This feature is not yet available</h3>
-  <p className="text-sm text-muted">The backend team is implementing the transfer endpoints.</p>
-  </div>
+  <Panel><EmptyState title="Transfers are not available yet" description="Stock transfers between branches have not been enabled for this workspace." /></Panel>
   )}
 
   {backendState === 'ready' && (
   <>
-  {/* Stat cards */}
-  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-  <StatCard label="Total Transfers" value={transfers.length}
-  icon={<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>} />
-  <StatCard label="Pending" value={transfers.filter(t => t.status === 'PENDING').length}
-  icon={<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>} />
-  <StatCard label="In Transit" value={transfers.filter(t => t.status === 'SHIPPED').length}
-  icon={<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"/><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10"/></svg>} />
-  <StatCard label="Completed" value={transfers.filter(t => t.status === 'COMPLETED').length}
-  icon={<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>} />
-  </div>
-
   {/* Tabs */}
-  <div className="flex bg-canvas rounded-control p-1 w-fit mt-5">
+  <div className="flex w-fit gap-1.5" role="tablist">
   {(['outgoing', 'incoming'] as Tab[]).map(item => (
-  <button key={item} onClick={() => setTab(item)}
-  className={`px-6 py-2 rounded-control text-sm font-semibold transition-all capitalize ${
-  tab === item ? 'bg-tile text-ink shadow-sm' : 'text-muted hover:text-ink'
+  <button key={item} role="tab" aria-selected={tab === item} onClick={() => setTab(item)}
+  className={`min-h-8 rounded-full px-3 text-[11px] font-semibold capitalize transition-colors ${
+  tab === item ? 'bg-wash text-action' : 'border border-rule bg-tile text-muted hover:text-ink'
   }`}>
   {item} ({item === 'outgoing' ? outgoing.length : incoming.length})
   </button>
@@ -189,13 +161,13 @@ export default function BranchTransfersPage() {
 
   {/* Request form */}
   {showForm && (
-  <form onSubmit={handleSubmitTransfer} className="bg-tile rounded-tile p-6 border border-rule space-y-4 mt-5">
+  <form onSubmit={handleSubmitTransfer} className="space-y-3 rounded-tile border border-rule bg-tile p-4">
   <div className="flex justify-between items-center">
   <h3 className="font-semibold text-ink">{t('transfers.newTransferRequest')}</h3>
   <button type="button" onClick={() => setShowForm(false)} className="text-muted hover:text-muted text-sm">Cancel</button>
   </div>
   <div>
-  <label className="block text-xs font-semibold text-muted mb-1">Destination Branch *</label>
+  <label className="mb-1 block text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Destination Branch *</label>
   {branches.length > 0
   ? <select required value={form.toBranchId} onChange={e => setForm(f => ({ ...f, toBranchId: e.target.value }))} className={inputCls}>
   <option value="">Select branch...</option>
@@ -206,7 +178,7 @@ export default function BranchTransfersPage() {
   </div>
   <div>
   <div className="flex justify-between items-center mb-1">
-  <label className="text-xs font-semibold text-muted">Items *</label>
+  <label className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Items *</label>
   <button type="button" onClick={addItem} className="text-xs text-[var(--color-action)] hover:underline">+ Add Item</button>
   </div>
   {form.items.map((item, i) => (
@@ -224,12 +196,12 @@ export default function BranchTransfersPage() {
   ))}
   </div>
   <div>
-  <label className="block text-xs font-semibold text-muted mb-1">Notes</label>
+  <label className="mb-1 block text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Notes</label>
   <textarea rows={2} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} className={`${inputCls} resize-none`} />
   </div>
   <div className="flex gap-3 pt-1">
-  <button type="button" onClick={() => setShowForm(false)} className="flex-1 py-2.5 rounded-control border border-rule text-muted text-sm font-semibold hover:bg-canvas">Cancel</button>
-  <button type="submit" disabled={submitting} className="flex-1 py-2.5 rounded-control text-white text-sm font-semibold disabled:opacity-50" style={{ backgroundColor: 'var(--color-action)' }}>
+  <button type="button" onClick={() => setShowForm(false)} className="min-h-10 flex-1 rounded-control border border-rule text-[12px] font-semibold text-muted hover:bg-canvas">Cancel</button>
+  <button type="submit" disabled={submitting} className="min-h-10 flex-1 rounded-control bg-action text-[12px] font-semibold text-white hover:bg-action-press disabled:opacity-50">
   {submitting ? 'Submitting...' : 'Submit Request'}
   </button>
   </div>
@@ -237,7 +209,7 @@ export default function BranchTransfersPage() {
   )}
 
   {/* List */}
-  <div className="mt-5">
+  <div>
   {displayed.length === 0 ? (
   <div className="bg-tile rounded-tile border border-rule py-20 text-center">
   <div className="flex justify-center mb-4 opacity-20">
@@ -253,21 +225,21 @@ export default function BranchTransfersPage() {
   <div className="flex items-start justify-between gap-4 flex-wrap">
   <div className="flex-1 space-y-1.5">
   <div className="flex items-center gap-3 flex-wrap">
-  <p className="font-semibold text-ink text-sm">
+  <p className="text-[12px] font-semibold text-ink">
   {tab === 'outgoing'
   ? `To: ${item.toBranch?.name ?? item.toBranchId}`
   : `From: ${item.fromBranch?.name ?? item.fromBranchId}`}
   </p>
-  <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${STATUS_STYLES[item.status] ?? 'bg-canvas text-muted'}`}>
+  <span className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold ${STATUS_STYLES[item.status] ?? 'bg-canvas text-muted'}`}>
   {item.status}
   </span>
   </div>
-  <p className="text-xs text-muted">Requested: {formatDate(item.createdAt)}</p>
+  <p className="text-[10.5px] text-muted">Requested: {formatDate(item.createdAt)}</p>
   {item.notes && <p className="text-xs text-muted italic">{item.notes}</p>}
   {item.items?.length > 0 && (
   <div className="flex flex-wrap gap-1.5 mt-1">
   {item.items.map((med: any, i: number) => (
-  <span key={i} className="px-2 py-0.5 bg-wash text-action text-xs rounded-full">
+  <span key={i} className="rounded-full bg-wash px-2 py-0.5 text-[10.5px] text-action">
   {med.medication?.name ?? med.medicationId} x{med.quantity}
   </span>
   ))}
@@ -284,7 +256,7 @@ export default function BranchTransfersPage() {
   type="button"
   onClick={() => handleUpdateStatus(item.id, 'APPROVED')}
   disabled={updatingId === item.id}
-  className="px-3 py-1.5 bg-wash hover:bg-wash text-white text-xs font-semibold rounded-control disabled:opacity-50 transition"
+  className="min-h-8 px-3 bg-action hover:bg-action-press text-white text-[11px] font-semibold rounded-control disabled:opacity-50 transition"
   >
   Approve
   </button>
@@ -292,7 +264,7 @@ export default function BranchTransfersPage() {
   type="button"
   onClick={() => handleUpdateStatus(item.id, 'REJECTED')}
   disabled={updatingId === item.id}
-  className="px-3 py-1.5 bg-accent-wash hover:bg-accent-wash text-white text-xs font-semibold rounded-control disabled:opacity-50 transition"
+  className="min-h-8 px-3 bg-accent hover:bg-alert text-white text-[11px] font-semibold rounded-control disabled:opacity-50 transition"
   >
   Reject
   </button>
@@ -305,7 +277,7 @@ export default function BranchTransfersPage() {
   type="button"
   onClick={() => handleUpdateStatus(item.id, 'SHIPPED')}
   disabled={updatingId === item.id}
-  className="px-3 py-1.5 bg-accent-wash hover:bg-accent-wash text-white text-xs font-semibold rounded-control disabled:opacity-50 transition"
+  className="min-h-8 px-3 bg-accent hover:bg-alert text-white text-[11px] font-semibold rounded-control disabled:opacity-50 transition"
   >
   Ship Transfer
   </button>
@@ -317,7 +289,7 @@ export default function BranchTransfersPage() {
   type="button"
   onClick={() => handleUpdateStatus(item.id, 'COMPLETED')}
   disabled={updatingId === item.id}
-  className="px-3 py-1.5 bg-wash hover:bg-wash text-white text-xs font-semibold rounded-control disabled:opacity-50 transition"
+  className="min-h-8 px-3 bg-action hover:bg-action-press text-white text-[11px] font-semibold rounded-control disabled:opacity-50 transition"
   >
   Complete / Receive
   </button>
@@ -329,7 +301,7 @@ export default function BranchTransfersPage() {
   type="button"
   onClick={() => handleUpdateStatus(item.id, 'CANCELLED')}
   disabled={updatingId === item.id}
-  className="px-3 py-1.5 border border-accent/30 text-accent hover:bg-accent-wash text-xs font-semibold rounded-control disabled:opacity-50 transition"
+  className="min-h-8 px-3 border border-accent/30 text-accent hover:bg-accent-wash text-[11px] font-semibold rounded-control disabled:opacity-50 transition"
   >
   Cancel Request
   </button>

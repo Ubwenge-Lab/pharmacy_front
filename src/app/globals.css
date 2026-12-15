@@ -576,3 +576,10 @@ body {
     min-height: 44px;
   }
 }
+
+/* Leaflet ships a blue attribution link and a blue flag glyph; the locked
+   palette has no blue, so both follow the action colour (or are hidden). */
+.leaflet-container a,
+.leaflet-container .leaflet-control-attribution a { color: var(--color-action); }
+.leaflet-container .leaflet-attribution-flag { fill: var(--color-muted); }
+.leaflet-container .leaflet-attribution-flag { display: none !important; }

@@ -9,6 +9,8 @@ import { useFetch } from '@/hooks/useFetch';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import { MagnifyingGlassIcon, PlusIcon } from '@heroicons/react/24/outline';
 import { FDA_CATEGORIES } from '@/lib/constants';
+import PageHeader from '@/components/shell/PageHeader';
+import { Button, EmptyState, Panel, Table, Tag, Td, Th, Tr } from '@/components/ui';
 
 interface Medication {
   id: string;
@@ -52,150 +54,112 @@ export default function BranchInventoryPage() {
   const outOfStock  = meds.filter(m => m.quantity === 0).length;
   const categories  = [...new Set(meds.map(m => m.category))];
 
-  const statCards = [
-  { label: 'Total Items',  value: meds.length },
-  { label: 'Categories',  value: categories.length },
-  { label: 'Low Stock',  value: lowStockCount, red: true },
-  { label: 'Out of Stock',  value: outOfStock,  red: true },
-  ];
-
   if (loading) return <div className="flex justify-center py-20"><LoadingSpinner /></div>;
 
+  const inputCls = 'h-9 rounded-control border border-rule bg-tile px-3 text-[12px] text-ink outline-none focus:border-action focus:ring-2 focus:ring-action/30';
+
   return (
-  <div className="space-y-5">
-  {/* Hero */}
-  <div className="rounded-tile p-6 bg-[#EBF4FF]">
-  <h1 className="font-display text-[19px] tracking-[-0.01em] text-[var(--color-action-press)]">{t('branch.inventory')}</h1>
-  <p className="text-sm font-medium text-[var(--color-action)] mt-1">{t('inventory.viewAndManage')}</p>
-  </div>
+    <div className="space-y-3">
+      <PageHeader
+        eyebrow="Branch - stock"
+        title={t('branch.inventory', 'Inventory')}
+        lede={t('inventory.viewAndManage')}
+        facts={[
+          { label: 'Lines', value: String(meds.length) },
+          { label: 'Categories', value: String(categories.length) },
+          { label: 'Low', value: String(lowStockCount) },
+          { label: 'Out', value: String(outOfStock) },
+        ]}
+        actions={
+          <Button size="sm" onClick={() => router.push('/branch/inventory/add')}>
+            <PlusIcon className="h-4 w-4" aria-hidden />
+            {t('inventory.addMedication')}
+          </Button>
+        }
+      />
 
-  {/* Stat cards */}
-  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-  {statCards.map(s => (
-  <div key={s.label} className="bg-tile rounded-control border border-rule shadow-sm p-5 text-center">
-  <p className={`font-display text-[24px] tracking-[-0.02em] ${s.red && s.value > 0 ? 'text-accent' : 'text-[var(--color-action-press)]'}`}>
-  {s.value}
-  </p>
-  <p className="text-xs text-muted mt-1">{s.label}</p>
-  </div>
-  ))}
-  </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative">
+          <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t('inventory.searchByNameOrCategory')}
+            aria-label={t('inventory.searchByNameOrCategory')}
+            className={`${inputCls} w-56 pl-8`}
+          />
+        </div>
+        <select value={catFilter} onChange={(e) => setCatFilter(e.target.value)} aria-label="Category" className={inputCls}>
+          <option>All Categories</option>
+          {FDA_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+        </select>
+        <div className="flex gap-1.5" role="tablist" aria-label="Stock level">
+          {(['all', 'low', 'high'] as const).map((f) => (
+            <button
+              key={f}
+              role="tab"
+              aria-selected={stockFilter === f}
+              onClick={() => setStockFilter(f)}
+              className={`min-h-8 rounded-full px-3 text-[11px] font-semibold transition-colors ${
+                stockFilter === f ? 'bg-wash text-action' : 'border border-rule bg-tile text-muted hover:text-ink'
+              }`}
+            >
+              {f === 'all' ? 'All' : f === 'low' ? 'Low stock' : 'Healthy'}
+            </button>
+          ))}
+        </div>
+      </div>
 
-  {/* Filters + Add */}
-  <div className="flex flex-wrap items-center gap-3">
-  {/* Search by name */}
-  <div className="relative">
-  <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
-  <input
-  type="text"
-  value={search}
-  onChange={e => setSearch(e.target.value)}
-  placeholder={t('inventory.searchByNameOrCategory')}
-  className="pl-9 pr-4 py-2 border border-rule rounded-control text-sm outline-none focus:border-action/30 w-56"
-  />
-  </div>
-
-  {/* Category dropdown */}
-  <div className="relative">
-  <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
-  <select
-  value={catFilter}
-  onChange={e => setCatFilter(e.target.value)}
-  className="pl-9 pr-4 py-2 border border-rule rounded-control text-sm outline-none focus:border-action/30 appearance-none bg-tile"
-  >
-  <option>All Categories</option>
-  {FDA_CATEGORIES.map(c => <option key={c}>{c}</option>)}
-  </select>
-  </div>
-
-  {/* Stock filter pills */}
-  {(['all', 'low', 'high'] as const).map(f => (
-  <button
-  key={f}
-  onClick={() => setStockFilter(f)}
-  className={`px-4 py-2 rounded-control text-xs font-semibold transition-all ${
-  stockFilter === f
-  ? 'text-white'
-  : 'bg-tile border border-rule text-muted hover:bg-canvas'
-  }`}
-  style={stockFilter === f ? { backgroundColor: 'var(--color-action)' } : {}}
-  >
-  {f === 'all' ? 'All' : f === 'low' ? 'Low Stock' : 'High On Stock'}
-  </button>
-  ))}
-
-  {/* Add button */}
-  <button
-  onClick={() => router.push('/branch/inventory/add')}
-  className="ml-auto flex items-center gap-1.5 px-4 py-2 rounded-control text-white text-xs font-semibold transition-opacity hover:opacity-90"
-  style={{ backgroundColor: 'var(--color-action)' }}
-  >
-  <PlusIcon className="w-4 h-4" />
-  {t('inventory.addMedication')}
-  </button>
-  </div>
-
-  {/* Table */}
-  <div className="bg-tile rounded-tile border border-rule shadow-sm overflow-hidden">
-  {filtered.length === 0 ? (
-  <div className="py-16 text-center text-muted text-sm">
-  {t('inventory.noMedicationsFound')}
-  </div>
-  ) : (
-  <div className="overflow-x-auto">
-  <table className="w-full text-sm">
-  <thead>
-  <tr className="border-b border-rule">
-  {['Medication', 'Category', 'Price', 'Quantity', 'Threshold', 'Prescription', 'Status', 'Actions'].map(h => (
-  <th key={h} className="text-left px-5 py-3.5 text-xs font-semibold text-muted">{h}</th>
-  ))}
-  </tr>
-  </thead>
-  <tbody className="divide-y divide-rule">
-  {filtered.map(m => {
-  const isLow = m.quantity > 0 && m.quantity <= m.lowStockThreshold;
-  const isOut = m.quantity === 0;
-  return (
-  <tr key={m.id} className="hover:bg-canvas/60 transition-colors">
-  <td className="px-5 py-3.5 font-semibold text-ink">{m.name}</td>
-  <td className="px-5 py-3.5">
-  <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-wash text-action">
-  {m.category}
-  </span>
-  </td>
-  <td className="px-5 py-3.5 text-muted">{m.price.toLocaleString()} rwf</td>
-  <td className="px-5 py-3.5 font-semibold text-ink">{m.quantity} units</td>
-  <td className="px-5 py-3.5 text-muted">{m.lowStockThreshold} units</td>
-  <td className="px-5 py-3.5 text-muted">{m.requiresPrescription ? 'YES' : 'NO'}</td>
-  <td className="px-5 py-3.5">
-  <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-  isOut ? 'bg-accent-wash text-accent'
-  : isLow ? 'bg-accent-wash text-accent'
-  : 'bg-wash text-action'
-  }`}>
-  {isOut ? 'Out of stock' : isLow ? 'Low stock' : 'In stocks'}
-  </span>
-  </td>
-  <td className="px-5 py-3.5">
-  <button
-  onClick={() => router.push(`/branch/inventory/${m.id}`)}
-  className="px-3 py-1.5 rounded-control text-white text-xs font-semibold transition-opacity hover:opacity-90"
-  style={{ backgroundColor: 'var(--color-action)' }}
-  >
-  EDIT
-  </button>
-  </td>
-  </tr>
-  );
-  })}
-  </tbody>
-  </table>
-  <p className="text-xs text-muted px-5 py-3 border-t border-rule">
-  Showing {filtered.length} of {meds.length} medications
-  </p>
-  </div>
-  )}
-  </div>
-  </div>
+      <Panel className="overflow-hidden">
+        {filtered.length === 0 ? (
+          <EmptyState title={t('inventory.noMedicationsFound')} />
+        ) : (
+          <>
+            <Table>
+              <thead>
+                <tr>
+                  {['Medication', 'Category', 'Price (RWF)', 'Stock', 'Reorder at', 'Rx', 'Status', ''].map((h) => (
+                    <Th key={h}>{h}</Th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((m) => {
+                  const isLow = m.quantity > 0 && m.quantity <= m.lowStockThreshold;
+                  const isOut = m.quantity === 0;
+                  return (
+                    <Tr key={m.id} className="cursor-pointer" onClick={() => router.push(`/branch/inventory/${m.id}`)}>
+                      <Td className="text-[12px] font-semibold text-ink">{m.name}</Td>
+                      <Td className="text-[11.5px] text-muted">{m.category}</Td>
+                      <Td className="text-[11.5px] tabular-nums text-ink">{m.price.toLocaleString()}</Td>
+                      <Td className="text-[11.5px] font-semibold tabular-nums text-ink">{m.quantity}</Td>
+                      <Td className="text-[11.5px] tabular-nums text-muted">{m.lowStockThreshold}</Td>
+                      <Td className="text-[11.5px] text-muted">{m.requiresPrescription ? 'Yes' : 'No'}</Td>
+                      <Td>
+                        <Tag tone={isOut || isLow ? 'alert' : 'positive'}>{isOut ? 'Out of stock' : isLow ? 'Low stock' : 'Healthy'}</Tag>
+                      </Td>
+                      <Td>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            router.push(`/branch/inventory/${m.id}`);
+                          }}
+                        >
+                          Edit
+                        </Button>
+                      </Td>
+                    </Tr>
+                  );
+                })}
+              </tbody>
+            </Table>
+            <p className="border-t border-rule px-4 py-2 text-[10px] tabular-nums text-muted">End of medications - {filtered.length} of {meds.length}</p>
+          </>
+        )}
+      </Panel>
+    </div>
   );
 }

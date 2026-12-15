@@ -49,14 +49,14 @@ export default function BranchLayout({ children }: { children: React.ReactNode }
   if (isStandalone) return <>{children}</>;
 
   return (
-  <div className="flex min-h-screen bg-canvas">
+  <div className="min-h-screen bg-canvas">
   {sidebarOpen && (
   <div className="fixed inset-0 bg-black/50 z-30 lg:hidden" onClick={() => setSidebarOpen(false)} />
   )}
   <BranchSidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} onOpenSupport={() => setSupportOpen(true)} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
-  <div className={`flex-1 min-w-0 transition-[margin] duration-[160ms] ease-out ${collapsed ? 'lg:ml-20' : 'lg:ml-64'}`}>
+  <div className={`app-main min-w-0 transition-[margin] duration-[160ms] ease-out ${collapsed ? 'is-collapsed' : ''}`}>
   <BranchTopbar onMenuClick={() => setSidebarOpen(true)} />
-  <main className="p-4 lg:p-6">{children}</main>
+  <main className="px-4 py-3 lg:px-6 lg:py-4">{children}</main>
   </div>
   <SupportBot open={supportOpen} onClose={() => setSupportOpen(false)} />
   </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import PageHeader from '@/components/shell/PageHeader';
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Settings, CheckCircle, Pencil } from 'lucide-react';
@@ -93,21 +94,11 @@ export default function HospitalDoctorSettingsPage() {
 
   return (
   <div className="space-y-8">
-  {/* Hero */}
-  <div className="rounded-tile px-6 sm:px-10 py-8 sm:py-10 flex items-center justify-between" style={{ background: 'var(--color-wash)' }}>
-  <div>
-  <h1 className="text-3xl sm:font-display text-[30px] tracking-[-0.02em]" style={{ color: NAVY }}>{t('hospital.settings', 'Settings')}</h1>
-  <p className="mt-2 text-sm sm:text-base" style={{ color: 'var(--color-action)' }}>
-  {t('hospital.settingsSubtitle', 'Manage your profile and account preferences')}
-  </p>
-  </div>
-  <div className="relative opacity-20 shrink-0" style={{ color: NAVY }}>
-  <Settings size={72} />
-  <div className="absolute -bottom-1 -right-1 bg-tile rounded-full p-1">
-  <Pencil size={20} style={{ color: NAVY }} />
-  </div>
-  </div>
-  </div>
+  <PageHeader
+  eyebrow="Doctor - account"
+  title={t('hospital.settings', 'Settings')}
+  lede={t('hospital.settingsSubtitle', 'Manage your profile and account preferences')}
+  />
 
   {/* Error banner */}
   {error && (

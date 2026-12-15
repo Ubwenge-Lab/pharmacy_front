@@ -132,7 +132,7 @@ export default function PharmacyRejectedPage() {
             padding: '3px 8px',
             background: '#F7E9E4',
             color: 'var(--color-accent, #B4552D)',
-            fontSize: 9,
+            fontSize: 12,
             fontWeight: 600,
             letterSpacing: '0.06em',
             textTransform: 'uppercase',
@@ -141,7 +141,7 @@ export default function PharmacyRejectedPage() {
           Not approved
         </span>
         {profile?.reviewedAt && (
-          <span style={{ fontSize: 9.5, color: 'var(--color-muted, #5B6670)' }}>
+          <span style={{ fontSize: 12.5, color: 'var(--color-muted, #5B6670)' }}>
             Reviewed {new Date(profile.reviewedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
           </span>
         )}
@@ -150,10 +150,10 @@ export default function PharmacyRejectedPage() {
       <h1>{profile?.name || 'Your pharmacy application'}</h1>
 
       <div style={{ borderLeft: '2px solid #E7C9BE', paddingLeft: 10, margin: '8px 0 12px' }}>
-        <p style={{ margin: 0, fontSize: 8.5, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--color-muted, #5B6670)' }}>
+        <p style={{ margin: 0, fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--color-muted, #5B6670)' }}>
           Reason given
         </p>
-        <p style={{ margin: '3px 0 0', fontSize: 11.5, lineHeight: 1.6, color: 'var(--color-ink, #1B211C)' }}>
+        <p style={{ margin: '3px 0 0', fontSize: 14, lineHeight: 1.6, color: 'var(--color-ink, #1B211C)' }}>
           {profile?.rejectionReason?.trim()
             ? profile.rejectionReason
             : 'No reason was recorded against this application. Contact support if you need the detail before resubmitting.'}
@@ -162,12 +162,12 @@ export default function PharmacyRejectedPage() {
 
       <form onSubmit={submit}>
         <Field label="Pharmacy name" value={form.name} onChange={(value) => setForm({ ...form, name: value })} required />
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7 }}>
+        <div className="auth-grid2">
           <Field label="Representative" value={form.representativeName} onChange={(value) => setForm({ ...form, representativeName: value })} />
           <Field label="Phone" value={form.phone} onChange={(value) => setForm({ ...form, phone: value })} />
         </div>
         <Field label="Address" value={form.address} onChange={(value) => setForm({ ...form, address: value })} />
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7 }}>
+        <div className="auth-grid2">
           <Field label="Date incorporated" type="date" value={form.dateOfIncorporation} onChange={(value) => setForm({ ...form, dateOfIncorporation: value })} />
           <Field label="RDB certificate" value={form.rdbCertificate} onChange={(value) => setForm({ ...form, rdbCertificate: value })} placeholder="Number or URL" />
         </div>

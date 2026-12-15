@@ -3,13 +3,15 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { api } from '@/lib/api';
 import { formatCurrency } from '@/lib/currency';
 import { useFetch } from '@/hooks/useFetch';
 import { useHospitalId } from '@/lib/hospital';
 import DataTable, { type Column } from '@/components/table/DataTable';
 import SlideOver from '@/components/overlay/SlideOver';
+import PageHeader from '@/components/shell/PageHeader';
+import { notifySuccess } from '@/lib/notify';
+import { btnGhost, btnPrimary, field, ListFooter } from '@/components/hospital/portalKit';
 
 /**
  * Finance.
@@ -37,7 +39,7 @@ interface Invoice {
 
 const TONE: Record<string, string> = {
   PAID: 'bg-wash text-action',
-  PARTIAL: 'bg-[#F3EEE3] text-[#6B5A38]',
+  PARTIAL: 'bg-amber-wash text-amber',
   UNPAID: 'bg-accent-wash text-accent',
   REFUNDED: 'bg-canvas text-muted',
 };
@@ -185,79 +187,66 @@ export default function FinancePage() {
     link.download = 'invoices.csv';
     link.click();
     URL.revokeObjectURL(url);
+    notifySuccess(`Exported ${visible.length} invoices to invoices.csv`);
   };
 
   if (error) {
     return (
-      <div className="rounded-tile border border-rule bg-tile p-6">
-        <p className="text-[13px] font-semibold text-ink">Finance did not load.</p>
-        <p className="mt-1 text-[11.5px] text-muted">{error}</p>
-        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action">
-          Try again
-        </button>
+      <div className="mx-auto max-w-6xl">
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-tile border border-rule bg-tile px-4 py-3 text-[11.5px] text-ink">
+          Finance did not load.
+          <button onClick={refetch} className={btnGhost}>Try again</button>
+        </div>
       </div>
     );
   }
 
+  const open = invoices.filter((i) => (i.paymentStatus ?? '').toUpperCase() !== 'PAID').length;
+  const dash = (v: string) => (loading ? '-' : v);
+
   return (
-    <div className="flex w-full min-h-[640px] gap-3">
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-baseline gap-3">
-            <h1 className="font-display text-[24px] tracking-[-0.02em] text-ink">Finance</h1>
-            <span className="text-[11px] text-muted">{invoices.length} invoices</span>
+    <div className="flex w-full gap-3">
+      <div className="mx-auto min-w-0 max-w-6xl flex-1 space-y-3">
+        <PageHeader
+          eyebrow="Hospital admin - finance"
+          title="Finance"
+          lede="Invoices across the hospital: what was billed, what is still owed, and who pays."
+          facts={[
+            { label: 'Total billed', value: dash(formatCurrency(totals.billed)) },
+            { label: 'Outstanding', value: dash(`${formatCurrency(totals.unpaid)} - ${open} open`) },
+            { label: 'Collected', value: dash(formatCurrency(totals.collected)) },
+            { label: 'Collection rate', value: loading || totals.billed === 0 ? 'Not recorded' : `${pct(totals.collected, totals.billed)}%` },
+          ]}
+          actions={<button onClick={exportCsv} disabled={loading || visible.length === 0} className={btnPrimary}>Export CSV</button>}
+        />
+
+        <div className="overflow-hidden rounded-tile border border-rule bg-tile">
+          <div className="flex flex-wrap items-center gap-1.5 border-b border-rule px-3 py-2">
+            {([
+              ['all', `All ${invoices.length}`],
+              ['unpaid', `Outstanding ${open}`],
+              ['paid', `Paid ${invoices.length - open}`],
+            ] as const).map(([key, text]) => (
+              <button
+                key={key}
+                onClick={() => setFilter(key)}
+                className={`min-h-[44px] rounded-full border px-3 text-[10px] sm:min-h-0 sm:px-2.5 sm:py-1 ${
+                  filter === key ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted hover:text-ink'
+                }`}
+              >
+                {text}
+              </button>
+            ))}
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search invoice or patient"
+              aria-label="Search invoices"
+              className={`${field} !mt-0 sm:ml-auto sm:!w-[220px]`}
+            />
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="relative">
-              <MagnifyingGlassIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden />
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search invoice or patient…"
-                className="w-[210px] rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[11.5px] text-ink placeholder:text-muted/70"
-              />
-            </label>
-            <button onClick={exportCsv} className="rounded-control bg-action px-3 py-1.5 text-[11.5px] font-semibold text-white">
-              Export
-            </button>
-          </div>
-        </div>
 
-        {/* three figures */}
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          <Kpi label="Total billed" value={formatCurrency(totals.billed)} note={`${invoices.length} invoices`} />
-          <Kpi
-            label="Outstanding"
-            value={formatCurrency(totals.unpaid)}
-            note={`${invoices.filter((i) => (i.paymentStatus ?? '').toUpperCase() !== 'PAID').length} open · ${formatCurrency(totals.selfPay)} self-pay`}
-            tone="accent"
-          />
-          <Kpi label="Collected" value={formatCurrency(totals.collected)} note={`${pct(totals.collected, totals.billed)}% collection rate`} />
-        </div>
-
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col overflow-hidden rounded-tile border border-rule bg-tile">
-            <div className="flex items-center gap-1.5 border-b border-rule px-3 py-2">
-              {([
-                ['all', `All ${invoices.length}`],
-                ['unpaid', `Outstanding ${invoices.filter((i) => (i.paymentStatus ?? '').toUpperCase() !== 'PAID').length}`],
-                ['paid', `Paid ${invoices.filter((i) => (i.paymentStatus ?? '').toUpperCase() === 'PAID').length}`],
-              ] as const).map(([key, label]) => (
-                <button
-                  key={key}
-                  onClick={() => setFilter(key)}
-                  className={`rounded-full border px-2.5 py-1 text-[10px] ${
-                    filter === key ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-              <span className="ml-auto text-[10px] text-muted">
-                Showing {visible.length} of {invoices.length}
-              </span>
-            </div>
-
+          <div className="overflow-x-auto">
             <DataTable
               columns={columns}
               rows={visible}
@@ -267,26 +256,26 @@ export default function FinancePage() {
               activeKey={activeId ?? undefined}
               emptyTitle="No invoices yet."
               emptyBody="Invoices appear here once an appointment or admission is billed."
+              footer={<ListFooter noun="invoices" shown={visible.length} total={invoices.length} />}
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <section className="rounded-tile border border-rule bg-tile p-4">
+          <div className="grid grid-cols-1 gap-4 border-t border-rule p-4 md:grid-cols-2">
+            <section>
               <div className="flex items-baseline justify-between">
-                <p className="font-display text-[13.5px] text-ink">By cover type</p>
+                <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">By cover type</p>
                 <span className="text-[10px] text-muted">{formatCurrency(totals.billed)} total</span>
               </div>
               <Bar label="Self-pay" value={totals.selfPay} pct={pct(totals.selfPay, totals.billed)} color="var(--color-action)" />
-              <Bar label="Insurance" value={totals.insurance} pct={pct(totals.insurance, totals.billed)} color="#C9B37E" />
+              <Bar label="Insurance" value={totals.insurance} pct={pct(totals.insurance, totals.billed)} color="var(--color-amber)" />
             </section>
-
-            <section className="rounded-tile border border-rule bg-tile p-4">
+            <section>
               <div className="flex items-baseline justify-between">
-                <p className="font-display text-[13.5px] text-ink">By encounter type</p>
+                <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">By encounter type</p>
                 <span className="text-[10px] text-muted">{invoices.length} invoices</span>
               </div>
               <Bar label="Inpatient admissions" value={totals.admission} pct={pct(totals.admission, totals.billed)} color="var(--color-action)" />
-              <Bar label="Outpatient visits" value={totals.outpatient} pct={pct(totals.outpatient, totals.billed)} color="#9DB3A7" />
+              <Bar label="Outpatient visits" value={totals.outpatient} pct={pct(totals.outpatient, totals.billed)} color="var(--color-accent)" />
             </section>
           </div>
         </div>
@@ -301,10 +290,10 @@ export default function FinancePage() {
           subtitle={[active.patient?.firstName, active.patient?.lastName].filter(Boolean).join(' ') || 'Patient not attached'}
           footer={
             <div className="flex flex-col gap-2">
-              <button onClick={exportCsv} className="rounded-control bg-action px-3 py-1.5 text-[11.5px] font-semibold text-white">
+              <button onClick={exportCsv} className={btnPrimary}>
                 Export CSV
               </button>
-              <button onClick={() => window.print()} className="rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action">
+              <button onClick={() => window.print()} className={btnGhost}>
                 Print
               </button>
             </div>
@@ -351,18 +340,6 @@ export default function FinancePage() {
           </div>
         </SlideOver>
       )}
-    </div>
-  );
-}
-
-function Kpi({ label, value, note, tone }: { label: string; value: string; note: string; tone?: 'accent' }) {
-  return (
-    <div className="rounded-tile border border-rule bg-tile p-4">
-      <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</p>
-      <p className={`mt-1 font-display text-[24px] leading-none tracking-[-0.02em] tabular-nums ${tone === 'accent' ? 'text-accent' : 'text-ink'}`}>
-        {value}
-      </p>
-      <p className="mt-1 text-[10px] text-muted">{note}</p>
     </div>
   );
 }

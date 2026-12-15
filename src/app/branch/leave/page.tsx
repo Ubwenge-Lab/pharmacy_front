@@ -12,6 +12,8 @@ import LeaveHistoryList from '@/components/shared/LeaveHistoryList';
 import LeaveBalanceSummary from '@/components/shared/LeaveBalanceSummary';
 import LeaveReviewList from '@/components/shared/LeaveReviewList';
 import LeaveBalanceEditor from '@/components/shared/LeaveBalanceEditor';
+import PageHeader from '@/components/shell/PageHeader';
+import { EmptyState, Panel, Tabs } from '@/components/ui';
 import { EmployeeLeaveBalances, LeaveBalanceEntry, LeaveRequest } from '@/types/leave';
 
 type Tab = 'my-leave' | 'team-requests' | 'set-days';
@@ -60,40 +62,27 @@ export default function BranchLeavePage() {
   const pendingCount = (teamRequests ?? []).filter((r) => r.status === 'PENDING').length;
 
   return (
-  <div className="max-w-5xl mx-auto space-y-5 p-4 lg:p-6">
-  {/* Hero */}
-  <div className="rounded-tile p-6 lg:p-8 text-white bg-action-press">
-  <h1 className="text-2xl lg:font-display text-[24px] tracking-[-0.02em]">{t('leave.managerPageTitle')}</h1>
-  <p className="mt-1 text-white/70">{t('leave.managerPageSubtitle')}</p>
-  </div>
+  <div className="mx-auto max-w-5xl space-y-3">
+  <PageHeader
+  eyebrow="Branch - leave"
+  title={t('leave.managerPageTitle', 'Leave management')}
+  lede={t('leave.managerPageSubtitle')}
+  facts={[
+  { label: 'Awaiting review', value: String(pendingCount) },
+  { label: 'Team requests', value: String((teamRequests ?? []).length) },
+  { label: 'Staff with balances', value: String((teamBalances ?? []).length) },
+  ]}
+  />
 
-  {/* Tabs */}
-  <div className="flex flex-wrap gap-2">
-  <button
-  onClick={() => setTab('team-requests')}
-  className={`px-4 py-2 rounded-control text-sm font-semibold transition-all ${
-  tab === 'team-requests' ? 'bg-action text-white' : 'bg-tile border border-rule text-muted hover:bg-canvas'
-  }`}
-  >
-  {t('leave.tabTeamRequests')}{pendingCount > 0 ? ` (${pendingCount})` : ''}
-  </button>
-  <button
-  onClick={() => setTab('set-days')}
-  className={`px-4 py-2 rounded-control text-sm font-semibold transition-all ${
-  tab === 'set-days' ? 'bg-action text-white' : 'bg-tile border border-rule text-muted hover:bg-canvas'
-  }`}
-  >
-  {t('leave.tabSetDays')}
-  </button>
-  <button
-  onClick={() => setTab('my-leave')}
-  className={`px-4 py-2 rounded-control text-sm font-semibold transition-all ${
-  tab === 'my-leave' ? 'bg-action text-white' : 'bg-tile border border-rule text-muted hover:bg-canvas'
-  }`}
-  >
-  {t('leave.tabMyLeave')}
-  </button>
-  </div>
+  <Tabs
+  items={[
+  { id: 'team-requests', label: `${t('leave.tabTeamRequests')}${pendingCount > 0 ? ` (${pendingCount})` : ''}` },
+  { id: 'set-days', label: t('leave.tabSetDays') },
+  { id: 'my-leave', label: t('leave.tabMyLeave') },
+  ]}
+  value={tab}
+  onChange={(id) => setTab(id as Tab)}
+  />
 
   {/* Team requests (approve/reject own branch staff) */}
   {tab === 'team-requests' && (
@@ -109,9 +98,7 @@ export default function BranchLeavePage() {
   loadingTeamBalances ? (
   <div className="flex justify-center py-12"><LoadingSpinner /></div>
   ) : (teamBalances ?? []).length === 0 ? (
-  <div className="bg-tile rounded-tile p-10 text-center border border-rule">
-  <p className="text-muted text-sm">{t('leave.noStaffYet')}</p>
-  </div>
+  <Panel><EmptyState title={t('leave.noStaffYet')} /></Panel>
   ) : (
   <LeaveBalanceEditor
   employees={teamBalances ?? []}
@@ -124,26 +111,18 @@ export default function BranchLeavePage() {
 
   {/* My own leave — reviewed by the pharmacy owner */}
   {tab === 'my-leave' && (
-  <div className="space-y-5">
+  <div className="space-y-3">
   {loadingMyBalances ? (
   <div className="flex justify-center py-8"><LoadingSpinner /></div>
   ) : (
   <LeaveBalanceSummary balances={myBalances ?? []} />
   )}
 
-  <div className="flex gap-2">
-  {(['request', 'history'] as const).map((k) => (
-  <button
-  key={k}
-  onClick={() => setMyLeaveTab(k)}
-  className={`px-4 py-2 rounded-control text-sm font-semibold transition-all ${
-  myLeaveTab === k ? 'bg-action-press text-white' : 'bg-tile border border-rule text-muted hover:bg-canvas'
-  }`}
-  >
-  {k === 'request' ? t('leave.tabRequest') : t('leave.tabHistory')}
-  </button>
-  ))}
-  </div>
+  <Tabs
+  items={[{ id: 'request', label: t('leave.tabRequest') }, { id: 'history', label: t('leave.tabHistory') }]}
+  value={myLeaveTab}
+  onChange={(id) => setMyLeaveTab(id as 'request' | 'history')}
+  />
 
   {myLeaveTab === 'request' ? (
   <LeaveRequestForm onSubmitted={refreshMyLeave} />

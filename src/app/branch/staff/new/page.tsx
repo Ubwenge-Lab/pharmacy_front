@@ -118,7 +118,7 @@ export default function NewStaffPage() {
   };
 
   return (
-  <div className="max-w-2xl mx-auto space-y-6">
+  <div className="mx-auto max-w-2xl space-y-3">
   {/* Header */}
   <div className="flex items-center gap-3">
   <button
@@ -128,48 +128,48 @@ export default function NewStaffPage() {
   <ArrowLeftIcon className="w-5 h-5 text-muted" />
   </button>
   <div>
-  <h1 className="font-display text-[19px] tracking-[-0.01em] text-ink">{t('staffMgmt.addStaffMember')}</h1>
-  <p className="text-sm text-muted">{t('staffMgmt.receiveCredentials')}</p>
+  <h1 className="font-display text-[26px] leading-[1.15] tracking-[-0.022em] text-ink">{t('staffMgmt.addStaffMember')}</h1>
+  <p className="mt-1 text-[11.5px] text-muted">{t('staffMgmt.receiveCredentials')}</p>
   </div>
   </div>
 
-  <form onSubmit={handleSubmit} className="space-y-6">
+  <form onSubmit={handleSubmit} className="space-y-3">
   {/* Personal Info */}
-  <div className="bg-tile rounded-control shadow-sm border border-rule p-6">
-  <h2 className="font-bold text-ink mb-4">{t('staffMgmt.personalInformation')}</h2>
-  <div className="grid grid-cols-2 gap-4">
+  <div className="bg-tile rounded-tile border border-rule p-4">
+  <h2 className="mb-3 font-display text-[15px] text-ink">{t('staffMgmt.personalInformation')}</h2>
+  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
   <div>
-  <label htmlFor="firstName" className="block text-xs font-semibold text-ink mb-1">{t('signup.firstName')} *</label>
+  <label htmlFor="firstName" className="mb-1 block text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">{t('signup.firstName')} *</label>
   <input id="firstName" required value={form.firstName} onChange={e => setForm(p => ({...p, firstName: e.target.value}))}
   placeholder= "e.g. John"
-  className="w-full px-3 py-2 border border-rule-strong rounded-control text-sm focus:ring-2 focus:ring-action/30 outline-none" />
+  className="min-h-[44px] w-full rounded-control border border-rule-strong bg-tile px-3 py-2 text-[12px] outline-none focus:border-action focus:ring-2 focus:ring-action/30 sm:min-h-9" />
   </div>
   <div>
-  <label htmlFor="lastName" className="block text-xs font-semibold text-ink mb-1">{t('signup.lastName')} *</label>
+  <label htmlFor="lastName" className="mb-1 block text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">{t('signup.lastName')} *</label>
   <input id="lastName" required value={form.lastName} onChange={e => setForm(p => ({...p, lastName: e.target.value}))}
   placeholder= "e.g. Doe"
-  className="w-full px-3 py-2 border border-rule-strong rounded-control text-sm focus:ring-2 focus:ring-action/30 outline-none" />
+  className="min-h-[44px] w-full rounded-control border border-rule-strong bg-tile px-3 py-2 text-[12px] outline-none focus:border-action focus:ring-2 focus:ring-action/30 sm:min-h-9" />
   </div>
   <div>
-  <label htmlFor="email" className="block text-xs font-semibold text-ink mb-1">{t('form.email')} *</label>
+  <label htmlFor="email" className="mb-1 block text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">{t('form.email')} *</label>
   <input id="email" required type="email" value={form.email} onChange={e => setForm(p => ({...p, email: e.target.value}))}
   placeholder= "e.g. john.doe@example.com"
-  className="w-full px-3 py-2 border border-rule-strong rounded-control text-sm focus:ring-2 focus:ring-action/30 outline-none" />
+  className="min-h-[44px] w-full rounded-control border border-rule-strong bg-tile px-3 py-2 text-[12px] outline-none focus:border-action focus:ring-2 focus:ring-action/30 sm:min-h-9" />
   </div>
   <div>
-  <label htmlFor="phone" className="block text-xs font-semibold text-ink mb-1">{t('form.phone')}</label>
+  <label htmlFor="phone" className="mb-1 block text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">{t('form.phone')}</label>
   <input id="phone" value={form.phone} onChange={e => setForm(p => ({...p, phone: e.target.value}))}
-  placeholder= "e.g. +250788..." className="w-full px-3 py-2 border border-rule-strong rounded-control text-sm focus:ring-2 focus:ring-action/30 outline-none" />
+  placeholder= "e.g. +250788..." className="min-h-[44px] w-full rounded-control border border-rule-strong bg-tile px-3 py-2 text-[12px] outline-none focus:border-action focus:ring-2 focus:ring-action/30 sm:min-h-9" />
   </div>
   <div>
-  <label htmlFor="nationalId" className="block text-xs font-semibold text-ink mb-1">{t('form.nationalId')}</label>
+  <label htmlFor="nationalId" className="mb-1 block text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">{t('form.nationalId')}</label>
   <input id="nationalId" value={form.nationalId} onChange={e => setForm(p => ({...p, nationalId: e.target.value}))}
-  placeholder= "e.g. PP123456789" className="w-full px-3 py-2 border border-rule-strong rounded-control text-sm focus:ring-2 focus:ring-action/30 outline-none" />
+  placeholder= "e.g. PP123456789" className="min-h-[44px] w-full rounded-control border border-rule-strong bg-tile px-3 py-2 text-[12px] outline-none focus:border-action focus:ring-2 focus:ring-action/30 sm:min-h-9" />
   </div>
   <div>
-  <label htmlFor="gender" className="block text-xs font-semibold text-ink mb-1">{t('form.gender')}</label>
+  <label htmlFor="gender" className="mb-1 block text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">{t('form.gender')}</label>
   <select id="gender" value={form.gender} onChange={e => setForm(p => ({...p, gender: e.target.value}))}
-  className="w-full px-3 py-2 border border-rule-strong rounded-control text-sm focus:ring-2 focus:ring-action/30 outline-none">
+  className="min-h-[44px] w-full rounded-control border border-rule-strong bg-tile px-3 py-2 text-[12px] outline-none focus:border-action focus:ring-2 focus:ring-action/30 sm:min-h-9">
   <option value="">{t('form.select')}</option>
   <option>{t('form.male')}</option>
   <option>{t('form.female')}</option>
@@ -177,16 +177,16 @@ export default function NewStaffPage() {
   </select>
   </div>
   <div className="col-span-2">
-  <label htmlFor="dateOfBirth" className="block text-xs font-semibold text-ink mb-1">{t('form.dateOfBirth')}</label>
+  <label htmlFor="dateOfBirth" className="mb-1 block text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">{t('form.dateOfBirth')}</label>
   <input id="dateOfBirth" type="date" value={form.dateOfBirth} max={new Date().toISOString().split('T')[0]} onChange={e => setForm(p => ({...p, dateOfBirth: e.target.value}))}
-  className="w-full px-3 py-2 border border-rule-strong rounded-control text-sm focus:ring-2 focus:ring-action/30 outline-none" />
+  className="min-h-[44px] w-full rounded-control border border-rule-strong bg-tile px-3 py-2 text-[12px] outline-none focus:border-action focus:ring-2 focus:ring-action/30 sm:min-h-9" />
   </div>
   </div>
   </div>
 
   {/* Role */}
-  <div className="bg-tile rounded-control shadow-sm border border-rule p-6">
-  <h2 className="font-bold text-ink mb-4">{t('form.role')} *</h2>
+  <div className="bg-tile rounded-tile border border-rule p-4">
+  <h2 className="mb-3 font-display text-[15px] text-ink">{t('form.role')} *</h2>
   <div className="grid grid-cols-3 gap-3">
   {(['PHARMACIST', 'CASHIER', 'NURSE'] as const).map(role => (
   <button
@@ -207,8 +207,8 @@ export default function NewStaffPage() {
   </div>
 
   {/* Permissions */}
-  <div className="bg-tile rounded-control shadow-sm border border-rule p-6">
-  <h2 className="font-bold text-ink mb-4">
+  <div className="bg-tile rounded-tile border border-rule p-4">
+  <h2 className="mb-3 font-display text-[15px] text-ink">
   {t('staffMgmt.permissions')}
   <span className="ml-2 text-sm font-normal text-muted">({form.permissions.length} {t('staffMgmt.selected')})</span>
   </h2>

@@ -7,6 +7,7 @@
  * AI extraction and pharmacist review.
  */
 
+import PageHeader from '@/components/shell/PageHeader';
 import { useState, useRef, useCallback } from 'react';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
@@ -170,17 +171,17 @@ export default function DirectPrescriptionUploadPage() {
 
   if (result) {
   return (
-  <div className="max-w-lg mx-auto py-12 px-4">
-  <div className="bg-wash border border-action/30 rounded-tile p-8 text-center">
-  <CheckCircleIcon className="w-14 h-14 text-action mx-auto mb-4" />
-  <h2 className="text-xl font-bold text-action mb-2">Prescription Submitted</h2>
-  <p className="text-action text-sm mb-1">
+  <div className="mx-auto max-w-lg py-6">
+  <div className="rounded-tile border border-rule bg-tile p-6 text-center">
+  <CheckCircleIcon className="mx-auto mb-3 h-9 w-9 text-action" />
+  <h2 className="mb-2 font-display text-[19px] text-ink">Prescription submitted</h2>
+  <p className="mb-1 text-[12px] text-ink">
   File: <span className="font-medium">{result.fileName}</span>
   </p>
-  <p className="text-action text-sm mb-1">
+  <p className="mb-1 text-[12px] text-ink">
   Status: <span className="font-medium">{result.status}</span>
   </p>
-  <p className="text-action text-xs mt-2">
+  <p className="mt-2 text-[11px] text-muted">
   {result.aiProcessingStatus === 'PROCESSING' || result.aiProcessingStatus === 'PENDING'
   ? 'AI is extracting medications from the prescription. A pharmacist will review shortly.'
   : 'Prescription queued for pharmacist review.'}
@@ -201,24 +202,19 @@ export default function DirectPrescriptionUploadPage() {
   // ── Main UI ───────────────────────────────────────────────────────────────
 
   return (
-  <div className="max-w-2xl mx-auto py-6 px-4">
-  {/* Header */}
-  <div className="mb-6">
-  <h1 className="font-display text-[19px] tracking-[-0.01em] text-ink flex items-center gap-2">
-  <DocumentTextIcon className="w-7 h-7 text-action" />
-  Upload Physical Prescription
-  </h1>
-  <p className="text-sm text-muted mt-1">
-  Scan or photograph a patient's physical prescription. AI will extract medications for pharmacist review.
-  </p>
-  </div>
+  <div className="mx-auto max-w-2xl space-y-3">
+  <PageHeader
+  eyebrow="Branch - prescriptions"
+  title="Upload physical prescription"
+  lede="Scan or photograph the patient's prescription. AI extracts the medications for pharmacist review."
+  />
 
-  <div className="space-y-5">
+  <div className="space-y-3">
 
   {/* Patient selection */}
-  <div className="bg-tile rounded-tile border border-rule p-5">
+  <div className="bg-tile rounded-tile border border-rule p-4">
   <div className="flex items-center justify-between mb-3">
-  <h2 className="font-semibold text-ink">1. Select Patient</h2>
+  <h2 className="font-display text-[15px] text-ink">1. Select Patient</h2>
   <button
   onClick={() => { setWalkInMode(v => !v); setSelectedPatient(null); setPatientSearch(''); }}
   className={`text-xs font-medium px-3 py-1.5 rounded-full border transition-colors ${walkInMode ? 'bg-action text-white border-action' : 'text-muted border-rule-strong hover:border-action hover:text-action'}`}
@@ -234,14 +230,14 @@ export default function DirectPrescriptionUploadPage() {
   placeholder="Patient name (e.g., John Mugisha)"
   value={walkInName}
   onChange={e => setWalkInName(e.target.value)}
-  className="w-full px-4 py-2.5 rounded-control border border-rule bg-canvas text-sm text-ink focus:outline-none focus:ring-2 focus:ring-action"
+  className="w-full min-h-10 px-3 py-2 rounded-control border border-rule bg-tile text-[12px] text-ink focus:outline-none focus:ring-2 focus:ring-action"
   />
   <input
   type="tel"
   placeholder="Phone (e.g., 2567XXXXXXXX) — optional"
   value={walkInPhone}
   onChange={e => setWalkInPhone(e.target.value)}
-  className="w-full px-4 py-2.5 rounded-control border border-rule bg-canvas text-sm text-ink focus:outline-none focus:ring-2 focus:ring-action"
+  className="w-full min-h-10 px-3 py-2 rounded-control border border-rule bg-tile text-[12px] text-ink focus:outline-none focus:ring-2 focus:ring-action"
   />
   <p className="text-xs text-muted">
   A guest patient record is created automatically — no registration needed.
@@ -295,7 +291,7 @@ export default function DirectPrescriptionUploadPage() {
   </div>
 
   {/* File upload */}
-  <div className="bg-tile rounded-tile border border-rule p-5">
+  <div className="bg-tile rounded-tile border border-rule p-4">
   <h2 className="font-semibold text-ink mb-3">2. Upload Prescription</h2>
 
   {file ? (
@@ -346,7 +342,7 @@ export default function DirectPrescriptionUploadPage() {
   </div>
 
   {/* Notes */}
-  <div className="bg-tile rounded-tile border border-rule p-5">
+  <div className="bg-tile rounded-tile border border-rule p-4">
   <h2 className="font-semibold text-ink mb-3">3. Notes <span className="text-muted font-normal text-sm">(optional)</span></h2>
   <textarea
   rows={3}

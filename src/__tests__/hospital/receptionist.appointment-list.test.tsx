@@ -57,10 +57,11 @@ describe('ReceptionistAppointmentListPage', () => {
     await waitFor(() => expect(screen.getAllByText('John D').length).toBeGreaterThanOrEqual(1));
   });
 
-  test('metric cards are shown (Total Bookings hardcoded to 8)', async () => {
+  test('facts are derived from the data, not hard-coded (empty day shows 0 and no demo 8)', async () => {
     mockGet.mockResolvedValue({ data: [] });
     render(<ReceptionistAppointmentListPage />);
-    await waitFor(() => expect(screen.getAllByText('8').length).toBeGreaterThanOrEqual(1));
+    await waitFor(() => expect(screen.getByText('No appointments for today.')).toBeTruthy());
+    expect(screen.queryByText('8')).toBeNull();
   });
 
   test('shows error state when API fails', async () => {

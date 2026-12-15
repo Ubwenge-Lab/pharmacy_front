@@ -58,6 +58,8 @@ interface Props {
   listEndpoint: string;
   fullRecordHref?: (id: string) => string;
   scopeLabel?: string;
+  /** GET /branches/my-branches is owner-only (403 for a branch manager), so only owners ask for it. */
+  loadBranches?: boolean;
 }
 
 const OPEN = ['PENDING', 'ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'READY_FOR_CHECKOUT', 'OUT_FOR_DELIVERY'];
@@ -96,7 +98,7 @@ const stepIndex = (status: string) => {
   return 3;
 };
 
-export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, scopeLabel }: Props) {
+export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, scopeLabel, loadBranches = true }: Props) {
   const router = useRouter();
   const params = useSearchParams();
   const selectedId = params.get('order');
@@ -111,11 +113,11 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
     async (signal: AbortSignal) => {
       const [orders, branches] = await Promise.all([
         api.get(listEndpoint, { signal }),
-        api.get('/branches/my-branches', { signal }).catch(() => ({ data: [] })),
+        loadBranches ? api.get('/branches/my-branches', { signal }).catch(() => ({ data: [] })) : Promise.resolve({ data: [] }),
       ]);
       return { orders: unwrapData<WorkbenchOrder>(orders.data), branches: unwrapData<Branch>(branches.data) };
     },
-    [listEndpoint],
+    [listEndpoint, loadBranches],
   );
 
   const { data, loading, error, refetch } = useFetch(load, []);

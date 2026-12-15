@@ -52,7 +52,11 @@ export function useStaffIdentity(): Identity {
   const { user } = useAuth();
   const [identity, setIdentity] = useState<Identity | null>(cached);
 
+  // Managers have no staff profile (the endpoint answers 403), so do not ask.
+  const hasStaffProfile = user?.role !== 'BRANCH_MANAGER';
+
   useEffect(() => {
+    if (!hasStaffProfile) return;
     if (cached) {
       setIdentity(cached);
       return;
@@ -64,11 +68,11 @@ export function useStaffIdentity(): Identity {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [hasStaffProfile]);
 
   const role = user?.role ? user.role.charAt(0) + user.role.slice(1).toLowerCase() : '';
 
-  if (identity) return { ...identity, role };
+  if (hasStaffProfile && identity) return { ...identity, role };
 
   const fallbackName = user?.email?.split('@')[0] ?? 'Staff';
   return {

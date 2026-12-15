@@ -9,6 +9,8 @@ import { useFetch } from '@/hooks/useFetch';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import { PlusIcon, EyeIcon, ArrowPathIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { getErrorMessage } from '@/lib/errorHandler';
+import PageHeader from '@/components/shell/PageHeader';
+import { Button, EmptyState, Panel, Table, Tag, Td, Th, Tr } from '@/components/ui';
 
 const ROLE_COLORS: Record<string, string> = {
   CASHIER: 'bg-wash text-action',
@@ -58,125 +60,98 @@ export default function BranchStaffPage() {
 
   const list = staff ?? [];
 
+  const activeCount = list.filter((s) => s.status === 'ACTIVE').length;
+
   return (
-  <div className="space-y-5">
-  {/* Hero */}
-  <div className="rounded-tile p-6 bg-[#EBF4FF] flex items-start justify-between gap-4">
-  <div>
-  <h1 className="font-display text-[19px] tracking-[-0.01em] text-[var(--color-action-press)]">{t('staffMgmt.staffManagement')}</h1>
-  <p className="text-sm font-medium mt-1" style={{ color: 'var(--color-action)' }}>
-  {list.length} {t('staffMgmt.membersInBranch')}
-  </p>
-  </div>
-  <button
-  onClick={() => router.push('/branch/staff/new')}
-  className="flex items-center gap-2 px-4 py-2 rounded-control text-white text-sm font-semibold shadow-sm transition-opacity hover:opacity-90 shrink-0"
-  style={{ backgroundColor: 'var(--color-action)' }}
-  >
-  <PlusIcon className="w-4 h-4" />
-  {t('staffMgmt.addStaff')}
-  </button>
-  </div>
+    <div className="space-y-3">
+      <PageHeader
+        eyebrow="Branch - team"
+        title={t('staffMgmt.staffManagement')}
+        lede="Add staff, review their permissions and remove people who have left the branch."
+        facts={[
+          { label: 'Members', value: String(list.length) },
+          { label: 'Active', value: String(activeCount) },
+          { label: 'Inactive', value: String(list.length - activeCount) },
+        ]}
+        actions={
+          <Button size="sm" onClick={() => router.push('/branch/staff/new')}>
+            <PlusIcon className="h-4 w-4" aria-hidden />
+            {t('staffMgmt.addStaff')}
+          </Button>
+        }
+      />
 
-  {/* Table */}
-  <div className="bg-tile rounded-tile border border-rule shadow-sm overflow-hidden">
-  {list.length === 0 ? (
-  <div className="py-16 text-center text-muted text-sm">
-  {t('staffMgmt.noStaffFound')}
-  </div>
-  ) : (
-  <div className="overflow-x-auto">
-  <table className="w-full text-sm">
-  <thead>
-  <tr className="border-b border-rule">
-  {['NAME', 'ROLE', 'PHONE', 'PERMISSIONS', 'STATUS', 'ACTIONS'].map(h => (
-  <th key={h} className="text-left px-6 py-4 text-xs font-bold text-muted tracking-wider">
-  {h}
-  </th>
-  ))}
-  </tr>
-  </thead>
-  <tbody className="divide-y divide-rule">
-  {list.map(s => {
-  const permCount = s.permissions?.permissions?.length ?? 0;
-  return (
-  <tr key={s.id} className="hover:bg-canvas/60 transition-colors">
-  {/* Name + email */}
-  <td className="px-6 py-4">
-  <p className="font-bold text-ink">
-  {s.firstName} {s.lastName}
-  </p>
-  <p className="text-xs text-muted mt-0.5">{s.user.email}</p>
-  </td>
-
-  {/* Role badge */}
-  <td className="px-6 py-4">
-  <span className={`px-2.5 py-1 rounded-full text-xs font-semibold uppercase tracking-wide ${ROLE_COLORS[s.user.role] ?? 'bg-canvas text-muted'}`}>
-  {s.user.role}
-  </span>
-  </td>
-
-  {/* Phone */}
-  <td className="px-6 py-4 text-muted">
-  {s.phone ?? '—'}
-  </td>
-
-  {/* Permissions count */}
-  <td className="px-6 py-4 text-muted">
-  {permCount} {t('staffMgmt.permissions')}
-  </td>
-
-  {/* Status */}
-  <td className="px-6 py-4">
-  <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-  s.status === 'ACTIVE'
-  ? 'bg-wash text-action'
-  : 'bg-canvas text-muted'
-  }`}>
-  {s.status}
-  </span>
-  </td>
-
-  {/* Actions */}
-  <td className="px-6 py-4">
-  <div className="flex items-center gap-2">
-  {/* View */}
-  <button
-  onClick={() => router.push(`/branch/staff/${s.id}`)}
-  className="p-1.5 rounded-control border border-rule text-[var(--color-action)] hover:bg-wash transition-colors"
-  title={t('common.view')}
-  >
-  <EyeIcon className="w-4 h-4" />
-  </button>
-
-  {/* Reset / reassign (placeholder — navigates to detail) */}
-  <button
-  onClick={() => router.push(`/branch/staff/${s.id}`)}
-  className="p-1.5 rounded-control border border-rule text-muted hover:bg-canvas transition-colors"
-  title={t('staffMgmt.resetPassword')}
-  >
-  <ArrowPathIcon className="w-4 h-4" />
-  </button>
-
-  {/* Delete */}
-  <button
-  onClick={() => handleDelete(s.id, `${s.firstName} ${s.lastName}`)}
-  disabled={deletingId === s.id}
-  className="p-1.5 rounded-control border border-rule text-accent hover:bg-accent-wash transition-colors disabled:opacity-50"
-  title={t('staffMgmt.remove')}
-  >
-  <TrashIcon className="w-4 h-4" />
-  </button>
-  </div>
-  </td>
-  </tr>
-  );
-  })}
-  </tbody>
-  </table>
-  </div>
-  )}
-  </div>
-  </div>
+      <Panel className="overflow-hidden">
+        {list.length === 0 ? (
+          <EmptyState title={t('staffMgmt.noStaffFound')} action={<Button size="sm" onClick={() => router.push('/branch/staff/new')}>{t('staffMgmt.addStaff')}</Button>} />
+        ) : (
+          <>
+            <Table>
+              <thead>
+                <tr>
+                  {['Name', 'Role', 'Phone', 'Permissions', 'Status', ''].map((h) => (
+                    <Th key={h}>{h}</Th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {list.map((s) => {
+                  const permCount = s.permissions?.permissions?.length ?? 0;
+                  const name = `${s.firstName} ${s.lastName}`;
+                  return (
+                    <Tr key={s.id}>
+                      <Td>
+                        <p className="text-[12px] font-semibold text-ink">{name}</p>
+                        <p className="text-[10.5px] text-muted">{s.user.email}</p>
+                      </Td>
+                      <Td>
+                        <span className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${ROLE_COLORS[s.user.role] ?? 'bg-canvas text-muted'}`}>
+                          {s.user.role.charAt(0) + s.user.role.slice(1).toLowerCase()}
+                        </span>
+                      </Td>
+                      <Td className="text-[11.5px] text-muted">{s.phone ?? '—'}</Td>
+                      <Td className="text-[11.5px] tabular-nums text-muted">{permCount}</Td>
+                      <Td>
+                        <Tag tone={s.status === 'ACTIVE' ? 'positive' : 'neutral'}>{s.status === 'ACTIVE' ? 'Active' : 'Inactive'}</Tag>
+                      </Td>
+                      <Td>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={() => router.push(`/branch/staff/${s.id}`)}
+                            className="grid h-8 w-8 place-items-center rounded-control border border-rule text-action hover:bg-wash"
+                            title={t('common.view')}
+                            aria-label={`View ${name}`}
+                          >
+                            <EyeIcon className="h-4 w-4" />
+                          </button>
+                          <button
+                            onClick={() => router.push(`/branch/staff/${s.id}`)}
+                            className="grid h-8 w-8 place-items-center rounded-control border border-rule text-muted hover:bg-canvas"
+                            title={t('staffMgmt.resetPassword')}
+                            aria-label={`Reset password for ${name}`}
+                          >
+                            <ArrowPathIcon className="h-4 w-4" />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(s.id, name)}
+                            disabled={deletingId === s.id}
+                            className="grid h-8 w-8 place-items-center rounded-control border border-rule text-accent hover:bg-accent-wash disabled:opacity-50"
+                            title={t('staffMgmt.remove')}
+                            aria-label={`Remove ${name}`}
+                          >
+                            <TrashIcon className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </Td>
+                    </Tr>
+                  );
+                })}
+              </tbody>
+            </Table>
+            <p className="border-t border-rule px-4 py-2 text-[10px] tabular-nums text-muted">End of staff - {list.length} of {list.length}</p>
+          </>
+        )}
+      </Panel>
+    </div>
   );
 }

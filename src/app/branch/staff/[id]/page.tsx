@@ -1,5 +1,6 @@
 'use client';
 
+import PageHeader from '@/components/shell/PageHeader';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useRouter } from 'next/navigation';
@@ -186,7 +187,7 @@ export default function StaffDetailPage() {
   if (!staff) return (
   <div className="space-y-4">
   <button onClick={() => router.push('/branch/staff')}
-  className="flex items-center gap-2 text-sm font-medium hover:underline"
+  className="flex items-center gap-1.5 text-[11.5px] font-medium hover:underline"
   style={{ color: NAVY }}>
   <ArrowLeftIcon className="w-4 h-4" /> {t('staffMgmt.backToStaff')}
   </button>
@@ -197,62 +198,37 @@ export default function StaffDetailPage() {
   );
 
   return (
-  <div className="space-y-6">
+  <div className="space-y-3">
   {/* Back */}
   <button onClick={() => router.push('/branch/staff')}
-  className="flex items-center gap-2 text-sm font-medium hover:underline"
+  className="flex items-center gap-1.5 text-[11.5px] font-medium hover:underline"
   style={{ color: NAVY }}>
   <ArrowLeftIcon className="w-4 h-4" /> {t('staffMgmt.backToStaff')}
   </button>
 
-  {/* Hero */}
-  <div className="rounded-tile p-6 bg-[#EBF4FF] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-  <div className="flex items-center gap-4">
-  <div className="w-16 h-16 rounded-full bg-tile/20 flex items-center justify-center">
-  <UserCircleIcon className="w-8 h-8 text-[var(--color-action)]" />
-  </div>
-  <div>
-  <h1 className="font-display text-[19px] tracking-[-0.01em] text-[var(--color-action-press)]">{staff.firstName} {staff.lastName}</h1>
-  <div className="flex items-center gap-3 mt-1">
-  <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold bg-tile/20 text-white`}>
-  {staff.user.role}
-  </span>
-  <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${staff.status === 'ACTIVE' ? 'bg-wash/30 text-action' : 'bg-muted/30 text-muted/60'}`}>
-  {staff.status}
-  </span>
-  </div>
-  </div>
-  </div>
+  <PageHeader
+  eyebrow={`Branch - team - ${staff.user.role.charAt(0) + staff.user.role.slice(1).toLowerCase()}`}
+  title={`${staff.firstName} ${staff.lastName}`}
+  lede={staff.status === 'ACTIVE' ? 'Active member of this branch.' : 'This member is inactive.'}
+  facts={[
+  { label: t('staffMgmt.totalShifts'), value: String(attendance.length) },
+  { label: t('staffMgmt.completedShifts'), value: String(completedShifts) },
+  { label: t('staffMgmt.totalHours'), value: `${totalHours.toFixed(1)}h` },
+  ]}
+  actions={
   <button
   onClick={handleDeactivate}
   disabled={deactivating}
-  className="px-5 py-2.5 rounded-control text-sm font-medium border border-accent/30 text-accent hover:bg-accent-wash disabled:opacity-50 transition-all self-start sm:self-center"
+  className="min-h-8 rounded-control border border-accent/30 px-3 text-[11px] font-semibold text-accent transition-colors hover:bg-accent-wash disabled:opacity-50"
   >
   {deactivating ? t('staffMgmt.removing') : t('staffMgmt.removeFromBranch')}
   </button>
-  </div>
-
-  {/* Attendance summary cards */}
-  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-  {[
-  { label: t('staffMgmt.totalShifts'),  value: attendance.length },
-  { label: t('staffMgmt.completedShifts'),  value: completedShifts  },
-  { label: t('staffMgmt.totalHours'),  value: `${totalHours.toFixed(1)}h` },
-  ].map((s, i) => (
-  <div key={s.label} className="bg-tile rounded-tile p-5 border border-rule">
-  <div className="w-10 h-10 rounded-control flex items-center justify-center mb-3"
-  style={{ backgroundColor: '#F0F7F6' }}>
-  <ClockIcon className="w-5 h-5" style={{ color: TEAL }} />
-  </div>
-  <p className="text-xs text-muted mb-1">{s.label}</p>
-  <p className="text-lg font-bold text-ink">{s.value}</p>
-  </div>
-  ))}
-  </div>
+  }
+  />
 
   {/* Profile details */}
-  <div className="bg-tile rounded-tile p-6 border border-rule">
-  <h2 className="font-semibold text-ink mb-4">{t('staffMgmt.profileInformation')}</h2>
+  <div className="bg-tile rounded-tile p-4 border border-rule">
+  <h2 className="mb-3 font-display text-[15px] text-ink">{t('staffMgmt.profileInformation')}</h2>
   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
   {[
   { icon: EnvelopeIcon,  label: t('form.email'),  value: staff.user.email },

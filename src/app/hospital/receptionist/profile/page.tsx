@@ -1,224 +1,152 @@
 'use client';
 
-import { useRef, useState, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
-import { User, Mail, Phone, Calendar, Pencil } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
+import { notifyError, notifySuccess } from '@/lib/notify';
+import PageHeader from '@/components/shell/PageHeader';
+import { Panel } from '@/components/ui';
+import { btnGhost, btnPrimary, field, label } from '@/components/hospital/portalKit';
 
-const NAVY = 'var(--color-action-press)';
-const TEAL = 'var(--color-action)';
-const GRADIENT = 'var(--color-action)';
+interface ReceptionistProfile {
+  firstName?: string | null;
+  lastName?: string | null;
+  phone?: string | null;
+  department?: string | null;
+  email?: string | null;
+  role?: string | null;
+  jobTitle?: string | null;
+  createdAt?: string | null;
+}
 
-const inputCls =
- 'w-full border border-rule rounded-control px-4 text-sm text-ink outline-none ' +
- 'focus:ring-2 disabled:bg-tile disabled:text-muted transition-all min-h-11';
+const NOT_RECORDED = 'Not recorded';
 
-const labelCls = 'block text-sm font-medium text-ink mb-2';
+const joined = (iso?: string | null) => {
+  if (!iso) return NOT_RECORDED;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? NOT_RECORDED : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+};
 
 export default function ReceptionistProfilePage() {
-  const { t } = useTranslation();
   const { user } = useAuth();
-  const hospitalId = (user as any)?.hospitalId || '';
+  const hospitalId = (user as { hospitalId?: string } | null)?.hospitalId || '';
 
-  const [p, setProfile] = useState<any>({
-  fullName: '', phone: '', email: '', username: '', department: '', address: '', dateOfJoining: '', jobTitle: '', roleLabel: '', joinedAt: ''
-  });
+  const [profile, setProfile] = useState<ReceptionistProfile>({});
+  const [form, setForm] = useState({ firstName: '', lastName: '', phone: '', department: '' });
   const [loading, setLoading] = useState(true);
-  const [errorProp, setErrorProp] = useState('');
-
+  const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState({
-  fullName: '', phone: '', email: '', username: '', department: '', address: '', dateOfJoining: ''
-  });
+  const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-  if (!hospitalId) {
-  setLoading(false);
-  setErrorProp('No hospital session found. Please log in.');
-  return;
-  }
-  api.get(`/hospitals/${hospitalId}/receptionist/profile`)
-  .then(res => {
-  const data = res.data?.data || res.data;
-  setProfile(data);
-  setForm({
-  fullName: data.fullName || '', phone: data.phone || '', email: data.email || '',
-  username: data.username || '', department: data.department || '', address: data.address || '',
-  dateOfJoining: data.dateOfJoining || ''
-  });
-  })
-  .catch(() => setErrorProp('Failed to fetch profile.'))
-  .finally(() => setLoading(false));
+  const load = useCallback(() => {
+    if (!hospitalId) {
+      setLoading(false);
+      setError('No hospital session found. Sign in again to see your profile.');
+      return;
+    }
+    setLoading(true);
+    setError('');
+    api
+      .get(`/hospitals/${hospitalId}/receptionist/profile`)
+      .then((res) => {
+        const raw = res.data?.data ?? res.data;
+        const data = (raw && typeof raw === 'object' ? raw : {}) as ReceptionistProfile;
+        setProfile(data);
+        setForm({
+          firstName: data.firstName ?? '',
+          lastName: data.lastName ?? '',
+          phone: data.phone ?? '',
+          department: data.department ?? '',
+        });
+      })
+      .catch(() => setError('Your profile did not load.'))
+      .finally(() => setLoading(false));
   }, [hospitalId]);
 
-  const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
-  setForm((f) => ({ ...f, [key]: e.target.value }));
+  useEffect(() => { load(); }, [load]);
 
-  const [avatar, setAvatar] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-  const file = e.target.files?.[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => setAvatar(reader.result as string);
-  reader.readAsDataURL(file);
-  // reset so selecting the same file again still fires onChange
-  e.target.value = '';
+  const save = async () => {
+    setSaving(true);
+    try {
+      await api.patch(`/hospitals/${hospitalId}/receptionist/profile`, {
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim(),
+        phone: form.phone.trim(),
+        department: form.department.trim(),
+      });
+      setProfile((p) => ({ ...p, ...form }));
+      setEditing(false);
+      notifySuccess('Profile saved');
+    } catch (err) {
+      notifyError(err, 'Profile could not be saved');
+    } finally {
+      setSaving(false);
+    }
   };
 
+  const name = [profile.firstName, profile.lastName].filter(Boolean).join(' ') || NOT_RECORDED;
+
   return (
-  <div className="space-y-6">
+    <div className="mx-auto max-w-3xl space-y-3">
+      <PageHeader
+        eyebrow="Reception - account"
+        title="My profile"
+        lede="Your details as the hospital has them on file."
+        facts={[
+          { label: 'Name', value: loading ? '-' : name },
+          { label: 'Department', value: loading ? '-' : profile.department || NOT_RECORDED },
+          { label: 'Joined', value: loading ? '-' : joined(profile.createdAt) },
+        ]}
+        actions={
+          !error && (
+            <button onClick={() => setEditing((v) => !v)} className={btnGhost}>{editing ? 'Cancel' : 'Edit profile'}</button>
+          )
+        }
+      />
 
-  {/* ── Hero header ── */}
-  <div className="rounded-tile px-6 sm:px-10 py-7" style={{ background: 'var(--color-wash)' }}>
-  <h1 className="text-3xl sm:font-display text-[30px] tracking-[-0.02em]" style={{ color: NAVY }}>{t('hospital.myProfile', 'My Profile')}</h1>
-  <p className="mt-2 text-sm sm:text-base" style={{ color: TEAL }}>
-  {t('hospital.updatePersonalInfo', 'Update your personal information')}
-  </p>
-  </div>
-
-  <div className="flex flex-col lg:flex-row gap-6 items-start">
-  {errorProp && (
-  <div className="w-full bg-accent-wash text-accent p-4 rounded-control text-sm border border-accent/30">
-  {errorProp}
-  </div>
-  )}
-  {loading && (
-  <div className="w-full p-8 text-center text-muted animate-pulse">Loading profile...</div>
-  )}
-
-  {/* ── Profile summary card ── */}
-  <div className="w-full lg:w-80 lg:shrink-0 bg-tile rounded-tile border border-rule shadow-sm p-6 sm:p-7">
-  <div className="flex flex-col items-center text-center">
-  <div className="relative">
-  <div
-  className="w-24 h-24 rounded-full flex items-center justify-center overflow-hidden"
-  style={{ backgroundColor: 'var(--color-wash)' }}
-  >
-  {avatar ? (
-  <img src={avatar} alt="Profile" className="w-full h-full object-cover" />
-  ) : (
-  <User size={44} style={{ color: 'var(--color-action)' }} />
-  )}
-  </div>
-  <input
-  ref={fileInputRef}
-  type="file"
-  accept="image/*"
-  onChange={handleAvatarChange}
-  className="hidden"
-  />
-  <button
-  type="button"
-  onClick={() => fileInputRef.current?.click()}
-  className="absolute bottom-1 right-1 bg-tile rounded-full p-1 shadow border border-rule transition-transform hover:scale-110"
-  aria-label="Change photo"
-  >
-  <Pencil size={13} style={{ color: 'var(--color-action)' }} />
-  </button>
-  </div>
-  <p className="mt-4 font-bold text-lg text-ink">{p.fullName}</p>
-  <p className="text-sm text-muted mt-0.5">{p.jobTitle}</p>
-  <span
-  className="mt-3 inline-flex px-4 py-1 rounded-full text-xs font-semibold"
-  style={{ backgroundColor: 'var(--color-wash)', color: 'var(--color-action)' }}
-  >
-  {p.roleLabel}
-  </span>
-  </div>
-
-  <div className="border-t border-rule my-5" />
-
-  <div className="space-y-4">
-  <div className="flex items-center gap-3 text-sm text-muted">
-  <Mail size={16} style={{ color: TEAL }} className="shrink-0" />
-  <span className="break-all">{p.email}</span>
-  </div>
-  <div className="flex items-center gap-3 text-sm text-muted">
-  <Phone size={16} style={{ color: TEAL }} className="shrink-0" />
-  <span>{p.phone}</span>
-  </div>
-  <div className="flex items-center gap-3 text-sm text-muted">
-  <Calendar size={16} style={{ color: TEAL }} className="shrink-0" />
-  <span>{t('hospital.joinedOn', 'Joined on')} {p.joinedAt}</span>
-  </div>
-  </div>
-
-  <button
-  onClick={() => setEditing((v) => !v)}
-  className="mt-6 w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-control text-sm font-semibold border transition-colors hover:bg-wash"
-  style={{ borderColor: 'var(--color-action)', color: 'var(--color-action)' }}
-  >
-  <Pencil size={14} />
-  {editing ? t('common.cancel') : t('hospital.editProfile', 'Edit Profile')}
-  </button>
-  </div>
-
-  {/* ── Personal information form ── */}
-  <div className="flex-1 w-full bg-tile rounded-tile border border-rule shadow-sm p-6 sm:p-8">
-  <div className="flex items-center gap-3 mb-6">
-  <div className="rounded-full p-2" style={{ backgroundColor: 'var(--color-wash)' }}>
-  <User size={18} style={{ color: 'var(--color-action)' }} />
-  </div>
-  <h2 className="text-base font-bold" style={{ color: NAVY }}>{t('hospital.personalInformation', 'Personal Information')}</h2>
-  </div>
-
-  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-  <div>
-  <label className={labelCls}>{t('hospital.fullName', 'Full Name')}</label>
-  <input type="text" value={form.fullName} disabled={!editing} onChange={set('fullName')}
-  className={inputCls} style={{ '--tw-ring-color': TEAL } as React.CSSProperties} />
-  </div>
-  <div>
-  <label className={labelCls}>{t('hospital.phoneNumber', 'Phone Number')}</label>
-  <input type="text" value={form.phone} disabled={!editing} onChange={set('phone')}
-  className={inputCls} style={{ '--tw-ring-color': TEAL } as React.CSSProperties} />
-  </div>
-
-  <div className="sm:col-span-2">
-  <label className={labelCls}>{t('hospital.emailAddress', 'Email Address')}</label>
-  <input type="email" value={form.email} disabled={!editing} onChange={set('email')}
-  className={inputCls} style={{ '--tw-ring-color': TEAL } as React.CSSProperties} />
-  </div>
-
-  <div>
-  <label className={labelCls}>{t('hospital.username', 'Username')}</label>
-  <input type="text" value={form.username} disabled={!editing} onChange={set('username')}
-  className={inputCls} style={{ '--tw-ring-color': TEAL } as React.CSSProperties} />
-  </div>
-  <div>
-  <label className={labelCls}>{t('hospital.department', 'Department')}</label>
-  <input type="text" value={form.department} disabled={!editing} onChange={set('department')}
-  className={inputCls} style={{ '--tw-ring-color': TEAL } as React.CSSProperties} />
-  </div>
-
-  <div className="sm:col-span-2">
-  <label className={labelCls}>{t('hospital.address', 'Address')}</label>
-  <input type="text" value={form.address} disabled={!editing} onChange={set('address')}
-  className={inputCls} style={{ '--tw-ring-color': TEAL } as React.CSSProperties} />
-  </div>
-
-  <div className="sm:col-span-2">
-  <label className={labelCls}>{t('hospital.dateOfJoining', 'Date of joining')}</label>
-  <input type="date" value={form.dateOfJoining} disabled={!editing} onChange={set('dateOfJoining')}
-  className={inputCls} style={{ '--tw-ring-color': TEAL } as React.CSSProperties} />
-  </div>
-  </div>
-
-  <div className="mt-8 flex justify-center">
-  <button
-  disabled={!editing}
-  onClick={() => setEditing(false)}
-  className="px-10 min-h-11 rounded-control text-white text-sm font-semibold transition-all hover:opacity-80 disabled:opacity-30"
-  style={{ background: GRADIENT }}
-  >
-  {t('hospital.saveChanges', 'Save Changes')}
-  </button>
-  </div>
-  </div>
-  </div>
-  </div>
+      <Panel className="p-4">
+        {error ? (
+          <div className="py-6 text-center">
+            <p className="text-[11.5px] text-ink">{error}</p>
+            <button onClick={load} className={`${btnGhost} mt-2`}>Try again</button>
+          </div>
+        ) : loading ? (
+          <div className="h-40 animate-pulse rounded-control bg-canvas" />
+        ) : (
+          <>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {([
+                ['First name', 'firstName'],
+                ['Last name', 'lastName'],
+                ['Phone number', 'phone'],
+                ['Department', 'department'],
+              ] as const).map(([text, key]) => (
+                <div key={key}>
+                  <label htmlFor={`rp-${key}`} className={label}>{text}</label>
+                  <input
+                    id={`rp-${key}`}
+                    value={form[key]}
+                    disabled={!editing}
+                    placeholder={editing ? '' : NOT_RECORDED}
+                    onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+                    className={`${field} disabled:cursor-not-allowed disabled:bg-canvas`}
+                  />
+                </div>
+              ))}
+              <div className="sm:col-span-2">
+                <label htmlFor="rp-email" className={label}>Email address</label>
+                <input id="rp-email" value={profile.email ?? ''} disabled placeholder={NOT_RECORDED} className={`${field} disabled:cursor-not-allowed disabled:bg-canvas`} />
+                <p className="mt-1 text-[10px] text-muted">Your sign-in email cannot be changed here.</p>
+              </div>
+            </div>
+            {editing && (
+              <div className="mt-4 flex justify-end border-t border-rule pt-3">
+                <button onClick={save} disabled={saving} className={btnPrimary}>{saving ? 'Saving...' : 'Save changes'}</button>
+              </div>
+            )}
+          </>
+        )}
+      </Panel>
+    </div>
   );
 }

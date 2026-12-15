@@ -453,6 +453,83 @@ body {
 .auth-role .body span { display: block; font-size: 9px; color: var(--color-muted, #5B6670); margin-top: 1px; }
 .auth-role .tag { font-size: 7px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-muted, #5B6670); }
 
+/* Auth v3: one readable scale for all auth screens (sign-in, sign-up, recovery,
+   verify, pending). Overrides the earlier micro sizes; tokens unchanged. */
+.auth-shell { grid-template-columns: 440px minmax(0, 1fr); }
+.auth-panel { padding: 36px 40px 28px; }
+.auth-brand span { font-size: 11px; }
+.auth-kicker { font-size: 11px; }
+.auth-headline { font-size: 36px; }
+.auth-lede { font-size: 14px; line-height: 1.65; }
+.auth-panel-body { max-width: 360px; }
+.auth-facts li { font-size: 12.5px; grid-template-columns: 96px 1fr; }
+.auth-foot { font-size: 11px; }
+.auth-record-head span, .auth-scope-head span { font-size: 10px; }
+.auth-chip, .auth-scope-tag { font-size: 10px; }
+.auth-record b, .auth-scope b { font-size: 14px; }
+.auth-record p, .auth-scope p { font-size: 12px; }
+.auth-steps span, .auth-scope-steps span { font-size: 11px; }
+.auth-top { padding: 20px 32px 0; }
+.auth-top-label { font-size: 11px; }
+.auth-top-right a { font-size: 13px; }
+.auth-main { padding: 24px 32px 40px; }
+.auth-card {
+  max-width: 400px; padding: 32px 32px 24px; border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(27, 33, 28, 0.04), 0 12px 32px -16px rgba(27, 33, 28, 0.14);
+}
+.auth-tabs { margin-bottom: 24px; padding: 4px; border-radius: 10px; }
+.auth-tab { height: 34px; line-height: 34px; font-size: 13px; border-radius: 7px; }
+.auth-card h1 { font-size: 26px; margin-bottom: 6px; }
+.auth-sub { font-size: 14px; line-height: 1.55; margin-bottom: 20px; }
+.auth-field { margin-bottom: 14px; }
+.auth-lab { margin-bottom: 6px; }
+.auth-lab label { font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--color-ink, #1B211C); }
+.auth-lab a, .auth-lab button { font-size: 13px; }
+.auth-input { height: 44px; border-radius: 10px; padding: 0 14px; font-size: 14px; }
+.auth-input.has-icon { padding-right: 44px; }
+.auth-input[aria-invalid='true'] { border-color: var(--color-accent, #B4552D); }
+.auth-eye { right: 4px; min-width: 36px; min-height: 36px; border-radius: 8px; }
+.auth-eye:hover { background: var(--color-canvas, #FBF8F3); color: var(--color-ink, #1B211C); }
+.auth-btn { height: 44px; margin-top: 6px; border-radius: 10px; font-size: 14px; }
+.auth-card-foot { margin-top: 20px; padding-top: 16px; font-size: 13px; }
+.auth-below { font-size: 12px; margin-top: 16px; }
+.auth-note { font-size: 12px; }
+.auth-bottom { padding: 0 32px 20px; font-size: 11px; }
+.auth-err { margin: 0 0 12px; padding: 9px 12px; border-radius: 8px; border-left: 3px solid var(--color-accent, #B4552D); background: #FBF1EC; font-size: 13px; line-height: 1.45; color: #7A3A1D; }
+.auth-fieldmsg { margin: 6px 0 0; font-size: 12px; line-height: 1.4; color: var(--color-accent, #B4552D); }
+.auth-hint { margin: 6px 0 0; font-size: 12px; line-height: 1.4; color: var(--color-muted, #5B6670); }
+.auth-alts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+.auth-alt { height: 40px; border-radius: 10px; font-size: 13px; gap: 8px; margin: 0; }
+.auth-alt-note { font-size: 12px; margin: 8px 0 0; }
+.auth-alt:disabled { color: #7C868C; background: #F6F2EA; }
+.auth-or { margin: 20px 0 16px; }
+.auth-or span { font-size: 12px; letter-spacing: 0; text-transform: none; }
+.auth-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+@media (max-width: 520px) { .auth-grid2 { grid-template-columns: 1fr; } }
+.auth-steppill { font-size: 11px; padding: 3px 10px; }
+.auth-role { padding: 12px 14px; border-radius: 10px; gap: 12px; }
+.auth-role + .auth-role { margin-top: 8px; }
+.auth-role .dot { width: 16px; height: 16px; }
+.auth-role .body b { font-size: 14px; }
+.auth-role .body span { font-size: 12.5px; margin-top: 2px; }
+.auth-role .tag { font-size: 10px; }
+.auth-meter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
+.auth-meter i { height: 4px; border-radius: 2px; background: var(--color-rule, #E6E1D6); }
+.auth-meter i.on1 { background: var(--color-accent, #B4552D); }
+.auth-meter i.on2 { background: var(--color-amber, #8A6A1F); }
+.auth-meter i.on3 { background: var(--color-action, #1F5D4C); }
+.auth-meter-label { margin: 6px 0 0; font-size: 12px; color: var(--color-muted, #5B6670); }
+.auth-btn:focus-visible, .auth-alt:focus-visible, .auth-role:focus-visible, .auth-tab:focus-visible { outline: 2px solid rgba(31, 93, 76, 0.45); outline-offset: 2px; }
+@media (max-width: 1100px) { .auth-shell { grid-template-columns: 360px minmax(0, 1fr); } .auth-headline { font-size: 30px; } .auth-panel { padding: 28px; } }
+@media (max-width: 900px) {
+  .auth-shell { grid-template-columns: 1fr; }
+  .auth-top { padding: 16px 20px 0; }
+  .auth-main { padding: 12px 20px 28px; align-items: start; min-height: 0; }
+  .auth-card { border: 0; background: transparent; box-shadow: none; padding: 8px 0 0; max-width: 440px; }
+  .auth-bottom { padding: 0 20px 16px; }
+  .auth-card h1 { font-size: 24px; }
+}
+
 /* Drawer entry: translate 180ms ease-out (DESIGN-SYSTEM section 5). */
 @keyframes slide-in {
   from { transform: translateX(24px); opacity: 0; }
@@ -499,3 +576,10 @@ body {
     min-height: 44px;
   }
 }
+
+/* Leaflet ships a blue attribution link and a blue flag glyph; the locked
+   palette has no blue, so both follow the action colour (or are hidden). */
+.leaflet-container a,
+.leaflet-container .leaflet-control-attribution a { color: var(--color-action); }
+.leaflet-container .leaflet-attribution-flag { fill: var(--color-muted); }
+.leaflet-container .leaflet-attribution-flag { display: none !important; }

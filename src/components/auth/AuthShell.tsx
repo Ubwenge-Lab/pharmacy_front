@@ -137,8 +137,8 @@ export default function AuthShell({
         </div>
 
         <div className="auth-main">
-          <div style={{ width: '100%', maxWidth: wide ? 360 : 322 }}>
-            <div className="auth-card" style={wide ? { maxWidth: 360 } : undefined}>
+          <div style={{ width: '100%', maxWidth: wide ? 480 : 400 }}>
+            <div className="auth-card" style={wide ? { maxWidth: 480 } : undefined}>
               {tab && (
                 <nav className="auth-tabs" aria-label="Sign in or create an account">
                   <Link href="/login" className={`auth-tab${tab === 'signin' ? ' is-on' : ''}`} aria-current={tab === 'signin' ? 'page' : undefined}>

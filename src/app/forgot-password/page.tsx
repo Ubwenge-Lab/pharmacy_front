@@ -62,7 +62,7 @@ export default function ForgotPasswordPage() {
             If <b>{email}</b> is on a staff record, a reset link is on its way. It expires in 30 minutes.
           </p>
 
-          <Link href={`/reset-password?email=${encodeURIComponent(email)}`} className="auth-btn" style={{ display: 'block', textAlign: 'center', lineHeight: '38px', textDecoration: 'none' }}>
+          <Link href={`/reset-password?email=${encodeURIComponent(email)}`} className="auth-btn" style={{ display: 'block', textAlign: 'center', lineHeight: '44px', textDecoration: 'none' }}>
             Enter a reset code
           </Link>
 

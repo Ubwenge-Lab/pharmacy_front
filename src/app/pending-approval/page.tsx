@@ -60,16 +60,16 @@ export default function PendingApprovalPage() {
       footRight="Pharmacy"
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-        <span style={{ display: 'inline-flex', alignItems: 'center', borderRadius: 999, padding: '3px 8px', background: '#F6EFDD', color: 'var(--color-amber, #8A6A1F)', fontSize: 9, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', borderRadius: 999, padding: '3px 8px', background: '#F6EFDD', color: 'var(--color-amber, #8A6A1F)', fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
           {t('pending.status', 'Pending review')}
         </span>
       </div>
 
-      <h1 style={{ fontSize: 20 }}>{t('pending.title', 'Application under review')}</h1>
+      <h1 style={{ fontSize: 26 }}>{t('pending.title', 'Application under review')}</h1>
       <p className="auth-sub">
         {user.email ? (
           <>
-            {t('pending.subtitle', 'Your registration is waiting for an administrator.')} Submitted from <b>{user.email}</b>.
+            {t('pending.subtitle', 'Your registration is waiting for an administrator.')}{' '}<span style={{ display: 'block', marginTop: 4 }}>Submitted from <b>{user.email}</b></span>
           </>
         ) : (
           t('pending.subtitle', 'Your registration is waiting for an administrator.')
@@ -77,24 +77,24 @@ export default function PendingApprovalPage() {
       </p>
 
       <ul style={{ margin: '0 0 14px', padding: 0, listStyle: 'none' }}>
-        <li style={{ display: 'flex', gap: 8, padding: '7px 0', borderTop: '1px solid var(--color-rule, #E6E1D6)', fontSize: 10.5 }}>
+        <li style={{ display: 'flex', gap: 8, padding: '7px 0', borderTop: '1px solid var(--color-rule, #E6E1D6)', fontSize: 14 }}>
           <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--color-action, #1F5D4C)', marginTop: 4, flex: '0 0 auto' }} aria-hidden />
           <span style={{ flex: 1 }}>
             <b style={{ display: 'block', fontWeight: 600 }}>{t('pending.submitted', 'Submitted')}</b>
-            <span style={{ display: 'block', fontSize: 9.5, color: 'var(--color-muted, #5B6670)' }}>
+            <span style={{ display: 'block', fontSize: 12.5, color: 'var(--color-muted, #5B6670)' }}>
               {t('pending.submittedNote', 'Facility details received')}
             </span>
           </span>
         </li>
-        <li style={{ display: 'flex', gap: 8, padding: '7px 0', borderTop: '1px solid var(--color-rule, #E6E1D6)', fontSize: 10.5 }}>
+        <li style={{ display: 'flex', gap: 8, padding: '7px 0', borderTop: '1px solid var(--color-rule, #E6E1D6)', fontSize: 14 }}>
           <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--color-rule, #E6E1D6)', marginTop: 4, flex: '0 0 auto' }} aria-hidden />
           <span style={{ flex: 1 }}>
             <b style={{ display: 'block', fontWeight: 600 }}>{t('pending.decision', 'Administrator decision')}</b>
-            <span style={{ display: 'block', fontSize: 9.5, color: 'var(--color-muted, #5B6670)' }}>
+            <span style={{ display: 'block', fontSize: 12.5, color: 'var(--color-muted, #5B6670)' }}>
               {t('pending.decisionNote', 'Usually within 24–48 hours')}
             </span>
           </span>
-          <em style={{ fontStyle: 'normal', fontSize: 9, color: 'var(--color-muted, #5B6670)' }}>—</em>
+          <em style={{ fontStyle: 'normal', fontSize: 12, color: 'var(--color-muted, #5B6670)' }}>—</em>
         </li>
       </ul>
 

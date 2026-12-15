@@ -12,7 +12,7 @@ import OrderWorkbench from '@/components/workbench/OrderWorkbench';
 export default function BranchOrdersPage() {
   return (
     <Suspense fallback={<div className="h-[70vh] animate-pulse rounded-tile bg-canvas" />}>
-      <OrderWorkbench title="Branch orders" listEndpoint="/orders/pharmacy-orders" scopeLabel="Branch · today" />
+      <OrderWorkbench title="Branch orders" listEndpoint="/orders/pharmacy-orders" scopeLabel="Branch · today" loadBranches={false} />
     </Suspense>
   );
 }

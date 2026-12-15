@@ -31,7 +31,7 @@ interface BaseMapProps {
 const MARKER_COLORS: Record<MapMarker['type'], string> = {
   own:        'var(--color-action)',
   hq:         'var(--color-action)',
-  sibling:    '#6366F1',
+  sibling:    '#8A6A1F',
   competitor: 'var(--color-accent)',
 };
 

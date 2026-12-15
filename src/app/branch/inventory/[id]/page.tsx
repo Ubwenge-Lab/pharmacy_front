@@ -10,6 +10,7 @@ import { getErrorMessage } from '@/lib/errorHandler';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import { ArrowLeftIcon, LockClosedIcon } from '@heroicons/react/24/outline';
 import { FDA_CATEGORIES } from '@/lib/constants';
+import PageHeader from '@/components/shell/PageHeader';
 
 const NAVY = 'var(--color-action)';
 const TEAL = 'var(--color-action)';
@@ -90,18 +91,15 @@ export default function BranchEditMedicationPage() {
   if (loading) return <div className="flex justify-center py-20"><LoadingSpinner /></div>;
 
   return (
-  <div className="space-y-6 max-w-2xl mx-auto">
+  <div className="mx-auto max-w-2xl space-y-3">
 
   <button onClick={() => router.push('/branch/inventory')}
-  className="flex items-center gap-2 text-sm font-medium hover:underline"
+  className="flex items-center gap-1.5 text-[11.5px] font-medium hover:underline"
   style={{ color: NAVY }}>
   <ArrowLeftIcon className="w-4 h-4" /> Back to Inventory
   </button>
 
-  <div className="rounded-tile p-6 bg-[#EBF4FF]">
-  <h1 className="font-display text-[19px] tracking-[-0.01em] text-[var(--color-action-press)]">{t('branch.editMedication')}</h1>
-  <p className="mt-1 text-white/70">{med?.name}</p>
-  </div>
+  <PageHeader eyebrow="Branch - stock" title={t('branch.editMedication')} lede={med?.name} />
 
   {!backendReady && (
   <div className="flex items-start gap-3 px-4 py-4 rounded-control border border-accent/30 bg-accent-wash">
@@ -119,7 +117,7 @@ export default function BranchEditMedicationPage() {
   </div>
   )}
 
-  <form onSubmit={handleSave} className="bg-tile rounded-tile p-6 border border-rule space-y-5">
+  <form onSubmit={handleSave} className="space-y-3 rounded-tile border border-rule bg-tile p-4">
 
   <div>
   <label className={labelCls}>Medication Name <span className="text-accent">*</span></label>
@@ -144,7 +142,7 @@ export default function BranchEditMedicationPage() {
   </select>
   </div>
 
-  <div className="grid grid-cols-2 gap-4">
+  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
   <div>
   <label className={labelCls}>Price (RWF) <span className="text-accent">*</span></label>
   <input type="number" required min="0" step="any" value={form.price}
@@ -177,16 +175,16 @@ export default function BranchEditMedicationPage() {
   <input type="checkbox" id="rx" checked={form.requiresPrescription}
   onChange={e => setForm((f: any) => ({ ...f, requiresPrescription: e.target.checked }))}
   className="w-4 h-4 rounded" />
-  <label htmlFor="rx" className="text-sm font-medium text-ink">{t('inventory.requiresPrescription')}</label>
+  <label htmlFor="rx" className="text-[12px] font-medium text-ink">{t('inventory.requiresPrescription')}</label>
   </div>
 
   <div className="flex gap-3 pt-2">
   <button type="button" onClick={() => router.push('/branch/inventory')}
-  className="flex-1 py-2.5 rounded-control text-sm font-semibold border border-rule text-muted hover:bg-canvas transition-all">
+  className="flex-1 min-h-10 rounded-control border border-rule text-[12px] font-semibold text-muted transition-colors hover:bg-canvas">
   Cancel
   </button>
   <button type="submit" disabled={saving}
-  className="flex-1 py-2.5 rounded-control text-sm font-semibold text-white transition-all disabled:opacity-50"
+  className="flex-1 min-h-10 rounded-control text-[12px] font-semibold text-white transition-colors hover:bg-action-press disabled:opacity-50"
   style={{ backgroundColor: TEAL }}>
   {saving ? t('branch.saving') : t('common.saveChanges')}
   </button>

@@ -19,10 +19,12 @@ import dynamic from 'next/dynamic';
 import api from '@/lib/api';
 import type { MapMarker } from '@/components/map/BaseMap';
 import { MapSkeleton } from '@/components/map/MapStates';
+import PageHeader from '@/components/shell/PageHeader';
 
 const NAVY = 'var(--color-action)';
 const TEAL = 'var(--color-action)';
 const RED  = 'var(--color-accent)';
+const AMBER = 'var(--color-amber)';
 
 const BaseMap = dynamic(() => import('@/components/map/BaseMap'), { ssr: false });
 
@@ -48,16 +50,16 @@ function SisterCard({
   onClick={onClick}
   className="w-full text-left rounded-control p-3.5 border transition-all duration-150"
   style={{
-  backgroundColor: active ? '#EEF2FF' : '#fff',
-  borderColor:  active ? '#6366F1' : 'var(--color-rule)',
+  backgroundColor: active ? 'var(--color-wash)' : 'var(--color-tile)',
+  borderColor:  active ? AMBER : 'var(--color-rule)',
   }}
   >
   <div className="flex items-center gap-2.5">
   <div
   className="w-8 h-8 rounded-control flex items-center justify-center shrink-0"
-  style={{ backgroundColor: active ? '#6366F133' : 'var(--color-canvas)' }}
+  style={{ backgroundColor: active ? 'var(--color-wash)' : 'var(--color-canvas)' }}
   >
-  <GitBranch size={14} style={{ color: active ? '#6366F1' : 'var(--color-muted)' }} />
+  <GitBranch size={14} style={{ color: active ? AMBER : 'var(--color-muted)' }} />
   </div>
   <div className="min-w-0 flex-1">
   <p className="font-semibold text-ink text-sm truncate">{branch.displayName}</p>
@@ -66,7 +68,7 @@ function SisterCard({
   {branch.distance != null && (
   <span
   className="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full"
-  style={{ backgroundColor: '#EEF2FF', color: '#4338CA' }}
+  style={{ backgroundColor: 'var(--color-wash)', color: 'var(--color-amber)' }}
   >
   {fmtKm(branch.distance)}
   </span>
@@ -92,16 +94,16 @@ function CompetitorCard({
   onClick={onClick}
   className="w-full text-left rounded-control p-3.5 border transition-all duration-150"
   style={{
-  backgroundColor: active ? 'var(--color-accent-wash)' : '#fff',
+  backgroundColor: active ? 'var(--color-accent-wash)' : 'var(--color-tile)',
   borderColor:  active ? RED : 'var(--color-rule)',
   }}
   >
   <div className="flex items-center gap-2.5">
   <div
   className="w-8 h-8 rounded-control flex items-center justify-center shrink-0"
-  style={{ backgroundColor: active ? '#FEE2E2' : '#FFF5F5' }}
+  style={{ backgroundColor: active ? 'var(--color-accent-wash)' : 'var(--color-canvas)' }}
   >
-  <Building2 size={14} style={{ color: active ? RED : '#FCA5A5' }} />
+  <Building2 size={14} style={{ color: active ? RED : 'var(--color-accent)' }} />
   </div>
   <div className="min-w-0 flex-1">
   <p className="font-semibold text-ink text-sm truncate">{branch.name}</p>
@@ -110,7 +112,7 @@ function CompetitorCard({
   {branch.distance != null && (
   <span
   className="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full"
-  style={{ backgroundColor: '#FEE2E2', color: '#991B1B' }}
+  style={{ backgroundColor: 'var(--color-accent-wash)', color: 'var(--color-accent)' }}
   >
   {fmtKm(branch.distance)}
   </span>
@@ -122,15 +124,6 @@ function CompetitorCard({
 
 // ── Quick stat pill ──────────────────────────────────────────────────────────
 
-function StatPill({ label, value, color }: { label: string; value: string | number; color: string }) {
-  return (
-  <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-tile border border-rule">
-  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
-  <span className="text-sm font-bold text-ink">{value}</span>
-  <span className="text-xs text-muted">{label}</span>
-  </div>
-  );
-}
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 
@@ -239,37 +232,24 @@ export default function BranchMapPage() {
 
 
   return (
-  <div className="space-y-5">
+  <div className="space-y-3">
 
-  {/* Hero */}
-  <div
-  className="rounded-tile p-6 bg-[#EBF4FF] flex items-start justify-between gap-4"
-  >
-  <div>
-  <div className="flex items-center gap-2 mb-1">
-  <Navigation size={18} className="text-[var(--color-action)]" />
-  <p className="text-[var(--color-action)] text-sm font-medium">Branch Location</p>
-  </div>
-  <h1 className="text-2xl lg:font-display text-[24px] tracking-[-0.02em] text-[var(--color-action-press)]">Network Map</h1>
-  <p className="mt-1 text-white/60 text-sm">
-  Your branch, sister branches, and nearby competitors
-  </p>
-  </div>
-  <button
-  onClick={load}
-  disabled={loading}
-  className="shrink-0 flex items-center gap-2 px-3 py-2 rounded-control text-muted hover:text-muted hover:bg-canvas text-sm transition-all disabled:opacity-50"
-  >
+  <PageHeader
+  eyebrow="Branch - network"
+  title="Network map"
+  lede="Your branch, sister branches and nearby competitors."
+  facts={[
+  { label: 'Sister branches', value: String(sisterBranches.length) },
+  { label: 'On map', value: String(sistersWithCoords.length) },
+  { label: 'Competitors nearby', value: String(competitorsWithCoords.length) },
+  ]}
+  actions={
+  <button onClick={load} disabled={loading} aria-label="Refresh map data" title="Refresh"
+  className="grid h-8 w-8 place-items-center rounded-control border border-rule text-muted hover:bg-canvas hover:text-ink disabled:opacity-50">
   <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
   </button>
-  </div>
-
-  {/* Stats */}
-  <div className="flex flex-wrap gap-2">
-  <StatPill label="Sister branches"  value={sisterBranches.length}  color="#6366F1" />
-  <StatPill label="On map"  value={sistersWithCoords.length}  color={TEAL}  />
-  <StatPill label="Competitors nearby" value={competitorsWithCoords.length} color={RED}  />
-  </div>
+  }
+  />
 
   {error ? (
   <div className="flex items-center justify-center h-64 rounded-tile border border-rule bg-canvas">
@@ -297,8 +277,8 @@ export default function BranchMapPage() {
   className="flex items-center gap-1.5 px-3 py-1.5 rounded-control border text-xs font-medium transition-all"
   style={
   showSisters
-  ? { backgroundColor: '#EEF2FF', borderColor: '#6366F1', color: '#6366F1' }
-  : { backgroundColor: '#fff',  borderColor: 'var(--color-rule)', color: 'var(--color-muted)' }
+  ? { backgroundColor: 'var(--color-wash)', borderColor: AMBER, color: AMBER }
+  : { backgroundColor: 'var(--color-tile)',  borderColor: 'var(--color-rule)', color: 'var(--color-muted)' }
   }
   >
   {showSisters ? <Eye size={12} /> : <EyeOff size={12} />}
@@ -312,7 +292,7 @@ export default function BranchMapPage() {
   style={
   showCompetitors
   ? { backgroundColor: 'var(--color-accent-wash)', borderColor: RED, color: RED }
-  : { backgroundColor: '#fff',  borderColor: 'var(--color-rule)', color: 'var(--color-muted)' }
+  : { backgroundColor: 'var(--color-tile)',  borderColor: 'var(--color-rule)', color: 'var(--color-muted)' }
   }
   >
   {showCompetitors ? <Eye size={12} /> : <EyeOff size={12} />}
@@ -321,7 +301,7 @@ export default function BranchMapPage() {
   {competitorsWithCoords.length > 0 && (
   <span
   className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold"
-  style={{ backgroundColor: '#FEE2E2', color: '#991B1B' }}
+  style={{ backgroundColor: 'var(--color-accent-wash)', color: 'var(--color-accent)' }}
   >
   {competitorsWithCoords.length}
   </span>
@@ -364,7 +344,7 @@ export default function BranchMapPage() {
   {managerBranch && (
   <div
   className="rounded-tile border p-4 space-y-3"
-  style={{ borderColor: TEAL, backgroundColor: '#F0FAFA' }}
+  style={{ borderColor: TEAL, backgroundColor: 'var(--color-wash)' }}
   >
   <div className="flex items-center gap-2">
   <div
@@ -471,7 +451,7 @@ export default function BranchMapPage() {
   size={14}
   style={{
   color: selectedMarker.type === 'competitor' ? RED
-  : selectedMarker.type === 'sibling'  ? '#6366F1'
+  : selectedMarker.type === 'sibling'  ? AMBER
   : TEAL,
   }}
   />
@@ -485,9 +465,9 @@ export default function BranchMapPage() {
   className="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full"
   style={
   selectedMarker.type === 'competitor'
-  ? { backgroundColor: '#FEE2E2', color: '#991B1B' }
+  ? { backgroundColor: 'var(--color-accent-wash)', color: 'var(--color-accent)' }
   : selectedMarker.type === 'sibling'
-  ? { backgroundColor: '#EEF2FF', color: '#4338CA' }
+  ? { backgroundColor: 'var(--color-wash)', color: 'var(--color-amber)' }
   : { backgroundColor: `${TEAL}22`, color: TEAL }
   }
   >

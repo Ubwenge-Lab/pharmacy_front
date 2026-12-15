@@ -83,8 +83,8 @@ export default function AppointmentDetailPage() {
   const statusStyle = appointment ? (STATUS_COLOR[appointment.status] ?? { bg: 'var(--color-canvas)', color: 'var(--color-muted)' }) : null;
 
   return (
-  <div className="max-w-xl mx-auto space-y-6 p-4 lg:p-6">
-  <Link href="/hospital/doctor/appointments" className="inline-flex items-center gap-2 text-sm font-medium text-muted hover:text-ink transition-colors">
+  <div className="mx-auto max-w-xl space-y-3">
+  <Link href="/hospital/doctor/appointments" className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-muted transition-colors hover:text-ink">
   <ArrowLeftIcon className="w-4 h-4" />
   {t('hospital.backToAppointments', 'Back to Appointments')}
   </Link>
@@ -118,13 +118,13 @@ export default function AppointmentDetailPage() {
 
   {/* Appointment detail */}
   {!loading && !error && appointment && (
-  <div className="bg-tile rounded-tile border border-rule p-6 shadow-sm space-y-4">
+  <div className="space-y-3 rounded-tile border border-rule bg-tile p-4">
   <div>
-  <span className="text-[10px] font-bold tracking-widest text-action uppercase bg-wash px-2 py-1 rounded-md">
-  {t('hospital.detailCardHeader', 'Appointment Profile')}
-  </span>
-  <h1 className="text-2xl font-extrabold text-ink mt-2">{t('hospital.appointmentDetailsTitle', 'Appointment Details')}</h1>
-  <p className="text-xs text-muted mt-0.5">{t('hospital.idRef', 'ID')}: {params.id}</p>
+  <p className="text-[8.5px] font-semibold uppercase tracking-[0.16em] text-muted">
+  {t('hospital.detailCardHeader', 'Appointment profile')}
+  </p>
+  <h1 className="mt-1 font-display text-[26px] leading-[1.15] tracking-[-0.022em] text-ink">{t('hospital.appointmentDetailsTitle', 'Appointment details')}</h1>
+  <p className="mt-0.5 text-[11px] text-muted">{t('hospital.idRef', 'ID')}: {params.id}</p>
   </div>
 
   <div className="border-t border-rule pt-4">
@@ -151,12 +151,20 @@ export default function AppointmentDetailPage() {
   )}
   </div>
   </div>
+  {!['COMPLETED', 'CANCELLED'].includes(appointment.status) && (
+  <Link
+  href={`/hospital/consultation/${params.id}`}
+  className="inline-flex min-h-10 w-full items-center justify-center rounded-control bg-action text-[12px] font-semibold text-white hover:bg-action-press"
+  >
+  Open consultation room and complete
+  </Link>
+  )}
   </div>
   )}
 
   {/* Not found */}
   {!loading && !error && !appointment && (
-  <div className="bg-tile rounded-tile border border-rule p-12 shadow-sm text-center text-muted">
+  <div className="bg-tile rounded-tile border border-rule p-10 text-center text-[12px] text-muted">
   {t('hospital.appointmentNotFound', 'Appointment not found.')}
   </div>
   )}

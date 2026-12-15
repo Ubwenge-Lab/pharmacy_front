@@ -2,6 +2,7 @@
 
 'use client';
 
+import { receiptLines, type RawReceiptItem } from '@/lib/posReceipt';
 import { useCallback, useMemo, useState } from 'react';
 import { MagnifyingGlassIcon, MinusIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
@@ -45,7 +46,7 @@ interface Receipt {
   change?: number | string;
   patientName?: string | null;
   createdAt?: string;
-  items?: Array<{ id: string; quantity: number; price: number | string; medication?: { name?: string } }>;
+  items?: RawReceiptItem[];
 }
 
 type Method = 'MTN_MOMO' | 'AIRTEL_MONEY' | 'CARD' | 'INSURANCE' | 'CASH';
@@ -379,14 +380,15 @@ export default function PosPage() {
               </p>
 
               <div className="mt-3 border-t border-dashed border-rule pt-2">
-                {(receipt.items ?? []).map((item) => (
-                  <div key={item.id} className="flex items-baseline justify-between gap-2 py-0.5 text-[11px]">
-                    <span className="min-w-0 truncate text-ink">
-                      {item.quantity} × {item.medication?.name ?? 'Item'}
-                    </span>
-                    <span className="shrink-0 tabular-nums text-ink">
-                      {money(Number(item.price) * item.quantity)}
-                    </span>
+                {receiptLines(receipt.items).map((line) => (
+                  <div key={line.key} className="py-0.5 text-[11px]">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="min-w-0 truncate text-ink">{line.name}</span>
+                      <span className="shrink-0 tabular-nums text-ink">{money(line.lineTotal)}</span>
+                    </div>
+                    <p className="text-[10px] tabular-nums text-muted">
+                      {line.quantity} × {money(line.unitPrice)}
+                    </p>
                   </div>
                 ))}
               </div>

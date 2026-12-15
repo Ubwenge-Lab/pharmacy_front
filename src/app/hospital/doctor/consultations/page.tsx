@@ -101,7 +101,7 @@ export default function ConsultationsPage() {
             {appointments.length} records · {appointments.filter((a) => human(a.status) === 'scheduled').length} scheduled
           </span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {(['all', 'scheduled', 'completed'] as const).map((key) => (
             <button
               key={key}
@@ -113,13 +113,13 @@ export default function ConsultationsPage() {
               {key}
             </button>
           ))}
-          <label className="relative">
+          <label className="relative w-full sm:w-auto">
             <MagnifyingGlassIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden />
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search patient…"
-              className="w-[180px] rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[11.5px] text-ink placeholder:text-muted/70"
+              className="w-full rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[11.5px] text-ink placeholder:text-muted/70 sm:w-[180px]"
             />
           </label>
         </div>
@@ -204,6 +204,14 @@ export default function ConsultationsPage() {
                   <span className={`rounded-full px-2 py-0.5 text-[9px] font-semibold ${STATUS_TONE[human(active.status)] ?? 'bg-canvas text-muted'}`}>
                     {human(active.status)}
                   </span>
+                  {!['completed', 'cancelled'].includes(human(active.status)) && (
+                    <Link
+                      href={`/hospital/consultation/${active.id}`}
+                      className="inline-flex min-h-8 items-center rounded-control bg-action px-3 text-[11px] font-semibold text-white hover:bg-action-press"
+                    >
+                      Open room and complete
+                    </Link>
+                  )}
                   <Link href={`/hospital/doctor/patient/${active.patientId}`} className="text-[10.5px] font-semibold text-action">
                     Open patient record →
                   </Link>

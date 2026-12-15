@@ -2,6 +2,7 @@
 
 'use client';
 
+import { parseVitals } from '@/lib/vitalReadings';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -44,15 +45,12 @@ interface Prescription {
   notes?: string | null;
 }
 
-interface VitalReading {
-  name: string;
-  value: string;
-}
 
 interface VitalRecord {
   id: string;
   recordedAt?: string;
-  readings?: VitalReading[];
+  /** Contract: a list; older records carry an object. See lib/vitalReadings. */
+  readings?: unknown;
   nurse?: { firstName?: string; lastName?: string } | null;
 }
 
@@ -72,17 +70,6 @@ const human = (value?: string) => (value ?? '').toLowerCase().replace(/_/g, ' ')
 const monthYear = (iso?: string) =>
   iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
 
-function parseReadings(readings: VitalReading[] = []) {
-  const values: Record<string, string> = {};
-  readings.forEach((reading) => {
-    const name = (reading.name ?? '').toLowerCase();
-    if (name.includes('blood') || name.includes('pressure') || name.includes('bp')) values.bp = reading.value;
-    else if (name.includes('heart') || name.includes('pulse')) values.hr = reading.value;
-    else if (name.includes('temp')) values.temp = reading.value;
-    else if (name.includes('oxygen') || name.includes('spo') || name.includes('o2')) values.o2 = reading.value;
-  });
-  return values;
-}
 
 export default function PatientRecordPage() {
   const params = useParams();
@@ -172,7 +159,7 @@ export default function PatientRecordPage() {
   const latestVitals = useMemo(() => {
     const record = vitals[vitals.length - 1];
     if (!record) return null;
-    const values = parseReadings(record.readings);
+    const values = parseVitals(record.readings);
     return {
       recordedAt: record.recordedAt,
       cards: [

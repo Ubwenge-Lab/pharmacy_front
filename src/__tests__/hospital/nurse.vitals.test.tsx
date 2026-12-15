@@ -3,7 +3,7 @@
  */
 
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 
 // ── inline mocks (jest.mock factories are hoisted; cannot reference imports) ──
 
@@ -16,7 +16,10 @@ jest.mock('react-i18next', () => ({
 jest.mock('@/lib/api', () => ({
   __esModule: true,
   default: { get: jest.fn(), post: jest.fn(), patch: jest.fn() },
+  unwrapData: jest.fn((d: any) => (Array.isArray(d) ? d : (d?.data ?? []))),
 }));
+
+jest.mock('@/lib/notify', () => ({ notifySuccess: jest.fn(), notifyError: jest.fn() }));
 
 jest.mock('@/lib/hospital', () => ({
   useHospitalId: jest.fn(),
@@ -30,9 +33,11 @@ jest.mock('lucide-react', () => {
 // ── import mocked modules after mocks are declared ───────────────────────────
 import api from '@/lib/api';
 import { useHospitalId } from '@/lib/hospital';
+import { notifySuccess, notifyError } from '@/lib/notify';
 import NurseVitalsPage from '@/app/hospital/nurse/vitals/page';
 
 const mockGet = api.get as jest.Mock;
+const mockPost = api.post as jest.Mock;
 const mockUseHospitalId = useHospitalId as jest.Mock;
 
 // ── test data ─────────────────────────────────────────────────────────────────
@@ -55,69 +60,112 @@ beforeEach(() => {
 
 // ── tests ─────────────────────────────────────────────────────────────────────
 
+const loadLive = async () => {
+  mockGet
+    .mockResolvedValueOnce({ data: { data: [ADMISSION] } })
+    .mockResolvedValueOnce({ data: { data: [VITALS_RECORD] } });
+  render(<NurseVitalsPage />);
+  await screen.findByLabelText('Patient');
+  await screen.findByText('Temp 37.2 - BP 120/80');
+};
+
 describe('NurseVitalsPage', () => {
-  test('renders page hero text on mount', () => {
+  test('renders page header on mount', () => {
     mockGet.mockReturnValue(new Promise(() => {}));
     render(<NurseVitalsPage />);
-    expect(screen.getByText('hospital.vitalsTitle')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Vitals' })).toBeInTheDocument();
   });
 
-  test('shows loading skeletons before API resolves', () => {
+  test('shows loading skeleton before API resolves', () => {
     mockGet.mockReturnValue(new Promise(() => {}));
     const { container } = render(<NurseVitalsPage />);
-    const skeletons = container.querySelectorAll('.animate-pulse');
-    expect(skeletons.length).toBeGreaterThan(0);
+    expect(container.querySelectorAll('.animate-pulse').length).toBeGreaterThan(0);
   });
 
-  test('shows mock fallback banner when hospitalId is null', async () => {
+  test('does not call the API or show demo data when hospitalId is null', async () => {
     mockUseHospitalId.mockReturnValue(null);
     render(<NurseVitalsPage />);
-    await waitFor(() => {
-      expect(screen.getByText(/Showing mock vitals data/i)).toBeInTheDocument();
-    });
+    expect(await screen.findByText('No admitted patients.')).toBeInTheDocument();
+    expect(mockGet).not.toHaveBeenCalled();
+    expect(screen.queryByText(/mock/i)).toBeNull();
   });
 
-  test('loads live vitals data — calls admissions then vitals endpoint', async () => {
-    mockGet
-      .mockResolvedValueOnce({ data: { data: [ADMISSION] } })
-      .mockResolvedValueOnce({ data: { data: [VITALS_RECORD] } });
-
-    render(<NurseVitalsPage />);
-
-    await waitFor(() => {
-      expect(mockGet).toHaveBeenCalledTimes(2);
-    });
-    expect(mockGet).toHaveBeenNthCalledWith(1, expect.stringContaining('/inpatient/admissions?hospitalId='));
-    expect(mockGet).toHaveBeenNthCalledWith(2, expect.stringContaining('/inpatient/admissions/adm-1/vitals'));
+  test('loads live vitals data — calls admissions then vitals endpoint and renders the reading', async () => {
+    await loadLive();
+    expect(mockGet).toHaveBeenCalledTimes(2);
+    expect(mockGet).toHaveBeenNthCalledWith(1, '/inpatient/admissions?hospitalId=test-hospital-id-123');
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/inpatient/admissions/adm-1/vitals', expect.anything());
+    expect(screen.getByText('Alice M')).toBeInTheDocument();
+    expect(screen.getByText('Recording for').parentElement!.textContent).toContain('Jane Doe');
+    expect(screen.getByText('Readings on file').parentElement!.textContent).toContain('1');
   });
 
-  test('shows dev mock fallback on API error', async () => {
+  test('shows an honest error with retry on API error, no mock fallback', async () => {
     mockGet.mockRejectedValue(new Error('Network Error'));
     render(<NurseVitalsPage />);
-    await waitFor(() => {
-      expect(screen.getByText(/Showing mock vitals data/i)).toBeInTheDocument();
-    });
+    expect(await screen.findByText('The ward did not load.')).toBeInTheDocument();
+    expect(screen.queryByText(/mock/i)).toBeNull();
+    mockGet
+      .mockResolvedValueOnce({ data: { data: [ADMISSION] } })
+      .mockResolvedValueOnce({ data: { data: [] } });
+    fireEvent.click(screen.getByText('Try again'));
+    expect(await screen.findByLabelText('Patient')).toBeInTheDocument();
   });
 
-  test('condition select initialises to "stable" matching option value', () => {
-    mockGet.mockReturnValue(new Promise(() => {}));
-    render(<NurseVitalsPage />);
-    const selects = screen.getAllByRole('combobox');
-    expect((selects[0] as HTMLSelectElement).value).toBe('stable');
-  });
-
-  test('mobility select initialises to "independent" matching option value', () => {
-    mockGet.mockReturnValue(new Promise(() => {}));
-    render(<NurseVitalsPage />);
-    const selects = screen.getAllByRole('combobox');
-    expect((selects[1] as HTMLSelectElement).value).toBe('independent');
-  });
-
-  test('shows no-admissions summary when API returns empty admissions', async () => {
+  test('shows no-admissions empty state when API returns empty admissions', async () => {
     mockGet.mockResolvedValueOnce({ data: { data: [] } });
     render(<NurseVitalsPage />);
-    await waitFor(() => {
-      expect(screen.getByText(/No inpatient admissions found/i)).toBeInTheDocument();
-    });
+    expect(await screen.findByText('No admitted patients.')).toBeInTheDocument();
+    expect(screen.getByText('Recording for').parentElement!.textContent).toContain('No one selected');
+    expect(screen.getByText('Readings on file').parentElement!.textContent).toContain('Not recorded');
+  });
+
+  test('shows empty readings table when the patient has no vitals yet', async () => {
+    mockGet
+      .mockResolvedValueOnce({ data: { data: [ADMISSION] } })
+      .mockResolvedValueOnce({ data: { data: [] } });
+    render(<NurseVitalsPage />);
+    expect(await screen.findByText('No vitals recorded yet for this patient.')).toBeInTheDocument();
+  });
+
+  test('saving with no readings toasts an error and does not POST', async () => {
+    await loadLive();
+    fireEvent.click(screen.getByText('Save vitals'));
+    expect(notifyError).toHaveBeenCalledWith(null, 'Enter at least one reading before saving.');
+    expect(mockPost).not.toHaveBeenCalled();
+  });
+
+  test('saving POSTs the entered readings and toasts success', async () => {
+    await loadLive();
+    mockPost.mockResolvedValue({ data: {} });
+    mockGet.mockResolvedValue({ data: { data: [VITALS_RECORD] } });
+    fireEvent.change(screen.getByLabelText(/Temperature/), { target: { value: ' 38.1 ' } });
+    fireEvent.change(screen.getByLabelText(/Blood pressure/), { target: { value: '110/70' } });
+    fireEvent.change(screen.getByLabelText('Nursing notes'), { target: { value: 'Resting' } });
+    expect(screen.getByText('2 of 6 readings entered')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Save vitals'));
+    await waitFor(() => expect(mockPost).toHaveBeenCalledWith('/inpatient/admissions/adm-1/vitals', {
+      readings: [
+        { name: 'Temperature', value: '38.1', unit: 'C' },
+        { name: 'Blood Pressure', value: '110/70', unit: 'mmHg' },
+      ],
+      checklist: {
+        temperatureChecked: true, bloodPressureChecked: true, heartRateChecked: false,
+        oxygenSaturationChecked: false, respiratoryRateChecked: false, weightChecked: false,
+      },
+      nurseNotes: 'Resting',
+    }));
+    await waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Vitals saved for Jane Doe'));
+    await waitFor(() => expect(screen.getByLabelText(/Temperature/)).toHaveValue(''));
+  });
+
+  test('a failed save toasts an error and keeps the entered values', async () => {
+    await loadLive();
+    mockPost.mockRejectedValue(new Error('fail'));
+    fireEvent.change(screen.getByLabelText(/Heart rate/), { target: { value: '80' } });
+    fireEvent.click(screen.getByText('Save vitals'));
+    await waitFor(() => expect(notifyError).toHaveBeenCalledWith(expect.any(Error), 'Failed to save vitals'));
+    expect(notifySuccess).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/Heart rate/)).toHaveValue('80');
   });
 });

@@ -61,7 +61,7 @@ export default function NurseDashboardPage() {
     };
   }, [hospitalId]);
 
-  const { data, loading, error, refetch } = useFetch(load, []);
+  const { data, loading, error, refetch } = useFetch(load, [hospitalId]);
 
   const dash = data?.dash ?? {};
   const vitals = data?.vitals ?? [];
@@ -178,8 +178,8 @@ export default function NurseDashboardPage() {
             label="Today's activity"
             meta={`${(dash.vitalsRecordedToday ?? 0) + (dash.medicationsAdministeredToday ?? 0)} actions`}
             segments={[
-              { width: 60, color: 'var(--color-action)' },
-              { width: 40, color: '#C3D5CB' },
+              { width: (dash.vitalsRecordedToday ?? 0) + (dash.medicationsAdministeredToday ?? 0) ? Math.round(((dash.vitalsRecordedToday ?? 0) / ((dash.vitalsRecordedToday ?? 0) + (dash.medicationsAdministeredToday ?? 0))) * 100) : 0, color: 'var(--color-action)' },
+              { width: (dash.vitalsRecordedToday ?? 0) + (dash.medicationsAdministeredToday ?? 0) ? Math.round(((dash.medicationsAdministeredToday ?? 0) / ((dash.vitalsRecordedToday ?? 0) + (dash.medicationsAdministeredToday ?? 0))) * 100) : 0, color: '#C3D5CB' },
             ]}
             legend={[
               { label: 'vitals', value: String(dash.vitalsRecordedToday ?? 0) },

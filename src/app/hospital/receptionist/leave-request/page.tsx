@@ -1,328 +1,240 @@
-//src/app/hospital/recertionist/leave-request/page.tsx
+// src/app/hospital/receptionist/leave-request/page.tsx
 
 'use client';
 
-import { useTranslation } from 'react-i18next';
-import { useState, useRef, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { api, unwrapData } from '@/lib/api';
-import toast from 'react-hot-toast';
+import { notifyError, notifySuccess } from '@/lib/notify';
+import PageHeader from '@/components/shell/PageHeader';
+import { Panel, Tabs } from '@/components/ui';
+import DataTable, { type Column } from '@/components/table/DataTable';
+import { Pill, type PillTone, btnGhost, btnPrimary, field, label, ListFooter } from '@/components/hospital/portalKit';
 
-const BLUE = '#1E3A8A';
-const lightBlue = '#1E40AF';
+type LeaveStatus = 'APPROVED' | 'PENDING' | 'REJECTED' | 'CANCELLED';
 
-type LeaveRequest = {
+interface LeaveRow {
   id: string;
-  requestDate: string; // ISO date
   leaveType: string;
-  startDate: string; // ISO date
-  endDate: string; // ISO date
-  durationDays: number;
-  status: 'APPROVED' | 'PENDING' | 'REJECTED';
-  fileName?: string | null;
+  startDate: string;
+  endDate: string;
+  reason?: string | null;
+  status: LeaveStatus;
+  createdAt?: string;
+}
+
+const LEAVE_TYPES = ['Annual Leave', 'Sick Leave', 'Unpaid Leave'];
+
+const STATUS: Record<string, { text: string; tone: PillTone }> = {
+  APPROVED: { text: 'Approved', tone: 'action' },
+  PENDING: { text: 'Pending', tone: 'amber' },
+  REJECTED: { text: 'Rejected', tone: 'accent' },
+  CANCELLED: { text: 'Cancelled', tone: 'muted' },
 };
 
+const fmt = (iso?: string) => {
+  if (!iso) return 'Not recorded';
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? 'Not recorded' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+};
+
+const daysBetween = (s: string, e: string) => {
+  if (!s || !e) return 0;
+  const diff = Math.round((new Date(e).getTime() - new Date(s).getTime()) / 86_400_000) + 1;
+  return diff > 0 ? diff : 0;
+};
+
+type TabId = 'request' | 'history';
+
 export default function HospitalReceptionistLeaveRequestPage() {
-  const { t } = useTranslation();
   const { user } = useAuth();
-  const hospitalId = (user as any)?.hospitalId || '';
+  const hospitalId = (user as { hospitalId?: string } | null)?.hospitalId || '';
 
+  const [tab, setTab] = useState<TabId>('request');
+  const [history, setHistory] = useState<LeaveRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [errorProp, setErrorProp] = useState('');
+  const [error, setError] = useState('');
 
-  // Mock balances
-  const [annualBalance, setAnnualBalance] = useState(14);
-  const [sickBalance, setSickBalance] = useState(8);
-
-  // Mock request history
-  const [history, setHistory] = useState<LeaveRequest[]>([]);
-
-  useEffect(() => {
-  if (!hospitalId) {
-  setLoading(false);
-  setErrorProp('No hospital session found. Please log in.');
-  return;
-  }
-  api.get(`/hospitals/${hospitalId}/receptionist/leaves`)
-  .then(res => {
-  const data = unwrapData(res.data) || [];
-  setHistory(data as any);
-  // Also possibly set balances if returned
-  if (res.data?.annualBalance) setAnnualBalance(res.data.annualBalance);
-  if (res.data?.sickBalance) setSickBalance(res.data.sickBalance);
-  })
-  .catch(() => setErrorProp('Failed to load leave requests.'))
-  .finally(() => setLoading(false));
-  }, [hospitalId]);
-
-  // Form state
   const [leaveType, setLeaveType] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [reason, setReason] = useState('');
-  const [fileName, setFileName] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [cancelling, setCancelling] = useState<string | null>(null);
 
-  const statusLabel = (s: LeaveRequest['status']) => t(`hospital.${s.toLowerCase()}`);
+  const load = useCallback(() => {
+    if (!hospitalId) {
+      setLoading(false);
+      setError('No hospital session found. Sign in again to manage leave.');
+      return;
+    }
+    setLoading(true);
+    setError('');
+    api
+      .get(`/hospitals/${hospitalId}/receptionist/leaves`)
+      .then((res) => setHistory(unwrapData<LeaveRow>(res.data)))
+      .catch(() => setError('Your leave requests did not load.'))
+      .finally(() => setLoading(false));
+  }, [hospitalId]);
 
-  // Simple helpers
-  const statusBadge = (status: LeaveRequest['status']) => {
-  switch (status) {
-  case 'APPROVED':
-  return 'inline-flex items-center px-3 py-1 text-xs font-semibold rounded-full bg-wash text-action';
-  case 'PENDING':
-  return 'inline-flex items-center px-3 py-1 text-xs font-semibold rounded-full bg-accent-wash text-accent';
-  case 'REJECTED':
-  return 'inline-flex items-center px-3 py-1 text-xs font-semibold rounded-full bg-accent-wash text-accent';
-  default:
-  return 'inline-flex items-center px-3 py-1 text-xs font-semibold rounded-full bg-canvas text-muted';
-  }
+  useEffect(() => { load(); }, [load]);
+
+  const count = (s: LeaveStatus) => history.filter((h) => h.status === s).length;
+  const duration = daysBetween(startDate, endDate);
+
+  const submit = async () => {
+    if (!leaveType) return notifyError(null, 'Choose a leave type first.');
+    if (!startDate || !endDate) return notifyError(null, 'Choose a start and end date.');
+    if (duration <= 0) return notifyError(null, 'The end date must be on or after the start date.');
+    setSubmitting(true);
+    try {
+      await api.post(`/hospitals/${hospitalId}/receptionist/leaves`, {
+        leaveType,
+        startDate,
+        endDate,
+        reason: reason.trim() || undefined,
+      });
+      notifySuccess('Leave request submitted');
+      setLeaveType('');
+      setStartDate('');
+      setEndDate('');
+      setReason('');
+      load();
+      setTab('history');
+    } catch (err) {
+      notifyError(err, 'Leave request could not be submitted');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const formatDate = (iso: string) => {
-  try {
-  const d = new Date(iso);
-  return d.toLocaleDateString(undefined, { year: 'numeric', month: '2-digit', day: '2-digit' });
-  } catch {
-  return iso;
-  }
+  const cancel = async (id: string) => {
+    setCancelling(id);
+    try {
+      await api.patch(`/hospitals/${hospitalId}/receptionist/leaves/${id}`);
+      setHistory((prev) => prev.map((h) => (h.id === id ? { ...h, status: 'CANCELLED' } : h)));
+      notifySuccess('Leave request cancelled');
+    } catch (err) {
+      notifyError(err, 'Leave request could not be cancelled');
+    } finally {
+      setCancelling(null);
+    }
   };
 
-  const calcDurationDays = (s: string, e: string) => {
-  if (!s || !e) return 0;
-  const sd = new Date(s);
-  const ed = new Date(e);
-  const diff = Math.round((ed.getTime() - sd.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-  return diff > 0 ? diff : 0;
-  };
-
-  const submitLeaveRequest = () => {
-
-  if (!leaveType) {
-  toast.error(t('hospital.alertSelectLeaveType'));
-  return;
-  }
-  if (!startDate || !endDate) {
-  toast.error(t('hospital.alertSelectDates'));
-  return;
-  }
-  const duration = calcDurationDays(startDate, endDate);
-  if (duration <= 0) {
-  toast.error(t('hospital.alertEndDate'));
-  return;
-  }
-
-  const newReq: LeaveRequest = {
-  id: `LR-${(history.length + 1).toString().padStart(3, '0')}`,
-  requestDate: new Date().toISOString().split('T')[0],
-  leaveType,
-  startDate,
-  endDate,
-  durationDays: duration,
-  status: 'PENDING',
-  fileName,
-  };
-
-  setHistory((prev) => [newReq, ...prev]);
-  // reset form
-  setLeaveType('');
-  setStartDate('');
-  setEndDate('');
-  setReason('');
-  setFileName(null);
-  if (fileInputRef.current) fileInputRef.current.value = '';
-  };
-
-  const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-  const f = e.target.files && e.target.files[0];
-  if (f) {
-  setFileName(f.name);
-  } else {
-  setFileName(null);
-  }
-  };
-
-  const viewRequest = (req: LeaveRequest) => {
-  toast(`${req.id} · ${req.leaveType} · ${formatDate(req.startDate)}–${formatDate(req.endDate)} · ${statusLabel(req.status)}`, { duration: 5000 });
-  };
-
-  const cancelRequest = (e: React.MouseEvent, id: string) => {
-  e.stopPropagation();
-  if (!confirm(t('hospital.confirmCancelRequest'))) return;
-  setHistory((prev) => prev.map((h) => (h.id === id ? { ...h, status: 'REJECTED' } : h)));
-  };
+  const columns: Column<LeaveRow>[] = [
+    {
+      key: 'type',
+      header: 'Leave',
+      sortValue: (h) => h.leaveType,
+      cell: (h) => (
+        <>
+          <span className="block text-[12px] font-semibold text-ink">{h.leaveType}</span>
+          <span className="block max-w-[28ch] truncate text-[10px] text-muted">{h.reason || 'No reason given'}</span>
+        </>
+      ),
+    },
+    {
+      key: 'dates',
+      header: 'Dates',
+      sortValue: (h) => h.startDate,
+      cell: (h) => (
+        <span className="whitespace-nowrap text-ink">
+          {fmt(h.startDate)} - {fmt(h.endDate)}
+          <span className="block text-[10px] text-muted">{daysBetween(h.startDate, h.endDate)} days</span>
+        </span>
+      ),
+    },
+    { key: 'requested', header: 'Requested', cell: (h) => <span className="whitespace-nowrap text-muted">{fmt(h.createdAt)}</span> },
+    { key: 'status', header: 'Status', cell: (h) => { const s = STATUS[h.status] ?? STATUS.PENDING; return <Pill tone={s.tone}>{s.text}</Pill>; } },
+    {
+      key: 'action',
+      header: '',
+      cell: (h) =>
+        h.status === 'PENDING' ? (
+          <div className="flex justify-end">
+            <button onClick={() => cancel(h.id)} disabled={cancelling === h.id} className={btnGhost}>
+              {cancelling === h.id ? 'Cancelling...' : 'Cancel'}
+            </button>
+          </div>
+        ) : null,
+    },
+  ];
 
   return (
-  <div className="space-y-6">
-  {/* Hero Header */}
-  <div className="rounded-tile p-8" style={{ background: 'var(--color-wash)' }}>
-  <h1 className="text-3xl font-extrabold" style={{ color: BLUE }}>
-  {t('hospital.leaveRequestTitle', 'Staff Leave Request Panel')}
-  </h1>
-  <p className="mt-1 text-sm" style={{ color: lightBlue }}>
-  {t('hospital.leaveRequestSubtitle', 'Submit leaves, upload supporting documentation, and track authorization histories.')}
-  </p>
-  </div>
+    <div className="mx-auto max-w-4xl space-y-3">
+      <PageHeader
+        eyebrow="Reception - leave"
+        title="Leave"
+        lede="Request time off and follow the decision on each request."
+        facts={[
+          { label: 'Pending', value: loading ? '-' : String(count('PENDING')) },
+          { label: 'Approved', value: loading ? '-' : String(count('APPROVED')) },
+          { label: 'Rejected', value: loading ? '-' : String(count('REJECTED')) },
+          { label: 'Leave balance', value: 'Not recorded' },
+        ]}
+      />
 
-  {errorProp && (
-  <div className="bg-accent-wash text-accent p-4 rounded-control text-sm border border-accent/30">
-  {errorProp}
-  </div>
-  )}
-  {loading && (
-  <div className="p-8 text-center text-muted animate-pulse">Loading leave requests...</div>
-  )}
+      <Tabs
+        items={[
+          { id: 'request', label: 'Request leave' },
+          { id: 'history', label: `History (${history.length})` },
+        ]}
+        value={tab}
+        onChange={(id) => setTab(id as TabId)}
+      />
 
-  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-  <div className="lg:col-span-4 space-y-6">
-
-  <div className="grid grid-cols-2 gap-4">
-  <div className="rounded-control bg-tile p-4 shadow-sm border border-rule">
-  <p className="text-xs uppercase text-muted">{t('hospital.annualLeave')}</p>
-  <div className="mt-3">
-  <div className="text-2xl font-extrabold text-action">{annualBalance} {t('hospital.daysWord')}</div>
-  <p className="text-xs text-muted mt-1">{t('hospital.remainingBalance')}</p>
-  </div>
-  </div>
-  <div className="rounded-control bg-tile p-4 shadow-sm border border-rule">
-  <p className="text-xs uppercase text-muted">{t('hospital.sickLeave')}</p>
-  <div className="mt-3">
-  <div className="text-2xl font-extrabold text-accent">{sickBalance} {t('hospital.daysWord')}</div>
-  <p className="text-xs text-muted mt-1">{t('hospital.remainingBalance')}</p>
-  </div>
-  </div>
-  </div>
-
-  <div className="rounded-control bg-tile p-6 shadow-sm border border-rule">
-  <h3 className="text-lg font-semibold mb-3">{t('hospital.submitLeaveRequest')}</h3>
-
-  <label className="block text-xs font-medium text-muted">{t('hospital.leaveTypeRequired')}</label>
-  <select
-  value={leaveType}
-  onChange={(e) => setLeaveType(e.target.value)}
-  className="mt-2 w-full rounded-control border border-rule px-3 py-2 text-sm bg-tile"
-  aria-label={t('hospital.thLeaveType')} >
-  <option value="">{t('hospital.selectLeaveType')}</option>
-  <option value="Annual Leave">{t('hospital.annualLeave')}</option>
-  <option value="Sick Leave">{t('hospital.sickLeave')}</option>
-  <option value="Unpaid Leave">{t('hospital.unpaidLeave')}</option>
-  </select>
-
-  <div className="mt-4 grid grid-cols-2 gap-3">
-  <div>
-  <label className="block text-xs font-medium text-muted">{t('hospital.startDateRequired')}</label>
-  <input
-  type="date"
-  value={startDate}
-  onChange={(e) => setStartDate(e.target.value)}
-  className="mt-2 w-full rounded-control border border-rule px-3 py-2 text-sm bg-tile"
-  />
-  </div>
-  <div>
-  <label className="block text-xs font-medium text-muted">{t('hospital.endDateRequired')}</label>
-  <input
-  type="date"
-  value={endDate}
-  onChange={(e) => setEndDate(e.target.value)}
-  className="mt-2 w-full rounded-control border border-rule px-3 py-2 text-sm bg-tile"
-  />
-  </div>
-  </div>
-
-  <div className="mt-4">
-  <label className="block text-xs font-medium text-muted">{t('hospital.reasonRequired')}</label>
-  <textarea
-  value={reason}
-  onChange={(e) => setReason(e.target.value)}
-  placeholder={t('hospital.reasonPlaceholder')}
-  rows={4}
-  className="mt-2 w-full rounded-control border border-rule px-3 py-2 text-sm bg-tile resize-none"
-  />
-  </div>
-
-  <div className="mt-4">
-  <label className="block text-xs font-medium text-muted">{t('hospital.supportingDocuments')}</label>
-  <div className="mt-2">
-  <label className="flex items-center justify-center gap-2 rounded-control border-2 border-dashed border-rule px-4 py-3 text-sm text-muted cursor-pointer hover:bg-canvas">
-  <svg className="w-4 h-4 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>
-  <span>{t('hospital.uploadFileHint')}</span>
-  <input ref={fileInputRef} onChange={onFileChange} type="file" className="hidden" />
-  </label>
-  <p className="mt-2 text-xs text-muted">{fileName ?? t('hospital.noFileSelected')}</p>
-  </div>
-  </div>
-
-  <div className="mt-6">
-  <button
-  onClick={submitLeaveRequest}
-  className="w-full rounded-control bg-wash hover:bg-wash text-white px-4 py-2 text-sm font-semibold"
-  >
-  {t('hospital.submitLeaveRequest')}
-  </button>
-  </div>
-  </div>
-  </div>
-
-  {/* Right column */}
-  <div className="lg:col-span-8">
-  <div className="rounded-control bg-tile p-4 shadow-sm border border-rule">
-  <h3 className="text-lg font-semibold mb-4">{t('hospital.requestHistory')}</h3>
-
-  <div className="overflow-x-auto">
-  <table className="w-full text-left border-collapse">
-  <thead>
-  <tr className="bg-canvas text-xs uppercase text-muted font-semibold tracking-wide">
-  <th className="py-3 px-4">{t('hospital.thRequestDate')}</th>
-  <th className="py-3 px-4">{t('hospital.thLeaveType')}</th>
-  <th className="py-3 px-4">{t('hospital.thDuration')}</th>
-  <th className="py-3 px-4">{t('hospital.status')}</th>
-  <th className="py-3 px-4 text-right">{t('hospital.actions')}</th>
-  </tr>
-  </thead>
-  <tbody className="divide-y divide-rule text-sm text-ink">
-  {history.map((r) => (
-  <tr key={r.id} className="hover:bg-canvas transition-colors">
-  <td className="py-3 px-4 font-medium">{formatDate(r.requestDate)}</td>
-  <td className="py-3 px-4">{r.leaveType}</td>
-  <td className="py-3 px-4">
-  <div className="font-semibold">{r.durationDays} {t('hospital.daysWord')}</div>
-  <div className="text-xs text-muted">{formatDate(r.startDate)} to {formatDate(r.endDate)}</div>
-  </td>
-  <td className="py-3 px-4">
-  <span className={statusBadge(r.status)}>{statusLabel(r.status)}</span>
-  </td>
-  <td className="py-3 px-4 text-right">
-  <div className="inline-flex items-center gap-2 justify-end">
-  <button
-  onClick={() => viewRequest(r)}
-  className="inline-flex items-center px-3 py-1.5 rounded-control text-sm font-medium border border-rule bg-tile text-ink hover:bg-canvas"
-  >
-  {t('common.view')}
-  </button>
-
-  {r.status === 'PENDING' && (
-  <button
-  onClick={(e) => cancelRequest(e, r.id)}
-  className="inline-flex items-center px-3 py-1.5 rounded-control text-sm font-medium bg-accent-wash text-white hover:bg-accent-wash"
-  >
-  {t('common.cancel')}
-  </button>
-  )}
-  </div>
-  </td>
-  </tr>
-  ))}
-  </tbody>
-  </table>
-
-  {history.length === 0 && (
-  <div className="p-6 text-center text-sm text-muted">{t('hospital.noRequests')}</div>
-  )}
-  </div>
-  </div>
-  </div>
-  </div>
-  </div>
+      {tab === 'request' ? (
+        <Panel className="p-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label htmlFor="lv-type" className={label}>Leave type</label>
+              <select id="lv-type" value={leaveType} onChange={(e) => setLeaveType(e.target.value)} className={field}>
+                <option value="">Select a type</option>
+                {LEAVE_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="lv-start" className={label}>Start date</label>
+              <input id="lv-start" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={field} />
+            </div>
+            <div>
+              <label htmlFor="lv-end" className={label}>End date</label>
+              <input id="lv-end" type="date" value={endDate} min={startDate || undefined} onChange={(e) => setEndDate(e.target.value)} className={field} />
+            </div>
+          </div>
+          <div className="mt-3">
+            <label htmlFor="lv-reason" className={label}>Reason (optional)</label>
+            <textarea id="lv-reason" rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Anything your manager should know" className={`${field} resize-none`} />
+          </div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-3">
+            <p className="text-[10.5px] text-muted">{duration > 0 ? `${duration} ${duration === 1 ? 'day' : 'days'} requested` : 'Choose dates to see the length of the request.'}</p>
+            <button onClick={submit} disabled={submitting} className={btnPrimary}>{submitting ? 'Submitting...' : 'Submit request'}</button>
+          </div>
+        </Panel>
+      ) : (
+        <Panel className="overflow-hidden p-0">
+          {error ? (
+            <div className="px-3 py-8 text-center">
+              <p className="text-[11.5px] text-ink">{error}</p>
+              <button onClick={load} className={`${btnGhost} mt-2`}>Try again</button>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <DataTable
+                columns={columns}
+                rows={history}
+                rowKey={(h) => h.id}
+                loading={loading}
+                emptyTitle="No leave requests yet."
+                emptyBody="Requests you submit appear here with their status."
+              />
+            </div>
+          )}
+          <div className="border-t border-rule px-3 py-2">
+            <ListFooter noun="leave requests" shown={history.length} total={history.length} />
+          </div>
+        </Panel>
+      )}
+    </div>
   );
 }

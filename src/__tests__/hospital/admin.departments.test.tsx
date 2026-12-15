@@ -32,8 +32,10 @@ describe('AdminDepartmentsPage', () => {
 
   test('shows loading indicator while fetching', () => {
     mockGet.mockReturnValue(new Promise(() => {}));
-    render(<AdminDepartmentsPage />);
-    expect(screen.getByText('hospital.loadingDepartments')).toBeInTheDocument();
+    const { container } = render(<AdminDepartmentsPage />);
+    expect(container.querySelectorAll('.animate-pulse').length).toBeGreaterThan(0);
+    // header facts show a placeholder dash rather than a fabricated count
+    expect(screen.getByText('Doctors').parentElement!.textContent).toContain('-');
   });
 
   test('calls GET /hospitals/${id}/doctors on mount', async () => {
@@ -56,9 +58,19 @@ describe('AdminDepartmentsPage', () => {
     expect(inputs.length).toBeGreaterThan(0);
   });
 
-  test('shows error state when API fails (fallback mock renders)', async () => {
+  test('shows an honest error alert with retry when API fails', async () => {
     mockGet.mockRejectedValue(new Error('Network error'));
     render(<AdminDepartmentsPage />);
-    await waitFor(() => expect(document.body.textContent!.length).toBeGreaterThan(0));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Departments did not load.');
+    mockGet.mockResolvedValue({ data: [makeDoc('d1', 'Cardiology')] });
+    fireEvent.click(screen.getByText('Try again'));
+    await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText('Dr Smith')).toBeInTheDocument();
+  });
+
+  test('shows empty state when the hospital has no doctors', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    render(<AdminDepartmentsPage />);
+    expect(await screen.findByText('No doctors recorded for this hospital.')).toBeInTheDocument();
   });
 });

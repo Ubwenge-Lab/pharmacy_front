@@ -1,24 +1,15 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
-import { Settings, CheckCircle, Pencil, Camera } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { notifySuccess, notifyError } from '@/lib/notify';
 import { useHospitalId } from '@/lib/hospital';
+import PageHeader from '@/components/shell/PageHeader';
+import PasswordChangeForm from '@/components/auth/PasswordChangeForm';
+import { Panel, Tabs } from '@/components/ui';
+import { Pill, btnGhost, btnPrimary, field, label } from '@/components/hospital/portalKit';
 
-const NAVY  = 'var(--color-action-press)';
-const TEAL  = 'var(--color-action)';
-const GRADIENT = 'var(--color-action)';
-
-type Tab = 'profile' | 'department' | 'changePassword';
-
-const inputCls =
- 'w-full border border-rule rounded-control px-4 text-sm text-ink outline-none ' +
- 'focus:ring-2 disabled:bg-tile disabled:text-muted transition-all ' +
- 'min-h-11';
-
-const labelCls = 'block text-xs font-bold text-muted uppercase tracking-widest mb-2';
+type Tab = 'profile' | 'department' | 'password';
 
 interface NurseProfile {
   name: string;
@@ -32,237 +23,177 @@ interface NurseProfile {
   status: string;
 }
 
-const DEFAULT_PROFILE: NurseProfile = {
-  name: '', email: '', phone: '', role: 'Registered Nurse',
-  specialty: '', licenseNumber: '', workingHours: '', hospitalName: '', status: 'APPROVED',
+const EMPTY: NurseProfile = {
+  name: '', email: '', phone: '', role: '', specialty: '', licenseNumber: '', workingHours: '', hospitalName: '', status: '',
 };
 
+const NOT_RECORDED = 'Not recorded';
+
 export default function NurseSettingsPage() {
-  const { t } = useTranslation();
   const hospitalId = useHospitalId();
 
-  const [activeTab,  setActiveTab]  = useState<Tab>('profile');
-  const [editingProfile, setEditingProfile] = useState(false);
-  const [profile,  setProfile]  = useState<NurseProfile>(DEFAULT_PROFILE);
-  const [profileForm,  setProfileForm]  = useState({ fullName: '', email: '', phone: '', specialization: '' });
-  const [passwordForm,  setPasswordForm]  = useState({ current: '', newPass: '', confirm: '' });
-  const [avatarUrl,  setAvatarUrl]  = useState<string | null>(null);
-  const [saving,  setSaving]  = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [tab, setTab] = useState<Tab>('profile');
+  const [editing, setEditing] = useState(false);
+  const [profile, setProfile] = useState<NurseProfile>(EMPTY);
+  const [form, setForm] = useState({ fullName: '', email: '', phone: '', specialization: '' });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formKey, setFormKey] = useState(0);
 
-  useEffect(() => {
-  if (!hospitalId) return;
-  api.get<any>(`/hospitals/${hospitalId}/nurse/profile`)
-  .then((res) => {
-  const d = res.data ?? {};
-  const p: NurseProfile = {
-  name:  d.name ?? '',
-  email:  d.email ?? '',
-  phone:  d.phone ?? '',
-  role:  d.role ?? 'Registered Nurse',
-  specialty:  d.specialty ?? d.specialization ?? '',
-  licenseNumber:d.licenseNumber ?? '',
-  workingHours: d.workingHours ?? '',
-  hospitalName: d.hospitalName ?? '',
-  status:  d.status ?? 'APPROVED',
-  };
-  setProfile(p);
-  setProfileForm({ fullName: p.name, email: p.email, phone: p.phone, specialization: p.specialty });
-  })
-  .catch(() => {});
+  const load = useCallback(() => {
+    if (!hospitalId) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError(false);
+    api
+      .get(`/hospitals/${hospitalId}/nurse/profile`)
+      .then((res) => {
+        const d = (res.data && typeof res.data === 'object' ? res.data : {}) as Record<string, string | undefined>;
+        const p: NurseProfile = {
+          name: d.name ?? '',
+          email: d.email ?? '',
+          phone: d.phone ?? '',
+          role: d.role ?? '',
+          specialty: d.specialty ?? d.specialization ?? '',
+          licenseNumber: d.licenseNumber ?? '',
+          workingHours: d.workingHours ?? '',
+          hospitalName: d.hospitalName ?? '',
+          status: d.status ?? '',
+        };
+        setProfile(p);
+        setForm({ fullName: p.name, email: p.email, phone: p.phone, specialization: p.specialty });
+      })
+      .catch(() => setError(true))
+      .finally(() => setLoading(false));
   }, [hospitalId]);
 
-  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-  const file = e.target.files?.[0];
-  if (file) setAvatarUrl(URL.createObjectURL(file));
+  useEffect(() => { load(); }, [load]);
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      await api.patch(`/hospitals/${hospitalId}/nurse/profile`, {
+        name: form.fullName,
+        email: form.email,
+        phone: form.phone,
+        specialty: form.specialization,
+      });
+      setProfile((p) => ({ ...p, name: form.fullName, email: form.email, phone: form.phone, specialty: form.specialization }));
+      setEditing(false);
+      notifySuccess('Profile saved');
+    } catch (err) {
+      notifyError(err, 'Profile could not be saved');
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleSaveProfile = async () => {
-  setSaving(true);
-  try {
-  await api.patch(`/hospitals/${hospitalId}/nurse/profile`, {
-  name:  profileForm.fullName,
-  email: profileForm.email,
-  phone: profileForm.phone,
-  specialty: profileForm.specialization,
-  });
-  setProfile((p) => ({ ...p, name: profileForm.fullName, email: profileForm.email, phone: profileForm.phone, specialty: profileForm.specialization }));
-  setEditingProfile(false);
-  notifySuccess('Profile saved');
-  } catch (err) {
-  notifyError(err, 'Profile could not be saved');
-  } finally {
-  setSaving(false);
-  }
-  };
-
-  const initials = profile.name
-  ? profile.name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()
-  : '?';
-
-  const tabs: { key: Tab; label: string }[] = [
-  { key: 'profile',  label: t('hospital.profile') },
-  { key: 'department',  label: t('hospital.department') },
-  { key: 'changePassword', label: t('hospital.changePassword') },
+  const rows: [string, string][] = [
+    ['Specialization', profile.specialty],
+    ['License number', profile.licenseNumber],
+    ['Hospital', profile.hospitalName],
+    ['Working hours', profile.workingHours],
   ];
 
   return (
-  <div className="space-y-8">
-  {/* Hero header */}
-  <div className="rounded-tile px-6 sm:px-10 py-8 sm:py-10 flex items-center justify-between" style={{ background: 'var(--color-wash)' }}>
-  <div>
-  <h1 className="text-3xl sm:font-display text-[30px] tracking-[-0.02em]" style={{ color: NAVY }}>{t('hospital.settings')}</h1>
-  <p className="mt-2 text-sm sm:text-base" style={{ color: 'var(--color-action)' }}>{t('hospital.settingsSubtitle')}</p>
-  </div>
-  <div className="relative opacity-20 shrink-0" style={{ color: NAVY }}>
-  <Settings size={72} />
-  <div className="absolute -bottom-1 -right-1 bg-tile rounded-full p-1">
-  <Pencil size={20} style={{ color: NAVY }} />
-  </div>
-  </div>
-  </div>
+    <div className="mx-auto max-w-4xl space-y-3">
+      <PageHeader
+        eyebrow="Nurse - account"
+        title="Settings"
+        lede="Your profile, department details and password."
+        facts={[
+          { label: 'Name', value: loading ? '-' : profile.name || NOT_RECORDED },
+          { label: 'Role', value: loading ? '-' : profile.role || NOT_RECORDED },
+          { label: 'Hospital', value: loading ? '-' : profile.hospitalName || NOT_RECORDED },
+        ]}
+      />
 
-  {/* Tabs */}
-  <div className="flex gap-3 overflow-x-auto pb-1 scrollbar-hide">
-  {tabs.map((tab) => (
-  <button key={tab.key} onClick={() => setActiveTab(tab.key)}
-  className="shrink-0 whitespace-nowrap px-5 py-2 rounded-full text-sm font-semibold transition-all min-h-[38px]"
-  style={activeTab === tab.key ? { background: GRADIENT, color: '#fff' } : { background: '#fff', color: 'var(--color-muted)', border: '1px solid #d1d5db' }}>
-  {tab.label}
-  </button>
-  ))}
-  </div>
+      <Tabs
+        items={[
+          { id: 'profile', label: 'Profile' },
+          { id: 'department', label: 'Department' },
+          { id: 'password', label: 'Change password' },
+        ]}
+        value={tab}
+        onChange={(id) => setTab(id as Tab)}
+      />
 
-  {/* Body */}
-  <div className="flex flex-col lg:flex-row gap-6 items-start">
-  {/* Nurse card */}
-  <div className="w-full lg:w-72 lg:shrink-0 bg-tile rounded-tile border border-rule shadow-sm p-6 sm:p-7 flex flex-col items-center text-center">
-  <div className="relative mb-4">
-  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full flex items-center justify-center text-white text-2xl sm:font-display text-[24px] tracking-[-0.02em] overflow-hidden"
-  style={{ background: GRADIENT }}>
-  {avatarUrl ? (
-  <img src={avatarUrl} alt={profile.name} className="w-full h-full object-cover" />
-  ) : initials}
-  </div>
-  <button type="button" onClick={() => fileInputRef.current?.click()} aria-label="Change profile photo"
-  className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-tile shadow-sm border border-rule flex items-center justify-center hover:bg-canvas transition-colors">
-  <Camera size={15} style={{ color: NAVY }} />
-  </button>
-  <input ref={fileInputRef} type="file" accept="image/*" onChange={handleAvatarChange} className="hidden" />
-  </div>
-  <p className="font-bold text-base sm:text-lg" style={{ color: NAVY }}>{profile.name || '—'}</p>
-  <p className="text-sm text-muted mt-0.5">{profile.role}</p>
-  <div className="w-full border-t border-rule my-5" />
-  <div className="w-full text-left space-y-4">
-  {[
-  { label: t('common.email'), value: profile.email, extra: 'break-all', teal: false },
-  { label: t('common.phone'), value: profile.phone, extra: '', teal: false },
-  { label: t('hospital.hospital'), value: profile.hospitalName, extra: '', teal: true },
-  ].map(({ label, value, extra, teal }) => (
-  <div key={label}>
-  <p className="text-xs font-bold text-muted uppercase tracking-widest mb-0.5">{label}</p>
-  <p className={`text-sm ${extra} ${teal ? 'font-semibold' : 'text-ink'}`} style={teal ? { color: TEAL } : {}}>
-  {value || '—'}
-  </p>
-  </div>
-  ))}
-  </div>
-  </div>
+      {error && (
+        <Panel className="p-4 text-center">
+          <p className="text-[11.5px] text-ink">Your profile did not load.</p>
+          <button onClick={load} className={`${btnGhost} mt-2`}>Try again</button>
+        </Panel>
+      )}
 
-  {/* Tab content */}
-  <div className="flex-1 w-full space-y-6">
-  {/* Profile Tab */}
-  {activeTab === 'profile' && (
-  <div className="bg-tile rounded-tile border border-rule shadow-sm p-6 sm:p-8">
-  <div className="flex items-center justify-between mb-6">
-  <h2 className="text-base font-bold" style={{ color: NAVY }}>{t('hospital.profileInfo')}</h2>
-  <button onClick={() => setEditingProfile(!editingProfile)}
-  className="flex items-center gap-2 px-4 py-2.5 rounded-control text-sm font-semibold text-white transition-all hover:opacity-90 min-h-11"
-  style={{ background: GRADIENT }}>
-  <Pencil size={14} />
-  {editingProfile ? t('hospital.cancel') : t('hospital.editProfile')}
-  </button>
-  </div>
-  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-  {([
-  { label: t('hospital.fullName'),  key: 'fullName'  as const },
-  { label: t('common.email'),  key: 'email'  as const },
-  { label: t('common.phone'),  key: 'phone'  as const },
-  { label: t('hospital.specialization'), key: 'specialization' as const },
-  ] as const).map(({ label, key }) => (
-  <div key={key}>
-  <label className={labelCls}>{label}</label>
-  <input type="text" value={profileForm[key]} disabled={!editingProfile}
-  onChange={(e) => setProfileForm((p) => ({ ...p, [key]: e.target.value }))}
-  className={inputCls} style={{ '--tw-ring-color': TEAL } as React.CSSProperties} />
-  </div>
-  ))}
-  </div>
-  {editingProfile && (
-  <div className="mt-6 flex justify-end">
-  <button onClick={handleSaveProfile} disabled={saving}
-  className="w-full sm:w-auto px-8 min-h-11 rounded-control text-white text-sm font-semibold hover:opacity-90 transition-all disabled:opacity-60"
-  style={{ background: GRADIENT }}>
-  {saving ? t('common.saving') : t('hospital.saveChanges')}
-  </button>
-  </div>
-  )}
-  </div>
-  )}
+      {!error && tab === 'profile' && (
+        <Panel className="p-4">
+          <div className="flex items-center justify-between gap-2 border-b border-rule pb-3">
+            <p className={label}>Profile information</p>
+            <button onClick={() => setEditing((v) => !v)} className={btnGhost}>{editing ? 'Cancel' : 'Edit profile'}</button>
+          </div>
+          {loading ? (
+            <div className="mt-3 h-32 animate-pulse rounded-control bg-canvas" />
+          ) : (
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {([
+                ['Full name', 'fullName'],
+                ['Email', 'email'],
+                ['Phone', 'phone'],
+                ['Specialization', 'specialization'],
+              ] as const).map(([text, key]) => (
+                <div key={key}>
+                  <label htmlFor={`ns-${key}`} className={label}>{text}</label>
+                  <input
+                    id={`ns-${key}`}
+                    value={form[key]}
+                    disabled={!editing}
+                    placeholder={editing ? '' : NOT_RECORDED}
+                    onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+                    className={`${field} disabled:cursor-not-allowed disabled:bg-canvas`}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+          {editing && (
+            <div className="mt-4 flex justify-end border-t border-rule pt-3">
+              <button onClick={save} disabled={saving} className={btnPrimary}>{saving ? 'Saving...' : 'Save changes'}</button>
+            </div>
+          )}
+        </Panel>
+      )}
 
-  {/* Department Tab */}
-  {activeTab === 'department' && (
-  <div className="bg-tile rounded-tile border border-rule shadow-sm p-6 sm:p-8">
-  <div className="flex items-center justify-between mb-6">
-  <h2 className="text-base font-bold" style={{ color: NAVY }}>{t('hospital.departmentDetails')}</h2>
-  <span className="flex items-center gap-1.5 text-sm font-semibold text-action">
-  <CheckCircle size={15} />
-  {t('hospital.approvedStatus')}
-  </span>
-  </div>
-  <div className="space-y-5">
-  {[
-  { label: t('hospital.specialization'), value: profile.specialty },
-  { label: t('hospital.licenseNumber'),  value: profile.licenseNumber },
-  { label: t('hospital.hospital'),  value: profile.hospitalName },
-  { label: t('hospital.workingHours'),  value: profile.workingHours },
-  ].map(({ label, value }) => (
-  <div key={label} className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-6 text-sm">
-  <span className="sm:w-40 text-muted font-medium shrink-0">{label}</span>
-  <span className="font-semibold text-ink">{value || '—'}</span>
-  </div>
-  ))}
-  </div>
-  </div>
-  )}
+      {!error && tab === 'department' && (
+        <Panel className="p-4">
+          <div className="flex items-center justify-between gap-2 border-b border-rule pb-3">
+            <p className={label}>Department details</p>
+            {profile.status ? <Pill tone={profile.status === 'APPROVED' ? 'action' : 'amber'}>{profile.status.toLowerCase()}</Pill> : null}
+          </div>
+          <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {rows.map(([k, v]) => (
+              <div key={k}>
+                <dt className={label}>{k}</dt>
+                <dd className="mt-1 text-[12px] font-semibold text-ink">{loading ? '-' : v || NOT_RECORDED}</dd>
+              </div>
+            ))}
+          </dl>
+        </Panel>
+      )}
 
-  {/* Change Password Tab */}
-  {activeTab === 'changePassword' && (
-  <div className="bg-tile rounded-tile border border-rule shadow-sm p-6 sm:p-8">
-  <h2 className="text-base font-bold mb-6" style={{ color: NAVY }}>{t('hospital.changePassword')}</h2>
-  <div className="space-y-5">
-  {([
-  { label: t('hospital.currentPassword'),  key: 'current' as const },
-  { label: t('hospital.newPassword'),  key: 'newPass' as const },
-  { label: t('hospital.confirmNewPassword'), key: 'confirm' as const },
-  ] as const).map(({ label, key }) => (
-  <div key={key}>
-  <label className={labelCls}>{label}</label>
-  <input type="password" value={passwordForm[key]}
-  onChange={(e) => setPasswordForm((p) => ({ ...p, [key]: e.target.value }))}
-  className={inputCls} style={{ '--tw-ring-color': TEAL } as React.CSSProperties} />
-  </div>
-  ))}
-  </div>
-  <div className="mt-7">
-  <button className="w-full sm:w-auto sm:px-10 min-h-11 rounded-control text-white text-sm font-semibold hover:opacity-90 transition-all" style={{ background: GRADIENT }}>
-  {t('hospital.confirm')}
-  </button>
-  </div>
-  </div>
-  )}
-  </div>
-  </div>
-  </div>
+      {tab === 'password' && (
+        <Panel className="max-w-xl p-4">
+          <p className={`${label} mb-3`}>Change password</p>
+          <PasswordChangeForm
+            key={formKey}
+            submitLabel="Update password"
+            onDone={() => setFormKey((k) => k + 1)}
+            onCancel={() => setFormKey((k) => k + 1)}
+          />
+        </Panel>
+      )}
+    </div>
   );
 }

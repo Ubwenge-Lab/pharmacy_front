@@ -4,47 +4,69 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
-import { api } from '@/lib/api';
+import { api, unwrapData } from '@/lib/api';
 import { useFetch } from '@/hooks/useFetch';
 import { useHospitalId } from '@/lib/hospital';
+import PageHeader from '@/components/shell/PageHeader';
+import { Panel } from '@/components/ui';
+import DataTable, { type Column } from '@/components/table/DataTable';
+import SlideOver from '@/components/overlay/SlideOver';
+import { Pill, btnGhost, btnPrimary, field, label, ListFooter } from '@/components/hospital/portalKit';
 
 /**
- * Ward — the nurse's admitted patients, list plus one record.
- *
- * The record is built from /inpatient/admissions and its vitals. Where the
- * database has no reading the page says so; nothing is synthesised.
+ * Ward: the nurse's admitted patients. The admissions endpoint returns a plain
+ * array (all statuses); vitals readings are an array of { name, value, unit }.
+ * Every shape is guarded so an unexpected payload shows an empty state, not a crash.
  */
+
+interface Reading { name?: string; value?: unknown; unit?: string }
 
 interface Admission {
   id: string;
-  patientId: string;
+  patientId?: string;
   wardName?: string | null;
   bedNumber?: string | null;
   reason?: string;
   status?: string;
   admittedAt?: string;
   notes?: string | null;
-  patient?: { id?: string; firstName?: string; lastName?: string; phone?: string; mrn?: string; gender?: string; dateOfBirth?: string } | null;
-  doctor?: { firstName?: string; lastName?: string; specialization?: string } | null;
+  patient?: { id?: string; firstName?: string; lastName?: string } | null;
 }
 
 interface Vitals {
   id: string;
   recordedAt?: string;
-  readings?: { name: string; value: string }[];
+  readings?: unknown;
   nurseNotes?: string | null;
   nurse?: { firstName?: string; lastName?: string } | null;
 }
 
-const human = (value?: string) => (value ?? '').toLowerCase().replace(/_/g, ' ');
-const nameOf = (admission: Admission) =>
-  [admission.patient?.firstName, admission.patient?.lastName].filter(Boolean).join(' ') || 'Unnamed patient';
+const nameOf = (a: Admission) =>
+  [a.patient?.firstName, a.patient?.lastName].filter(Boolean).join(' ') || 'Unnamed patient';
 
-const daysSince = (iso?: string) => (iso ? Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000)) : null);
+const daysSince = (iso?: string) => {
+  if (!iso) return null;
+  const t = new Date(iso).getTime();
+  return Number.isNaN(t) ? null : Math.max(0, Math.floor((Date.now() - t) / 86_400_000));
+};
 
-const reading = (vitals: Vitals | undefined, needles: string[]) =>
-  vitals?.readings?.find((row) => needles.some((needle) => (row.name ?? '').toLowerCase().includes(needle)))?.value;
+const when = (iso?: string) => {
+  if (!iso) return 'Not recorded';
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime())
+    ? 'Not recorded'
+    : d.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+};
+
+const readingsOf = (v?: Vitals): Reading[] =>
+  Array.isArray(v?.readings) ? (v!.readings as Reading[]).filter((r) => r && typeof r === 'object') : [];
+
+const reading = (v: Vitals | undefined, needles: string[]) => {
+  const hit = readingsOf(v).find((r) => needles.some((n) => String(r.name ?? '').toLowerCase().includes(n)));
+  return hit?.value != null && hit.value !== '' ? String(hit.value) : undefined;
+};
+
+const nurseName = (v: Vitals) => [v.nurse?.firstName, v.nurse?.lastName].filter(Boolean).join(' ') || 'Not recorded';
 
 export default function WardPage() {
   const hospitalId = useHospitalId();
@@ -52,321 +74,242 @@ export default function WardPage() {
   const [selected, setSelected] = useState<string | null>(null);
   const [vitals, setVitals] = useState<Vitals[]>([]);
   const [vitalsLoading, setVitalsLoading] = useState(false);
+  const [vitalsError, setVitalsError] = useState(false);
 
   const load = useCallback(
     async (signal: AbortSignal) => {
-      const res = await api.get(`/inpatient/admissions?hospitalId=${hospitalId}&status=ACTIVE`, { signal });
-      const rows: Admission[] = Array.isArray(res.data) ? res.data : ((res.data as { data?: Admission[] })?.data ?? []);
-      return { admissions: rows };
+      if (!hospitalId) return [] as Admission[];
+      const res = await api.get(`/inpatient/admissions?hospitalId=${hospitalId}`, { signal });
+      return unwrapData<Admission>(res.data).filter((a) => a && a.id && (a.status ?? 'ACTIVE') === 'ACTIVE');
     },
     [hospitalId],
   );
 
-  const { data, loading, error, refetch } = useFetch(load, []);
-  const admissions = useMemo(() => data?.admissions ?? [], [data]);
+  const { data, loading, error, refetch } = useFetch<Admission[]>(load, [hospitalId]);
+  const admissions = useMemo(() => data ?? [], [data]);
+
+  const active = admissions.find((a) => a.id === selected) ?? null;
+  const activeId = active?.id;
 
   useEffect(() => {
-    if (!selected && admissions.length > 0) setSelected(admissions[0].id);
-  }, [admissions, selected]);
-
-  const active = admissions.find((admission) => admission.id === selected) ?? null;
-
-  useEffect(() => {
-    if (!active) {
+    if (!activeId) {
       setVitals([]);
       return;
     }
     const controller = new AbortController();
     setVitalsLoading(true);
+    setVitalsError(false);
     api
-      .get(`/inpatient/admissions/${active.id}/vitals`, { signal: controller.signal })
+      .get(`/inpatient/admissions/${activeId}/vitals`, { signal: controller.signal })
       .then((res) => {
-        const rows: Vitals[] = Array.isArray(res.data) ? res.data : ((res.data as { data?: Vitals[] })?.data ?? []);
+        const rows = unwrapData<Vitals>(res.data);
         setVitals([...rows].sort((a, b) => new Date(b.recordedAt ?? 0).getTime() - new Date(a.recordedAt ?? 0).getTime()));
       })
-      .catch(() => setVitals([]))
-      .finally(() => setVitalsLoading(false));
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        setVitals([]);
+        setVitalsError(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setVitalsLoading(false);
+      });
     return () => controller.abort();
-  }, [active]);
+  }, [activeId]);
 
   const visible = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return admissions;
-    return admissions.filter((admission) =>
-      [nameOf(admission), admission.wardName, admission.bedNumber, admission.patient?.mrn]
-        .filter(Boolean)
-        .some((value) => String(value).toLowerCase().includes(query)),
+    const q = search.trim().toLowerCase();
+    if (!q) return admissions;
+    return admissions.filter((a) =>
+      [nameOf(a), a.wardName, a.bedNumber].filter(Boolean).some((v) => String(v).toLowerCase().includes(q)),
     );
   }, [admissions, search]);
 
+  const wards = new Set(admissions.map((a) => a.wardName || 'Unassigned')).size;
   const latest = vitals[0];
-  const notes = vitals.filter((row) => row.nurseNotes);
+  const notes = vitals.filter((v) => v.nurseNotes);
 
-  if (error) {
-    return (
-      <div className="rounded-tile border border-rule bg-tile p-6">
-        <p className="text-[13px] font-semibold text-ink">The ward did not load.</p>
-        <p className="mt-1 text-[11.5px] text-muted">{error}</p>
-        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action">
-          Try again
-        </button>
-      </div>
-    );
-  }
+  const columns: Column<Admission>[] = [
+    {
+      key: 'patient',
+      header: 'Patient',
+      sortValue: (a) => nameOf(a).toLowerCase(),
+      cell: (a) => (
+        <>
+          <span className="block truncate text-[12px] font-semibold text-ink">{nameOf(a)}</span>
+          <span className="block truncate text-[10px] text-muted">{a.reason || 'Reason not recorded'}</span>
+        </>
+      ),
+    },
+    { key: 'ward', header: 'Ward', cell: (a) => <span className="text-ink">{a.wardName || 'Unassigned'}</span> },
+    { key: 'bed', header: 'Bed', cell: (a) => <span className="text-ink">{a.bedNumber || 'Not recorded'}</span> },
+    {
+      key: 'day',
+      header: 'Day',
+      numeric: true,
+      sortValue: (a) => daysSince(a.admittedAt) ?? 0,
+      cell: (a) => <span className="text-muted">{daysSince(a.admittedAt) != null ? daysSince(a.admittedAt)! + 1 : '-'}</span>,
+    },
+  ];
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-baseline gap-3">
-          <h1 className="font-display text-[24px] tracking-[-0.02em] text-ink">Ward</h1>
-          <span className="text-[11px] text-muted">
-            {admissions.length} admitted · {new Set(admissions.map((a) => a.wardName ?? 'Unassigned')).size} wards
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <label className="relative">
-            <MagnifyingGlassIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden />
-            <input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Patient, bed or ward…"
-              className="w-[190px] rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[11.5px] text-ink placeholder:text-muted/70"
-            />
-          </label>
-          <Link href="/hospital/nurse/vitals" className="rounded-control bg-action px-3 py-1.5 text-[11.5px] font-semibold text-white">
-            Record vitals
-          </Link>
-        </div>
-      </div>
+    <div className="mx-auto max-w-6xl space-y-3">
+      <PageHeader
+        eyebrow="Nurse - ward"
+        title="Ward"
+        lede="Patients currently admitted at this hospital. Select one to see their latest vitals and nursing notes."
+        facts={[
+          { label: 'Admitted', value: loading ? '-' : String(admissions.length) },
+          { label: 'Wards', value: loading ? '-' : String(wards) },
+          { label: 'Selected', value: active ? nameOf(active) : 'No one selected' },
+        ]}
+        actions={<Link href="/hospital/nurse/vitals" className={btnPrimary}>Record vitals</Link>}
+      />
 
-      <div className="grid grid-cols-12 items-stretch gap-3 lg:min-h-[calc(100vh-236px)]">
-        {/* list */}
-        <section className="col-span-12 flex flex-col rounded-tile border border-rule bg-tile lg:col-span-4">
-          <div className="flex items-baseline justify-between border-b border-rule px-3 py-2.5">
-            <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">Admitted patients</p>
-            <span className="text-[10px] text-muted">{visible.length}</span>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
+        <Panel className="min-w-0 flex-1 overflow-hidden p-0">
+          <div className="flex flex-wrap items-end justify-between gap-2 border-b border-rule p-3">
+            <p className={label}>Admitted patients</p>
+            <div className="w-full sm:w-64">
+              <label htmlFor="ward-search" className="sr-only">Search the ward</label>
+              <input
+                id="ward-search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Patient, bed or ward"
+                className={`${field} mt-0`}
+              />
+            </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto">
-            {loading ? (
-              <div className="flex flex-col gap-2 p-3">
-                {[0, 1, 2, 3].map((key) => (
-                  <div key={key} className="h-14 animate-pulse rounded-control bg-canvas" />
-                ))}
-              </div>
-            ) : visible.length === 0 ? (
-              <div className="p-4">
-                <p className="text-[11.5px] font-semibold text-ink">No patients on the ward.</p>
-                <p className="mt-1 text-[10.5px] leading-relaxed text-muted">
-                  Admissions appear here once a clinician admits a patient at this hospital.
-                </p>
-              </div>
-            ) : (
-              visible.map((admission) => {
-                const isActive = admission.id === active?.id;
-                return (
-                  <button
-                    key={admission.id}
-                    onClick={() => setSelected(admission.id)}
-                    className={`flex w-full items-start gap-2 border-b border-rule px-3 py-2 text-left last:border-b-0 ${
-                      isActive ? 'bg-wash' : 'hover:bg-canvas'
-                    }`}
-                  >
-                    <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-control bg-tile text-[8px] font-semibold text-action ring-1 ring-rule">
-                      {admission.bedNumber ?? '—'}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[11.5px] font-semibold text-ink">{nameOf(admission)}</span>
-                      <span className="block truncate text-[9.5px] text-muted">
-                        {admission.wardName ?? 'Unassigned'} · day {daysSince(admission.admittedAt) ?? 0}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })
-            )}
-          </div>
-
-          <footer className="flex items-center justify-between border-t border-rule px-3 py-2 text-[10px] text-muted">
-            <span>Active admissions only</span>
-            <span>{visible.length} of {admissions.length}</span>
-          </footer>
-        </section>
-
-        {/* record */}
-        <section className="col-span-12 flex flex-col rounded-tile border border-rule bg-tile lg:col-span-8">
-          {active ? (
-            <>
-              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-rule px-4 py-3">
-                <div className="min-w-0">
-                  <p className="truncate font-display text-[18px] leading-tight text-ink">{nameOf(active)}</p>
-                  <p className="text-[10.5px] text-muted">
-                    {[
-                      active.patient?.mrn ? `MRN ${active.patient.mrn}` : `Ref ${active.id.slice(-6).toUpperCase()}`,
-                      active.wardName ?? 'Unassigned ward',
-                      active.bedNumber ? `bed ${active.bedNumber}` : null,
-                      active.patient?.phone ?? null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-wash px-2 py-0.5 text-[9px] font-semibold text-action">{human(active.status ?? 'active')}</span>
-                  <Link href={`/hospital/doctor/patient/${active.patientId}`} className="text-[10.5px] font-semibold text-action">
-                    Full record →
-                  </Link>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 border-b border-rule px-4 py-3 md:grid-cols-4">
-                <Fact label="Admitted" value={active.admittedAt ? new Date(active.admittedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '—'} />
-                <Fact label="Day" value={String((daysSince(active.admittedAt) ?? 0) + 1)} />
-                <Fact
-                  label="Attending"
-                  value={
-                    active.doctor?.firstName
-                      ? `Dr. ${[active.doctor.firstName, active.doctor.lastName].filter(Boolean).join(' ')}`
-                      : 'Not assigned'
-                  }
-                />
-                <Fact label="Reason" value={active.reason ?? '—'} />
-              </div>
-
-              <div className="flex-1 overflow-y-auto px-4 py-3">
-                <div className="flex items-baseline justify-between">
-                  <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">Latest vitals</p>
-                  <span className="text-[10px] text-muted">
-                    {latest?.recordedAt
-                      ? new Date(latest.recordedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-                      : 'none recorded'}
-                  </span>
-                </div>
-
-                {latest ? (
-                  <div className="mt-2 grid grid-cols-2 gap-2 md:grid-cols-4">
-                    <VitalCard label="Blood pressure" value={reading(latest, ['blood', 'pressure', 'bp']) ?? '—'} unit="mmHg" />
-                    <VitalCard label="Heart rate" value={reading(latest, ['heart', 'pulse']) ?? '—'} unit="bpm" />
-                    <VitalCard label="Temperature" value={reading(latest, ['temp']) ?? '—'} unit="°C" />
-                    <VitalCard label="Oxygen" value={reading(latest, ['oxygen', 'spo', 'o2']) ?? '—'} unit="%" />
-                  </div>
-                ) : (
-                  <p className="mt-2 rounded-control border border-dashed border-rule px-3 py-3 text-[11px] leading-relaxed text-muted">
-                    No vitals recorded for this admission yet. Record a reading and it appears here with its time and nurse.
-                  </p>
-                )}
-
-                <div className="mt-4">
-                  <div className="flex items-baseline justify-between">
-                    <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">Vitals history</p>
-                    <span className="text-[10px] text-muted">{vitals.length} readings</span>
-                  </div>
-
-                  {vitalsLoading ? (
-                    <div className="mt-2 h-16 animate-pulse rounded-control bg-canvas" />
-                  ) : vitals.length === 0 ? (
-                    <p className="mt-2 text-[11px] text-muted">Nothing recorded yet.</p>
-                  ) : (
-                    <div className="mt-2 overflow-hidden rounded-control border border-rule">
-                      <table className="w-full">
-                        <thead>
-                          <tr className="bg-canvas text-left text-[8.5px] uppercase tracking-[0.12em] text-muted">
-                            <th className="px-2.5 py-1.5 font-semibold">Taken</th>
-                            <th className="px-2.5 py-1.5 font-semibold">Readings</th>
-                            <th className="px-2.5 py-1.5 font-semibold">Nurse</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {vitals.map((row) => (
-                            <tr key={row.id} className="border-t border-rule text-[10.5px]">
-                              <td className="whitespace-nowrap px-2.5 py-1.5 text-muted">
-                                {row.recordedAt
-                                  ? new Date(row.recordedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-                                  : '—'}
-                              </td>
-                              <td className="px-2.5 py-1.5 text-ink">
-                                {(row.readings ?? []).map((item) => `${item.value}`).join(' · ') || '—'}
-                              </td>
-                              <td className="px-2.5 py-1.5 text-muted">
-                                {[row.nurse?.firstName, row.nurse?.lastName].filter(Boolean).join(' ') || '—'}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
-
-                <div className="mt-4">
-                  <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">Nursing notes</p>
-                  {notes.length === 0 ? (
-                    <p className="mt-1 text-[11px] text-muted">No notes were left with the readings.</p>
-                  ) : (
-                    <ul className="mt-1.5 flex flex-col gap-1.5">
-                      {notes.map((row) => (
-                        <li key={row.id} className="rounded-control border border-rule px-2.5 py-1.5">
-                          <p className="text-[11px] leading-relaxed text-ink">{row.nurseNotes}</p>
-                          <p className="mt-0.5 text-[9px] text-muted">
-                            {[
-                              row.recordedAt
-                                ? new Date(row.recordedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-                                : null,
-                              [row.nurse?.firstName, row.nurse?.lastName].filter(Boolean).join(' ') || null,
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </p>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-
-                {active.notes && (
-                  <div className="mt-4">
-                    <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">Admission notes</p>
-                    <p className="mt-1 text-[11.5px] leading-relaxed text-ink">{active.notes}</p>
-                  </div>
-                )}
-              </div>
-
-              <footer className="flex items-center justify-between border-t border-rule px-4 py-2 text-[10px] text-muted">
-                <span>Newest reading first · taken by ward nursing staff</span>
-                <Link href="/hospital/nurse/vitals" className="font-semibold text-action">
-                  Record a reading →
-                </Link>
-              </footer>
-            </>
+          {error ? (
+            <div className="px-3 py-8 text-center">
+              <p className="text-[11.5px] text-ink">The ward did not load.</p>
+              <button onClick={refetch} className={`${btnGhost} mt-2`}>Try again</button>
+            </div>
           ) : (
-            <div className="grid flex-1 place-items-center p-8">
-              <p className="max-w-[46ch] text-center text-[11.5px] leading-relaxed text-muted">
-                Select an admitted patient to see their bed, attending clinician and vitals history.
-              </p>
+            <div className="overflow-x-auto">
+              <DataTable
+                columns={columns}
+                rows={visible}
+                rowKey={(a) => a.id}
+                loading={loading}
+                activeKey={active?.id}
+                onRowClick={(a) => setSelected(a.id)}
+                emptyTitle={search ? 'No admitted patient matches that search.' : 'No patients on the ward.'}
+                emptyBody="Admissions appear here once a clinician admits a patient at this hospital."
+              />
             </div>
           )}
-        </section>
+          <div className="border-t border-rule px-3 py-2">
+            <ListFooter noun="admitted patients" shown={visible.length} total={admissions.length} />
+          </div>
+        </Panel>
+
+        <SlideOver
+          open={!!active}
+          onClose={() => setSelected(null)}
+          label="Admission"
+          title={active ? nameOf(active) : ''}
+          subtitle={active ? [active.wardName || 'Unassigned ward', active.bedNumber ? `bed ${active.bedNumber}` : null].filter(Boolean).join(' - ') : undefined}
+          footer={
+            <div className="flex flex-wrap gap-2">
+              {active?.patientId && <Link href={`/hospital/doctor/patient/${active.patientId}`} className={btnGhost}>Full record</Link>}
+              <button onClick={() => setSelected(null)} className={btnGhost}>Close</button>
+            </div>
+          }
+        >
+          {active && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <Fact label="Admitted" value={active.admittedAt ? when(active.admittedAt) : 'Not recorded'} />
+                <Fact label="Day" value={daysSince(active.admittedAt) != null ? String(daysSince(active.admittedAt)! + 1) : 'Not recorded'} />
+                <Fact label="Reason" value={active.reason || 'Not recorded'} />
+                <div>
+                  <p className={label}>Status</p>
+                  <div className="mt-1"><Pill tone="action">Admitted</Pill></div>
+                </div>
+              </div>
+
+              <div>
+                <p className={label}>Latest vitals - {latest ? when(latest.recordedAt) : 'none recorded'}</p>
+                {vitalsLoading ? (
+                  <div className="mt-2 h-16 animate-pulse rounded-control bg-canvas" />
+                ) : vitalsError ? (
+                  <p className="mt-2 text-[11px] text-muted">Vitals did not load. Select the patient again to retry.</p>
+                ) : latest ? (
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    <Vital text="Blood pressure" value={reading(latest, ['blood', 'pressure', 'bp'])} unit="mmHg" />
+                    <Vital text="Heart rate" value={reading(latest, ['heart', 'pulse'])} unit="bpm" />
+                    <Vital text="Temperature" value={reading(latest, ['temp'])} unit="C" />
+                    <Vital text="Oxygen" value={reading(latest, ['oxygen', 'spo', 'o2'])} unit="%" />
+                  </div>
+                ) : (
+                  <p className="mt-2 text-[11px] leading-relaxed text-muted">No vitals recorded for this admission yet. A reading appears here with its time and nurse.</p>
+                )}
+              </div>
+
+              {vitals.length > 0 && (
+                <div>
+                  <p className={label}>History ({vitals.length})</p>
+                  <ul className="mt-1.5 divide-y divide-rule rounded-control border border-rule">
+                    {vitals.slice(0, 8).map((v) => (
+                      <li key={v.id} className="px-2.5 py-1.5">
+                        <p className="text-[10.5px] text-ink">
+                          {readingsOf(v).map((r) => String(r.value ?? '')).filter(Boolean).join(' / ') || 'No readings'}
+                        </p>
+                        <p className="text-[9.5px] text-muted">{when(v.recordedAt)} - {nurseName(v)}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <div>
+                <p className={label}>Nursing notes</p>
+                {notes.length === 0 ? (
+                  <p className="mt-1 text-[11px] text-muted">No notes were left with the readings.</p>
+                ) : (
+                  <ul className="mt-1.5 space-y-1.5">
+                    {notes.slice(0, 5).map((v) => (
+                      <li key={v.id} className="rounded-control border border-rule px-2.5 py-1.5">
+                        <p className="text-[11px] leading-relaxed text-ink">{v.nurseNotes}</p>
+                        <p className="mt-0.5 text-[9.5px] text-muted">{when(v.recordedAt)} - {nurseName(v)}</p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              {active.notes && (
+                <div>
+                  <p className={label}>Admission notes</p>
+                  <p className="mt-1 text-[11.5px] leading-relaxed text-ink">{active.notes}</p>
+                </div>
+              )}
+            </div>
+          )}
+        </SlideOver>
       </div>
     </div>
   );
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
+function Fact({ label: text, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</p>
-      <p className="mt-0.5 truncate text-[11.5px] font-semibold text-ink">{value}</p>
+      <p className={label}>{text}</p>
+      <p className="mt-0.5 text-[11.5px] font-semibold text-ink">{value}</p>
     </div>
   );
 }
 
-function VitalCard({ label, value, unit }: { label: string; value: string; unit: string }) {
+function Vital({ text, value, unit }: { text: string; value?: string; unit: string }) {
   return (
     <div className="rounded-control border border-rule px-2.5 py-2">
-      <p className="text-[8px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
-      <p className="mt-0.5 text-[14px] font-semibold tabular-nums text-ink">
-        {value}
-        {value !== '—' && <span className="ml-0.5 text-[9px] font-normal text-muted">{unit}</span>}
+      <p className={label}>{text}</p>
+      <p className="mt-0.5 text-[13px] font-semibold tabular-nums text-ink">
+        {value ?? <span className="text-[11px] font-normal text-muted">Not recorded</span>}
+        {value && <span className="ml-0.5 text-[9px] font-normal text-muted">{unit}</span>}
       </p>
     </div>
   );

@@ -4,12 +4,13 @@
 
 import { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { api } from '@/lib/api';
 import { useFetch } from '@/hooks/useFetch';
 import { useHospitalId } from '@/lib/hospital';
 import DataTable, { type Column } from '@/components/table/DataTable';
 import SlideOver from '@/components/overlay/SlideOver';
+import PageHeader from '@/components/shell/PageHeader';
+import { btnGhost, field, ListFooter } from '@/components/hospital/portalKit';
 
 /**
  * Staff management.
@@ -150,76 +151,57 @@ export default function StaffManagementPage() {
 
   if (error) {
     return (
-      <div className="rounded-tile border border-rule bg-tile p-6">
-        <p className="text-[13px] font-semibold text-ink">Staff did not load.</p>
-        <p className="mt-1 text-[11.5px] text-muted">{error}</p>
-        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action">
-          Try again
-        </button>
+      <div className="mx-auto max-w-6xl">
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-tile border border-rule bg-tile px-4 py-3 text-[11.5px] text-ink">
+          Staff did not load.
+          <button onClick={refetch} className={btnGhost}>Try again</button>
+        </div>
       </div>
     );
   }
 
+  const dash = (v: string) => (loading ? '-' : v);
+
   return (
     <div className="flex w-full gap-3">
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-baseline gap-3">
-            <h1 className="font-display text-[24px] tracking-[-0.02em] text-ink">Staff Management</h1>
-            <span className="text-[11px] text-muted">
-              CHUK · {activeCount} active
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="relative">
-              <MagnifyingGlassIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden />
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search staff…"
-                className="w-[190px] rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[11.5px] text-ink placeholder:text-muted/70"
-              />
-            </label>
-          </div>
-        </div>
+      <div className="mx-auto min-w-0 max-w-6xl flex-1 space-y-3">
+        <PageHeader
+          eyebrow="Hospital admin - staff"
+          title="Staff"
+          lede="Everyone on record for this hospital, by role and department."
+          facts={[
+            { label: 'Active staff', value: dash(String(activeCount)) },
+            { label: 'Inactive', value: dash(String(staff.length - activeCount)) },
+            { label: 'Departments', value: dash(String(departments.size)) },
+            { label: 'On shift today', value: 'Not recorded' },
+          ]}
+        />
 
-        {/* three figures */}
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          <Kpi label="Active staff" value={String(activeCount)} note={`${staff.length - activeCount} inactive`} />
-          <Kpi
-            label="On shift today"
-            value="—"
-            note="Attendance is per person, not aggregated by hospital"
-          />
-          <Kpi
-            label="Departments covered"
-            value={String(departments.size)}
-            note={Array.from(departments.keys()).slice(0, 3).join(' · ')}
-          />
-        </div>
-
-        {/* compact roster */}
         <div className="overflow-hidden rounded-tile border border-rule bg-tile">
-          <div className="flex items-center gap-1.5 border-b border-rule px-3 py-2">
+          <div className="flex flex-wrap items-center gap-1.5 border-b border-rule px-3 py-2">
             {[['all', `All roles ${staff.length}`] as const, ...Array.from(roles.entries()).map(([key, count]) => [key, `${key.charAt(0) + key.slice(1).toLowerCase()} ${count}`] as const)].map(
-              ([key, label]) => (
+              ([key, text]) => (
                 <button
                   key={key}
                   onClick={() => setRole(key)}
-                  className={`rounded-full border px-2.5 py-1 text-[10px] ${
-                    role === key ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted'
+                  className={`min-h-[44px] rounded-full border px-3 text-[10px] sm:min-h-0 sm:px-2.5 sm:py-1 ${
+                    role === key ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted hover:text-ink'
                   }`}
                 >
-                  {label}
+                  {text}
                 </button>
               ),
             )}
-            <span className="ml-auto text-[10px] text-muted">
-              Showing {visible.length} of {staff.length}
-            </span>
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search name, email or department"
+              aria-label="Search staff"
+              className={`${field} !mt-0 sm:ml-auto sm:!w-[240px]`}
+            />
           </div>
 
-          <div className="max-h-[248px] overflow-hidden">
+          <div className="overflow-x-auto">
             <DataTable
               columns={columns}
               rows={visible}
@@ -229,52 +211,32 @@ export default function StaffManagementPage() {
               activeKey={activeId ?? undefined}
               emptyTitle="No staff match."
               emptyBody="Clear the search or the role filter to see the whole roster."
+              footer={<ListFooter noun="staff" shown={visible.length} total={staff.length} />}
             />
           </div>
-        </div>
 
-        {/* supporting cards, kept above the fold */}
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <section className="rounded-tile border border-rule bg-tile p-4">
-            <div className="flex items-baseline justify-between">
-              <p className="font-display text-[13.5px] text-ink">Today&apos;s shift coverage</p>
-              <span className="text-[10px] text-muted">{departments.size} departments</span>
-            </div>
-            <div className="mt-2 flex flex-col">
-              {Array.from(departments.entries()).map(([department, people]) => (
-                <div key={department} className="flex items-baseline justify-between gap-2 border-t border-rule py-1.5">
-                  <div className="min-w-0">
-                    <p className="truncate text-[11.5px] font-semibold text-ink">{department}</p>
-                    <p className="truncate text-[9.5px] text-muted">{people.map(fullName).join(', ')}</p>
+          <div className="border-t border-rule p-4">
+            <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Assigned by department</p>
+            {departments.size === 0 ? (
+              <p className="mt-1.5 text-[11px] text-muted">No departments recorded.</p>
+            ) : (
+              <div className="mt-1.5 grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+                {Array.from(departments.entries()).map(([department, people]) => (
+                  <div key={department} className="flex items-baseline justify-between gap-2 border-t border-rule py-1.5">
+                    <div className="min-w-0">
+                      <p className="truncate text-[11.5px] font-semibold text-ink">{department}</p>
+                      <p className="truncate text-[9.5px] text-muted">{people.map(fullName).join(', ')}</p>
+                    </div>
+                    <span className="shrink-0 text-[10px] tabular-nums text-muted">{people.length}</span>
                   </div>
-                  <span className="shrink-0 text-[10px] text-muted">—</span>
-                </div>
-              ))}
-              {departments.size === 0 && <p className="mt-2 text-[11px] text-muted">No departments recorded.</p>}
-            </div>
+                ))}
+              </div>
+            )}
             <p className="mt-2 text-[9.5px] leading-snug text-muted">
-              Hours are not stored per staff member, so coverage lists who is assigned, not who is on the floor.
+              Shift hours are not stored per staff member, so this lists who is assigned, not who is on the floor.
             </p>
-          </section>
-
-          <section className="rounded-tile border border-rule bg-tile p-4">
-            <div className="flex items-baseline justify-between">
-              <p className="font-display text-[13.5px] text-ink">Onboarding &amp; role invites</p>
-              <span className="rounded-full bg-canvas px-2 py-0.5 text-[9px] font-semibold text-muted">no pending</span>
-            </div>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
-              New nurses and front-desk staff join through the guided onboarding flow with role verification. There is no
-              invite queue in the API yet, so this panel does not claim one.
-            </p>
-            <div className="mt-3 border-t border-rule pt-2">
-              <span className="text-[9.5px] text-muted">Last onboarding: not recorded</span>
-            </div>
-          </section>
+          </div>
         </div>
-
-        <p className="text-[10px] text-muted">
-          {staff.length} people on record · {departments.size} departments · {activeCount} active
-        </p>
       </div>
 
       {active && (
@@ -288,7 +250,7 @@ export default function StaffManagementPage() {
             <div className="flex flex-col gap-2">
               <Link
                 href="/hospital/admin/schedule"
-                className="rounded-control border border-rule px-3 py-1.5 text-center text-[11.5px] font-semibold text-action"
+                className={btnGhost}
               >
                 View shift schedule
               </Link>
@@ -332,16 +294,6 @@ export default function StaffManagementPage() {
           </div>
         </SlideOver>
       )}
-    </div>
-  );
-}
-
-function Kpi({ label, value, note }: { label: string; value: string; note: string }) {
-  return (
-    <div className="rounded-tile border border-rule bg-tile p-3.5">
-      <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</p>
-      <p className="mt-0.5 font-display text-[22px] leading-none tracking-[-0.02em] tabular-nums text-ink">{value}</p>
-      <p className="mt-1 text-[9.5px] text-muted">{note}</p>
     </div>
   );
 }

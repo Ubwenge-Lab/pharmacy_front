@@ -114,7 +114,7 @@ function ResetPasswordForm() {
           <div className="auth-lab">
             <label>{t('resetPassword.resetCode', 'Reset code')}</label>
           </div>
-          <div style={{ display: 'flex', gap: 5 }}>
+          <div style={{ display: 'flex', gap: 8 }}>
             {code.map((digit, index) => (
               <input
                 key={index}
@@ -131,7 +131,7 @@ function ResetPasswordForm() {
                 disabled={loading}
                 aria-label={`Digit ${index + 1}`}
                 className="auth-input"
-                style={{ width: 44, height: 42, textAlign: 'center', fontSize: 15, fontWeight: 600, padding: 0 }}
+                style={{ flex: 1, minWidth: 0, height: 48, textAlign: 'center', fontSize: 18, fontWeight: 600, padding: 0 }}
               />
             ))}
           </div>
@@ -158,7 +158,7 @@ function ResetPasswordForm() {
 
           <ul style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2px 8px', margin: '6px 0 0', padding: 0, listStyle: 'none' }}>
             {checks.map((check) => (
-              <li key={check.key} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 9.5, color: check.ok ? 'var(--color-action, #1F5D4C)' : 'var(--color-muted, #5B6670)' }}>
+              <li key={check.key} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12.5, color: check.ok ? 'var(--color-action, #1F5D4C)' : 'var(--color-muted, #5B6670)' }}>
                 <span aria-hidden style={{ width: 10, display: 'inline-block' }}>{check.ok ? '✓' : '·'}</span>
                 {check.label}
               </li>
@@ -185,7 +185,7 @@ function ResetPasswordForm() {
             </button>
           </div>
           {confirmPassword && newPassword !== confirmPassword && (
-            <p style={{ margin: '5px 0 0', fontSize: 10, color: 'var(--color-accent, #B4552D)' }}>
+            <p style={{ margin: '5px 0 0', fontSize: 12, color: 'var(--color-accent, #B4552D)' }}>
               {t('form.passwordsDoNotMatch', 'Passwords do not match.')}
             </p>
           )}

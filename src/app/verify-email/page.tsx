@@ -100,8 +100,8 @@ function VerifyEmailForm() {
       footLeft="Codes are single use"
       footRight="Identity check"
     >
-      <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--color-wash, #EAF2EE)', display: 'grid', placeItems: 'center', marginBottom: 12 }}>
-        <CheckIcon className="h-4 w-4" style={{ color: 'var(--color-action, #1F5D4C)' }} aria-hidden />
+      <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--color-wash, #EAF2EE)', display: 'grid', placeItems: 'center', marginBottom: 12 }}>
+        <CheckIcon className="h-5 w-5" style={{ color: 'var(--color-action, #1F5D4C)' }} aria-hidden />
       </div>
 
       <h1>Check your inbox.</h1>
@@ -120,7 +120,7 @@ function VerifyEmailForm() {
           <div className="auth-lab">
             <label>{t('verify.enterCode', 'Verification code')}</label>
           </div>
-          <div style={{ display: 'flex', gap: 6 }}>
+          <div style={{ display: 'flex', gap: 10 }}>
             {code.map((digit, index) => (
               <input
                 key={index}
@@ -137,7 +137,7 @@ function VerifyEmailForm() {
                 disabled={loading}
                 aria-label={`Digit ${index + 1}`}
                 className="auth-input"
-                style={{ width: 48, height: 44, textAlign: 'center', fontSize: 16, fontWeight: 600, padding: 0 }}
+                style={{ flex: 1, minWidth: 0, height: 52, textAlign: 'center', fontSize: 20, fontWeight: 600, padding: 0 }}
               />
             ))}
           </div>

@@ -9,6 +9,7 @@ import api from '@/lib/api';
 import { getErrorMessage } from '@/lib/errorHandler';
 import { isPatientEnabled, checkAndSetDevMode } from '@/lib/features';
 import AuthShell from '@/components/auth/AuthShell';
+import PasswordField from '@/components/auth/PasswordField';
 
 /**
  * Create an account — role first, then the fields that role actually has.
@@ -66,6 +67,13 @@ export default function SignupPage() {
   useEffect(() => {
     checkAndSetDevMode();
   }, []);
+
+  // Inline validation: a message only appears once the user has left the field.
+  const [touched, setTouched] = useState<{ password?: boolean; confirm?: boolean }>({});
+  const touch = (key: 'password' | 'confirm') => setTouched((current) => ({ ...current, [key]: true }));
+  const passwordError = (value: string) => (touched.password && value.length < 8 ? 'Use at least 8 characters.' : null);
+  const confirmError = (value: string, confirm: string) =>
+    touched.confirm && confirm && value !== confirm ? 'The two passwords do not match.' : null;
 
   const [patient, setPatient] = useState({
     firstName: '',
@@ -217,7 +225,7 @@ export default function SignupPage() {
           </div>
           <p className="auth-sub">Choose the one that matches your work. An administrator can change it later.</p>
 
-          <div style={{ marginBottom: 14 }}>
+          <div style={{ marginBottom: 20 }}>
             {(['HOSPITAL', 'PHARMACY', ...(patientEnabled ? (['PATIENT'] as Role[]) : [])] as Role[]).map((option) => (
               <button
                 key={option}
@@ -252,7 +260,7 @@ export default function SignupPage() {
             <button
               type="button"
               onClick={() => setStep('role')}
-              style={{ background: 'none', border: 0, padding: 0, font: 'inherit', fontSize: 10, color: 'var(--color-action, #1F5D4C)', fontWeight: 600, cursor: 'pointer' }}
+              style={{ background: 'none', border: 0, padding: 0, font: 'inherit', fontSize: 13, color: 'var(--color-action, #1F5D4C)', fontWeight: 600, cursor: 'pointer' }}
             >
               Change role
             </button>
@@ -267,12 +275,12 @@ export default function SignupPage() {
 
           {role === 'PATIENT' ? (
             <>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7 }}>
+              <div className="auth-grid2">
                 <Field label="First name" value={patient.firstName} onChange={(v) => setPatient({ ...patient, firstName: v })} required />
                 <Field label="Last name" value={patient.lastName} onChange={(v) => setPatient({ ...patient, lastName: v })} required />
               </div>
               <Field label="Email" type="email" value={patient.email} onChange={(v) => setPatient({ ...patient, email: v })} required />
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7 }}>
+              <div className="auth-grid2">
                 <Field label="Phone" value={patient.phone} onChange={(v) => setPatient({ ...patient, phone: v })} required />
                 <Field label="Date of birth" type="date" value={patient.dateOfBirth} onChange={(v) => setPatient({ ...patient, dateOfBirth: v })} />
               </div>
@@ -287,9 +295,9 @@ export default function SignupPage() {
                 </select>
               </div>
               <Field label="Address" value={patient.address} onChange={(v) => setPatient({ ...patient, address: v })} />
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7 }}>
-                <Field label="Password" type="password" value={patient.password} onChange={(v) => setPatient({ ...patient, password: v })} required />
-                <Field label="Confirm" type="password" value={patient.confirmPassword} onChange={(v) => setPatient({ ...patient, confirmPassword: v })} required />
+              <div className="auth-grid2">
+                <PasswordField label="Password" meter value={patient.password} onChange={(v) => setPatient({ ...patient, password: v })} required error={passwordError(patient.password)} onBlur={() => touch('password')} />
+                <PasswordField label="Confirm password" value={patient.confirmPassword} onChange={(v) => setPatient({ ...patient, confirmPassword: v })} required error={confirmError(patient.password, patient.confirmPassword)} onBlur={() => touch('confirm')} />
               </div>
             </>
           ) : (
@@ -310,7 +318,7 @@ export default function SignupPage() {
                 }
                 required
               />
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7 }}>
+              <div className="auth-grid2">
                 <Field
                   label="Email"
                   type="email"
@@ -331,7 +339,7 @@ export default function SignupPage() {
                 onChange={(v) => (role === 'PHARMACY' ? setPharmacy({ ...pharmacy, address: v }) : setHospital({ ...hospital, address: v }))}
                 required
               />
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7 }}>
+              <div className="auth-grid2">
                 <Field
                   label="Date incorporated"
                   type="date"
@@ -352,7 +360,7 @@ export default function SignupPage() {
                   required
                 />
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7 }}>
+              <div className="auth-grid2">
                 <Field
                   label={role === 'PHARMACY' ? 'Pharmacy licence' : 'Hospital licence'}
                   value={role === 'PHARMACY' ? pharmacy.pharmacyLicense : hospital.hospitalLicense}
@@ -376,22 +384,28 @@ export default function SignupPage() {
                   required
                 />
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7 }}>
-                <Field
+              <div className="auth-grid2">
+                <PasswordField
                   label="Password"
-                  type="password"
+                  meter
                   value={role === 'PHARMACY' ? pharmacy.password : hospital.password}
                   onChange={(v) => (role === 'PHARMACY' ? setPharmacy({ ...pharmacy, password: v }) : setHospital({ ...hospital, password: v }))}
                   required
+                  error={passwordError(role === 'PHARMACY' ? pharmacy.password : hospital.password)}
+                  onBlur={() => touch('password')}
                 />
-                <Field
-                  label="Confirm"
-                  type="password"
+                <PasswordField
+                  label="Confirm password"
                   value={role === 'PHARMACY' ? pharmacy.confirmPassword : hospital.confirmPassword}
                   onChange={(v) =>
                     role === 'PHARMACY' ? setPharmacy({ ...pharmacy, confirmPassword: v }) : setHospital({ ...hospital, confirmPassword: v })
                   }
                   required
+                  error={confirmError(
+                    role === 'PHARMACY' ? pharmacy.password : hospital.password,
+                    role === 'PHARMACY' ? pharmacy.confirmPassword : hospital.confirmPassword,
+                  )}
+                  onBlur={() => touch('confirm')}
                 />
               </div>
             </>
@@ -400,12 +414,12 @@ export default function SignupPage() {
           <div className="auth-field" style={{ marginTop: 4 }}>
             <div className="auth-lab">
               <label>Location</label>
-              <button type="button" onClick={useMyLocation} disabled={locating} style={{ background: 'none', border: 0, padding: 0, font: 'inherit', fontSize: 10, fontWeight: 600, color: 'var(--color-action, #1F5D4C)', cursor: 'pointer' }}>
+              <button type="button" onClick={useMyLocation} disabled={locating} style={{ background: 'none', border: 0, padding: 0, font: 'inherit', fontSize: 13, fontWeight: 600, color: 'var(--color-action, #1F5D4C)', cursor: 'pointer' }}>
                 {locating ? 'Locating…' : 'Use my location'}
               </button>
             </div>
             <input className="auth-input" value={`${centre.lat.toFixed(4)}, ${centre.lng.toFixed(4)} · ${centre.label}`} readOnly />
-            <p className="auth-hint" style={{ margin: '4px 0 0', fontSize: 9.5, color: 'var(--color-muted, #5B6670)' }}>
+            <p className="auth-hint">
               Used to place you on the map. You can refine it later in settings.
             </p>
           </div>
@@ -439,6 +453,13 @@ function Field({
   required?: boolean;
 }) {
   const id = label.toLowerCase().replace(/[^a-z]+/g, '-');
+  const [touched, setTouched] = useState(false);
+  const message =
+    touched && required && !value.trim()
+      ? `${label} is required.`
+      : touched && type === 'email' && value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+        ? 'Enter a valid email address.'
+        : null;
   return (
     <div className="auth-field">
       <div className="auth-lab">
@@ -449,10 +470,18 @@ function Field({
         type={type}
         value={value}
         onChange={(event) => onChange(event.target.value)}
+        onBlur={() => setTouched(true)}
         placeholder={placeholder}
         required={required}
+        aria-invalid={message ? true : undefined}
+        aria-describedby={message ? `${id}-err` : undefined}
         className="auth-input"
       />
+      {message && (
+        <p id={`${id}-err`} role="alert" className="auth-fieldmsg">
+          {message}
+        </p>
+      )}
     </div>
   );
 }

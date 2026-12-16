@@ -173,7 +173,7 @@ export default function Home() {
                 <li>Point of sale that leaves a real receipt</li>
                 <li>Orders arrive with the prescription attached</li>
               </ul>
-              <Link href="/signup">Register a pharmacy →</Link>
+              <Link href="/signup?type=pharmacy">Register a pharmacy →</Link>
             </article>
 
             <article className="lp-view">
@@ -184,7 +184,7 @@ export default function Home() {
                 <li>Consultations that write back to the chart</li>
                 <li>Billing and insurance on the same encounter</li>
               </ul>
-              <Link href="/signup">Register a hospital →</Link>
+              <Link href="/signup?type=hospital">Register a hospital →</Link>
             </article>
           </div>
         </section>

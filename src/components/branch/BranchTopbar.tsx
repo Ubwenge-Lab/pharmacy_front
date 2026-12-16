@@ -1,6 +1,7 @@
 'use client';
+import { MenuButton } from '@/components/shell/AppSidebar';
 import { useTranslation } from 'react-i18next';
-import { BellIcon, Bars3Icon } from '@heroicons/react/24/outline';
+import { BellIcon } from '@heroicons/react/24/outline';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { useAuth } from '@/context/AuthContext';
 import { useUnreadNotifications } from '@/hooks/useUnreadNotifications';
@@ -24,13 +25,7 @@ export default function BranchTopbar({ pharmacyName = 'E-Vuze Pharmacy', onMenuC
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-rule bg-canvas/90 px-4 backdrop-blur-sm lg:px-6">
       <div className="flex min-w-0 items-center gap-2">
-        <button
-          onClick={onMenuClick}
-          className="lg:hidden p-2 rounded-control hover:bg-canvas transition-colors"
-          aria-label="Open sidebar"
-        >
-          <Bars3Icon className="w-[18px] h-[18px] text-muted" />
-        </button>
+        <MenuButton onClick={onMenuClick} />
         <p className="truncate text-[11px] text-muted">
           <span className="hidden sm:inline">{pharmacyName}</span>
           <span className="mx-1.5 hidden text-rule sm:inline">/</span>

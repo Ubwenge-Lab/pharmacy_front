@@ -1,5 +1,6 @@
 'use client';
 
+import { MenuButton } from '@/components/shell/AppSidebar';
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
@@ -80,15 +81,7 @@ export default function SuperAdminTopbar({ onMenuClick }: SuperAdminTopbarProps)
       <div className="flex w-full items-center justify-between gap-3">
         {/* Left - section name */}
         <div className="flex min-w-0 items-center gap-2">
-          <button
-            onClick={onMenuClick}
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-control text-muted transition-colors hover:bg-canvas hover:text-ink lg:hidden"
-            aria-label="Open sidebar"
-          >
-            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-          </button>
+          <MenuButton onClick={onMenuClick} />
           <div className="min-w-0">
             <h1 className="font-display truncate text-[15px] leading-tight tracking-[-0.01em] text-ink">
               {sectionTitle}

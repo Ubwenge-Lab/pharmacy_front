@@ -1,7 +1,8 @@
 'use client';
 
+import { MenuButton } from '@/components/shell/AppSidebar';
 import { useState, useEffect } from 'react';
-import { Bell, Menu } from 'lucide-react';
+import { Bell } from 'lucide-react';
 import { SUPPORTED_LANGUAGES } from '@/lib/i18n';
 import { useTranslation } from 'react-i18next';
 
@@ -34,13 +35,7 @@ export default function HospitalTopbar({ userName, roleLabel, hospitalName, onMe
     <header className="sticky top-0 z-30 h-14 bg-tile border-b border-rule flex items-center justify-between px-4 lg:px-6">
       {/* Left: menu + hospital name */}
       <div className="flex items-center gap-3 min-w-0 flex-1">
-        <button
-          onClick={onMenuClick}
-          className="lg:hidden p-2 rounded-control hover:bg-canvas transition-colors shrink-0"
-          aria-label="Open sidebar"
-        >
-          <Menu size={18} className="text-muted" />
-        </button>
+        <MenuButton onClick={onMenuClick} />
         <div className="min-w-0">
           <p className="text-base font-semibold truncate" style={{ color: 'var(--color-action-press)' }}>{hospitalName}</p>
           <p className="text-xs text-muted hidden sm:block">{roleLabel}</p>

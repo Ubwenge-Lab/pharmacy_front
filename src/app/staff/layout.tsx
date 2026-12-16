@@ -3,39 +3,21 @@
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import StaffSidebar from '@/components/staff/StaffSidebar';
+import AppShell from '@/components/shell/AppShell';
+import { useStaffNav } from '@/components/shell/portalNav';
 import StaffTopbar from '@/components/staff/StaffTopbar';
 import SupportBot from '@/components/shared/SupportBot';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
 
 const STAFF_ROLES = ['PHARMACIST', 'CASHIER', 'NURSE'];
 const STANDALONE_PAGES = ['/staff/change-password'];
-const COLLAPSE_KEY = 'staff.sidebar.collapsed';
 
 export default function StaffLayout({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const nav = useStaffNav();
   const [supportOpen, setSupportOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(COLLAPSE_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
-
-  // persistence is a side effect of the state, not part of computing it
-  useEffect(() => {
-    try {
-      localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0');
-    } catch {
-      /* private mode — the choice just will not survive a reload */
-    }
-  }, [collapsed]);
-
-  const toggleCollapsed = () => setCollapsed((prev) => !prev);
 
   useEffect(() => {
     if (loading) return;
@@ -63,22 +45,12 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
   if (isStandalone) return <>{children}</>;
 
   return (
-    <div className="min-h-screen bg-canvas">
-      {sidebarOpen && <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setSidebarOpen(false)} />}
-
-      <StaffSidebar
-        open={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-        collapsed={collapsed}
-        onToggleCollapse={toggleCollapsed}
-      />
-
-      <SupportBot open={supportOpen} onOpen={() => setSupportOpen(true)} onClose={() => setSupportOpen(false)} />
-
-      <div className={`app-main min-w-0 transition-[margin] duration-[160ms] ease-out ${collapsed ? 'is-collapsed' : ''}`}>
-        <StaffTopbar onMenuClick={() => setSidebarOpen(true)} />
-        <main className="px-4 py-3 lg:px-6 lg:py-4">{children}</main>
-      </div>
-    </div>
+    <AppShell
+      nav={nav}
+      topbar={(openMenu) => <StaffTopbar onMenuClick={openMenu} />}
+      extra={<SupportBot open={supportOpen} onOpen={() => setSupportOpen(true)} onClose={() => setSupportOpen(false)} />}
+    >
+      {children}
+    </AppShell>
   );
 }

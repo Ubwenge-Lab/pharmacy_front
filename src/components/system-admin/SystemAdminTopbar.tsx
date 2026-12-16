@@ -1,5 +1,6 @@
 'use client';
 
+import { MenuButton } from '@/components/shell/AppSidebar';
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
@@ -51,15 +52,7 @@ export default function SystemAdminTopbar({ onMenuClick }: SystemAdminTopbarProp
     <div className="flex items-center justify-between">
       {/* Left: Title */}
         <div className="flex items-center gap-3">
-        <button
-          onClick={onMenuClick}
-          className="lg:hidden p-2 rounded-control hover:bg-canvas transition-colors"
-          aria-label="Open sidebar"
-        >
-          <svg className="w-5 h-5 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
-        </button>
+        <MenuButton onClick={onMenuClick} />
         <div>
           <h2 className="text-base lg:text-xl font-bold text-ink">
             E-Vuze Platform Health

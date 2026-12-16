@@ -7,6 +7,9 @@ updates:
       day: "monday"
       time: "06:00"
       timezone: "Africa/Kigali"
+    # Wait before proposing brand-new releases (supply-chain hygiene).
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 10
     labels:
       - "dependencies"

@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import SuperAdminSidebar from '@/components/super-admin/SuperAdminSidebar';
+import AppShell from '@/components/shell/AppShell';
+import { useSuperAdminNav } from '@/components/shell/portalNav';
 import SuperAdminTopbar from '@/components/super-admin/SuperAdminTopbar';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import SupportBot from '@/components/shared/SupportBot';
@@ -11,7 +12,7 @@ import SupportBot from '@/components/shared/SupportBot';
 export default function SuperAdminLayout({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   const router = useRouter();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const nav = useSuperAdminNav();
   const [supportOpen, setSupportOpen] = useState(false);
 
   useEffect(() => {
@@ -29,24 +30,15 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
   if (!user || user.role !== 'SUPER_ADMIN') return null;
 
   return (
-    <div data-theme-scope className="flex min-h-screen bg-canvas">
-      {sidebarOpen && (
-        <div className="fixed inset-0 bg-black/50 z-30 lg:hidden" onClick={() => setSidebarOpen(false)} />
-      )}
-      <SuperAdminSidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} onOpenSupport={() => setSupportOpen(true)} />
-      <div className="flex-1 flex flex-col min-w-0">
-        <SuperAdminTopbar onMenuClick={() => setSidebarOpen(true)} />
-        <main className="flex-1 p-4 lg:p-6 overflow-auto">
-          <div className="max-w-7xl mx-auto">
-            {children}
-          </div>
-        </main>
-      </div>
-      <SupportBot
-        open={supportOpen}
-        onOpen={() => setSupportOpen(true)}
-        onClose={() => setSupportOpen(false)}
-      />
+    <div data-theme-scope>
+      <AppShell
+        nav={nav}
+        contentClassName="mx-auto max-w-7xl"
+        topbar={(openMenu) => <SuperAdminTopbar onMenuClick={openMenu} />}
+        extra={<SupportBot open={supportOpen} onOpen={() => setSupportOpen(true)} onClose={() => setSupportOpen(false)} />}
+      >
+        {children}
+      </AppShell>
     </div>
   );
 }

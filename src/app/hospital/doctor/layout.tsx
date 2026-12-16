@@ -2,8 +2,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import HospitalSidebar from '@/components/hospital/HospitalSidebar';
-import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed';
+import AppShell from '@/components/shell/AppShell';
+import { useHospitalNav } from '@/components/shell/portalNav';
 import HospitalTopbar from '@/components/hospital/HospitalTopbar';
 import { api } from '@/lib/api';
 import { getCachedUser, isAuthenticated } from '@/lib/auth';
@@ -20,8 +20,6 @@ interface DoctorDashboardMeta {
 }
 
 export default function HospitalDoctorLayout({ children }: { children: React.ReactNode }) {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { collapsed, toggle: toggleCollapsed } = useSidebarCollapsed();
   const [userName, setUserName] = useState('Doctor');
   const [roleLabel, setRoleLabel] = useState('Doctor');
   const [hospitalName, setHospitalName] = useState('');
@@ -45,32 +43,18 @@ export default function HospitalDoctorLayout({ children }: { children: React.Rea
   });
   }, []);
 
+  const nav = useHospitalNav('doctor', { userName, roleLabel });
+
   return (
-  <HospitalGuard allowedRole="DOCTOR">
-  <div className="flex min-h-screen bg-canvas">
-  {sidebarOpen && (
-  <div
-  className="fixed inset-0 bg-black/50 z-30 lg:hidden"
-  onClick={() => setSidebarOpen(false)}
-  />
-  )}
-  <HospitalSidebar
-  portalType="doctor"
-  open={sidebarOpen}
-  onClose={() => setSidebarOpen(false)}
-  collapsed={collapsed}
-  onToggleCollapse={toggleCollapsed}
-  />
-  <div className={`app-main min-w-0 flex-1 ${collapsed ? 'is-collapsed' : ''}`}>
-  <HospitalTopbar
-  userName={userName}
-  roleLabel={roleLabel}
-  hospitalName={hospitalName}
-  onMenuClick={() => setSidebarOpen(true)}
-  />
-  <main className="p-4 lg:p-6">{children}</main>
-  </div>
-  </div>
-  </HospitalGuard>
+    <HospitalGuard allowedRole="DOCTOR">
+      <AppShell
+        nav={nav}
+        topbar={(openMenu) => (
+          <HospitalTopbar userName={userName} roleLabel={roleLabel} hospitalName={hospitalName} onMenuClick={openMenu} />
+        )}
+      >
+        {children}
+      </AppShell>
+    </HospitalGuard>
   );
 }

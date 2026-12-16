@@ -37,6 +37,14 @@ function toConversation(a: BackendAppointment): Conversation {
   };
 }
 
+function formatDate(value: string, withYear = false) {
+  return new Date(value).toLocaleDateString([], {
+    month: 'short',
+    day: 'numeric',
+    ...(withYear ? { year: 'numeric' } : {}),
+  });
+}
+
 function PatientMessagesInner() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -71,6 +79,15 @@ function PatientMessagesInner() {
     const q = search.trim().toLowerCase();
     return q ? items.filter((c) => c.name.toLowerCase().includes(q) || c.reason.toLowerCase().includes(q)) : items;
   }, [items, search]);
+
+  // One heading per doctor, newest conversation first inside and between groups.
+  const groups = useMemo(() => {
+    const byDoctor = new Map<string, Conversation[]>();
+    for (const c of [...filtered].sort((a, b) => +new Date(b.date) - +new Date(a.date))) {
+      byDoctor.set(c.name, [...(byDoctor.get(c.name) ?? []), c]);
+    }
+    return Array.from(byDoctor, ([name, list]) => ({ name, items: list }));
+  }, [filtered]);
 
   const active = items.find((c) => c.id === activeId) ?? null;
   const select = (id: string | null) =>
@@ -125,26 +142,36 @@ function PatientMessagesInner() {
                 {items.length === 0 ? 'Book an appointment to start a conversation with a doctor.' : 'No conversation matches that search.'}
               </p>
             ) : (
-              <ul className="divide-y divide-rule">
-                {filtered.map((c) => (
-                  <li key={c.id}>
-                    <button
-                      type="button"
-                      onClick={() => select(c.id)}
-                      aria-current={c.id === activeId ? 'true' : undefined}
-                      className={`flex min-h-[56px] w-full items-start justify-between gap-3 px-4 py-3 text-left transition-colors duration-100 hover:bg-canvas ${c.id === activeId ? 'bg-wash shadow-[inset_2px_0_0_var(--color-action)]' : ''}`}
-                    >
-                      <span className="min-w-0">
-                        <span className="block truncate text-[12px] font-semibold text-ink">{c.name}</span>
-                        <span className="block truncate text-[10.5px] text-muted">{c.reason}</span>
-                      </span>
-                      <span className="shrink-0 text-[9.5px] text-muted">
-                        {new Date(c.date).toLocaleDateString([], { month: 'short', day: 'numeric' })}
-                      </span>
-                    </button>
-                  </li>
+              <div>
+                {groups.map((group) => (
+                  <section key={group.name} aria-label={group.name}>
+                    <h3 className="sticky top-0 z-10 flex items-baseline justify-between border-b border-rule bg-canvas px-4 py-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
+                      <span className="truncate">{group.name}</span>
+                      <span className="shrink-0 pl-2 normal-case tracking-normal">{group.items.length}</span>
+                    </h3>
+                    <ul className="divide-y divide-rule">
+                      {group.items.map((c) => (
+                        <li key={c.id}>
+                          <button
+                            type="button"
+                            onClick={() => select(c.id)}
+                            aria-current={c.id === activeId ? 'true' : undefined}
+                            className={`flex min-h-[56px] w-full items-start justify-between gap-3 px-4 py-3 text-left transition-colors duration-100 hover:bg-canvas ${c.id === activeId ? 'bg-wash shadow-[inset_2px_0_0_var(--color-action)]' : ''}`}
+                          >
+                            <span className="min-w-0">
+                              <span className="block truncate text-[12px] font-semibold text-ink">{c.reason}</span>
+                              <span className="block truncate text-[10.5px] text-muted">
+                                {formatDate(c.date, true)} · {c.name}
+                              </span>
+                            </span>
+                            <span className="shrink-0 text-[9.5px] capitalize text-muted">{c.status.toLowerCase().replace(/_/g, ' ')}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
                 ))}
-              </ul>
+              </div>
             )}
           </div>
           {!loading && !error && (

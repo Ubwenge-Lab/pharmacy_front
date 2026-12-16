@@ -12,52 +12,53 @@ import AuthShell from '@/components/auth/AuthShell';
 import PasswordField from '@/components/auth/PasswordField';
 
 /**
- * Create an account — role first, then the fields that role actually has.
+ * Create an account.
  *
- * One route, three payloads (/auth/register/patient|pharmacy|hospital). The
- * role decides which field set appears; nothing is collected "just in case".
+ * Patients are the default: a short form, no role question. Facility owners take a
+ * separate, clearly labelled path ("Register a pharmacy or hospital"). Facility
+ * accounts are created PENDING and a super administrator must approve them before
+ * any access; staff (doctors, nurses, reception, pharmacists, cashiers) never
+ * self-register — their facility's administrator creates them.
  *
- * Location defaults to Kigali centre and can be refined with the device. It is
- * never required to create an account — a pharmacy can register from a desk and
- * pin its branch later in settings.
+ *   /signup                    patient form
+ *   /signup?type=pharmacy      facility owner path, pharmacy selected
+ *   /signup?type=hospital      facility owner path, hospital selected
+ *   /hospital/register         redirects to /signup?type=hospital
  */
 
-type Role = 'PATIENT' | 'PHARMACY' | 'HOSPITAL';
+type Facility = 'PHARMACY' | 'HOSPITAL';
+type View = 'patient' | 'facility-pick' | 'facility-form' | 'submitted';
 
 const KIGALI: [number, number] = [-1.9441, 30.0619];
 
-const ROLE_COPY: Record<Role, { title: string; line: string; tag: string; scope: string; scopeTag: string }> = {
-  PATIENT: {
-    title: 'Patient',
-    line: 'Order medicine, see your prescriptions',
-    tag: 'Personal',
-    scope: 'Patient portal access',
-    scopeTag: 'PERSONAL',
-  },
+const FACILITY_COPY: Record<Facility, { title: string; line: string; noun: string; scope: string; line2: string }> = {
   PHARMACY: {
-    title: 'Pharmacy',
-    line: 'Owner, pharmacist or branch manager',
-    tag: 'Pharmacy',
+    title: 'Pharmacy owner',
+    line: 'Register your pharmacy and its branches',
+    noun: 'pharmacy',
     scope: 'Pharmacy workspace',
-    scopeTag: 'PHARMACY',
+    line2: 'Stock, orders, branches and point of sale for one pharmacy.',
   },
   HOSPITAL: {
-    title: 'Hospital or clinic',
-    line: 'Doctors, nurses, reception, records',
-    tag: 'Staff',
+    title: 'Hospital or clinic owner',
+    line: 'Register your hospital or clinic',
+    noun: 'hospital',
     scope: 'Hospital workspace',
-    scopeTag: 'STAFF',
+    line2: 'Patients, ward, consultations and billing for one facility.',
   },
 };
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function SignupPage() {
   const router = useRouter();
   const patientEnabled = isPatientEnabled();
 
-  const [role, setRole] = useState<Role>(patientEnabled ? 'PATIENT' : 'PHARMACY');
-  const [step, setStep] = useState<'role' | 'details'>('role');
+  const [view, setView] = useState<View>(patientEnabled ? 'patient' : 'facility-pick');
+  const [facility, setFacility] = useState<Facility>('PHARMACY');
   const [loading, setLoading] = useState(false);
   const [locating, setLocating] = useState(false);
+  const [submittedEmail, setSubmittedEmail] = useState('');
   const [centre, setCentre] = useState<{ lat: number; lng: number; label: string }>({
     lat: KIGALI[0],
     lng: KIGALI[1],
@@ -66,53 +67,32 @@ export default function SignupPage() {
 
   useEffect(() => {
     checkAndSetDevMode();
+    const type = new URLSearchParams(window.location.search).get('type');
+    if (type === 'pharmacy' || type === 'hospital') {
+      setFacility(type === 'pharmacy' ? 'PHARMACY' : 'HOSPITAL');
+      setView('facility-form');
+    }
   }, []);
 
-  // Inline validation: a message only appears once the user has left the field.
   const [touched, setTouched] = useState<{ password?: boolean; confirm?: boolean }>({});
   const touch = (key: 'password' | 'confirm') => setTouched((current) => ({ ...current, [key]: true }));
   const passwordError = (value: string) => (touched.password && value.length < 8 ? 'Use at least 8 characters.' : null);
   const confirmError = (value: string, confirm: string) =>
     touched.confirm && confirm && value !== confirm ? 'The two passwords do not match.' : null;
 
-  const [patient, setPatient] = useState({
-    firstName: '',
-    lastName: '',
-    email: '',
-    phone: '',
-    password: '',
-    confirmPassword: '',
-    address: '',
-    dateOfBirth: '',
-    gender: 'MALE',
-  });
-
-  const [pharmacy, setPharmacy] = useState({
-    email: '',
-    password: '',
-    confirmPassword: '',
-    pharmacyName: '',
+  const [patient, setPatient] = useState({ firstName: '', lastName: '', email: '', phone: '', password: '', confirmPassword: '' });
+  const [org, setOrg] = useState({
+    name: '',
     representativeName: '',
+    email: '',
     phone: '',
     address: '',
     dateOfIncorporation: '',
     rdbCertificate: '',
-    pharmacyLicense: '',
+    license: '',
     businessRegistration: '',
-  });
-
-  const [hospital, setHospital] = useState({
-    email: '',
     password: '',
     confirmPassword: '',
-    hospitalName: '',
-    representativeName: '',
-    phone: '',
-    address: '',
-    dateOfIncorporation: '',
-    rdbCertificate: '',
-    hospitalLicense: '',
-    businessRegistration: '',
   });
 
   const useMyLocation = () => {
@@ -123,11 +103,7 @@ export default function SignupPage() {
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        setCentre({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-          label: 'your current location',
-        });
+        setCentre({ lat: position.coords.latitude, lng: position.coords.longitude, label: 'your current location' });
         setLocating(false);
       },
       () => {
@@ -138,47 +114,15 @@ export default function SignupPage() {
     );
   };
 
-  const submit = async (event: React.FormEvent) => {
+  const submitPatient = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (patient.password !== patient.confirmPassword) return void toast.error('Passwords do not match.');
+    if (patient.password.length < 8) return void toast.error('Use at least 8 characters.');
     setLoading(true);
     try {
-      if (role === 'PATIENT') {
-        if (patient.password !== patient.confirmPassword) {
-          toast.error('Passwords do not match.');
-          return;
-        }
-        if (patient.password.length < 8) {
-          toast.error('Use at least 8 characters.');
-          return;
-        }
-        const res = await api.post('/auth/register/patient', {
-          ...patient,
-          latitude: centre.lat,
-          longitude: centre.lng,
-        });
-        toast.success(res.data.message || 'Account created. Check your email.');
-        router.push(`/verify-email?email=${encodeURIComponent(patient.email)}`);
-        return;
-      }
-
-      const form = role === 'PHARMACY' ? pharmacy : hospital;
-      if (form.password !== form.confirmPassword) {
-        toast.error('Passwords do not match.');
-        return;
-      }
-      if (!form.rdbCertificate || !form.businessRegistration || !(role === 'PHARMACY' ? pharmacy.pharmacyLicense : hospital.hospitalLicense)) {
-        toast.error('Registration, licence and RDB certificate are required for review.');
-        return;
-      }
-
-      const payload = { ...form, latitude: centre.lat, longitude: centre.lng };
-      const res =
-        role === 'PHARMACY'
-          ? await api.post('/auth/register/pharmacy', payload)
-          : await api.post('/auth/register/hospital', payload);
-
-      toast.success(res.data.message || 'Application submitted for review.');
-      router.push(`/verify-email?email=${encodeURIComponent(form.email)}`);
+      const res = await api.post('/auth/register/patient', patient);
+      toast.success(res.data.message || 'Account created. Check your email.');
+      router.push(`/verify-email?email=${encodeURIComponent(patient.email)}`);
     } catch (error: unknown) {
       toast.error(getErrorMessage(error));
     } finally {
@@ -186,252 +130,271 @@ export default function SignupPage() {
     }
   };
 
-  const email = role === 'PATIENT' ? patient.email : role === 'PHARMACY' ? pharmacy.email : hospital.email;
+  const submitFacility = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (org.password !== org.confirmPassword) return void toast.error('Passwords do not match.');
+    if (org.password.length < 8) return void toast.error('Use at least 8 characters.');
+    if (!org.rdbCertificate || !org.businessRegistration || !org.license || !org.dateOfIncorporation) {
+      return void toast.error('Registration, licence, RDB certificate and incorporation date are required for review.');
+    }
+    setLoading(true);
+    try {
+      const common = {
+        email: org.email,
+        password: org.password,
+        confirmPassword: org.confirmPassword,
+        representativeName: org.representativeName,
+        phone: org.phone,
+        address: org.address,
+        dateOfIncorporation: org.dateOfIncorporation,
+        rdbCertificate: org.rdbCertificate,
+        businessRegistration: org.businessRegistration,
+        latitude: centre.lat,
+        longitude: centre.lng,
+      };
+      if (facility === 'PHARMACY') {
+        await api.post('/auth/register/pharmacy', { ...common, pharmacyName: org.name, pharmacyLicense: org.license });
+      } else {
+        await api.post('/auth/register/hospital', { ...common, hospitalName: org.name, hospitalLicense: org.license });
+      }
+      setSubmittedEmail(org.email);
+      setView('submitted');
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const f = FACILITY_COPY[facility];
+  const setOrgField = (key: keyof typeof org) => (value: string) => setOrg((current) => ({ ...current, [key]: value }));
+
+  const shell =
+    view === 'patient'
+      ? {
+          kicker: 'Create an account',
+          headline: (
+            <>
+              Your care,
+              <br />
+              in one place.
+            </>
+          ),
+          lede: 'Order medicine, keep your prescriptions and message your doctor.',
+          scope: undefined,
+          footLeft: 'Patient accounts start with an email code',
+          footRight: 'Patient',
+        }
+      : {
+          kicker: view === 'submitted' ? 'Under review' : 'Register a facility',
+          headline:
+            view === 'submitted' ? (
+              <>
+                Nothing is lost
+                <br />
+                while you wait.
+              </>
+            ) : (
+              <>
+                Facilities are
+                <br />
+                reviewed first.
+              </>
+            ),
+          lede:
+            view === 'submitted'
+              ? 'Your facility details sit with an administrator. You will get an email the moment there is a decision.'
+              : 'A facility account cannot be used until an administrator has checked it against the register. Staff accounts are created by the facility, never here.',
+          scope:
+            view === 'facility-form' || view === 'submitted'
+              ? {
+                  label: 'Facility registration',
+                  tag: 'REVIEWED',
+                  title: f.scope,
+                  line: f.line2,
+                  steps: ['Facility details', 'Email code', 'Administrator review'],
+                  active: view === 'submitted' ? 2 : 0,
+                }
+              : undefined,
+          footLeft: 'Facility accounts are reviewed before first use',
+          footRight: 'Facility owner',
+        };
+
+  const signInFoot = (
+    <div className="auth-card-foot">
+      Already have an account? <Link href="/login">Sign in</Link>
+    </div>
+  );
 
   return (
-    <AuthShell
-      wide
-      tab="signup"
-      kicker="Create an account"
-      headline={
-        <>
-          Start with who
-          <br />
-          you are.
-        </>
-      }
-      lede="Your role decides what you can see. A pharmacy never reads a ward note; a patient never sees the dispensary."
-      scope={{
-        label: 'Selected access scope',
-        tag: ROLE_COPY[role].scopeTag,
-        title: ROLE_COPY[role].scope,
-        line:
-          role === 'PATIENT'
-            ? 'Order prescriptions, track deliveries, and review your own consultation summaries.'
-            : role === 'PHARMACY'
-              ? 'Stock, orders, branches and point of sale for one pharmacy.'
-              : 'Patients, ward, consultations and billing for one facility.',
-        steps: ['Choose role', 'Account details', 'Email verification'],
-        active: step === 'role' ? 0 : 1,
-      }}
-      footLeft="Staff accounts are verified before first use"
-      footRight={step === 'role' ? 'Step 1 of 3' : 'Step 2 of 3'}
-    >
-      {step === 'role' ? (
-        <>
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-            <h1 style={{ marginBottom: 2 }}>Who are you?</h1>
-            <span className="auth-steppill">Step 1 of 2</span>
-          </div>
-          <p className="auth-sub">Choose the one that matches your work. An administrator can change it later.</p>
+    <AuthShell wide {...shell}>
+      {view === 'patient' && (
+        <form onSubmit={submitPatient}>
+          <h1>Create your account</h1>
+          <p className="auth-sub">For patients. It takes a minute, and we will email you a 5-digit code to confirm your address.</p>
 
-          <div style={{ marginBottom: 20 }}>
-            {(['HOSPITAL', 'PHARMACY', ...(patientEnabled ? (['PATIENT'] as Role[]) : [])] as Role[]).map((option) => (
+          <div className="auth-grid2">
+            <Field label="First name" autoComplete="given-name" value={patient.firstName} onChange={(v) => setPatient({ ...patient, firstName: v })} required />
+            <Field label="Last name" autoComplete="family-name" value={patient.lastName} onChange={(v) => setPatient({ ...patient, lastName: v })} required />
+          </div>
+          <Field label="Email" type="email" autoComplete="email" value={patient.email} onChange={(v) => setPatient({ ...patient, email: v })} required />
+          <Field label="Phone" type="tel" autoComplete="tel" value={patient.phone} onChange={(v) => setPatient({ ...patient, phone: v })} required />
+          <PasswordField label="Password" meter value={patient.password} onChange={(v) => setPatient({ ...patient, password: v })} required error={passwordError(patient.password)} onBlur={() => touch('password')} />
+          <PasswordField label="Confirm password" value={patient.confirmPassword} onChange={(v) => setPatient({ ...patient, confirmPassword: v })} required error={confirmError(patient.password, patient.confirmPassword)} onBlur={() => touch('confirm')} />
+
+          <button type="submit" disabled={loading} className="auth-btn">
+            {loading ? 'Creating account…' : 'Create account'}
+          </button>
+          <p className="auth-below" style={{ marginTop: 10 }}>
+            By creating an account you agree to E-Vuze&apos;s terms of use and privacy policy.
+          </p>
+
+          {signInFoot}
+
+          <div className="auth-note">
+            <b>Facility owners:</b>{' '}
+            <button type="button" className="auth-linkbtn" onClick={() => setView('facility-pick')}>
+              Register a pharmacy or hospital
+            </button>
+          </div>
+        </form>
+      )}
+
+      {view === 'facility-pick' && (
+        <>
+          <h1>Register a pharmacy or hospital</h1>
+          <p className="auth-sub">For facility owners and administrators.</p>
+
+          <div style={{ marginBottom: 14 }} role="radiogroup" aria-label="Facility type">
+            {(['PHARMACY', 'HOSPITAL'] as Facility[]).map((option) => (
               <button
                 key={option}
                 type="button"
-                onClick={() => setRole(option)}
-                className={`auth-role${role === option ? ' is-on' : ''}`}
+                role="radio"
+                aria-checked={facility === option}
+                onClick={() => setFacility(option)}
+                className={`auth-role${facility === option ? ' is-on' : ''}`}
               >
                 <span className="dot" aria-hidden />
                 <span className="body">
-                  <b>{ROLE_COPY[option].title}</b>
-                  <span>{ROLE_COPY[option].line}</span>
+                  <b>{FACILITY_COPY[option].title}</b>
+                  <span>{FACILITY_COPY[option].line}</span>
                 </span>
-                <span className="tag">{ROLE_COPY[option].tag}</span>
               </button>
             ))}
           </div>
 
-          <button type="button" className="auth-btn" onClick={() => setStep('details')}>
-            Continue as {ROLE_COPY[role].title === 'Hospital or clinic' ? 'Hospital' : role === 'PHARMACY' ? 'Pharmacy' : 'Patient'}
-          </button>
-
-          <div className="auth-card-foot">
-            Already have an account? <Link href="/login">Sign in</Link>
+          <div className="auth-note" style={{ marginTop: 0, marginBottom: 16 }}>
+            Facility accounts are reviewed and approved before first use. Doctors, nurses, receptionists, pharmacists and cashiers do
+            not sign up here: their facility&apos;s administrator creates their accounts.
           </div>
+
+          <button type="button" className="auth-btn" onClick={() => setView('facility-form')}>
+            Continue
+          </button>
+          {patientEnabled && (
+            <button type="button" className="auth-linkbtn" style={{ display: 'block', margin: '12px auto 0' }} onClick={() => setView('patient')}>
+              Back to patient sign-up
+            </button>
+          )}
+          {signInFoot}
         </>
-      ) : (
-        <form onSubmit={submit}>
+      )}
+
+      {view === 'facility-form' && (
+        <form onSubmit={submitFacility}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 4 }}>
             <p className="auth-kicker" style={{ margin: 0, color: 'var(--color-muted, #5B6670)' }}>
-              {ROLE_COPY[role].tag} · step 2 of 2
+              {f.title}
             </p>
-            <button
-              type="button"
-              onClick={() => setStep('role')}
-              style={{ background: 'none', border: 0, padding: 0, font: 'inherit', fontSize: 13, color: 'var(--color-action, #1F5D4C)', fontWeight: 600, cursor: 'pointer' }}
-            >
-              Change role
+            <button type="button" className="auth-linkbtn" onClick={() => setView('facility-pick')}>
+              Change
             </button>
           </div>
-
-          <h1>{role === 'PATIENT' ? 'Your details.' : 'Facility details.'}</h1>
+          <h1>Facility details.</h1>
           <p className="auth-sub">
-            {role === 'PATIENT'
-              ? 'Match the name on your ID — it appears on your prescriptions.'
-              : 'These details are checked against the register before the account can operate.'}
+            These are checked against the register before the account can operate. Staff accounts are created later by your administrator.
           </p>
 
-          {role === 'PATIENT' ? (
-            <>
-              <div className="auth-grid2">
-                <Field label="First name" value={patient.firstName} onChange={(v) => setPatient({ ...patient, firstName: v })} required />
-                <Field label="Last name" value={patient.lastName} onChange={(v) => setPatient({ ...patient, lastName: v })} required />
-              </div>
-              <Field label="Email" type="email" value={patient.email} onChange={(v) => setPatient({ ...patient, email: v })} required />
-              <div className="auth-grid2">
-                <Field label="Phone" value={patient.phone} onChange={(v) => setPatient({ ...patient, phone: v })} required />
-                <Field label="Date of birth" type="date" value={patient.dateOfBirth} onChange={(v) => setPatient({ ...patient, dateOfBirth: v })} />
-              </div>
-              <div className="auth-field">
-                <div className="auth-lab">
-                  <label htmlFor="gender">Sex</label>
-                </div>
-                <select id="gender" value={patient.gender} onChange={(e) => setPatient({ ...patient, gender: e.target.value })} className="auth-input">
-                  <option value="MALE">Male</option>
-                  <option value="FEMALE">Female</option>
-                  <option value="OTHER">Other</option>
-                </select>
-              </div>
-              <Field label="Address" value={patient.address} onChange={(v) => setPatient({ ...patient, address: v })} />
-              <div className="auth-grid2">
-                <PasswordField label="Password" meter value={patient.password} onChange={(v) => setPatient({ ...patient, password: v })} required error={passwordError(patient.password)} onBlur={() => touch('password')} />
-                <PasswordField label="Confirm password" value={patient.confirmPassword} onChange={(v) => setPatient({ ...patient, confirmPassword: v })} required error={confirmError(patient.password, patient.confirmPassword)} onBlur={() => touch('confirm')} />
-              </div>
-            </>
-          ) : (
-            <>
-              <Field
-                label={role === 'PHARMACY' ? 'Pharmacy name' : 'Hospital name'}
-                value={role === 'PHARMACY' ? pharmacy.pharmacyName : hospital.hospitalName}
-                onChange={(v) =>
-                  role === 'PHARMACY' ? setPharmacy({ ...pharmacy, pharmacyName: v }) : setHospital({ ...hospital, hospitalName: v })
-                }
-                required
-              />
-              <Field
-                label="Representative"
-                value={role === 'PHARMACY' ? pharmacy.representativeName : hospital.representativeName}
-                onChange={(v) =>
-                  role === 'PHARMACY' ? setPharmacy({ ...pharmacy, representativeName: v }) : setHospital({ ...hospital, representativeName: v })
-                }
-                required
-              />
-              <div className="auth-grid2">
-                <Field
-                  label="Email"
-                  type="email"
-                  value={role === 'PHARMACY' ? pharmacy.email : hospital.email}
-                  onChange={(v) => (role === 'PHARMACY' ? setPharmacy({ ...pharmacy, email: v }) : setHospital({ ...hospital, email: v }))}
-                  required
-                />
-                <Field
-                  label="Phone"
-                  value={role === 'PHARMACY' ? pharmacy.phone : hospital.phone}
-                  onChange={(v) => (role === 'PHARMACY' ? setPharmacy({ ...pharmacy, phone: v }) : setHospital({ ...hospital, phone: v }))}
-                  required
-                />
-              </div>
-              <Field
-                label="Address"
-                value={role === 'PHARMACY' ? pharmacy.address : hospital.address}
-                onChange={(v) => (role === 'PHARMACY' ? setPharmacy({ ...pharmacy, address: v }) : setHospital({ ...hospital, address: v }))}
-                required
-              />
-              <div className="auth-grid2">
-                <Field
-                  label="Date incorporated"
-                  type="date"
-                  value={role === 'PHARMACY' ? pharmacy.dateOfIncorporation : hospital.dateOfIncorporation}
-                  onChange={(v) =>
-                    role === 'PHARMACY'
-                      ? setPharmacy({ ...pharmacy, dateOfIncorporation: v })
-                      : setHospital({ ...hospital, dateOfIncorporation: v })
-                  }
-                />
-                <Field
-                  label="RDB certificate"
-                  value={role === 'PHARMACY' ? pharmacy.rdbCertificate : hospital.rdbCertificate}
-                  onChange={(v) =>
-                    role === 'PHARMACY' ? setPharmacy({ ...pharmacy, rdbCertificate: v }) : setHospital({ ...hospital, rdbCertificate: v })
-                  }
-                  placeholder="RDB number or URL"
-                  required
-                />
-              </div>
-              <div className="auth-grid2">
-                <Field
-                  label={role === 'PHARMACY' ? 'Pharmacy licence' : 'Hospital licence'}
-                  value={role === 'PHARMACY' ? pharmacy.pharmacyLicense : hospital.hospitalLicense}
-                  onChange={(v) =>
-                    role === 'PHARMACY'
-                      ? setPharmacy({ ...pharmacy, pharmacyLicense: v })
-                      : setHospital({ ...hospital, hospitalLicense: v })
-                  }
-                  placeholder="Licence number"
-                  required
-                />
-                <Field
-                  label="Business registration"
-                  value={role === 'PHARMACY' ? pharmacy.businessRegistration : hospital.businessRegistration}
-                  onChange={(v) =>
-                    role === 'PHARMACY'
-                      ? setPharmacy({ ...pharmacy, businessRegistration: v })
-                      : setHospital({ ...hospital, businessRegistration: v })
-                  }
-                  placeholder="Registration number"
-                  required
-                />
-              </div>
-              <div className="auth-grid2">
-                <PasswordField
-                  label="Password"
-                  meter
-                  value={role === 'PHARMACY' ? pharmacy.password : hospital.password}
-                  onChange={(v) => (role === 'PHARMACY' ? setPharmacy({ ...pharmacy, password: v }) : setHospital({ ...hospital, password: v }))}
-                  required
-                  error={passwordError(role === 'PHARMACY' ? pharmacy.password : hospital.password)}
-                  onBlur={() => touch('password')}
-                />
-                <PasswordField
-                  label="Confirm password"
-                  value={role === 'PHARMACY' ? pharmacy.confirmPassword : hospital.confirmPassword}
-                  onChange={(v) =>
-                    role === 'PHARMACY' ? setPharmacy({ ...pharmacy, confirmPassword: v }) : setHospital({ ...hospital, confirmPassword: v })
-                  }
-                  required
-                  error={confirmError(
-                    role === 'PHARMACY' ? pharmacy.password : hospital.password,
-                    role === 'PHARMACY' ? pharmacy.confirmPassword : hospital.confirmPassword,
-                  )}
-                  onBlur={() => touch('confirm')}
-                />
-              </div>
-            </>
-          )}
+          <Field label={`${f.noun === 'pharmacy' ? 'Pharmacy' : 'Hospital'} name`} value={org.name} onChange={setOrgField('name')} required />
+          <Field label="Representative" value={org.representativeName} onChange={setOrgField('representativeName')} required />
+          <div className="auth-grid2">
+            <Field label="Email" type="email" autoComplete="email" value={org.email} onChange={setOrgField('email')} required />
+            <Field label="Phone" type="tel" value={org.phone} onChange={setOrgField('phone')} required />
+          </div>
+          <Field label="Address" value={org.address} onChange={setOrgField('address')} required />
+          <div className="auth-grid2">
+            <Field label="Date incorporated" type="date" value={org.dateOfIncorporation} onChange={setOrgField('dateOfIncorporation')} required />
+            <Field label="RDB certificate" value={org.rdbCertificate} onChange={setOrgField('rdbCertificate')} placeholder="RDB number or URL" required />
+          </div>
+          <div className="auth-grid2">
+            <Field label={`${f.noun === 'pharmacy' ? 'Pharmacy' : 'Hospital'} licence`} value={org.license} onChange={setOrgField('license')} placeholder="Licence number" required />
+            <Field label="Business registration" value={org.businessRegistration} onChange={setOrgField('businessRegistration')} placeholder="Registration number" required />
+          </div>
+          <div className="auth-grid2">
+            <PasswordField label="Password" meter value={org.password} onChange={setOrgField('password')} required error={passwordError(org.password)} onBlur={() => touch('password')} />
+            <PasswordField label="Confirm password" value={org.confirmPassword} onChange={setOrgField('confirmPassword')} required error={confirmError(org.password, org.confirmPassword)} onBlur={() => touch('confirm')} />
+          </div>
 
           <div className="auth-field" style={{ marginTop: 4 }}>
             <div className="auth-lab">
-              <label>Location</label>
-              <button type="button" onClick={useMyLocation} disabled={locating} style={{ background: 'none', border: 0, padding: 0, font: 'inherit', fontSize: 13, fontWeight: 600, color: 'var(--color-action, #1F5D4C)', cursor: 'pointer' }}>
+              <label htmlFor="facility-location">Location</label>
+              <button type="button" className="auth-linkbtn" onClick={useMyLocation} disabled={locating}>
                 {locating ? 'Locating…' : 'Use my location'}
               </button>
             </div>
-            <input className="auth-input" value={`${centre.lat.toFixed(4)}, ${centre.lng.toFixed(4)} · ${centre.label}`} readOnly />
-            <p className="auth-hint">
-              Used to place you on the map. You can refine it later in settings.
-            </p>
+            <input id="facility-location" className="auth-input" readOnly value={`${centre.lat.toFixed(4)}, ${centre.lng.toFixed(4)} · ${centre.label}`} />
+            <p className="auth-hint">Used to place the facility on the map. You can refine it later in settings.</p>
           </div>
 
           <button type="submit" disabled={loading} className="auth-btn">
-            {loading ? 'Submitting…' : role === 'PATIENT' ? 'Create account' : 'Submit for review'}
+            {loading ? 'Submitting…' : 'Submit for review'}
           </button>
-
           <p className="auth-below">
-            {role === 'PATIENT' ? 'We will email a code to' : 'Review usually takes 24–48 hours. We will email'} <b>{email || 'your address'}</b>.
+            Review usually takes 24–48 hours. We will email <b>{org.email || 'your address'}</b>.
           </p>
+          {signInFoot}
         </form>
+      )}
+
+      {view === 'submitted' && (
+        <div role="status">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', borderRadius: 999, padding: '3px 8px', background: '#F6EFDD', color: 'var(--color-amber, #8A6A1F)', fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+              Pending review
+            </span>
+          </div>
+          <h1 style={{ fontSize: 26 }}>Application under review</h1>
+          <p className="auth-sub">
+            Your {f.noun} registration was received from <b>{submittedEmail}</b>. It cannot be used until an administrator approves it.
+          </p>
+
+          <ul style={{ margin: '0 0 14px', padding: 0, listStyle: 'none' }}>
+            {[
+              ['Submitted', 'Facility details received', true],
+              ['Confirm your email', 'Enter the 5-digit code we sent you', false],
+              ['Administrator decision', 'Usually within 24–48 hours', false],
+            ].map(([title, note, done]) => (
+              <li key={title as string} style={{ display: 'flex', gap: 8, padding: '7px 0', borderTop: '1px solid var(--color-rule, #E6E1D6)', fontSize: 14 }}>
+                <span style={{ width: 7, height: 7, borderRadius: '50%', background: done ? 'var(--color-action, #1F5D4C)' : 'var(--color-rule, #E6E1D6)', marginTop: 4, flex: '0 0 auto' }} aria-hidden />
+                <span style={{ flex: 1 }}>
+                  <b style={{ display: 'block', fontWeight: 600 }}>{title as string}</b>
+                  <span style={{ display: 'block', fontSize: 12.5, color: 'var(--color-muted, #5B6670)' }}>{note as string}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+
+          <Link href={`/verify-email?email=${encodeURIComponent(submittedEmail)}`} className="auth-btn" style={{ display: 'grid', placeItems: 'center', textDecoration: 'none' }}>
+            Enter verification code
+          </Link>
+          <div className="auth-card-foot">
+            <Link href="/login">Sign in</Link>
+          </div>
+          <div className="auth-note">
+            Doctors, nurses, receptionists, pharmacists and cashiers do not register here. Once approved, you create their accounts from your own dashboard.
+          </div>
+        </div>
       )}
     </AuthShell>
   );
@@ -444,6 +407,7 @@ function Field({
   type = 'text',
   placeholder,
   required,
+  autoComplete,
 }: {
   label: string;
   value: string;
@@ -451,13 +415,14 @@ function Field({
   type?: string;
   placeholder?: string;
   required?: boolean;
+  autoComplete?: string;
 }) {
-  const id = label.toLowerCase().replace(/[^a-z]+/g, '-');
+  const id = `f-${label.toLowerCase().replace(/[^a-z]+/g, '-')}`;
   const [touched, setTouched] = useState(false);
   const message =
     touched && required && !value.trim()
       ? `${label} is required.`
-      : touched && type === 'email' && value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+      : touched && type === 'email' && value && !EMAIL_RE.test(value)
         ? 'Enter a valid email address.'
         : null;
   return (
@@ -469,6 +434,7 @@ function Field({
         id={id}
         type={type}
         value={value}
+        autoComplete={autoComplete}
         onChange={(event) => onChange(event.target.value)}
         onBlur={() => setTouched(true)}
         placeholder={placeholder}

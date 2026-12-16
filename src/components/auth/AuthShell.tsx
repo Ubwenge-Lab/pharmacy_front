@@ -3,7 +3,6 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import Link from 'next/link';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { SUPPORT_EMAIL } from '@/lib/constants';
 
@@ -21,8 +20,6 @@ import { SUPPORT_EMAIL } from '@/lib/constants';
  */
 
 interface AuthShellProps {
-  /** Which tab reads as active. Omit for screens with no tabs (recovery). */
-  tab?: 'signin' | 'signup';
   topLabel?: string;
   kicker: string;
   headline: ReactNode;
@@ -43,7 +40,6 @@ interface AuthShellProps {
 }
 
 export default function AuthShell({
-  tab,
   topLabel = 'Portal access',
   kicker,
   headline,
@@ -139,16 +135,6 @@ export default function AuthShell({
         <div className="auth-main">
           <div style={{ width: '100%', maxWidth: wide ? 480 : 400 }}>
             <div className="auth-card" style={wide ? { maxWidth: 480 } : undefined}>
-              {tab && (
-                <nav className="auth-tabs" aria-label="Sign in or create an account">
-                  <Link href="/login" className={`auth-tab${tab === 'signin' ? ' is-on' : ''}`} aria-current={tab === 'signin' ? 'page' : undefined}>
-                    Sign in
-                  </Link>
-                  <Link href="/signup" className={`auth-tab${tab === 'signup' ? ' is-on' : ''}`} aria-current={tab === 'signup' ? 'page' : undefined}>
-                    Create account
-                  </Link>
-                </nav>
-              )}
               {children}
             </div>
           </div>

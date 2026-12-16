@@ -1,11 +1,11 @@
 'use client';
 
+import { MenuButton } from '@/components/shell/AppSidebar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import {
-  Bars3Icon,
   BellIcon,
   ChatBubbleOvalLeftEllipsisIcon,
   UserCircleIcon,
@@ -80,13 +80,7 @@ export default function PharmacyTopbar({ onMenuClick, onSupport }: PharmacyTopba
     <header className="sticky top-0 z-30 flex h-14 items-center border-b border-rule bg-tile/95 px-4 backdrop-blur lg:px-6">
       <div className="flex w-full items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <button
-            onClick={onMenuClick}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-control text-muted transition-colors hover:bg-canvas hover:text-ink lg:hidden"
-            aria-label="Open sidebar"
-          >
-            <Bars3Icon className="h-[18px] w-[18px]" aria-hidden />
-          </button>
+          <MenuButton onClick={onMenuClick} />
           <div className="min-w-0">
             <h1 className="font-display truncate text-[13px] leading-tight tracking-[-0.01em] text-ink">{fullName}</h1>
             <p className="hidden truncate text-[9px] font-semibold uppercase tracking-[0.14em] text-muted sm:block">

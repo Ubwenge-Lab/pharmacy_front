@@ -1,7 +1,7 @@
 // src/components/patient/PatientTopbar.tsx
 'use client';
 
-import { Bars3Icon } from '@heroicons/react/24/outline';
+import { MenuButton } from '@/components/shell/AppSidebar';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { useAuth } from '@/context/AuthContext';
 
@@ -18,13 +18,7 @@ export default function PatientTopbar({ onMenuClick }: { onMenuClick?: () => voi
     <div className="sticky top-0 z-30 flex h-14 items-center border-b border-rule bg-canvas/90 px-4 backdrop-blur-sm lg:px-6">
       <div className="flex w-full items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <button
-            onClick={onMenuClick}
-            className="rounded-control p-1.5 text-muted transition-colors hover:bg-tile lg:hidden"
-            aria-label="Open menu"
-          >
-            <Bars3Icon className="h-5 w-5" />
-          </button>
+          <MenuButton onClick={onMenuClick} />
           <p className="truncate text-[11px] text-muted">
             E-Vuze healthcare<span className="mx-1.5 text-rule">/</span>
             <span className="text-ink">Patient portal</span>

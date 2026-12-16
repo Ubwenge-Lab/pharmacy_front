@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed';
-import PharmacySidebar from '@/components/pharmacy/PharmacySidebar';
+import AppShell from '@/components/shell/AppShell';
+import { usePharmacyNav } from '@/components/shell/portalNav';
 import PharmacyTopbar from '@/components/pharmacy/PharmacyTopbar';
 import SupportBot from '@/components/shared/SupportBot';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
@@ -13,8 +13,7 @@ export default function PharmacyLayout({ children }: { children: React.ReactNode
   const { user, loading } = useAuth();
   const router = useRouter();
   const [supportOpen, setSupportOpen] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { collapsed, toggle: toggleCollapsed } = useSidebarCollapsed();
+  const nav = usePharmacyNav();
 
   useEffect(() => {
     if (loading) return;
@@ -36,35 +35,13 @@ export default function PharmacyLayout({ children }: { children: React.ReactNode
   if (!user || user.role !== 'PHARMACY' || user.pharmacyStatus !== 'APPROVED') return null;
 
   return (
-    <div className="flex min-h-screen bg-canvas">
-      {/* Mobile scrim */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 z-30 bg-ink/40 lg:hidden"
-          onClick={() => setSidebarOpen(false)}
-          aria-hidden
-        />
-      )}
-
-      <PharmacySidebar
-        onOpenSupport={() => setSupportOpen(true)}
-        open={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-        collapsed={collapsed}
-        onToggleCollapsed={toggleCollapsed}
-      />
-
-      <SupportBot open={supportOpen} onOpen={() => setSupportOpen(true)} onClose={() => setSupportOpen(false)} hideTrigger />
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <PharmacyTopbar
-          onMenuClick={() => setSidebarOpen(true)}
-          onSupport={() => setSupportOpen(true)}
-        />
-        <main className="flex-1 overflow-auto px-4 pb-20 pt-4 lg:px-6 lg:pb-16 lg:pt-5">
-          <div className="mx-auto max-w-[1180px]">{children}</div>
-        </main>
-      </div>
-    </div>
+    <AppShell
+      nav={nav}
+      contentClassName="mx-auto max-w-[1180px]"
+      topbar={(openMenu) => <PharmacyTopbar onMenuClick={openMenu} onSupport={() => setSupportOpen(true)} />}
+      extra={<SupportBot open={supportOpen} onOpen={() => setSupportOpen(true)} onClose={() => setSupportOpen(false)} hideTrigger />}
+    >
+      {children}
+    </AppShell>
   );
 }

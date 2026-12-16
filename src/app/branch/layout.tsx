@@ -3,11 +3,11 @@
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import BranchSidebar from '@/components/branch/BranchSidebar';
+import AppShell from '@/components/shell/AppShell';
+import { useBranchNav } from '@/components/shell/portalNav';
 import BranchTopbar from '@/components/branch/BranchTopbar';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import SupportBot from '@/components/shared/SupportBot';
-import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed';
 
 const STANDALONE_PAGES = ['/branch/pending-approval', '/branch/change-password'];
 // Mirrored in src/middleware.tsx — keep both in sync
@@ -17,9 +17,8 @@ export default function BranchLayout({ children }: { children: React.ReactNode }
   const { user, loading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const nav = useBranchNav();
   const [supportOpen, setSupportOpen] = useState(false);
-  const { collapsed, toggle: toggleCollapsed } = useSidebarCollapsed();
 
   useEffect(() => {
   if (loading) return;
@@ -49,16 +48,12 @@ export default function BranchLayout({ children }: { children: React.ReactNode }
   if (isStandalone) return <>{children}</>;
 
   return (
-  <div className="min-h-screen bg-canvas">
-  {sidebarOpen && (
-  <div className="fixed inset-0 bg-black/50 z-30 lg:hidden" onClick={() => setSidebarOpen(false)} />
-  )}
-  <BranchSidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} onOpenSupport={() => setSupportOpen(true)} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
-  <div className={`app-main min-w-0 transition-[margin] duration-[160ms] ease-out ${collapsed ? 'is-collapsed' : ''}`}>
-  <BranchTopbar onMenuClick={() => setSidebarOpen(true)} />
-  <main className="px-4 py-3 lg:px-6 lg:py-4">{children}</main>
-  </div>
-  <SupportBot open={supportOpen} onClose={() => setSupportOpen(false)} />
-  </div>
+    <AppShell
+      nav={nav}
+      topbar={(openMenu) => <BranchTopbar onMenuClick={openMenu} />}
+      extra={<SupportBot open={supportOpen} onClose={() => setSupportOpen(false)} />}
+    >
+      {children}
+    </AppShell>
   );
 }

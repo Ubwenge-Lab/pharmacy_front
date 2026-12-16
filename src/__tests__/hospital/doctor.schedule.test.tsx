@@ -48,7 +48,7 @@ describe('DoctorSchedulePage', () => {
     mockGet.mockResolvedValue({ data: [] });
     render(<DoctorSchedulePage />);
     await waitFor(() => expect(screen.getByText('Week')).toBeTruthy());
-    expect(screen.getByText('End of week', { exact: false })).toBeTruthy();
+    expect(await screen.findByText('End of week', { exact: false })).toBeTruthy();
   });
 
   test('month toggle button switches to month view', async () => {

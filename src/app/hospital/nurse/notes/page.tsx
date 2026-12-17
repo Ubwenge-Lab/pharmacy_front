@@ -26,7 +26,7 @@ const today = () => new Date().toISOString().split('T')[0];
 
 export default function NursingNotesPage() {
   const hospitalId = useHospitalId();
-  const { patients, loading: patientsLoading } = useHospitalAdmissions(hospitalId);
+  const { patients, loading: patientsLoading, error: patientsError } = useHospitalAdmissions(hospitalId);
 
   const [notes, setNotes] = useState<NoteRow[]>([]);
   const [loadingNotes, setLoadingNotes] = useState(true);
@@ -214,7 +214,8 @@ export default function NursingNotesPage() {
                 <option value="">{patientsLoading ? 'Loading patients...' : 'Select a patient'}</option>
                 {patients.filter((p) => p.patientUuid).map((p) => <option key={p.id} value={p.patientUuid}>{p.name}</option>)}
               </select>
-              {!patientsLoading && patients.length === 0 && <p className="mt-1 text-[10px] text-muted">No admitted patients to document for.</p>}
+              {!patientsLoading && patientsError && <p className="mt-1 text-[10px] text-accent">Admitted patients did not load. Close this panel and reopen it to try again.</p>}
+              {!patientsLoading && !patientsError && patients.length === 0 && <p className="mt-1 text-[10px] text-muted">No admitted patients to document for.</p>}
             </div>
             <div>
               <label htmlFor="nn-obs" className={label}>Observation notes</label>

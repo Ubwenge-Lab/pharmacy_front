@@ -44,51 +44,6 @@ export interface Conversation {
 
 export type HospitalRole = 'HOSPITAL_ADMIN' | 'DOCTOR' | 'NURSE' | 'RECEPTIONIST';
 
-export interface MockDoctor {
-  id: string;
-  firstName: string;
-  lastName: string;
-  role: 'DOCTOR';
-  specialisation: string;
-  department: string;
-  hospitalId: string;
-  hospitalName: string;
-  email: string;
-}
-
-export interface MockAdmin {
-  id: string;
-  firstName: string;
-  lastName: string;
-  role: 'HOSPITAL_ADMIN';
-  hospitalId: string;
-  hospitalName: string;
-  email: string;
-}
-
-export interface MockNurse {
-  id: string;
-  firstName: string;
-  lastName: string;
-  role: 'NURSE';
-  department: string;
-  hospitalId: string;
-  hospitalName: string;
-  email: string;
-}
-
-//Recptionist
-export interface MockReceptionist {
-  id: string;
-  firstName: string;
-  lastName: string;
-  role: 'RECEPTIONIST';
-  department: string;
-  hospitalId: string;
-  hospitalName: string;
-  email: string;
-}
-
 // ── Dashboard ─────────────────────────────────────────────────────────────────
 // Source: GET /api/hospitals/:hospitalId/dashboard/stats
 

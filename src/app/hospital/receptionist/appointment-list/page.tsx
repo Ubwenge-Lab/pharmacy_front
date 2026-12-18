@@ -10,6 +10,7 @@ import { Dialog } from '@/components/ui';
 import BookAppointmentDrawer from '@/components/hospital/BookAppointmentDrawer';
 import { Pill, btnGhost, btnPrimary, ListFooter, type PillTone } from '@/components/hospital/portalKit';
 import { normalizeAppointment } from './normalizeAppointment';
+import { formatDayLabel, shiftDay, utcDayValue } from '@/lib/receptionistDay';
 
 type Row = ReturnType<typeof normalizeAppointment>;
 
@@ -33,15 +34,18 @@ export default function ReceptionistAppointmentsPage() {
   const [booking, setBooking] = useState(false);
   const [cancelling, setCancelling] = useState<Row | null>(null);
   const [busyId, setBusyId] = useState('');
+  const today = utcDayValue();
+  const [date, setDate] = useState(today);
+  const isToday = date === today;
 
   const load = useCallback(() => {
     if (!hospitalId) return;
     setLoading(true);
-    api.get(`/hospitals/${hospitalId}/receptionist/appointments`)
+    api.get(`/hospitals/${hospitalId}/receptionist/appointments`, { params: { date } })
       .then((res) => { setRows((unwrapData(res.data) || []).map(normalizeAppointment)); setError(''); })
       .catch(() => setError('Appointments did not load.'))
       .finally(() => setLoading(false));
-  }, [hospitalId]);
+  }, [hospitalId, date]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -128,15 +132,49 @@ export default function ReceptionistAppointmentsPage() {
     <div className="mx-auto max-w-6xl space-y-3">
       <PageHeader
         eyebrow="Reception - appointments"
-        title="Today's appointments"
-        lede="Check patients in as they arrive, or book a visit for someone at the desk."
+        title={isToday ? "Today's appointments" : `Appointments \u00b7 ${formatDayLabel(date)}`}
+        lede="Check patients in as they arrive, look at another day's list, or book a visit for someone at the desk."
         facts={[
-          { label: 'Booked today', value: loading ? '-' : String(rows.length) },
+          { label: isToday ? 'Booked today' : 'Booked that day', value: loading ? '-' : String(rows.length) },
           { label: 'Still to arrive', value: loading ? '-' : String(count('SCHEDULED')) },
           { label: 'Checked in', value: loading ? '-' : String(rows.length - count('SCHEDULED') - count('CANCELLED')) },
           { label: 'Cancelled', value: loading ? '-' : String(count('CANCELLED')) },
         ]}
-        actions={<button onClick={() => setBooking(true)} className={btnPrimary}>+ Book appointment</button>}
+        actions={
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                aria-label="Previous day"
+                onClick={() => setDate((d) => shiftDay(d, -1))}
+                className={`${btnGhost} !min-h-[36px] !px-2.5`}
+              >
+                {'<'}
+              </button>
+              <input
+                type="date"
+                aria-label="Show appointments for this day"
+                value={date}
+                onChange={(e) => { if (e.target.value) setDate(e.target.value); }}
+                className="min-h-[36px] rounded-control border border-rule bg-tile px-2 text-[11.5px] text-ink focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30"
+              />
+              <button
+                type="button"
+                aria-label="Next day"
+                onClick={() => setDate((d) => shiftDay(d, 1))}
+                className={`${btnGhost} !min-h-[36px] !px-2.5`}
+              >
+                {'>'}
+              </button>
+            </div>
+            {!isToday && (
+              <button type="button" onClick={() => setDate(today)} className={`${btnGhost} !min-h-[36px] !px-2.5`}>
+                Today
+              </button>
+            )}
+            <button onClick={() => setBooking(true)} className={btnPrimary}>+ Book appointment</button>
+          </div>
+        }
       />
 
       {error && (
@@ -171,8 +209,8 @@ export default function ReceptionistAppointmentsPage() {
             rows={visible}
             rowKey={(r) => r.id}
             loading={loading}
-            emptyTitle="No appointments for today."
-            emptyBody="Book one with the button above, or register a walk-in."
+            emptyTitle={isToday ? 'No appointments for today.' : `No appointments on ${formatDayLabel(date)}.`}
+            emptyBody="Book one with the button above, pick another day, or register a walk-in."
             footer={<ListFooter noun="appointments" shown={visible.length} total={rows.length} />}
           />
         </div>

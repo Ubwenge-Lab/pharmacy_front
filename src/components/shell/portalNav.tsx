@@ -92,6 +92,7 @@ export function usePatientNav(): SidebarNav {
         { href: '/patient/find', label: t('patientNav.find', 'Find medicine'), icon: MagnifyingGlassIcon },
         { href: '/patient/search', label: t('patientNav.pharmacies', 'Pharmacies'), icon: MapPinIcon },
         { href: '/patient/orders', label: t('patientNav.orders', 'Orders'), icon: ClipboardDocumentListIcon },
+        { href: '/patient/appointments', label: t('patientNav.appointments', 'Appointments'), icon: CalendarDaysIcon },
         { href: '/patient/cart', label: t('patientNav.cart', 'Cart'), icon: ShoppingCartIcon },
         { href: '/patient/messages', label: t('patientNav.messages', 'Messages'), icon: ChatBubbleLeftRightIcon },
       ],

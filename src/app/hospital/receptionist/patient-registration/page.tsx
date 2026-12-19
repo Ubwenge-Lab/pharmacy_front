@@ -9,6 +9,7 @@ import type { FoundPatient } from '@/lib/hospitalPortal';
 import PageHeader from '@/components/shell/PageHeader';
 import { Panel } from '@/components/ui';
 import PatientFinder from '@/components/hospital/PatientFinder';
+import NewPatientDrawer, { type CreatedPatient } from '@/components/hospital/NewPatientDrawer';
 import { btnGhost, btnPrimary, label } from '@/components/hospital/portalKit';
 
 export default function PatientRegistrationPage() {
@@ -16,6 +17,7 @@ export default function PatientRegistrationPage() {
   const [patient, setPatient] = useState<FoundPatient | null>(null);
   const [registering, setRegistering] = useState(false);
   const [mrn, setMrn] = useState<string | null>(null);
+  const [newOpen, setNewOpen] = useState(false);
 
   async function register() {
     if (!patient || !hospitalId) return;
@@ -43,7 +45,8 @@ export default function PatientRegistrationPage() {
       <PageHeader
         eyebrow="Reception - registration"
         title="Patient search and registration"
-        lede="Look a patient up by national ID or phone, then link them to this hospital to issue a record number."
+        lede="Look a patient up by national ID or phone and link them to this hospital, or create a new record if they have none."
+        actions={<button onClick={() => setNewOpen(true)} className={btnPrimary}>+ New patient</button>}
         facts={[
           { label: 'Patient', value: patient ? patient.name : 'Not selected' },
           { label: 'Record number', value: mrn && mrn !== 'registered' ? mrn : mrn ? 'Issued' : 'Not issued' },
@@ -52,6 +55,12 @@ export default function PatientRegistrationPage() {
 
       <Panel className="p-4">
         <PatientFinder selected={patient} onSelect={(p) => { setPatient(p); setMrn(null); }} onClear={() => { setPatient(null); setMrn(null); }} />
+
+        {!patient && !mrn && (
+          <p className="mt-3 border-t border-rule pt-3 text-[10.5px] text-muted">
+            No record found? Use <span className="font-medium text-ink">+ New patient</span> to create one with an account and a record number.
+          </p>
+        )}
 
         {patient && (
           <div className="mt-4 border-t border-rule pt-3">
@@ -79,6 +88,13 @@ export default function PatientRegistrationPage() {
           </div>
         )}
       </Panel>
+
+      <NewPatientDrawer
+        open={newOpen}
+        hospitalId={hospitalId}
+        onClose={() => setNewOpen(false)}
+        onCreated={(p: CreatedPatient) => { setPatient(null); setMrn(p.mrn || 'registered'); }}
+      />
     </div>
   );
 }

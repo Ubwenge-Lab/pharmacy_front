@@ -12,6 +12,7 @@ import { buildProfilePayload } from '@/lib/profilePayload';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import { BellIcon, EyeIcon, EyeSlashIcon, LockClosedIcon, UserCircleIcon } from '@heroicons/react/24/outline';
 import { PageHeading } from '@/components/patient/PatientShell';
+import PatientAccountActions from '@/components/patient/PatientAccountActions';
 import PageHeader from '@/components/shell/PageHeader';
 import { Button, Field, Input, Panel, Tabs, Textarea } from '@/components/ui';
 
@@ -355,6 +356,8 @@ export default function PatientProfilePage() {
               </Button>
             </div>
           </Panel>
+
+          <PatientAccountActions />
         </form>
       )}
 

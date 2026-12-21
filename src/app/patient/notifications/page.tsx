@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import api, { unwrapData } from '@/lib/api';
 import toast from 'react-hot-toast';
+import { normType, textOr, humanizeType } from '@/lib/notificationType';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import {
   BellIcon,
@@ -48,7 +49,8 @@ interface Notification {
   createdAt: string;
 }
 
-const categoryOf = (type: string): Exclude<Category, 'all'> => {
+const categoryOf = (rawType: string): Exclude<Category, 'all'> => {
+  const type = normType(rawType);
   if (type.startsWith('ORDER_')) return 'orders';
   if (type.startsWith('PRESCRIPTION_')) return 'prescriptions';
   return 'alerts';
@@ -67,7 +69,8 @@ const readable = (message: string) =>
     )
     .replace(/RWF\s*(\d[\d,]*)/g, (_, n: string) => formatCurrency(Number(n.replace(/,/g, ''))));
 
-const iconOf = (type: string) => {
+const iconOf = (rawType: string) => {
+  const type = normType(rawType);
   if (type === 'ORDER_OUT_FOR_DELIVERY') return TruckIcon;
   if (type.startsWith('ORDER_')) return ShoppingCartIcon;
   if (type === 'PRESCRIPTION_APPROVED') return CheckCircleIcon;
@@ -246,11 +249,11 @@ export default function PatientNotificationsPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
                     <p className={'truncate text-[12.5px] ' + (n.isRead ? 'text-ink' : 'font-semibold text-ink')}>
-                      {n.title}
+                      {textOr(n.title, humanizeType(n.type))}
                     </p>
                     {!n.isRead && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-label="unread" />}
                   </div>
-                  <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">{readable(n.message)}</p>
+                  <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">{readable(textOr(n.message))}</p>
                   <p className="mt-0.5 text-[10.5px] text-muted">{when(n.createdAt)}</p>
                 </div>
 

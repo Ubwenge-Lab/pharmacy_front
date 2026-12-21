@@ -15,8 +15,10 @@ import {
   CheckCircleIcon,
   UserGroupIcon,
   ArrowPathIcon,
+  DocumentTextIcon,
 } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
+import { normType, staffNotificationHref, textOr, humanizeType } from '@/lib/notificationType';
 import { POLLING_INTERVAL_MS } from '@/lib/constants';
 import { Button, EmptyState, Panel, Tabs } from '@/components/ui';
 
@@ -39,7 +41,8 @@ interface Notification {
   orderId?: string;
 }
 
-const typeOf = (type: string) => {
+const typeOf = (rawType: string) => {
+  const type = normType(rawType);
   if (['ORDER_PLACED', 'ORDER_ACCEPTED', 'ORDER_CANCELLED', 'ORDER_COMPLETED'].includes(type)) return 'order';
   if (['LOW_STOCK', 'OUT_OF_STOCK', 'INVENTORY_UPDATED'].includes(type)) return 'inventory';
   return 'other';
@@ -67,7 +70,7 @@ export default function PharmacyNotificationsPage() {
       setNotifications(
         raw.map((n: any) => {
           const matchesOutOfStock =
-            n.title?.toLowerCase().includes('out of stock') || n.message?.toLowerCase().includes('out of stock');
+            String(n.title ?? '').toLowerCase().includes('out of stock') || String(n.message ?? '').toLowerCase().includes('out of stock');
           return { ...n, type: matchesOutOfStock ? 'OUT_OF_STOCK' : n.type, orderId: n.orderId ?? undefined };
         }),
       );
@@ -108,7 +111,9 @@ export default function PharmacyNotificationsPage() {
   };
 
   const iconFor = (type: string) => {
-    switch (type) {
+    switch (normType(type)) {
+      case 'PRESCRIPTION_REQUEST_RECEIVED':
+        return DocumentTextIcon;
       case 'ORDER_PLACED':
       case 'ORDER_ACCEPTED':
       case 'ORDER_CANCELLED':
@@ -208,13 +213,14 @@ export default function PharmacyNotificationsPage() {
         <Panel className="divide-y divide-rule overflow-hidden">
           {visible.map((n) => {
             const Icon = iconFor(n.type);
-            const clickable = Boolean(n.orderId);
+            const href = staffNotificationHref(n, (id) => `/pharmacy/orders/${id}`);
+            const clickable = Boolean(href);
             return (
               <button
                 key={n.id}
                 onClick={() => {
                   if (!n.isRead) markAsRead(n.id);
-                  if (n.orderId) router.push(`/pharmacy/orders/${n.orderId}`);
+                  if (href) router.push(href);
                 }}
                 className={
                   'flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left transition-colors ' +
@@ -237,13 +243,13 @@ export default function PharmacyNotificationsPage() {
                         'truncate text-[12.5px] ' + (n.isRead ? 'text-ink' : 'font-semibold text-ink')
                       }
                     >
-                      {n.title}
+                      {textOr(n.title, humanizeType(n.type))}
                     </span>
                     {!n.isRead && (
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-label="unread" />
                     )}
                   </span>
-                  <span className="mt-0.5 block text-[11.5px] leading-relaxed text-muted">{n.message}</span>
+                  <span className="mt-0.5 block text-[11.5px] leading-relaxed text-muted">{textOr(n.message)}</span>
                   <span className="mt-0.5 block text-[10.5px] text-muted">{formatTime(n.createdAt)}</span>
                 </span>
 

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
+import { normType, textOr, humanizeType } from '@/lib/notificationType';
 import { POLLING_INTERVAL_MS } from '@/lib/constants';
 import { Button, EmptyState, Panel, Tabs, cn } from '@/components/ui';
 import {
@@ -31,7 +32,7 @@ interface Notification {
 }
 
 const getSeverity = (type: string): Severity => {
-  const t = type.toUpperCase();
+  const t = normType(type);
   if (t.includes('CRITICAL') || t.includes('UNAUTHORIZED') || t.includes('REJECTED') || t.includes('ALERT'))
     return 'critical';
   if (t.includes('WARNING') || t.includes('PENDING') || t.includes('LOW') || t.includes('EXPIRE'))
@@ -57,7 +58,7 @@ const SEVERITY_CHIP: Record<Severity, string> = {
 };
 
 const getNotifIcon = (type: string): React.ElementType => {
-  const t = type.toUpperCase();
+  const t = normType(type);
   if (t.includes('UNAUTHORIZED') || t.includes('SECURITY')) return ShieldExclamationIcon;
   if (t.includes('CPU') || t.includes('SERVER') || t.includes('INFRA')) return ServerStackIcon;
   if (t.includes('DATABASE') || t.includes('DB') || t.includes('BACKUP')) return CircleStackIcon;
@@ -67,7 +68,7 @@ const getNotifIcon = (type: string): React.ElementType => {
 };
 
 const getCategory = (type: string): string => {
-  const t = type.toUpperCase();
+  const t = normType(type);
   if (t.includes('CPU') || t.includes('SERVER') || t.includes('INFRA')) return 'Infrastructure';
   if (t.includes('UNAUTHORIZED') || t.includes('SECURITY')) return 'Security';
   if (t.includes('BACKUP') || t.includes('DATABASE') || t.includes('DB')) return 'Backup';
@@ -236,7 +237,7 @@ export default function SuperAdminNotificationsPage() {
                             n.isRead ? 'font-medium' : 'font-semibold',
                           )}
                         >
-                          {n.title || n.type}
+                          {textOr(n.title, humanizeType(n.type))}
                         </p>
                         {!n.isRead && (
                           <span
@@ -245,7 +246,7 @@ export default function SuperAdminNotificationsPage() {
                           />
                         )}
                       </div>
-                      <p className="mt-0.5 line-clamp-2 text-[11.5px] leading-relaxed text-muted">{n.message}</p>
+                      <p className="mt-0.5 line-clamp-2 text-[11.5px] leading-relaxed text-muted">{textOr(n.message)}</p>
                       <p className="mt-1 text-[10px] text-muted/80">
                         {(severity === 'critical' || severity === 'warning') && (
                           <>
@@ -261,7 +262,7 @@ export default function SuperAdminNotificationsPage() {
 
                     <button
                       onClick={() => handleDelete(n.id)}
-                      aria-label={`Delete notification: ${n.title || n.type}`}
+                      aria-label={`Delete notification: ${textOr(n.title, humanizeType(n.type))}`}
                       className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-control text-muted/60 opacity-0 transition-all hover:bg-accent-wash hover:text-alert focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action group-hover:opacity-100"
                     >
                       <TrashIcon className="h-3.5 w-3.5" aria-hidden />

@@ -13,6 +13,8 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
+import axios from 'axios';
+import { useTranslation } from 'react-i18next';
 import { getErrorMessage } from '@/lib/errorHandler';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import {
@@ -31,7 +33,9 @@ import {
 interface QueueItem {
   id: string;
   status: string;
-  aiProcessingStatus: string;
+  aiProcessingStatus?: string | null;
+  rejectionReason?: string | null;
+  reviewedAt?: string | null;
   aiProcessingError?: string | null;
   fileName?: string | null;
   fileType?: string | null;
@@ -81,7 +85,15 @@ const AI_COLORS: Record<string, string> = {
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
+const REASON_MAX = 500;
+
 export default function PrescriptionQueuePage() {
+  const { t } = useTranslation();
+  const [rejectStep, setRejectStep] = useState<'closed' | 'reason' | 'confirm'>('closed');
+  const [reason, setReason] = useState('');
+  const [reasonError, setReasonError] = useState('');
+  const [rejectError, setRejectError] = useState('');
+  const [rejecting, setRejecting] = useState(false);
   const [items, setItems] = useState<QueueItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('');
@@ -108,6 +120,10 @@ export default function PrescriptionQueuePage() {
 
   const openDetail = (item: QueueItem) => {
   setSelected(item);
+  setRejectStep('closed');
+  setReason('');
+  setReasonError('');
+  setRejectError('');
   // Pre-fill from AI extraction (or matched meds), falling back to manual entry
   setEditable(
   item.prescriptionMedications.length > 0
@@ -169,6 +185,48 @@ export default function PrescriptionQueuePage() {
   }
   };
 
+  const startReject = () => {
+  setRejectError('');
+  setReasonError('');
+  setRejectStep('reason');
+  };
+
+  const continueReject = () => {
+  if (!reason.trim()) { setReasonError(t('rxReview.reasonRequired')); return; }
+  setReasonError('');
+  setRejectStep('confirm');
+  };
+
+  const submitReject = async () => {
+  if (!selected || rejecting) return;
+  const trimmed = reason.trim();
+  if (!trimmed) { setRejectStep('reason'); setReasonError(t('rxReview.reasonRequired')); return; }
+  setRejecting(true);
+  setRejectError('');
+  try {
+  await api.put(`/prescriptions/${selected.id}/status`, {
+  status: 'REJECTED',
+  rejectionReason: trimmed,
+  });
+  toast.success(t('rxReview.success'));
+  setSelected(null);
+  setRejectStep('closed');
+  setReason('');
+  load();
+  } catch (e) {
+  if (axios.isAxiosError(e) && e.response?.status === 403) {
+  setRejectError(t('rxReview.forbidden'));
+  } else if (axios.isAxiosError(e) && !e.response) {
+  setRejectError(t('rxReview.network'));
+  } else {
+  setRejectError(axios.isAxiosError(e) ? (e.response?.data?.message && typeof e.response.data.message === 'string' ? e.response.data.message : t('rxReview.failed')) : t('rxReview.failed'));
+  }
+  setRejectStep('reason');
+  } finally {
+  setRejecting(false);
+  }
+  };
+
   // ── Detail view ───────────────────────────────────────────────────────────
 
   if (selected) {
@@ -184,9 +242,11 @@ export default function PrescriptionQueuePage() {
   <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${STATUS_COLORS[selected.status] ?? 'bg-canvas'}`}>
   {selected.status}
   </span>
+  {selected.aiProcessingStatus?.trim() && (
   <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${AI_COLORS[selected.aiProcessingStatus] ?? 'bg-canvas'}`}>
   AI: {selected.aiProcessingStatus}
   </span>
+  )}
   <span className="text-muted">
   {selected.patient.firstName} {selected.patient.lastName} · {selected.patient.phone}
   </span>
@@ -199,6 +259,15 @@ export default function PrescriptionQueuePage() {
   )}
   {selected.notes && (
   <p className="text-sm text-muted mt-2 italic">"{selected.notes}"</p>
+  )}
+  {selected.status === 'REJECTED' && (
+  <div className="mt-3 rounded-control border border-rule bg-accent-wash p-3" data-testid="rejection-banner">
+  <p className="text-xs font-semibold text-accent">{t('rxReview.rejectedReason')}</p>
+  <p className="mt-1 text-sm text-ink">{selected.rejectionReason?.trim() || t('rxReview.noReason')}</p>
+  {selected.reviewedAt && (
+  <p className="mt-1 text-xs text-muted">{t('rxReview.rejectedOn', { date: new Date(selected.reviewedAt).toLocaleString() })}</p>
+  )}
+  </div>
   )}
   </div>
 
@@ -290,6 +359,65 @@ export default function PrescriptionQueuePage() {
   </button>
   </div>
   </div>
+
+  {selected.status === 'PENDING' && (
+  <div className="bg-tile rounded-tile border border-rule p-5">
+  {rejectStep === 'closed' && (
+  <button
+  onClick={startReject}
+  disabled={saving}
+  className="min-h-10 rounded-control border border-accent px-4 text-sm font-semibold text-accent hover:bg-accent-wash disabled:opacity-50"
+  >
+  {t('rxReview.reject')}
+  </button>
+  )}
+  {rejectStep === 'reason' && (
+  <div className="space-y-2">
+  <h2 className="font-semibold text-ink">{t('rxReview.rejectTitle')}</h2>
+  <label htmlFor="reject-reason" className="block text-sm font-medium text-ink">{t('rxReview.reasonLabel')} *</label>
+  <textarea
+  id="reject-reason"
+  value={reason}
+  maxLength={REASON_MAX}
+  rows={3}
+  onChange={(e) => { setReason(e.target.value); if (reasonError) setReasonError(''); }}
+  placeholder={t('rxReview.reasonPlaceholder')}
+  aria-invalid={!!reasonError}
+  className="w-full rounded-control border border-rule bg-canvas px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-action"
+  />
+  <div className="flex justify-between text-xs text-muted">
+  <span>{t('rxReview.reasonHint')}</span>
+  <span>{reason.length}/{REASON_MAX}</span>
+  </div>
+  {reasonError && <p role="alert" className="text-xs text-accent">{reasonError}</p>}
+  {rejectError && <p role="alert" className="text-sm text-accent">{rejectError}</p>}
+  <div className="flex gap-2 pt-1">
+  <button onClick={continueReject} className="min-h-10 rounded-control bg-accent px-4 text-sm font-semibold text-white hover:opacity-90">
+  {t('rxReview.continue')}
+  </button>
+  <button onClick={() => { setRejectStep('closed'); setReasonError(''); setRejectError(''); }} className="min-h-10 rounded-control border border-rule px-4 text-sm text-muted hover:text-ink">
+  {t('rxReview.cancel')}
+  </button>
+  </div>
+  </div>
+  )}
+  {rejectStep === 'confirm' && (
+  <div className="space-y-2" role="alertdialog" aria-labelledby="reject-confirm-title">
+  <h2 id="reject-confirm-title" className="font-semibold text-ink">{t('rxReview.confirmTitle')}</h2>
+  <p className="text-sm text-muted">{t('rxReview.confirmBody')}</p>
+  <p className="rounded-control bg-canvas p-2 text-sm text-ink">{reason.trim()}</p>
+  <div className="flex gap-2 pt-1">
+  <button onClick={submitReject} disabled={rejecting} className="min-h-10 rounded-control bg-accent px-4 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50">
+  {rejecting ? t('rxReview.rejecting') : t('rxReview.confirmAction')}
+  </button>
+  <button onClick={() => setRejectStep('reason')} disabled={rejecting} className="min-h-10 rounded-control border border-rule px-4 text-sm text-muted hover:text-ink disabled:opacity-50">
+  {t('rxReview.back')}
+  </button>
+  </div>
+  </div>
+  )}
+  </div>
+  )}
   </div>
   );
   }
@@ -308,7 +436,7 @@ export default function PrescriptionQueuePage() {
   ]}
   actions={
   <div className="flex gap-1.5" role="tablist" aria-label="Status">
-  {['', 'PENDING', 'APPROVED'].map((s) => (
+  {['', 'PENDING', 'APPROVED', 'REJECTED'].map((s) => (
   <button
   key={s || 'all'}
   role="tab"
@@ -316,7 +444,7 @@ export default function PrescriptionQueuePage() {
   onClick={() => { setStatusFilter(s); load(s); }}
   className={`min-h-8 rounded-full px-3 text-[11px] font-semibold transition-colors ${statusFilter === s ? 'bg-wash text-action' : 'border border-rule bg-tile text-muted hover:text-ink'}`}
   >
-  {s ? s.charAt(0) + s.slice(1).toLowerCase() : 'All'}
+  {s === 'REJECTED' ? t('rxReview.filterRejected') : s ? s.charAt(0) + s.slice(1).toLowerCase() : 'All'}
   </button>
   ))}
   </div>
@@ -345,9 +473,11 @@ export default function PrescriptionQueuePage() {
   <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${STATUS_COLORS[item.status] ?? 'bg-canvas'}`}>
   {item.status}
   </span>
+  {item.aiProcessingStatus?.trim() && (
   <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${AI_COLORS[item.aiProcessingStatus] ?? 'bg-canvas'}`}>
   AI: {item.aiProcessingStatus}
   </span>
+  )}
   <span className="text-sm font-medium text-ink">
   {item.patient.firstName} {item.patient.lastName}
   </span>
@@ -359,6 +489,9 @@ export default function PrescriptionQueuePage() {
   <div className="mt-2 flex items-center gap-2">
   <DocumentTextIcon className="w-4 h-4 text-muted/60" />
   <span className="text-xs text-muted truncate">{item.fileName}</span>
+  {item.status === 'REJECTED' && item.rejectionReason && (
+  <span className="text-xs text-accent truncate">{item.rejectionReason}</span>
+  )}
   {item.prescriptionMedications.length > 0 && (
   <span className="text-xs text-action ml-auto">
   {item.prescriptionMedications.length} medication(s) extracted

@@ -3,6 +3,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import Link from 'next/link';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { SUPPORT_EMAIL } from '@/lib/constants';
 
@@ -142,6 +143,10 @@ export default function AuthShell({
 
         <div className="auth-bottom">
           <span>MOH &amp; Rwanda FDA aligned</span>
+          <span className="auth-legal">
+            <Link href="/privacy">Privacy</Link>
+            <Link href="/terms">Terms</Link>
+          </span>
           <span>{version}</span>
         </div>
       </div>

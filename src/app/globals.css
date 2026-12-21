@@ -806,3 +806,17 @@ body {
 .auth-linkbtn:hover { text-decoration: underline; }
 .auth-linkbtn:disabled { opacity: 0.5; cursor: not-allowed; }
 .auth-linkbtn:focus-visible { outline: 2px solid rgba(31, 93, 76, 0.45); outline-offset: 2px; border-radius: 4px; }
+
+/* Public legal pages (/privacy, /terms) */
+.lg-main { padding-top: 40px; padding-bottom: 72px; max-width: 760px; }
+.lg-banner { border: 1px solid var(--color-amber, #8A6A1F); color: var(--color-amber, #8A6A1F); background: #FFFDF9; border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 600; }
+.lg-h1 { font-family: var(--font-display, Georgia, serif); font-weight: 500; font-size: 40px; letter-spacing: -0.02em; margin: 28px 0 6px; color: var(--color-ink, #1B211C); }
+.lg-lang { font-size: 13px; color: var(--color-muted, #5B6670); margin: 0 0 28px; }
+.lg-body h2 { font-family: var(--font-display, Georgia, serif); font-weight: 500; font-size: 24px; margin: 36px 0 10px; padding-top: 20px; border-top: 1px solid var(--color-rule, #E6E1D6); color: var(--color-ink, #1B211C); }
+.lg-body p, .lg-body li { font-size: 16px; line-height: 1.7; color: var(--color-ink, #1B211C); }
+.lg-body ul { padding-left: 22px; margin: 8px 0 12px; list-style: disc; }
+.lg-body li { margin-bottom: 6px; }
+.lg-body a { color: var(--color-action, #1F5D4C); text-decoration: underline; }
+.lg-tbc { background: #F3EAD3; color: var(--color-amber, #8A6A1F); padding: 0 4px; border-radius: 3px; font-weight: 600; }
+.auth-legal a { color: inherit; text-decoration: underline; }
+.auth-legal { display: inline-flex; gap: 12px; }

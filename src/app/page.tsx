@@ -490,6 +490,11 @@ export default function Home() {
             <Link href="/signup">Create account</Link>
             <a href={`mailto:${SUPPORT_EMAIL}`}>Contact</a>
           </div>
+          <div>
+            <h4>Legal</h4>
+            <Link href="/privacy">Privacy policy</Link>
+            <Link href="/terms">Terms of use</Link>
+          </div>
         </div>
 
         <div className="lp-base">

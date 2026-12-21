@@ -142,7 +142,7 @@ export default function AuthShell({
         </div>
 
         <div className="auth-bottom">
-          <span>MOH &amp; Rwanda FDA aligned</span>
+          <span>Working towards Rwanda MOH and Rwanda FDA alignment</span>
           <span className="auth-legal">
             <Link href="/privacy">Privacy</Link>
             <Link href="/terms">Terms</Link>

@@ -244,7 +244,7 @@ export default function Home() {
               </div>
 
               <div className="lp-gov">
-                <p>Kigali &amp; nationwide · MOH &amp; Rwanda FDA aligned · Hospital, pharmacy &amp; patient portals</p>
+                <p>Kigali &amp; nationwide · Working towards Rwanda MOH and Rwanda FDA alignment · Hospital, pharmacy &amp; patient portals</p>
                 <span>One facility · One scope</span>
               </div>
             </div>
@@ -409,7 +409,7 @@ export default function Home() {
                     <path d="M7.5 2v11M2 7.5h11" />
                   </svg>
                 </span>
-                <b>MOH &amp; Rwanda FDA aligned</b>
+                <b>Working towards Rwanda MOH and Rwanda FDA alignment</b>
                 <span>Registration and licensing reflected in the flow</span>
               </div>
               <div className="lp-tile">

@@ -28,6 +28,27 @@ import {
   TrashIcon,
 } from '@heroicons/react/24/outline';
 
+/** Branch name and linked-scan chips; each renders only when the server sent it. */
+function RequestMeta({ item }: { item: { branch?: { name?: string } | null; scans?: { createdAt: string }[] | null } }) {
+  const branchName = item.branch?.name?.trim();
+  const scanCount = Array.isArray(item.scans) ? item.scans.length : 0;
+  if (!branchName && scanCount === 0) return null;
+  return (
+    <>
+      {branchName && (
+        <span data-testid="rx-branch" className="px-2.5 py-1 rounded-full text-xs font-medium bg-canvas text-ink border border-rule">
+          {branchName}
+        </span>
+      )}
+      {scanCount > 0 && (
+        <span data-testid="rx-scan" className="px-2.5 py-1 rounded-full text-xs font-medium bg-wash text-action">
+          {scanCount > 1 ? `Scans attached (${scanCount})` : 'Scan attached'}
+        </span>
+      )}
+    </>
+  );
+}
+
 // ─── Types ──────────────────────────────────────────────────────────────────
 
 interface QueueItem {
@@ -42,6 +63,10 @@ interface QueueItem {
   fileUrl?: string | null;
   notes?: string | null;
   createdAt: string;
+  /** from GET /prescriptions/branch: absent on older back-ends, null when the Rx has no branch */
+  branch?: { id: string; name: string } | null;
+  /** live scans linked to the prescription, newest first */
+  scans?: { id: string; createdAt: string }[] | null;
   patient: { id: string; firstName: string; lastName: string; phone: string };
   prescriptionMedications: {
   id: string;
@@ -247,6 +272,7 @@ export default function PrescriptionQueuePage() {
   AI: {selected.aiProcessingStatus}
   </span>
   )}
+  <RequestMeta item={selected} />
   <span className="text-muted">
   {selected.patient.firstName} {selected.patient.lastName} · {selected.patient.phone}
   </span>
@@ -478,6 +504,7 @@ export default function PrescriptionQueuePage() {
   AI: {item.aiProcessingStatus}
   </span>
   )}
+  <RequestMeta item={item} />
   <span className="text-sm font-medium text-ink">
   {item.patient.firstName} {item.patient.lastName}
   </span>

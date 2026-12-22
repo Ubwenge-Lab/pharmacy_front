@@ -2,14 +2,14 @@ import type { Metadata } from 'next';
 import { canonicalFor } from '@/lib/siteMeta';
 import BranchClient from './BranchClient';
 
-export const metadata: Metadata = {
+const BASE_META: Metadata = {
   title: 'Pharmacy branch — E-Vuze',
   description: 'Address, opening hours and directions for a pharmacy branch on E-Vuze. No account needed to look.',
 };
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  return { ...metadata, ...canonicalFor(`/find/branch/${encodeURIComponent(id)}`) };
+  return { ...BASE_META, ...canonicalFor(`/find/branch/${encodeURIComponent(id)}`) };
 }
 
 export default async function BranchPage({ params }: { params: Promise<{ id: string }> }) {

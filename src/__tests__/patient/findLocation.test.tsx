@@ -33,7 +33,7 @@ describe('Find medicine location handling', () => {
 
   test('"Use my location" never writes coordinates to the server', async () => {
     render(<FindMedicinePage />);
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'amoxicillin' } });
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'amoxicillin' } });
     fireEvent.click(screen.getByRole('button', { name: /use my location/i }));
     await waitFor(() => expect(mockGet).toHaveBeenCalled());
     expect(mockGet.mock.calls[0][0]).toContain('lat=-1.95');

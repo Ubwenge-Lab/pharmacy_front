@@ -314,6 +314,16 @@ export const fr = {
     reviewItems: 'Vérifier vos articles sélectionnés',
     suggestedMeds: 'Explorez les médicaments suggérés ci-dessous :',
   },
+  medicineSearch: {
+    loading: 'Chargement des suggestions…',
+    none: 'Aucune suggestion',
+    notStocked: 'Non disponible à proximité',
+    clear: 'Effacer la recherche',
+    recent: 'Recherches récentes',
+    clearRecent: "Effacer l'historique",
+    count: '{{count}} suggestions',
+    recentCount: '{{count}} recherches récentes',
+  },
   medications: {
     title: 'Rechercher des médicaments',
     subtitle: 'Trouvez des médicaments dans toutes les pharmacies',

@@ -320,6 +320,16 @@ export const en = {
     reviewItems: 'Review your selected items',
     suggestedMeds: 'Explore the suggested medications below:',
   },
+  medicineSearch: {
+    loading: 'Loading suggestions…',
+    none: 'No suggestions',
+    notStocked: 'Not stocked nearby',
+    clear: 'Clear search',
+    recent: 'Recent searches',
+    clearRecent: 'Clear recent',
+    count: '{{count}} suggestions',
+    recentCount: '{{count}} recent searches',
+  },
   medications: {
     title: 'Search Medications',
     subtitle: 'Find medications across all pharmacies',

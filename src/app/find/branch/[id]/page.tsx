@@ -4,6 +4,8 @@ import BranchClient from './BranchClient';
 
 const BASE_META: Metadata = {
   title: 'Pharmacy branch — E-Vuze',
+  // Client-rendered only (the server sends no branch content), so keep it out of the index.
+  robots: { index: false, follow: true },
   description: 'Address, opening hours and directions for a pharmacy branch on E-Vuze. No account needed to look.',
 };
 

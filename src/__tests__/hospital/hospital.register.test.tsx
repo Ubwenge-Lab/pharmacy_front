@@ -12,6 +12,7 @@ const mockRedirect = jest.fn((url: string) => {
 });
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
+  useSearchParams: () => new URLSearchParams(),
   redirect: (url: string) => mockRedirect(url),
 }));
 jest.mock('@/lib/api', () => ({ __esModule: true, default: { post: jest.fn() } }));

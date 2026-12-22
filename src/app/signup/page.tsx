@@ -1,9 +1,10 @@
 // src/app/signup/page.tsx
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { safeNextPath, withNext } from '@/lib/safeNext';
 import toast from 'react-hot-toast';
 import api from '@/lib/api';
 import { getErrorMessage } from '@/lib/errorHandler';
@@ -50,8 +51,9 @@ const FACILITY_COPY: Record<Facility, { title: string; line: string; noun: strin
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export default function SignupPage() {
+function SignupInner() {
   const router = useRouter();
+  const next = safeNextPath(useSearchParams()?.get('next'));
   const patientEnabled = isPatientEnabled();
 
   const [view, setView] = useState<View>(patientEnabled ? 'patient' : 'facility-pick');
@@ -222,7 +224,7 @@ export default function SignupPage() {
 
   const signInFoot = (
     <div className="auth-card-foot">
-      Already have an account? <Link href="/login">Sign in</Link>
+      Already have an account? <Link href={withNext('/login', next)}>Sign in</Link>
     </div>
   );
 
@@ -389,7 +391,7 @@ export default function SignupPage() {
             Enter verification code
           </Link>
           <div className="auth-card-foot">
-            <Link href="/login">Sign in</Link>
+            <Link href={withNext('/login', next)}>Sign in</Link>
           </div>
           <div className="auth-note">
             Doctors, nurses, receptionists, pharmacists and cashiers do not register here. Once approved, you create their accounts from your own dashboard.
@@ -449,5 +451,13 @@ function Field({
         </p>
       )}
     </div>
+  );
+}
+
+export default function SignupPage() {
+  return (
+    <Suspense fallback={null}>
+      <SignupInner />
+    </Suspense>
   );
 }

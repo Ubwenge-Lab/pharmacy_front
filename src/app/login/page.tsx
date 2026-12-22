@@ -1,5 +1,6 @@
 // src/app/login/page.tsx
 
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import AuthShell from '@/components/auth/AuthShell';
 import LoginForm from './LoginForm';
@@ -29,7 +30,9 @@ export default function LoginPage() {
         steps: ['Prescribed', 'Verified', 'Dispensed'],
       }}
     >
-      <LoginForm />
+      <Suspense fallback={null}>
+        <LoginForm />
+      </Suspense>
     </AuthShell>
   );
 }

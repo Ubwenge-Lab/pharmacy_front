@@ -52,7 +52,7 @@ describe('footer links', () => {
   });
 
   it('landing page footer links to privacy and terms', () => {
-    const src = fs.readFileSync(path.join(process.cwd(), 'src/app/page.tsx'), 'utf8');
+    const src = fs.readFileSync(path.join(process.cwd(), 'src/app/LandingClient.tsx'), 'utf8');
     expect(src).toContain('href="/privacy"');
     expect(src).toContain('href="/terms"');
   });

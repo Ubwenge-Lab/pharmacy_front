@@ -300,6 +300,16 @@ export const rw = {
     noMedicationsMatch: 'Nta miti iboneka ihuye n\'ubuguzi bwawe',
     goBack: 'Subira Inyuma',
   },
+  medicineSearch: {
+    loading: 'Turimo gushaka ibyifuzo…',
+    none: 'Nta bitekerezo',
+    notStocked: 'Ntibiboneka hafi',
+    clear: 'Siba ibyashakishijwe',
+    recent: 'Ibyashakishijwe vuba',
+    clearRecent: 'Siba ibyashakishijwe vuba',
+    count: 'Ibitekerezo {{count}}',
+    recentCount: 'Ibyashakishijwe vuba {{count}}',
+  },
   medications: {
     title: 'Shakisha Imiti',
     subtitle: 'Shakisha imiti muri amafarimasi yose',

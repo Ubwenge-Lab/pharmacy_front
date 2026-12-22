@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import api from '@/lib/api';
 import { fetchDeliveryQuote, type DeliveryQuote } from '@/lib/availabilityApi';
+import MedicineSearchBox from '@/components/patient/MedicineSearchBox';
+import { rememberSearch } from '@/lib/recentMedicineSearches';
 import { PageHeading } from '@/components/patient/PatientShell';
 import { Button, Input, Panel } from '@/components/ui';
 import { MagnifyingGlassIcon, MapPinIcon, TruckIcon, ShoppingBagIcon } from '@heroicons/react/24/outline';
@@ -89,6 +91,7 @@ export default function FindMedicinePage() {
   };
 
   const search = useCallback(async (term: string, lat = origin.lat, lng = origin.lng) => {
+    rememberSearch(term);
     setLoading(true);
     setSearched(true);
     try {
@@ -173,16 +176,14 @@ export default function FindMedicinePage() {
 
       <Panel className="p-3">
         <form onSubmit={submit} className="flex flex-wrap gap-2">
-          <div className="relative min-w-[220px] flex-1">
-            <MagnifyingGlassIcon className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
-            <Input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Amoxicillin, metformin, insulin…"
-              aria-label="Medicine name"
-              className="pl-8"
-            />
-          </div>
+          <MedicineSearchBox
+            className="min-w-[220px] flex-1"
+            value={query}
+            onChange={setQuery}
+            onSelect={(text) => void search(text)}
+            placeholder="Amoxicillin, metformin, insulin…"
+            ariaLabel="Medicine name"
+          />
           <Button type="submit" disabled={loading}>
             {loading ? 'Searching…' : 'Search'}
           </Button>

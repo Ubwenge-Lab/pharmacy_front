@@ -23,6 +23,8 @@ import { PharmacyLocation, DEFAULT_CENTER, DEFAULT_ZOOM } from '@/features/map/p
 import { useGeolocation } from '@/hooks/useGeolocation';
 import { Medication } from '@/types';
 import { PageHeading } from '@/components/patient/PatientShell';
+import MedicineSearchBox from '@/components/patient/MedicineSearchBox';
+import { rememberSearch } from '@/lib/recentMedicineSearches';
 import { Button, Input, Panel, Tabs } from '@/components/ui';
 
 // Leaflet must never touch SSR – dynamic import is mandatory
@@ -93,9 +95,13 @@ export default function SearchPage() {
       }))
     : [];
 
-  const handleSearch = async (e: React.FormEvent) => {
+  const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    const q = searchQuery.trim();
+    void runSearch(searchQuery);
+  };
+
+  const runSearch = async (term: string) => {
+    const q = term.trim();
     if (!q) return;
 
     if (activeTab === 'pharmacies') {
@@ -116,7 +122,8 @@ export default function SearchPage() {
     setMedLoading(true);
     setSearched(true);
     try {
-      const res = await api.get(`/medications/search?query=${q}`);
+      rememberSearch(q);
+      const res = await api.get(`/medications/search?query=${encodeURIComponent(q)}`);
       setMedications(res.data);
       if (!res.data.length) toast.error(t('errors.noMedicationsFound'));
     } catch {
@@ -197,6 +204,16 @@ export default function SearchPage() {
       {/* Search bar */}
       <Panel className="p-2.5">
         <form onSubmit={handleSearch} className="flex gap-2">
+          {activeTab === 'medications' ? (
+            <MedicineSearchBox
+              className="flex-1"
+              value={searchQuery}
+              onChange={setSearchQuery}
+              onSelect={(text) => void runSearch(text)}
+              placeholder={t('search.searchPlaceholder', 'Medicine name')}
+              ariaLabel={t('common.search', 'Search')}
+            />
+          ) : (
           <div className="relative flex-1">
             <MagnifyingGlassIcon className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
             <Input
@@ -211,6 +228,7 @@ export default function SearchPage() {
               className="pl-8"
             />
           </div>
+          )}
           <Button type="submit" className="shrink-0">
             {t('common.search', 'Search')}
           </Button>

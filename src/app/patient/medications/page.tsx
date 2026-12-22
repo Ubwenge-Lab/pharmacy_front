@@ -11,6 +11,8 @@ import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import toast from 'react-hot-toast';
 import { MagnifyingGlassIcon, ShoppingCartIcon } from '@heroicons/react/24/outline';
 import { formatCurrency } from '@/lib/currency';
+import MedicineSearchBox from '@/components/patient/MedicineSearchBox';
+import { rememberSearch } from '@/lib/recentMedicineSearches';
 import { PageHeading } from '@/components/patient/PatientShell';
 import { Button, EmptyState, Input, Panel, Tag } from '@/components/ui';
 
@@ -51,10 +53,15 @@ export default function SearchMedications() {
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
 
-  const handleSearch = async (e: React.FormEvent) => {
+  const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    const q = query.trim();
+    void runSearch(query);
+  };
+
+  const runSearch = async (term: string) => {
+    const q = term.trim();
     if (!q) return;
+    rememberSearch(q);
 
     setLoading(true);
     setSearched(true);
@@ -94,20 +101,15 @@ export default function SearchMedications() {
 
       <Panel className="p-2.5">
         <form onSubmit={handleSearch} className="flex gap-2">
-          <div className="relative flex-1">
-            <MagnifyingGlassIcon
-              className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
-              aria-hidden
-            />
-            <Input
-              id="searchMedications"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              aria-label={t('medications.searchLabel', 'Search medicines')}
-              placeholder={t('medications.searchShort', 'Medicine name')}
-              className="pl-8"
-            />
-          </div>
+          <MedicineSearchBox
+            id="searchMedications"
+            className="flex-1"
+            value={query}
+            onChange={setQuery}
+            onSelect={(text) => void runSearch(text)}
+            ariaLabel={t('medications.searchLabel', 'Search medicines')}
+            placeholder={t('medications.searchShort', 'Medicine name')}
+          />
           <Button type="submit" loading={loading} className="shrink-0">
             {loading ? t('medications.searching', 'Searching') : t('common.search', 'Search')}
           </Button>

@@ -87,10 +87,11 @@ describe('Landing page', () => {
     expect(within(panel).queryByRole('link', { name: /Create a patient account/i })).toBeNull();
   });
 
-  test('first action for a visitor: Find medicine near you routes to sign-up', () => {
+  test('first action for a visitor: Find medicine near you opens the public /find page, no account needed', () => {
     render(<Home />);
     const cta = screen.getByRole('link', { name: /Find medicine near you/i });
-    expect(cta).toHaveAttribute('href', '/signup');
+    expect(cta).toHaveAttribute('href', '/find');
+    expect(screen.getByText('No account needed to look.')).toBeInTheDocument();
   });
 
   test('Android beta link uses the request URL (mailto fallback) and no store badge', () => {

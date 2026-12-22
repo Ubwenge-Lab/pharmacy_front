@@ -15,8 +15,8 @@ import { MagnifyingGlassIcon, MapPinIcon, TruckIcon, ShoppingBagIcon } from '@he
  *
  * "Which pharmacy near me has this, how far, how much, can it come to me?"
  * Answers come from GET /availability, which joins stock to geography. The
- * location is only sent after an explicit tap, and the server only stores it
- * when the request carries consent.
+ * location is only sent after an explicit tap, with the search request, and is
+ * never stored server-side.
  *
  * Ordering here is deliberately plain: a single line item, cash on pickup or
  * delivery. Prepaid mobile money needs the Flutterwave keys, so this screen
@@ -40,6 +40,8 @@ interface AvailabilityRow {
   deliveryEligible: boolean;
 }
 
+const LOCATION_NOTE = 'Your location is used for this search only and is not saved.';
+
 const KIGALI_CENTRE: [number, number] = [-1.9441, 30.0619];
 
 export default function FindMedicinePage() {
@@ -49,11 +51,10 @@ export default function FindMedicinePage() {
   const [nearest, setNearest] = useState<AvailabilityRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
-  const [origin, setOrigin] = useState<{ lat: number; lng: number; label: string; consented: boolean }>({
+  const [origin, setOrigin] = useState<{ lat: number; lng: number; label: string }>({
     lat: KIGALI_CENTRE[0],
     lng: KIGALI_CENTRE[1],
     label: 'Kigali centre',
-    consented: false,
   });
   const [locating, setLocating] = useState(false);
 
@@ -70,18 +71,12 @@ export default function FindMedicinePage() {
     }
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
-      async (position) => {
+      (position) => {
         const lat = position.coords.latitude;
         const lng = position.coords.longitude;
-        setOrigin({ lat, lng, label: 'your current location', consented: true });
-        try {
-          // Consent is explicit: the tap is the permission, and the server only
-          // stores the point when this flag is true.
-          await api.patch('/availability/location', { lat, lng, consent: true });
-        } catch {
-          // A failed store does not block the search; the search itself does not
-          // persist location.
-        }
+        setOrigin({ lat, lng, label: 'your current location' });
+        // The position stays in this component's memory and is sent only with
+        // the search request. It is never written to the server.
         setLocating(false);
         if (query.trim().length >= 2) void search(query.trim(), lat, lng);
       },
@@ -171,7 +166,7 @@ export default function FindMedicinePage() {
         lede="See which pharmacy near you has it in stock, what it costs, and whether it can come to you."
         facts={[
           { label: 'Searching around', value: origin.label },
-          { label: 'Location', value: origin.consented ? 'Saved with consent' : 'Not saved' },
+          { label: 'Location', value: 'Not saved' },
           { label: 'Branches in stock', value: searched && !loading ? String(rows.length) : '-' },
         ]}
       />
@@ -197,7 +192,7 @@ export default function FindMedicinePage() {
           <MapPinIcon className="h-3.5 w-3.5 text-action" aria-hidden />
           <span>
             Showing around <b className="text-ink">{origin.label}</b>
-            {origin.consented ? ' · saved as your last location' : ' · not saved (no consent yet)'}
+            {' · '}{LOCATION_NOTE}
           </span>
           <button type="button" onClick={useMyLocation} disabled={locating} className="ml-auto font-semibold text-action underline-offset-2 hover:underline">
             {locating ? 'Locating…' : 'Use my location'}

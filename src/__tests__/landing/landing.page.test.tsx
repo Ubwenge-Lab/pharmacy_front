@@ -25,6 +25,7 @@ jest.mock('next/link', () => ({
 
 import { isPatientEnabled } from '@/lib/features';
 import Home from '@/app/page';
+import { BETA_REQUEST_URL } from '@/lib/constants';
 
 const mockPatientEnabled = isPatientEnabled as jest.Mock;
 
@@ -61,7 +62,7 @@ describe('Landing page', () => {
     expect(document.getElementById('lp-panel-pharmacy')).toHaveClass('is-on');
     expect(document.getElementById('lp-panel-patients')).not.toHaveClass('is-on');
     expect(screen.getByText('E-Vuze — Pharmacy workbench')).toBeInTheDocument();
-    expect(screen.getByText('Kacyiru Dispensary')).toBeInTheDocument();
+    expect(screen.getByText('Sample Dispensary')).toBeInTheDocument();
   });
 
   test('clicking a row selects it and updates the detail strip', () => {
@@ -69,13 +70,13 @@ describe('Landing page', () => {
     const panel = document.getElementById('lp-panel-patients')!;
     const rows = within(panel).getAllByRole('button');
     expect(rows[0]).toHaveAttribute('aria-pressed', 'true');
-    expect(within(panel).getByText(/Ready at Kacyiru Pharmacy/i)).toBeInTheDocument();
+    expect(within(panel).getByText(/Ready at Sample Pharmacy/i)).toBeInTheDocument();
 
     fireEvent.click(rows[1]);
 
     expect(rows[1]).toHaveAttribute('aria-pressed', 'true');
     expect(rows[0]).toHaveAttribute('aria-pressed', 'false');
-    expect(within(panel).getByText(/Verified at Remera Health/i)).toBeInTheDocument();
+    expect(within(panel).getByText(/Verified at Sample Clinic/i)).toBeInTheDocument();
   });
 
   test('patient sign-up link is gated by the patient feature flag', () => {
@@ -84,5 +85,31 @@ describe('Landing page', () => {
     const panel = document.getElementById('lp-panel-patients')!;
     expect(within(panel).getByText(/Patient accounts are coming soon/i)).toBeInTheDocument();
     expect(within(panel).queryByRole('link', { name: /Create a patient account/i })).toBeNull();
+  });
+
+  test('first action for a visitor: Find medicine near you routes to sign-up', () => {
+    render(<Home />);
+    const cta = screen.getByRole('link', { name: /Find medicine near you/i });
+    expect(cta).toHaveAttribute('href', '/signup');
+  });
+
+  test('Android beta link uses the request URL (mailto fallback) and no store badge', () => {
+    render(<Home />);
+    const link = screen.getByRole('link', { name: /Get the Android beta/i });
+    expect(link).toHaveAttribute('href', BETA_REQUEST_URL);
+    expect(BETA_REQUEST_URL).toMatch(/^(mailto:|https?:\/\/)/);
+    expect(screen.queryByText(/google play|app store/i)).toBeNull();
+  });
+
+  test('compliance copy does not imply certification', () => {
+    render(<Home />);
+    expect(screen.getAllByText(/Working towards Rwanda MOH and Rwanda FDA alignment/i).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Registration and licensing reflected in the flow/i)).toBeNull();
+    expect(screen.queryByText(/certified|approved by/i)).toBeNull();
+  });
+
+  test('demo rows use no real facility or person names', () => {
+    const { container } = render(<Home />);
+    expect(container.textContent).not.toMatch(/Kacyiru|CHUK|Gikondo|Remera|Aline|Uwase|Habimana|Mukamana|Niyonkuru|Umutesi|Mugisha/);
   });
 });

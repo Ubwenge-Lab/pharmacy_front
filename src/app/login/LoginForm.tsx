@@ -2,11 +2,13 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { LockClosedIcon } from '@heroicons/react/24/outline';
 import PasswordField from '@/components/auth/PasswordField';
 import { SUPPORT_EMAIL } from '@/lib/constants';
 import { getErrorMessage } from '@/lib/errorHandler';
+import { safeNextPath, withNext } from '@/lib/safeNext';
 
 /**
  * Sign in — one form, one primary action.
@@ -23,6 +25,7 @@ const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function LoginForm() {
   const { login } = useAuth();
+  const next = safeNextPath(useSearchParams()?.get('next'));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [emailTouched, setEmailTouched] = useState(false);
@@ -41,7 +44,7 @@ export default function LoginForm() {
     setLoading(true);
     setError(null);
     try {
-      await login(email.trim(), password);
+      await login(email.trim(), password, next);
     } catch (failure) {
       setError(getErrorMessage(failure) || 'That email and password did not match.');
     } finally {
@@ -124,7 +127,7 @@ export default function LoginForm() {
       <p className="auth-alt-note">Google and SSO are not enabled yet. Use your email and password.</p>
 
       <div className="auth-card-foot">
-        New to E-Vuze? <Link href="/signup">Create an account</Link>
+        New to E-Vuze? <Link href={withNext('/signup', next)}>Create an account</Link>
       </div>
 
       <p className="auth-below">

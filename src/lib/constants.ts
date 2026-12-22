@@ -84,3 +84,11 @@ export const COMPLETED_STATUSES: readonly string[] = [
 // charges a flat fee: back-end/src/orders/orders.service.ts (`deliveryFee = 2000`).
 // Keep this in step with that constant until the API exposes the fee.
 export const DELIVERY_FEE_ESTIMATE_RWF = 2000;
+
+// ── Android beta access ───────────────────────────────────────────────────
+// The beta is shared by Firebase App Distribution invitation, not a store.
+// Set NEXT_PUBLIC_BETA_REQUEST_URL to a request form; until then the link is a
+// visible mailto: to support so nobody hits a dead end.
+export const BETA_REQUEST_URL: string =
+  process.env.NEXT_PUBLIC_BETA_REQUEST_URL ||
+  `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Android beta access request')}`;

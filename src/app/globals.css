@@ -372,6 +372,8 @@ body {
 .lp-h1 em { font-style: italic; font-weight: 400; color: var(--color-wash, #EAF2EE); }
 .lp-lede { font-size: 18px; line-height: 1.62; color: var(--lp-cream-72); max-width: 42ch; margin: 0 0 32px; }
 .lp-cta { display: flex; gap: 14px; flex-wrap: wrap; }
+.lp-beta { margin: 16px 0 0; font-size: 14px; color: var(--lp-cream-56); }
+.lp-beta .lp-link { color: var(--lp-cream); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .lp-note { margin: 20px 0 0; font-size: 14px; color: var(--lp-cream-56); padding-left: 24px; position: relative; }
 .lp-note::before { content: ""; position: absolute; left: 0; top: 4px; width: 15px; height: 15px;
   border: 1px solid rgba(239, 234, 223, 0.4); border-radius: 50%;

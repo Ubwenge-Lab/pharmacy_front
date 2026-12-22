@@ -10,7 +10,7 @@ import { useAuth } from '@/context/AuthContext';
 import { removeAuthTokens, clearUserCache } from '@/lib/auth';
 import { isPatientEnabled, checkAndSetDevMode } from '@/lib/features';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
-import { SUPPORT_EMAIL } from '@/lib/constants';
+import { SUPPORT_EMAIL, BETA_REQUEST_URL } from '@/lib/constants';
 
 /**
  * Public landing page.
@@ -39,8 +39,8 @@ const VIEW_ORDER: ViewKey[] = ['patients', 'pharmacy', 'hospital'];
 
 const VIEW_META: Record<ViewKey, { title: string; scope: string }> = {
   patients: { title: 'E-Vuze — Patient portal', scope: 'Personal record' },
-  pharmacy: { title: 'E-Vuze — Pharmacy workbench', scope: 'Kacyiru Dispensary' },
-  hospital: { title: 'E-Vuze — Hospital portal', scope: 'CHUK Cardiology' },
+  pharmacy: { title: 'E-Vuze — Pharmacy workbench', scope: 'Sample Dispensary' },
+  hospital: { title: 'E-Vuze — Hospital portal', scope: 'Sample Hospital · Cardiology' },
 };
 
 const VIEW_LABEL: Record<ViewKey, { name: string; role: string; line: string }> = {
@@ -51,25 +51,25 @@ const VIEW_LABEL: Record<ViewKey, { name: string; role: string; line: string }> 
 
 const PANEL: Record<ViewKey, { heading: string; meta: string; link: string; href: string; foot: string }> = {
   patients: { heading: 'My prescriptions', meta: '3 recent · 2 active', link: 'Create a patient account', href: '/signup', foot: 'Free account' },
-  pharmacy: { heading: 'Dispensary queue', meta: 'Today · 3 shown', link: 'Register a pharmacy', href: '/signup?type=pharmacy', foot: 'Kacyiru Pharmacy' },
-  hospital: { heading: 'Hand-offs from the ward', meta: 'Today · 3 shown', link: 'Register a hospital', href: '/signup?type=hospital', foot: 'CHUK · Cardiology' },
+  pharmacy: { heading: 'Dispensary queue', meta: 'Today · 3 shown', link: 'Register a pharmacy', href: '/signup?type=pharmacy', foot: 'Sample Pharmacy' },
+  hospital: { heading: 'Hand-offs from the ward', meta: 'Today · 3 shown', link: 'Register a hospital', href: '/signup?type=hospital', foot: 'Sample Hospital · Cardiology' },
 };
 
 const ROWS: Record<ViewKey, RowItem[]> = {
   patients: [
-    { title: 'Amoxicillin 500mg', sub: 'RX-4082 · Kacyiru Pharmacy', tag: 'Ready', tone: 'ok', detail: 'RX-4082 · Amoxicillin 500mg · 21 capsules · Ready at Kacyiru Pharmacy · cash on collection' },
-    { title: 'Metformin 500mg', sub: 'RX-4077 · Remera Health', tag: 'Verified', tone: 'plain', detail: 'RX-4077 · Metformin 500mg · 30 tablets · Verified at Remera Health · pack being prepared' },
-    { title: 'Salbutamol inhaler', sub: 'RX-4061 · Gikondo Pharmacy', tag: 'Needs stock', tone: 'warn', detail: 'RX-4061 · Salbutamol inhaler · out of stock at Gikondo · 6 units at Kacyiru' },
+    { title: 'Amoxicillin 500mg', sub: 'RX-4082 · Sample Pharmacy', tag: 'Ready', tone: 'ok', detail: 'RX-4082 · Amoxicillin 500mg · 21 capsules · Ready at Sample Pharmacy · cash on collection' },
+    { title: 'Metformin 500mg', sub: 'RX-4077 · Sample Clinic', tag: 'Verified', tone: 'plain', detail: 'RX-4077 · Metformin 500mg · 30 tablets · Verified at Sample Clinic · pack being prepared' },
+    { title: 'Salbutamol inhaler', sub: 'RX-4061 · Second Sample Pharmacy', tag: 'Needs stock', tone: 'warn', detail: 'RX-4061 · Salbutamol inhaler · out of stock at Second Sample Pharmacy · 6 units at Sample Pharmacy' },
   ],
   pharmacy: [
-    { title: 'RX-4082 · Aline Uwase', sub: 'Amoxicillin 500mg · 21 caps · Lot AM-209', tag: 'Ready', tone: 'ok', detail: 'RX-4082 · Aline Uwase · Amoxicillin 500mg · 21 capsules · lot AM-209' },
-    { title: 'RX-4081 · Jean Paul Habimana', sub: 'Losartan 50mg · 30 tabs', tag: 'Verifying', tone: 'plain', detail: 'RX-4081 · Jean Paul Habimana · Losartan 50mg · 30 tablets · checking dose' },
-    { title: 'RX-4079 · Claudine Mukamana', sub: 'Insulin Glargine · 2 pens · cold chain', tag: 'Low stock', tone: 'warn', detail: 'RX-4079 · Claudine Mukamana · Insulin Glargine · 2 pens · cold chain · low stock' },
+    { title: 'RX-4082 · Patient A', sub: 'Amoxicillin 500mg · 21 caps · Lot AM-209', tag: 'Ready', tone: 'ok', detail: 'RX-4082 · Patient A · Amoxicillin 500mg · 21 capsules · lot AM-209' },
+    { title: 'RX-4081 · Patient B', sub: 'Losartan 50mg · 30 tabs', tag: 'Verifying', tone: 'plain', detail: 'RX-4081 · Patient B · Losartan 50mg · 30 tablets · checking dose' },
+    { title: 'RX-4079 · Patient C', sub: 'Insulin Glargine · 2 pens · cold chain', tag: 'Low stock', tone: 'warn', detail: 'RX-4079 · Patient C · Insulin Glargine · 2 pens · cold chain · low stock' },
   ],
   hospital: [
-    { title: 'RX-4082 · Dr. R. Niyonkuru', sub: 'Sent to Kacyiru Pharmacy', tag: 'Dispensed', tone: 'ok', detail: 'RX-4082 · Dr. R. Niyonkuru · Cardiology · sent to Kacyiru Pharmacy · dispensed' },
-    { title: 'RX-4077 · Dr. M. Umutesi', sub: 'Internal Medicine · insurance co-pay', tag: 'Verified', tone: 'plain', detail: 'RX-4077 · Dr. M. Umutesi · Internal Medicine · verified · insurance co-pay recorded' },
-    { title: 'RX-4073 · Dr. E. Mugisha', sub: 'Paediatrics · awaiting guardian pickup', tag: 'Prescribed', tone: 'plain', detail: 'RX-4073 · Dr. E. Mugisha · Paediatrics · prescribed · awaiting guardian pickup' },
+    { title: 'RX-4082 · Dr. A', sub: 'Sent to Sample Pharmacy', tag: 'Dispensed', tone: 'ok', detail: 'RX-4082 · Dr. A · Cardiology · sent to Sample Pharmacy · dispensed' },
+    { title: 'RX-4077 · Dr. B', sub: 'Internal Medicine · insurance co-pay', tag: 'Verified', tone: 'plain', detail: 'RX-4077 · Dr. B · Internal Medicine · verified · insurance co-pay recorded' },
+    { title: 'RX-4073 · Dr. C', sub: 'Paediatrics · awaiting guardian pickup', tag: 'Prescribed', tone: 'plain', detail: 'RX-4073 · Dr. C · Paediatrics · prescribed · awaiting guardian pickup' },
   ],
 };
 
@@ -185,13 +185,22 @@ export default function Home() {
                     script never waits in the wrong queue.
                   </p>
                   <div className="lp-cta">
-                    <Link className="lp-btn is-light is-big" href="/signup">
+                    <Link className="lp-btn is-light is-big" href="/signup" data-testid="cta-find-medicine">
+                      Find medicine near you
+                    </Link>
+                    <Link className="lp-btn is-line-dark is-big" href="/signup">
                       Create an account
                     </Link>
                     <Link className="lp-btn is-line-dark is-big" href="/login">
                       Sign in
                     </Link>
                   </div>
+                  <p className="lp-beta">
+                    <a className="lp-link" href={BETA_REQUEST_URL} data-testid="cta-android-beta">
+                      Get the Android beta
+                    </a>{' '}
+                    · private beta by invitation, request access by email.
+                  </p>
                   <p className="lp-note">
                     <b>Staff accounts are verified</b> before they can prescribe, dispense or bill.
                   </p>
@@ -203,11 +212,11 @@ export default function Home() {
                     <span className="lp-chip">Ready for pickup</span>
                   </div>
                   <div className="lp-rec-body">
-                    <p className="lp-rec-patient">Aline Uwase · CHUK Cardiology</p>
+                    <p className="lp-rec-patient">Patient A · Sample Hospital</p>
                     <p className="lp-rec-drug">
                       Amoxicillin 500mg<span className="lp-nw">&nbsp;· 21 capsules</span>
                     </p>
-                    <p className="lp-rec-meta">RX-4082 · Kacyiru Pharmacy</p>
+                    <p className="lp-rec-meta">RX-4082 · Sample Pharmacy</p>
                     <div className="lp-steps">
                       <div className="lp-step is-done">
                         <span>Prescribed</span>
@@ -220,7 +229,7 @@ export default function Home() {
                       </div>
                     </div>
                     <div className="lp-rec-foot">
-                      <span>Prescribed 14:06 · Dr. R. Niyonkuru</span>
+                      <span>Prescribed 14:06 · Dr. A</span>
                       <b>Today</b>
                     </div>
                   </div>
@@ -231,11 +240,11 @@ export default function Home() {
                     </div>
                     <div className="lp-stock-rows">
                       <div className="lp-stock-row">
-                        <b>Kacyiru Pharmacy</b>
+                        <b>Sample Pharmacy</b>
                         <span className="ok lp-num">21 packs</span>
                       </div>
                       <div className="lp-stock-row">
-                        <b>Remera Health</b>
+                        <b>Sample Clinic</b>
                         <span className="low lp-num">4 packs</span>
                       </div>
                     </div>
@@ -410,7 +419,7 @@ export default function Home() {
                   </svg>
                 </span>
                 <b>Working towards Rwanda MOH and Rwanda FDA alignment</b>
-                <span>Registration and licensing reflected in the flow</span>
+                <span>Facility registration details are kept with each account</span>
               </div>
               <div className="lp-tile">
                 <span className="ico" aria-hidden="true">

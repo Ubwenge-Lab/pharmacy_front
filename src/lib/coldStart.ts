@@ -130,8 +130,9 @@ export function warmUpApi(apiUrl: string): void {
   if (warmed || typeof fetch === 'undefined') return;
   warmed = true;
   try {
-    const origin = new URL(apiUrl).origin;
-    void fetch(`${origin}/health/live`, { method: 'GET', mode: 'no-cors', credentials: 'omit', cache: 'no-store', keepalive: true }).catch(() => undefined);
+    // Health lives under the API prefix: <API base incl. /api>/health/live
+    const base = new URL(apiUrl).toString().replace(/\/+$/, '');
+    void fetch(`${base}/health/live`, { method: 'GET', mode: 'no-cors', credentials: 'omit', cache: 'no-store', keepalive: true }).catch(() => undefined);
   } catch {
     /* bad URL in env: nothing to wake */
   }

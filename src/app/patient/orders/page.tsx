@@ -27,6 +27,7 @@ import { formatCurrency } from '@/lib/currency';
 import { PageHeading } from '@/components/patient/PatientShell';
 import PageHeader from '@/components/shell/PageHeader';
 import type { TFunction } from 'i18next';
+import { fetchPage, countLabel } from '@/lib/paging';
 
 type OrderStatus =
   | 'PENDING'
@@ -370,23 +371,54 @@ export default function OrdersPage() {
   const [filter, setFilter] = useState<FilterType>('all');
   const [selectedOrder, setSelectedOrder] = useState<any | null>(null);
 
+  const [total, setTotal] = useState<number | null>(null);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreFailed, setLoadMoreFailed] = useState(false);
+
+  // The API returns the newest 100 orders per page; X-Next-Cursor leads to the rest.
   const fetchOrders = useCallback(async () => {
     try {
-      const res = await api.get('/orders/my-orders');
-      const body = res.data?.data ?? res.data;
-      setOrders(Array.isArray(body) ? body : []);
+      const page = await fetchPage<any>(api, '/orders/my-orders');
+      setOrders(page.items);
+      setTotal(page.total);
+      setNextCursor(page.nextCursor);
     } catch {
       setOrders([]);
+      setTotal(null);
+      setNextCursor(null);
     } finally {
       setLoading(false);
     }
   }, []);
 
+  const loadMore = useCallback(async () => {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    setLoadMoreFailed(false);
+    try {
+      const page = await fetchPage<any>(api, '/orders/my-orders', { cursor: nextCursor });
+      setOrders((prev) => {
+        const seen = new Set(prev.map((o) => o.id));
+        return [...prev, ...page.items.filter((o) => !seen.has(o.id))];
+      });
+      if (page.total !== null) setTotal(page.total);
+      setNextCursor(page.items.length ? page.nextCursor : null);
+    } catch {
+      setLoadMoreFailed(true);
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [nextCursor, loadingMore]);
+
   useEffect(() => { fetchOrders(); }, [fetchOrders]);
 
-  const allCount = orders.length;
-  const pendingCount = orders.filter((o) => PENDING_STATUSES.includes(o.status)).length;
-  const completedCount = orders.filter((o) => COMPLETED_STATUSES.includes(o.status)).length;
+  const hasMore = nextCursor !== null;
+  // Total comes from X-Total-Count; the per-status counts only know the loaded orders, so they are a lower bound until everything is loaded.
+  const allCountN = total ?? orders.length;
+  const allCount = String(allCountN);
+  const pendingCount = countLabel(orders.filter((o) => PENDING_STATUSES.includes(o.status)).length, hasMore);
+  const completedCount = countLabel(orders.filter((o) => COMPLETED_STATUSES.includes(o.status)).length, hasMore);
 
   const filteredOrders = orders.filter((order) => {
     if (filter === 'pending') return PENDING_STATUSES.includes(order.status);
@@ -410,9 +442,9 @@ export default function OrdersPage() {
           title={t('orders2.myOrders', 'My orders')}
           lede={t('orders2.trackManage', 'Track and manage your medication orders.')}
           facts={[
-            { label: 'All orders', value: String(allCount) },
-            { label: 'In progress', value: String(pendingCount) },
-            { label: 'Completed', value: String(completedCount) },
+            { label: 'All orders', value: allCount },
+            { label: 'In progress', value: pendingCount },
+            { label: 'Completed', value: completedCount },
           ]}
         />
 
@@ -435,7 +467,7 @@ export default function OrdersPage() {
             </button>
           ))}
           <span className="ml-auto text-[10px] text-muted">
-            {orders.length} orders · newest first
+            {hasMore ? `${orders.length} of ${allCountN}` : orders.length} orders · newest first
           </span>
         </div>
 
@@ -536,6 +568,20 @@ export default function OrdersPage() {
                 </button>
               );
             })}
+          </div>
+        )}
+
+        {hasMore && (
+          <div className="flex flex-col items-center gap-1 pt-1">
+            <button
+              type="button"
+              onClick={loadMore}
+              disabled={loadingMore}
+              className="rounded-control border border-rule bg-tile px-4 py-2 text-xs font-semibold text-action hover:bg-canvas disabled:opacity-60"
+            >
+              {loadingMore ? t('common.loading', 'Loading…') : t('orders2.loadMore', 'Load more orders')}
+            </button>
+            {loadMoreFailed && <p role="alert" className="text-[11px] text-muted">{t('orders2.loadMoreFailed', 'Could not load more orders. Try again.')}</p>}
           </div>
         )}
       </div>

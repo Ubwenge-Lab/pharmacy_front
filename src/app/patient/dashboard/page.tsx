@@ -11,6 +11,7 @@ import { fetchPharmacyLocations } from '@/services/pharmacies';
 import { PharmacyLocation, DEFAULT_CENTER, DEFAULT_ZOOM } from '@/features/map/pharmacyData';
 import { MapSkeleton } from '@/components/map/MapStates';
 import PageHeader from '@/components/shell/PageHeader';
+import { fetchAllPages, countLabel } from '@/lib/paging';
 
 const MapView = dynamic(() => import('@/components/map/MapView'), {
   ssr: false,
@@ -59,6 +60,7 @@ export default function PatientDashboard() {
 
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [ordersFailed, setOrdersFailed] = useState(false);
+  const [ordersMore, setOrdersMore] = useState(false);
   const [pharmacies, setPharmacies] = useState<PharmacyLocation[]>([]);
   const [mapLoading, setMapLoading] = useState(true);
 
@@ -68,8 +70,12 @@ export default function PatientDashboard() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await api.get<Order[]>('/orders/my-orders');
-        if (!cancelled) setOrders(res.data ?? []);
+        // newest first; follow X-Next-Cursor (up to 2000 orders) so the counters do not stop at the first 100
+        const all = await fetchAllPages<Order>(api, '/orders/my-orders', { maxPages: 10 });
+        if (!cancelled) {
+          setOrders(all.items);
+          setOrdersMore(all.hasMore);
+        }
       } catch {
         if (!cancelled) {
           setOrders([]);
@@ -112,8 +118,8 @@ export default function PatientDashboard() {
             : 'Nothing on its way right now. Find what is in stock near you.'
         }
         facts={[
-          { label: 'Active', value: String(live.length) },
-          { label: 'Completed', value: String(completed) },
+          { label: 'Active', value: countLabel(live.length, ordersMore) },
+          { label: 'Completed', value: countLabel(completed, ordersMore) },
           { label: 'Pharmacies', value: String(pharmacies.length) },
         ]}
         actions={

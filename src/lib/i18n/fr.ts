@@ -2010,6 +2010,8 @@ export const fr = {
     noConsultations: 'Aucune consultation',
     consultationType: 'Type de consultation',
     diagnosis: 'Diagnostic',
+    lineInstructions: 'Instructions (facultatif)',
+    lineInstructionsPlaceholder: 'ex. À prendre après les repas. Terminer le traitement.',
     duration: 'Durée',
     beginConsultation: 'Commencer la consultation',
     beginConsultationHint: "Sélectionnez un patient dans la file à gauche pour commencer à enregistrer les signes vitaux, prendre des notes cliniques et établir des plans de traitement.",

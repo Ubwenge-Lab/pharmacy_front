@@ -122,14 +122,21 @@ describe('warm-up ping', () => {
   const realFetch = global.fetch;
   afterEach(() => { global.fetch = realFetch; });
 
-  test('one fire-and-forget GET /health/live on the API origin, even if it fails', () => {
+  test('one fire-and-forget GET <API base>/health/live (keeps the /api prefix), even if it fails', () => {
     const f = jest.fn().mockRejectedValue(new Error('net'));
     global.fetch = f as unknown as typeof fetch;
     warmUpApi('https://api.example.com/api');
     warmUpApi('https://api.example.com/api');
     expect(f).toHaveBeenCalledTimes(1);
-    expect(f.mock.calls[0][0]).toBe('https://api.example.com/health/live');
+    expect(f.mock.calls[0][0]).toBe('https://api.example.com/api/health/live');
     expect(f.mock.calls[0][1]).toMatchObject({ method: 'GET', credentials: 'omit' });
+  });
+
+  test('trailing slash on the base does not double up', () => {
+    const f = jest.fn().mockResolvedValue({});
+    global.fetch = f as unknown as typeof fetch;
+    warmUpApi('https://api.example.com/api/');
+    expect(f.mock.calls[0][0]).toBe('https://api.example.com/api/health/live');
   });
 
   test.each([['/', 1], ['/find', 1], ['/login', 1], ['/patient/orders', 0], ['/signup', 0]])('page %s -> %i ping', (path, n) => {

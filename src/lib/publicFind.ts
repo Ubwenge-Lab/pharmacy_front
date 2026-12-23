@@ -10,6 +10,7 @@
 // storage, and nothing here logs queries.
 
 import axios, { type AxiosInstance } from 'axios';
+import { attachColdStart } from '@/lib/coldStart';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 
@@ -18,6 +19,8 @@ export const publicHttp: AxiosInstance = axios.create({
   withCredentials: false,
   timeout: 12000,
 });
+// Same cold-start tolerance as the app client (GETs wait up to 70 s, retried with backoff).
+attachColdStart(publicHttp);
 
 /** Central Kigali. Used only as the search origin when the visitor has not shared a location. */
 export const KIGALI_CENTRE = { lat: -1.9441, lng: 30.0619 } as const;

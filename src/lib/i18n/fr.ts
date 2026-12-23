@@ -1,6 +1,7 @@
 // src/lib/i18n/fr.ts
 export const fr = {
   common: {
+    waking: 'Réveil du serveur, cela peut prendre jusqu’à une minute la première fois.',
     loading: 'Chargement...',
     search: 'Rechercher',
     filter: 'Filtrer',

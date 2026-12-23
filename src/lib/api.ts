@@ -4,6 +4,7 @@ import axios from 'axios';
 import Cookies from 'js-cookie';
 import toast from 'react-hot-toast';
 import { setAuthTokens } from '@/lib/auth';
+import { attachColdStart } from '@/lib/coldStart';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 
@@ -14,8 +15,12 @@ export const api = axios.create({
     'ngrok-skip-browser-warning': 'true', // Bypass ngrok warning page for API calls
   },
   withCredentials: true, // Important for CORS with credentials
-  timeout: 15000, // 15 second timeout to prevent endless hanging
+  timeout: 15000, // writes; GETs and the first request after idle get 70 s (see coldStart.ts)
 });
+
+// Registered before the interceptors below so it sees raw failures first:
+// long timeout for GETs, backoff retries for idempotent calls, "waking up" banner.
+attachColdStart(api);
 
 // Request interceptor - Add auth token
 api.interceptors.request.use(
@@ -70,17 +75,6 @@ api.interceptors.response.use(
   },
   async (error) => {
     const originalRequest = error.config;
-
-    // Resilience: retry idempotent GETs once on network timeout (flaky
-    // laptop→Supabase-pooler path). GETs are safe to replay.
-    if (
-      error.code === 'ECONNABORTED' &&
-      error.config?.method?.toLowerCase() === 'get' &&
-      !originalRequest._timeoutRetry
-    ) {
-      originalRequest._timeoutRetry = true;
-      return api(originalRequest);
-    }
 
     if (
       error.response?.status === 401 &&

@@ -8,6 +8,7 @@ import { CartProvider } from '@/context/CartContext';
 import { Toaster } from 'react-hot-toast';
 import { toasterOptions } from '@/lib/notify';
 import I18nProvider from '@/components/providers/I18nProvider';
+import ApiWakeBanner from '@/components/shared/ApiWakeBanner';
 import SentryInit from '@/components/SentryInit';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
 
@@ -41,6 +42,7 @@ export default function RootLayout({
         <SentryInit />
         <ServiceWorkerRegister />
         <I18nProvider>
+          <ApiWakeBanner />
           <AuthProvider>
             <CartProvider>
               {children}

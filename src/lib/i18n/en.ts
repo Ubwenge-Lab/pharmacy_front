@@ -9,6 +9,7 @@ import { requestFormReset } from "react-dom";
 // src/lib/i18n/en.ts
 export const en = {
   common: {
+    waking: 'Waking up the server, this can take up to a minute the first time.',
     loading: 'Loading...',
     search: 'Search',
     filter: 'Filter',

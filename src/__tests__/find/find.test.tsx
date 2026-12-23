@@ -206,3 +206,38 @@ describe('/find/branch/[id] (signed out)', () => {
     expect(mapsLink(1.5, 2.5)).toBe('https://www.google.com/maps/search/?api=1&query=1.5,2.5');
   });
 });
+
+describe('area picker', () => {
+  test('choosing an area searches with that area centre; only the area id is remembered', async () => {
+    getSpy.mockResolvedValue(OK);
+    const setItem = jest.spyOn(Storage.prototype, 'setItem');
+    render(<FindClient />);
+    fireEvent.change(screen.getByLabelText(en.find.chooseArea), { target: { value: 'remera' } });
+    expect(screen.getByText(/Remera/, { selector: 'span' })).toBeInTheDocument();
+    typeAndSearch('amox');
+    await screen.findByText('Amoxicillin 500mg');
+    expect(getSpy.mock.calls[0][1].params).toMatchObject({ lat: -1.957, lng: 30.11 });
+    expect(sessionStorage.getItem('evuze.find.area')).toBe('remera');
+    for (const [, v] of setItem.mock.calls) expect(String(v)).not.toMatch(/1\.95|30\.1/);
+    expect(JSON.stringify({ ...localStorage })).toBe('{}');
+    setItem.mockRestore();
+  });
+
+  test('changing area re-runs the last search; remembered area is restored on load', async () => {
+    getSpy.mockResolvedValue(OK);
+    sessionStorage.setItem('evuze.find.area', 'kicukiro');
+    render(<FindClient />);
+    await waitFor(() => expect((screen.getByLabelText(en.find.chooseArea) as HTMLSelectElement).value).toBe('kicukiro'));
+    typeAndSearch('amox');
+    await screen.findByText('Amoxicillin 500mg');
+    fireEvent.change(screen.getByLabelText(en.find.chooseArea), { target: { value: 'gikondo' } });
+    await waitFor(() => expect(getSpy).toHaveBeenCalledTimes(2));
+    expect(getSpy.mock.calls[1][1].params).toMatchObject({ lat: -1.97, lng: 30.075 });
+  });
+
+  test('junk stored value is ignored', () => {
+    sessionStorage.setItem('evuze.find.area', '-1.95,30.07');
+    render(<FindClient />);
+    expect((screen.getByLabelText(en.find.chooseArea) as HTMLSelectElement).value).toBe('kigali-centre');
+  });
+});

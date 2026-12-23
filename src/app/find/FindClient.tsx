@@ -9,9 +9,9 @@ import GuestShell from '@/components/find/GuestShell';
 import { Button, Panel, Tag } from '@/components/ui';
 import { formatCurrency } from '@/lib/currency';
 import { withNext } from '@/lib/safeNext';
+import { CENTRAL_KIGALI, DEFAULT_AREA_ID, KIGALI_AREA_GROUPS, areaById, loadAreaId, saveAreaId } from '@/lib/kigaliAreas';
 import {
   FindError,
-  KIGALI_CENTRE,
   SEARCH_RADIUS_KM,
   formatDistance,
   isAbort,
@@ -20,11 +20,11 @@ import {
   type PublicAvailabilityRow,
 } from '@/lib/publicFind';
 
-type Where = { lat: number; lng: number; kind: 'kigali' | 'you' };
+type Where = { lat: number; lng: number; kind: 'kigali' | 'area' | 'you'; areaName?: string };
 const DEFAULT_COOLDOWN_SEC = 30;
 
 /**
- * Guest medicine search. No account, no storage:
+ * Guest medicine search. No account; the only storage is the chosen area id in sessionStorage (never coordinates):
  * - the visitor's location lives only in this component's state and goes out
  *   only as lat/lng on the search request (never to storage or anywhere else);
  * - one in-flight request at a time (older ones are aborted), no polling;
@@ -33,7 +33,8 @@ const DEFAULT_COOLDOWN_SEC = 30;
 export default function FindClient() {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
-  const [where, setWhere] = useState<Where>({ ...KIGALI_CENTRE, kind: 'kigali' });
+  const [where, setWhere] = useState<Where>({ lat: CENTRAL_KIGALI.lat, lng: CENTRAL_KIGALI.lng, kind: 'kigali' });
+  const [areaId, setAreaId] = useState<string>(DEFAULT_AREA_ID);
   const [data, setData] = useState<PublicAvailabilityResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<FindError | null>(null);
@@ -43,6 +44,16 @@ export default function FindClient() {
   const ctrl = useRef<AbortController | null>(null);
   const lastTerm = useRef('');
   const cooldownTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Restore only the remembered area NAME/id for this browser session (never coordinates).
+  useEffect(() => {
+    const saved = loadAreaId();
+    const a = saved ? areaById(saved) : undefined;
+    if (a && a.id !== DEFAULT_AREA_ID) {
+      setAreaId(a.id);
+      setWhere({ lat: a.lat, lng: a.lng, kind: 'area', areaName: a.name });
+    }
+  }, []);
 
   useEffect(
     () => () => {
@@ -86,6 +97,21 @@ export default function FindClient() {
     [t],
   );
 
+  const chooseArea = (id: string) => {
+    const a = areaById(id);
+    if (!a) return;
+    setAreaId(id);
+    saveAreaId(id);
+    const next: Where =
+      id === DEFAULT_AREA_ID
+        ? { lat: a.lat, lng: a.lng, kind: 'kigali' }
+        : { lat: a.lat, lng: a.lng, kind: 'area', areaName: a.name };
+    setWhere(next);
+    setNotice(null);
+    const term = lastTerm.current || query;
+    if (term.trim().length >= 2 && !coolingDown) void run(term, next);
+  };
+
   const useMyLocation = () => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       setNotice(t('find.geoUnsupported'));
@@ -97,6 +123,7 @@ export default function FindClient() {
         setLocating(false);
         const next: Where = { lat: pos.coords.latitude, lng: pos.coords.longitude, kind: 'you' };
         setWhere(next);
+        setAreaId(DEFAULT_AREA_ID);
         setNotice(null);
         if (lastTerm.current || query.trim().length >= 2) void run(lastTerm.current || query, next);
       },
@@ -149,10 +176,39 @@ export default function FindClient() {
           </Button>
         </form>
 
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-rule pt-3">
+          <label htmlFor="find-area" className="text-sm font-semibold text-ink">
+            {t('find.chooseArea')}
+          </label>
+          <select
+            id="find-area"
+            value={where.kind === 'you' ? '' : areaId}
+            onChange={(e) => chooseArea(e.target.value)}
+            className="min-h-11 min-w-[200px] rounded-control border border-rule-strong bg-tile px-3 text-sm text-ink"
+          >
+            {where.kind === 'you' && <option value="">{t('find.areaYourLocation')}</option>}
+            <option value={CENTRAL_KIGALI.id}>{t('find.areaCentral')}</option>
+            {KIGALI_AREA_GROUPS.map((g) => (
+              <optgroup key={g.district} label={g.district}>
+                {g.areas.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </div>
+
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-rule pt-3 text-xs text-muted">
           <MapPinIcon className="h-4 w-4 shrink-0 text-action" aria-hidden />
           <span className="min-w-0 flex-1">
-            {where.kind === 'you' ? t('find.aroundYou') : t('find.aroundKigali')} {t('find.locationNote')}
+            {where.kind === 'you'
+              ? t('find.aroundYou')
+              : where.kind === 'area'
+                ? t('find.aroundArea', { area: where.areaName })
+                : t('find.aroundKigali')}{' '}
+            {t('find.locationNote')}
           </span>
           <button
             type="button"

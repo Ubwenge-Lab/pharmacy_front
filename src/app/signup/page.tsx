@@ -4,7 +4,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { safeNextPath, withNext } from '@/lib/safeNext';
+import { rememberNext, safeNextPath, verifyEmailUrl, withNext } from '@/lib/safeNext';
 import toast from 'react-hot-toast';
 import api from '@/lib/api';
 import { getErrorMessage } from '@/lib/errorHandler';
@@ -124,7 +124,8 @@ function SignupInner() {
     try {
       const res = await api.post('/auth/register/patient', patient);
       toast.success(res.data.message || 'Account created. Check your email.');
-      router.push(`/verify-email?email=${encodeURIComponent(patient.email)}`);
+      rememberNext(next);
+      router.push(verifyEmailUrl(patient.email, next));
     } catch (error: unknown) {
       toast.error(getErrorMessage(error));
     } finally {
@@ -387,7 +388,7 @@ function SignupInner() {
             ))}
           </ul>
 
-          <Link href={`/verify-email?email=${encodeURIComponent(submittedEmail)}`} className="auth-btn" style={{ display: 'grid', placeItems: 'center', textDecoration: 'none' }}>
+          <Link href={verifyEmailUrl(submittedEmail, next)} className="auth-btn" style={{ display: 'grid', placeItems: 'center', textDecoration: 'none' }}>
             Enter verification code
           </Link>
           <div className="auth-card-foot">

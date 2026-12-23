@@ -31,3 +31,42 @@ export function withNext(authPath: string, next: unknown): string {
   const safe = safeNextPath(next);
   return safe ? `${authPath}?next=${encodeURIComponent(safe)}` : authPath;
 }
+
+/** /verify-email?email=..&next=.. — `next` only when it validates. */
+export function verifyEmailUrl(email: string, next: unknown): string {
+  const safe = safeNextPath(next);
+  return `/verify-email?email=${encodeURIComponent(email)}${safe ? `&next=${encodeURIComponent(safe)}` : ''}`;
+}
+
+// The verification code is typed into /verify-email, which may be opened from a
+// different tab or from an old link without ?next=. The validated path (never an
+// email or a token) is kept in sessionStorage so the return path survives that.
+const NEXT_KEY = 'evuze.auth.next';
+
+export function rememberNext(next: unknown): void {
+  const safe = safeNextPath(next);
+  try {
+    if (safe) sessionStorage.setItem(NEXT_KEY, safe);
+  } catch {
+    /* storage blocked: the ?next= in the URL still works */
+  }
+}
+
+/** Validated next from the URL value, else from sessionStorage. Re-validated on read. */
+export function recallNext(fromUrl: unknown): string | null {
+  const url = safeNextPath(fromUrl);
+  if (url) return url;
+  try {
+    return safeNextPath(sessionStorage.getItem(NEXT_KEY));
+  } catch {
+    return null;
+  }
+}
+
+export function forgetNext(): void {
+  try {
+    sessionStorage.removeItem(NEXT_KEY);
+  } catch {
+    /* ignore */
+  }
+}

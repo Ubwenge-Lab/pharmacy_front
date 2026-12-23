@@ -1,6 +1,7 @@
 ﻿// src/lib/i18n/rw.ts
 export const rw = {
   common: {
+    waking: 'Turimo gukangura seriveri, bishobora gutwara iminota igera kuri umwe ku nshuro ya mbere.',
     loading: 'Birategerezwa...',
     search: 'Shakisha',
     filter: 'Shungura',

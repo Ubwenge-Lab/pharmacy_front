@@ -9,6 +9,7 @@ import toast from 'react-hot-toast';
 import { CheckIcon } from '@heroicons/react/24/outline';
 import { authApi } from '@/lib/api';
 import { getErrorMessage } from '@/lib/errorHandler';
+import { forgetNext, recallNext, withNext } from '@/lib/safeNext';
 import AuthShell from '@/components/auth/AuthShell';
 
 /**
@@ -22,6 +23,7 @@ function VerifyEmailForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const email = searchParams.get('email') || '';
+  const urlNext = searchParams.get('next');
 
   const [code, setCode] = useState(['', '', '', '', '']);
   const [loading, setLoading] = useState(false);
@@ -59,7 +61,9 @@ function VerifyEmailForm() {
     try {
       const response = await authApi.verifyEmail({ email, code: codeString });
       toast.success(response.message || t('verify.success', 'Email verified.'));
-      setTimeout(() => router.push('/login'), 1200);
+      const back = withNext('/login', recallNext(urlNext));
+      forgetNext();
+      setTimeout(() => router.push(back), 1200);
     } catch (error: unknown) {
       toast.error(getErrorMessage(error));
     } finally {
@@ -161,7 +165,7 @@ function VerifyEmailForm() {
       </div>
 
       <p className="auth-below">
-        <Link href="/login">← {t('verify.backToLogin', 'Back to sign in')}</Link>
+        <Link href={withNext('/login', recallNext(urlNext))}>← {t('verify.backToLogin', 'Back to sign in')}</Link>
       </p>
     </AuthShell>
   );

@@ -57,7 +57,7 @@ describe('DoctorDashboardPage', () => {
   test('calls GET /notifications?userType=doctor on mount', async () => {
     mockGet.mockResolvedValue({ data: [] });
     render(<DoctorDashboardPage />);
-    await waitFor(() => expect(mockGet).toHaveBeenCalledWith(expect.stringContaining('userType=doctor')));
+    await waitFor(() => expect(mockGet).toHaveBeenCalledWith(expect.stringContaining('userType=doctor'), expect.anything()));
   });
 
   test('renders greeting with doctor first name after load', async () => {

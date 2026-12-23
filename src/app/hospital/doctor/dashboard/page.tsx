@@ -2,6 +2,7 @@
 
 'use client';
 
+import { fetchAllPages } from '@/lib/paging';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import Link from 'next/link';
@@ -103,9 +104,7 @@ export default function HospitalDoctorDashboardPage() {
   const fetchNotifications = useCallback(async () => {
     setLoadingNotes(true);
     try {
-      const res = await api.get<BackendNotification[] | { data: BackendNotification[] }>('/notifications?userType=doctor');
-      const raw = Array.isArray(res.data) ? res.data : ((res.data as { data?: BackendNotification[] })?.data ?? []);
-      setNotifications(raw);
+      setNotifications((await fetchAllPages<BackendNotification>(api, '/notifications?userType=doctor')).items);
     } catch {
       setNotifications([]);
     } finally {

@@ -2,6 +2,7 @@
 
 'use client';
 
+import { fetchAllPages } from '@/lib/paging';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
@@ -95,9 +96,9 @@ export default function PatientNotificationsPage() {
     if (silent) setRefreshing(true);
     else setLoading(true);
     try {
-      const res = await api.get('/notifications?userType=patient');
-      const body = res.data?.data ?? res.data;
-      setNotifications(Array.isArray(body) ? body : unwrapData<Notification>(res.data));
+      // follows X-Next-Cursor (up to 1000 newest) so users with >100 alerts are not silently truncated
+      const all = await fetchAllPages<Notification>(api, '/notifications?userType=patient');
+      setNotifications(all.items);
     } catch {
       // keep the last good list; a poll failure is not worth a toast
     } finally {

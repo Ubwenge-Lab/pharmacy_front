@@ -2,6 +2,7 @@
 
 'use client';
 
+import { fetchAllPages } from '@/lib/paging';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
@@ -63,9 +64,7 @@ export default function PharmacyNotificationsPage() {
       if (showRefresh) setRefreshing(true);
       else setLoading(true);
 
-      const res = await api.get('/notifications?userType=pharmacy');
-      const payload = res.data?.data ?? res.data;
-      const raw = Array.isArray(payload) ? payload : [];
+      const raw = (await fetchAllPages<any>(api, '/notifications?userType=pharmacy')).items;
 
       setNotifications(
         raw.map((n: any) => {

@@ -1,5 +1,6 @@
 'use client';
 
+import { countLabel } from '@/lib/paging';
 import { MenuButton } from '@/components/shell/AppSidebar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -27,7 +28,7 @@ export default function PharmacyTopbar({ onMenuClick, onSupport }: PharmacyTopba
   const { user, logout } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
-  const { unreadCount } = useUnreadNotifications('pharmacy');
+  const { unreadCount, unreadCapped } = useUnreadNotifications('pharmacy');
   const [showProfile, setShowProfile] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
 
@@ -115,7 +116,7 @@ export default function PharmacyTopbar({ onMenuClick, onSupport }: PharmacyTopba
             <BellIcon className="h-[18px] w-[18px]" aria-hidden />
             {unreadCount > 0 && (
               <span className="absolute right-1 top-1 grid h-[15px] min-w-[15px] place-items-center rounded-full bg-alert px-1 text-[8.5px] font-bold leading-none text-white">
-                {unreadCount}
+                {countLabel(unreadCount, unreadCapped)}
               </span>
             )}
           </Link>

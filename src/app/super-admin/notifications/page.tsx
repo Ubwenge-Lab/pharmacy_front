@@ -1,5 +1,6 @@
 'use client';
 
+import { fetchAllPages } from '@/lib/paging';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import api from '@/lib/api';
@@ -99,8 +100,7 @@ export default function SuperAdminNotificationsPage() {
   const fetchNotifications = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
-      const res = await api.get('/notifications?userType=admin');
-      setNotifications(Array.isArray(res.data) ? res.data : res.data?.data ?? []);
+      setNotifications((await fetchAllPages<any>(api, '/notifications?userType=admin')).items);
     } catch {
       // keep stale data if a poll fails
     } finally {

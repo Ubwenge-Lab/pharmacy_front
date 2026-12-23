@@ -174,9 +174,7 @@ export default function AppSidebar({
             aria-label={`E-Vuze ${portalLabel}`}
             className={`flex min-w-0 items-center gap-2.5 rounded-control ${ring}`}
           >
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[8px] bg-action text-white">
-              <BrandMark className="h-[19px] w-[19px]" />
-            </span>
+            <BrandMark plate className="h-8 w-8 shrink-0 rounded-[8px]" />
             <span className={`min-w-0 leading-none ${hideWhenRail}`}>
               <span className="block truncate font-display text-[17px] tracking-[-0.01em] text-ink">E-Vuze</span>
               <span className="mt-1 block truncate text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">

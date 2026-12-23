@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
+import { BrandMark } from '@/components/brand/BrandMark';
 import { withNext } from '@/lib/safeNext';
 
 const LANGS = ['en', 'fr', 'rw'] as const;
@@ -15,7 +16,8 @@ export default function GuestShell({ next, children }: { next?: string; children
     <div className="min-h-screen bg-canvas text-ink">
       <header className="border-b border-rule bg-canvas">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 px-4 py-2">
-          <Link href="/" className="font-display text-lg font-medium tracking-tight text-ink">
+          <Link href="/" className="inline-flex min-h-11 items-center gap-2 font-display text-lg font-medium tracking-tight text-ink">
+            <BrandMark plate className="h-7 w-7 rounded-md" />
             E-Vuze
           </Link>
           <nav className="flex flex-wrap items-center gap-1" aria-label="Account">

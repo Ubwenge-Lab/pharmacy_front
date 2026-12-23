@@ -33,7 +33,7 @@ export default function LoadingSpinner({ size = 'md' }: { size?: 'sm' | 'md' | '
         {/* Logo chip */}
         <div className={`absolute inset-0 m-auto ${CHIP[size]} rounded-full bg-tile shadow-sm flex items-center justify-center overflow-hidden`}>
           <Image
-            src="/E-Vuze Logo.svg"
+            src="/brand/logo-mark.svg"
             alt="E-Vuze"
             width={LOGO_SIZE[size]}
             height={LOGO_SIZE[size]}

@@ -10,6 +10,7 @@ import { useAuth } from '@/context/AuthContext';
 import { removeAuthTokens, clearUserCache } from '@/lib/auth';
 import { isPatientEnabled, checkAndSetDevMode } from '@/lib/features';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
+import { BrandMark } from '@/components/brand/BrandMark';
 import { SUPPORT_EMAIL, BETA_REQUEST_URL } from '@/lib/constants';
 
 /**
@@ -141,7 +142,7 @@ export default function Home() {
       <header className="lp-top">
         <div className="lp-wrap lp-nav">
           <Link className="lp-brand" href="/">
-            <span className="lp-mark">E</span>
+            <BrandMark plate className="lp-mark" />
             <b>E-Vuze</b>
             <span>Healthcare platform</span>
           </Link>
@@ -479,7 +480,7 @@ export default function Home() {
 
       <footer className="lp-wrap lp-footer">
         <Link className="lp-brand" href="/">
-          <span className="lp-mark">E</span>
+          <BrandMark plate className="lp-mark" />
           <span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.15 }}>
             <b>E-Vuze</b>
             <span style={{ fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--color-muted, #5B6670)' }}>

@@ -50,6 +50,7 @@ interface MedicationItem {
   dosage:  string;
   frequency: string;
   duration:  string;
+  instructions: string;
   quantity:  number;
 }
 
@@ -75,9 +76,11 @@ function uniquePatients(appointments: BackendAppointment[]): PatientSummary[] {
   return Array.from(map.values());
 }
 
+const INSTRUCTIONS_MAX = 500; // matches the API limit (hospital-issue)
+
 let _key = 0;
 function newMed(): MedicationItem {
-  return { key: ++_key, name: '', dosage: '', frequency: '', duration: '', quantity: 1 };
+  return { key: ++_key, name: '', dosage: '', frequency: '', duration: '', instructions: '', quantity: 1 };
 }
 
 export default function HospitalDoctorPrescriptionPage() {
@@ -156,6 +159,7 @@ export default function HospitalDoctorPrescriptionPage() {
   dosage:  m.dosage,
   frequency: m.frequency,
   duration:  m.duration,
+  ...(m.instructions.trim() ? { instructions: m.instructions.trim() } : {}),
   ...(m.quantity > 0 ? { quantity: m.quantity } : {}),
   })),
   });
@@ -374,6 +378,24 @@ export default function HospitalDoctorPrescriptionPage() {
   <Plus size={10} />
   </button>
   </div>
+  </div>
+  <div className="col-span-2 mt-1">
+  <label htmlFor={`instructions-${med.key}`} className="text-xs text-muted mb-0.5 block">
+  {t('hospital.lineInstructions', 'Instructions (optional)')}
+  </label>
+  <textarea
+  id={`instructions-${med.key}`}
+  name={`instructions-${med.key}`}
+  rows={2}
+  maxLength={INSTRUCTIONS_MAX}
+  value={med.instructions}
+  onChange={e => updateMed(med.key, 'instructions', e.target.value)}
+  placeholder={t('hospital.lineInstructionsPlaceholder', 'e.g. Take after meals. Finish the full course.')}
+  className="w-full px-3 py-1.5 text-xs border border-rule rounded-control focus:outline-none focus:ring-1 focus:ring-action/30"
+  />
+  <p className="text-[11px] text-muted text-right mt-0.5" aria-live="polite" data-testid={`instructions-count-${med.key}`}>
+  {med.instructions.length}/{INSTRUCTIONS_MAX}
+  </p>
   </div>
   </div>
   </div>

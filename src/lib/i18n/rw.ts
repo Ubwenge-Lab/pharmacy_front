@@ -2012,6 +2012,8 @@ export const rw = {
     noConsultations: 'Nta nama z\'ubuvuzi',
     consultationType: 'Ubwoko bw\'inama',
     diagnosis: 'Isuzuma',
+    lineInstructions: 'Amabwiriza (si ari ngombwa)',
+    lineInstructionsPlaceholder: 'urugero: Fata nyuma yo kurya. Rangiza imiti yose.',
     duration: 'Igihe bimara',
     beginConsultation: 'Tangira inama',
     beginConsultationHint: 'Hitamo umurwayi mu murongo uri ibumoso kugira ngo utangire kwandika ibipimo, gufata inyandiko z\'ubuvuzi, no gutanga gahunda yo kuvura.',

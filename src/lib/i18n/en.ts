@@ -2024,6 +2024,8 @@ export const en = {
     noConsultations: 'No consultations',
     consultationType: 'Consultation Type',
     diagnosis: 'Diagnosis',
+    lineInstructions: 'Instructions (optional)',
+    lineInstructionsPlaceholder: 'e.g. Take after meals. Finish the full course.',
     duration: 'Duration',
     beginConsultation: 'Begin Consultation',
     beginConsultationHint: 'Select a patient from the queue on the left to start recording vitals, taking clinical notes, and issuing treatment plans.',

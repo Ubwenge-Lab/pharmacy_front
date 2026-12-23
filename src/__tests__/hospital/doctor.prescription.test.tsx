@@ -85,4 +85,48 @@ describe('DoctorPrescriptionPage', () => {
       expect(document.body).toBeTruthy();
     }
   });
+
+  describe('per-line instructions', () => {
+    async function openForm() {
+      mockGet.mockResolvedValue({ data: [makeAppt('a1', 'p1')] });
+      mockPost.mockResolvedValue({ data: { id: 'rx-1' } });
+      render(<DoctorPrescriptionPage />);
+      await waitFor(() => screen.getByText('Maria K'));
+      fireEvent.click(screen.getByText('Maria K'));
+      fireEvent.change(screen.getByPlaceholderText('e.g. Upper respiratory tract infection'), { target: { value: 'Flu' } });
+      fireEvent.change(screen.getByPlaceholderText('e.g. Amoxicillin 500mg'), { target: { value: 'Amoxicillin' } });
+      fireEvent.change(screen.getByPlaceholderText('1 capsule'), { target: { value: '1 capsule' } });
+      fireEvent.change(screen.getByPlaceholderText('3× daily'), { target: { value: '3 times daily' } });
+      fireEvent.change(screen.getByPlaceholderText('7 days'), { target: { value: '7 days' } });
+    }
+
+    test('shows an optional textarea with a live character counter capped at 500', async () => {
+      await openForm();
+      const box = screen.getByLabelText('Instructions (optional)') as HTMLTextAreaElement;
+      expect(box.tagName).toBe('TEXTAREA');
+      expect(box.required).toBe(false);
+      expect(box.maxLength).toBe(500);
+      expect(screen.getByText('0/500')).toBeTruthy();
+      fireEvent.change(box, { target: { value: 'After meals' } });
+      expect(screen.getByText('11/500')).toBeTruthy();
+    });
+
+    test('sends trimmed instructions with the line', async () => {
+      await openForm();
+      fireEvent.change(screen.getByLabelText('Instructions (optional)'), { target: { value: '  After meals.  ' } });
+      fireEvent.click(screen.getByText('Issue Prescription'));
+      await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+      const [url, body] = mockPost.mock.calls[0];
+      expect(url).toBe('/prescriptions/hospital-issue');
+      expect(body.medications[0]).toMatchObject({ name: 'Amoxicillin', instructions: 'After meals.' });
+    });
+
+    test('omits the field when left blank', async () => {
+      await openForm();
+      fireEvent.change(screen.getByLabelText('Instructions (optional)'), { target: { value: '   ' } });
+      fireEvent.click(screen.getByText('Issue Prescription'));
+      await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+      expect('instructions' in mockPost.mock.calls[0][1].medications[0]).toBe(false);
+    });
+  });
 });

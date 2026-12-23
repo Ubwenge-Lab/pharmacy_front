@@ -2,6 +2,7 @@
 
 'use client';
 
+import { BrandMark } from '@/components/brand/BrandMark';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
@@ -59,7 +60,7 @@ export default function AuthShell({
     <div className="auth-shell">
       <aside className="auth-panel">
         <div className="auth-brand">
-          <span className="auth-mark">E</span>
+          <BrandMark plate className="auth-mark" />
           <b>E-Vuze</b>
           <span>Healthcare platform</span>
         </div>

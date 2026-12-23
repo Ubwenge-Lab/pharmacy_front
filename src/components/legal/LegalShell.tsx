@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
+import { BrandMark } from '@/components/brand/BrandMark';
 import { SUPPORT_EMAIL } from '@/lib/constants';
 
 /**
@@ -35,7 +36,7 @@ export default function LegalShell({ title, other, children }: Props) {
       <header className="lp-top">
         <div className="lp-wrap lp-nav">
           <Link className="lp-brand" href="/">
-            <span className="lp-mark">E</span>
+            <BrandMark plate className="lp-mark" />
             <b>E-Vuze</b>
             <span>Healthcare platform</span>
           </Link>
@@ -63,7 +64,7 @@ export default function LegalShell({ title, other, children }: Props) {
 
       <footer className="lp-wrap lp-footer">
         <Link className="lp-brand" href="/">
-          <span className="lp-mark">E</span>
+          <BrandMark plate className="lp-mark" />
           <b>E-Vuze</b>
         </Link>
         <div className="lp-cols">

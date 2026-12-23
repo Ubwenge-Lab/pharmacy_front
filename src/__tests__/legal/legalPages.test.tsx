@@ -66,9 +66,12 @@ describe('access', () => {
     expect(matcher).not.toMatch(/'\/(:path\*|\(\.\*\))/);
   });
 
-  it('robots.txt allows the legal pages', () => {
-    const txt = fs.readFileSync(path.join(process.cwd(), 'public/robots.txt'), 'utf8');
-    expect(txt).toMatch(/Allow: \/privacy/);
-    expect(txt).toMatch(/Allow: \/terms/);
+  it('robots allows the legal pages', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const robots = require('@/app/robots').default;
+    const rule = robots().rules[0];
+    expect(rule.allow).toContain('/privacy');
+    expect(rule.allow).toContain('/terms');
+    expect(rule.disallow).not.toContain('/privacy');
   });
 });

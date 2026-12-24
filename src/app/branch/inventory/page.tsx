@@ -6,11 +6,10 @@ import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import api, { unwrapData } from '@/lib/api';
 import { useFetch } from '@/hooks/useFetch';
-import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import { MagnifyingGlassIcon, PlusIcon } from '@heroicons/react/24/outline';
 import { FDA_CATEGORIES } from '@/lib/constants';
 import PageHeader from '@/components/shell/PageHeader';
-import { Button, EmptyState, Panel, Table, Tag, Td, Th, Tr } from '@/components/ui';
+import { Button, EmptyState, Panel, Skeleton, SkeletonRows, Table, Tag, Td, Th, Tr } from '@/components/ui';
 
 interface Medication {
   id: string;
@@ -54,9 +53,18 @@ export default function BranchInventoryPage() {
   const outOfStock  = meds.filter(m => m.quantity === 0).length;
   const categories  = [...new Set(meds.map(m => m.category))];
 
-  if (loading) return <div className="flex justify-center py-20"><LoadingSpinner /></div>;
+  if (loading) {
+    return (
+      <div className="space-y-3" role="status" aria-busy="true" aria-live="polite">
+        <span className="sr-only">Loading inventory</span>
+        <div className="space-y-2"><Skeleton className="h-3 w-28" /><Skeleton className="h-8 w-44" /></div>
+        <Skeleton className="h-11 w-full max-w-[480px]" />
+        <SkeletonRows rows={6} />
+      </div>
+    );
+  }
 
-  const inputCls = 'h-9 rounded-control border border-rule bg-tile px-3 text-[14px] text-ink outline-none focus:border-action focus:ring-2 focus:ring-action/30';
+  const inputCls = 'min-h-11 rounded-control border border-rule-strong bg-tile px-3 text-[14px] text-ink focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)]';
 
   return (
     <div className="space-y-3">
@@ -79,15 +87,15 @@ export default function BranchInventoryPage() {
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative">
-          <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden />
+        <div className="relative w-full sm:w-auto">
+          <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('inventory.searchByNameOrCategory')}
             aria-label={t('inventory.searchByNameOrCategory')}
-            className={`${inputCls} w-56 pl-8`}
+            className={`${inputCls} w-full pl-9 sm:w-56`}
           />
         </div>
         <select value={catFilter} onChange={(e) => setCatFilter(e.target.value)} aria-label="Category" className={inputCls}>
@@ -101,7 +109,7 @@ export default function BranchInventoryPage() {
               role="tab"
               aria-selected={stockFilter === f}
               onClick={() => setStockFilter(f)}
-              className={`min-h-8 rounded-full px-3 text-[12px] font-semibold transition-colors ${
+              className={`min-h-11 rounded-full px-4 text-[14px] font-semibold transition-colors ${
                 stockFilter === f ? 'bg-wash text-action' : 'border border-rule bg-tile text-muted hover:text-ink'
               }`}
             >
@@ -130,16 +138,16 @@ export default function BranchInventoryPage() {
                   const isOut = m.quantity === 0;
                   return (
                     <Tr key={m.id} className="cursor-pointer" onClick={() => router.push(`/branch/inventory/${m.id}`)}>
-                      <Td className="text-[14px] font-semibold text-ink">{m.name}</Td>
-                      <Td className="text-[14px] text-muted">{m.category}</Td>
-                      <Td className="text-[14px] tabular-nums text-ink">{m.price.toLocaleString()}</Td>
-                      <Td className="text-[14px] font-semibold tabular-nums text-ink">{m.quantity}</Td>
-                      <Td className="text-[14px] tabular-nums text-muted">{m.lowStockThreshold}</Td>
-                      <Td className="text-[14px] text-muted">{m.requiresPrescription ? 'Yes' : 'No'}</Td>
-                      <Td>
-                        <Tag tone={isOut || isLow ? 'alert' : 'positive'}>{isOut ? 'Out of stock' : isLow ? 'Low stock' : 'Healthy'}</Tag>
+                      <Td data-label="Medication" className="text-[14px] font-semibold text-ink">{m.name}</Td>
+                      <Td data-label="Category" className="text-[14px] text-muted">{m.category}</Td>
+                      <Td data-label="Price (RWF)" className="text-[14px] tabular-nums text-ink">{m.price.toLocaleString()}</Td>
+                      <Td data-label="Stock" className="text-[14px] font-semibold tabular-nums text-ink">{m.quantity}</Td>
+                      <Td data-label="Reorder at" className="text-[14px] tabular-nums text-muted">{m.lowStockThreshold}</Td>
+                      <Td data-label="Rx" className="text-[14px] text-muted">{m.requiresPrescription ? 'Yes' : 'No'}</Td>
+                      <Td data-label="Status">
+                        <Tag tone={isOut ? 'alert' : isLow ? 'caution' : 'positive'}>{isOut ? 'Out of stock' : isLow ? 'Low stock' : 'Healthy'}</Tag>
                       </Td>
-                      <Td>
+                      <Td data-label="">
                         <Button
                           size="sm"
                           variant="secondary"

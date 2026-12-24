@@ -17,6 +17,8 @@ import { fetchAllPages, countLabel, AGGREGATE_MAX_PAGES } from '@/lib/paging';
 import PagingNote from '@/components/shared/PagingNote';
 import { formatCurrency } from '@/lib/currency';
 import { getErrorMessage } from '@/lib/errorHandler';
+import { Button, EmptyState, Skeleton } from '@/components/ui';
+import { paymentMethodLabel } from '@/lib/paymentLabel';
 import { useFetch } from '@/hooks/useFetch';
 import { fetchStaffProfile } from '@/services/staffProfile';
 
@@ -64,13 +66,6 @@ const SETTLED = ['COMPLETED', 'DELIVERED'];
 
 const human = (s: string) => s.toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 
-const METHOD_LABEL: Record<string, string> = {
-  MTN_MOMO: 'Mobile money',
-  AIRTEL_MONEY: 'Mobile money (other network)',
-  CARD: 'Card',
-  CASH: 'Cash',
-  INSURANCE: 'Insurance',
-};
 
 const minutesSince = (iso?: string) =>
   iso ? Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)) : 0;
@@ -83,6 +78,7 @@ const shortRef = (o: { orderNumber?: string | null; id: string }) =>
 
 export default function StaffDashboardPage() {
   const { t } = useTranslation();
+  const method = (m?: string | null) => (paymentMethodLabel(m, t) || 'No method recorded');
   const [actionLoading, setActionLoading] = useState(false);
 
   const load = useCallback(async (signal: AbortSignal) => {
@@ -159,23 +155,33 @@ export default function StaffDashboardPage() {
       <div className="rounded-tile border border-rule bg-tile p-6">
         <p className="text-[14px] font-semibold text-ink">The counter view did not load.</p>
         <p className="mt-1 text-[14px] text-muted">{error}</p>
-        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action">
-          Try again
-        </button>
+        <Button variant="secondary" className="mt-3" onClick={refetch}>Try again</Button>
       </div>
     );
   }
 
   if (loading) {
+    // same grid and heights as the loaded page: nothing moves when the data arrives
     return (
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3" role="status" aria-busy="true" aria-live="polite">
+        <span className="sr-only">Loading the counter view</span>
+        <div className="space-y-2 pb-1"><Skeleton className="h-3 w-28 animate-pulse" /><Skeleton className="h-8 w-64" /></div>
         <div className="grid grid-cols-12 gap-3">
-          <div className="col-span-12 h-[176px] animate-pulse rounded-tile bg-canvas lg:col-span-7" />
-          <div className="col-span-12 h-[176px] animate-pulse rounded-tile bg-canvas lg:col-span-5" />
+          <div className="col-span-12 flex h-[196px] flex-col gap-3 rounded-tile border border-rule bg-tile p-5 lg:col-span-7">
+            <Skeleton className="h-3 w-40" /><Skeleton className="h-8 w-60" /><Skeleton className="h-4 w-3/4" /><Skeleton className="mt-auto h-7 w-2/3" />
+          </div>
+          <div className="col-span-12 flex h-[196px] flex-col gap-3 rounded-tile border border-rule bg-tile p-5 lg:col-span-5">
+            <Skeleton className="h-3 w-32" /><Skeleton className="h-10 w-28" /><Skeleton className="mt-auto h-8 w-full" />
+          </div>
         </div>
         <div className="grid grid-cols-12 gap-3">
-          <div className="col-span-12 h-[320px] animate-pulse rounded-tile bg-canvas lg:col-span-7" />
-          <div className="col-span-12 h-[320px] animate-pulse rounded-tile bg-canvas lg:col-span-5" />
+          <div className="col-span-12 rounded-tile border border-rule bg-tile p-4 lg:col-span-7">
+            <Skeleton className="h-3 w-24" />
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div key={i} className="mt-4 flex items-center justify-between gap-3"><div className="flex-1 space-y-2"><Skeleton className="h-4 w-1/2" /><Skeleton className="h-3 w-1/3" /></div><Skeleton className="h-4 w-16" /></div>
+            ))}
+          </div>
+          <div className="col-span-12 flex flex-col gap-3 lg:col-span-5"><Skeleton className="h-[210px] rounded-tile" /><Skeleton className="h-[130px] rounded-tile" /></div>
         </div>
       </div>
     );
@@ -194,9 +200,9 @@ export default function StaffDashboardPage() {
           <span className="rounded-control border border-rule px-2.5 py-1.5 text-[12px] text-muted">{branchName}</span>
           <Link
             href="/staff/orders"
-            className="flex items-center gap-1 rounded-control bg-action px-3 py-1.5 text-[14px] font-semibold text-white"
+            className="ev-fill inline-flex min-h-11 items-center gap-1.5 rounded-control border border-transparent bg-action px-4 text-[14px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
           >
-            Open queue <ArrowRightIcon className="h-3 w-3" aria-hidden />
+            Open queue <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden />
           </Link>
         </div>
       </div>
@@ -260,19 +266,18 @@ export default function StaffDashboardPage() {
                 {queueN} open · {formatCurrency(queue.reduce((s, o) => s + Number(o.total ?? 0), 0))}{more ? '+' : ''}
               </span>
             </div>
-            <Link href="/staff/orders" className="flex items-center gap-1 text-[14px] font-semibold text-action">
+            <Link href="/staff/orders" className="-my-2 flex min-h-11 items-center gap-1 text-[14px] font-semibold text-action">
               View all <ArrowRightIcon className="h-3 w-3" aria-hidden />
             </Link>
           </div>
 
           {queue.length === 0 ? (
-            <div className="p-8 text-center">
-              <ClipboardDocumentListIcon className="mx-auto h-7 w-7 text-muted" aria-hidden />
-              <p className="mt-2 text-[14px] font-semibold text-ink">Nothing waiting at the counter.</p>
-              <p className="mx-auto mt-1 max-w-[40ch] text-[14px] leading-relaxed text-muted">
-                Orders appear here as soon as a patient checks out, and stay until they are dispensed.
-              </p>
-            </div>
+            <EmptyState
+              icon={<ClipboardDocumentListIcon className="h-5 w-5" />}
+              title="Nothing waiting at the counter."
+              description="Orders appear here as soon as a patient checks out, and stay until they are dispensed."
+              action={<Link href="/staff/orders" className="inline-flex min-h-11 items-center rounded-control border border-rule-strong bg-tile px-4 text-[14px] font-semibold text-action hover:border-action hover:bg-wash">See all orders</Link>}
+            />
           ) : (
             <table className="ev-ticket w-full">
               <thead>
@@ -295,7 +300,7 @@ export default function StaffDashboardPage() {
                       </span>
                       <span className="block text-[12px] text-muted">
                         {human(o.status)} ·{' '}
-                        {o.paymentMethod ? METHOD_LABEL[o.paymentMethod] ?? human(o.paymentMethod) : 'no method'}
+                        {o.paymentMethod ? method(o.paymentMethod) : 'no method'}
                       </span>
                     </Td>
                     <Td muted>
@@ -324,7 +329,7 @@ export default function StaffDashboardPage() {
                 </p>
                 <p className="mt-0.5 text-[14px] text-white/75">
                   #{shortRef(oldest)} ·{' '}
-                  {oldest.paymentMethod ? METHOD_LABEL[oldest.paymentMethod] ?? human(oldest.paymentMethod) : 'no method'} ·{' '}
+                  {oldest.paymentMethod ? method(oldest.paymentMethod) : 'no method'} ·{' '}
                   {human(oldest.status)}
                 </p>
                 <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/15 pt-3">
@@ -334,7 +339,7 @@ export default function StaffDashboardPage() {
                 </div>
                 <Link
                   href="/staff/orders"
-                  className="mt-3 block rounded-control bg-tile px-3 py-2 text-center text-[14px] font-semibold text-action"
+                  className="mt-3 block min-h-11 rounded-control bg-tile px-3 py-3 text-center text-[14px] font-semibold text-action transition-colors hover:bg-wash"
                 >
                   Open order
                 </Link>
@@ -400,20 +405,12 @@ export default function StaffDashboardPage() {
             )}
 
             <div className="mt-3 flex gap-2 border-t border-rule pt-3">
-              <button
-                onClick={() => act('in')}
-                disabled={actionLoading || onShift}
-                className="flex-1 rounded-control bg-action px-3 py-1.5 text-[14px] font-semibold text-white disabled:opacity-40"
-              >
+              <Button className="flex-1" onClick={() => act('in')} disabled={actionLoading || onShift} loading={actionLoading}>
                 {t('staff.clockIn')}
-              </button>
-              <button
-                onClick={() => act('out')}
-                disabled={actionLoading || !canClockOut}
-                className="flex-1 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action disabled:opacity-40"
-              >
+              </Button>
+              <Button variant="secondary" className="flex-1" onClick={() => act('out')} disabled={actionLoading || !canClockOut}>
                 {t('staff.clockOut')}
-              </button>
+              </Button>
             </div>
           </section>
         </div>

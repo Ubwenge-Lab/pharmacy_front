@@ -293,7 +293,7 @@ export default function StaffDetailPage() {
   </div>
   ) : (
   <div className="overflow-x-auto">
-  <table className="w-full text-sm">
+  <table className="ev-table w-full text-sm">
   <thead className="bg-canvas border-b border-rule">
   <tr>
   {[
@@ -312,10 +312,10 @@ export default function StaffDetailPage() {
   <tbody className="divide-y divide-rule">
   {attendance.map(record => (
   <tr key={record.id} className="hover:bg-canvas transition-colors">
-  <td className="px-5 py-3 text-ink whitespace-nowrap">
+  <td data-label={t('attendance.date')} className="px-5 py-3 text-ink whitespace-nowrap">
   {formatDate(record.clockInTime)}
   </td>
-  <td className="px-5 py-3 text-muted whitespace-nowrap">
+  <td data-label={t('attendance.clockIn')} className="px-5 py-3 text-muted whitespace-nowrap">
   {formatTime(record.clockInTime)}
   {record.clockInApprover && (
   <span className="text-xs text-muted ml-1">
@@ -323,7 +323,7 @@ export default function StaffDetailPage() {
   </span>
   )}
   </td>
-  <td className="px-5 py-3 text-muted whitespace-nowrap">
+  <td data-label={t('attendance.clockOut')} className="px-5 py-3 text-muted whitespace-nowrap">
   {formatTime(record.clockOutTime)}
   {record.clockOutApprover && (
   <span className="text-xs text-muted ml-1">
@@ -331,10 +331,10 @@ export default function StaffDetailPage() {
   </span>
   )}
   </td>
-  <td className="px-5 py-3 text-muted">
+  <td data-label={t('attendance.hours')} className="px-5 py-3 text-muted">
   {record.totalHours ? `${record.totalHours.toFixed(1)}h` : '—'}
   </td>
-  <td className="px-5 py-3">
+  <td data-label={t('attendance.status')} className="px-5 py-3">
   <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${STATUS_STYLES[record.status] || 'bg-canvas text-muted'}`}>
   {record.status.replace(/_/g, ' ')}
   </span>

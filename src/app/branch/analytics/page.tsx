@@ -7,9 +7,8 @@ import api from '@/lib/api';
 import { fetchAllPages, countLabel, AGGREGATE_MAX_PAGES } from '@/lib/paging';
 import PagingNote from '@/components/shared/PagingNote';
 import { useFetch } from '@/hooks/useFetch';
-import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import PageHeader from '@/components/shell/PageHeader';
-import { EmptyState, Panel, PanelHeader } from '@/components/ui';
+import { EmptyState, Panel, PanelHeader, Skeleton } from '@/components/ui';
 import { formatCurrency } from '@/lib/currency';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 
@@ -48,7 +47,15 @@ export default function BranchAnalyticsPage() {
     if (error) toast.error(t('errors.failedToLoadAnalytics'));
   }, [error, t]);
 
-  if (loading) return <div className="flex justify-center py-20"><LoadingSpinner /></div>;
+  if (loading) {
+    return (
+      <div className="space-y-3" role="status" aria-busy="true" aria-live="polite">
+        <span className="sr-only">Loading analytics</span>
+        <div className="space-y-2"><Skeleton className="h-3 w-28" /><Skeleton className="h-8 w-56" /></div>
+        <Skeleton className="h-[330px] rounded-tile" />
+      </div>
+    );
+  }
 
   const orders = data ?? [];
   const completed = orders.filter((o) => o.status === 'COMPLETED' || o.status === 'DELIVERED');
@@ -86,9 +93,9 @@ export default function BranchAnalyticsPage() {
             <ResponsiveContainer width="100%" height={220}>
               <BarChart data={rows} margin={{ top: 5, right: 5, left: 0, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E6E1D6" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#5B6670' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 10, fill: '#5B6670' }} axisLine={false} tickLine={false} allowDecimals={false} width={28} />
-                <Tooltip cursor={{ fill: '#EAF2EE' }} contentStyle={{ borderRadius: 8, border: '1px solid #E6E1D6', boxShadow: 'none', fontSize: 11 }} />
+                <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#5B6670' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 12, fill: '#5B6670' }} axisLine={false} tickLine={false} allowDecimals={false} width={28} />
+                <Tooltip cursor={{ fill: '#EAF2EE' }} contentStyle={{ borderRadius: 8, border: '1px solid #E6E1D6', boxShadow: 'none', fontSize: 12 }} />
                 <Bar dataKey="count" name="Orders" radius={[4, 4, 0, 0]}>
                   {rows.map((row) => (
                     <Cell key={row.key} fill={BAR_COLORS[row.key]} />
@@ -96,6 +103,17 @@ export default function BranchAnalyticsPage() {
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
+            <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 border-t border-rule pt-3 text-[14px] sm:grid-cols-4" aria-label="Orders by status, as text">
+              {rows.map((row) => (
+                <li key={row.key} className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2 text-muted">
+                    <span aria-hidden className="h-2.5 w-2.5 rounded-sm" style={{ background: BAR_COLORS[row.key] }} />
+                    {row.name}
+                  </span>
+                  <span className="font-semibold tabular-nums text-ink">{row.count}</span>
+                </li>
+              ))}
+            </ul>
             <p className="mt-2 text-[12px] tabular-nums text-muted">End of statuses - {countLabel(orders.length, more)} orders counted</p>
           </div>
         )}

@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/navigation';
+import { Button, StickyActions } from '@/components/ui';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '@/lib/errorHandler';
@@ -123,7 +124,8 @@ export default function NewStaffPage() {
   <div className="flex items-center gap-3">
   <button
   onClick={() => router.back()}
-  className="p-2 hover:bg-canvas rounded-control transition-all"
+  aria-label="Back"
+  className="flex h-11 w-11 items-center justify-center rounded-control transition-colors hover:bg-canvas"
   >
   <ArrowLeftIcon className="w-5 h-5 text-muted" />
   </button>
@@ -137,37 +139,37 @@ export default function NewStaffPage() {
   {/* Personal Info */}
   <div className="bg-tile rounded-tile border border-rule p-4">
   <h2 className="mb-3 font-display text-[15px] text-ink">{t('staffMgmt.personalInformation')}</h2>
-  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+  <div className="flex flex-col gap-3 sm:grid sm:grid-cols-2">
   <div>
-  <label htmlFor="firstName" className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('signup.firstName')} *</label>
+  <label htmlFor="firstName" className="mb-1 block text-[14px] font-semibold text-ink">{t('signup.firstName')} *</label>
   <input id="firstName" required value={form.firstName} onChange={e => setForm(p => ({...p, firstName: e.target.value}))}
   placeholder= "e.g. John"
   className="min-h-[44px] w-full rounded-control border border-rule-strong bg-tile px-3 py-2 text-[14px] outline-none focus:border-action focus:ring-2 focus:ring-action/30 sm:min-h-9" />
   </div>
   <div>
-  <label htmlFor="lastName" className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('signup.lastName')} *</label>
+  <label htmlFor="lastName" className="mb-1 block text-[14px] font-semibold text-ink">{t('signup.lastName')} *</label>
   <input id="lastName" required value={form.lastName} onChange={e => setForm(p => ({...p, lastName: e.target.value}))}
   placeholder= "e.g. Doe"
   className="min-h-[44px] w-full rounded-control border border-rule-strong bg-tile px-3 py-2 text-[14px] outline-none focus:border-action focus:ring-2 focus:ring-action/30 sm:min-h-9" />
   </div>
   <div>
-  <label htmlFor="email" className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('form.email')} *</label>
+  <label htmlFor="email" className="mb-1 block text-[14px] font-semibold text-ink">{t('form.email')} *</label>
   <input id="email" required type="email" value={form.email} onChange={e => setForm(p => ({...p, email: e.target.value}))}
   placeholder= "e.g. john.doe@example.com"
   className="min-h-[44px] w-full rounded-control border border-rule-strong bg-tile px-3 py-2 text-[14px] outline-none focus:border-action focus:ring-2 focus:ring-action/30 sm:min-h-9" />
   </div>
   <div>
-  <label htmlFor="phone" className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('form.phone')}</label>
+  <label htmlFor="phone" className="mb-1 block text-[14px] font-semibold text-ink">{t('form.phone')}</label>
   <input id="phone" value={form.phone} onChange={e => setForm(p => ({...p, phone: e.target.value}))}
   placeholder= "e.g. +250788..." className="min-h-[44px] w-full rounded-control border border-rule-strong bg-tile px-3 py-2 text-[14px] outline-none focus:border-action focus:ring-2 focus:ring-action/30 sm:min-h-9" />
   </div>
   <div>
-  <label htmlFor="nationalId" className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('form.nationalId')}</label>
+  <label htmlFor="nationalId" className="mb-1 block text-[14px] font-semibold text-ink">{t('form.nationalId')}</label>
   <input id="nationalId" value={form.nationalId} onChange={e => setForm(p => ({...p, nationalId: e.target.value}))}
   placeholder= "e.g. PP123456789" className="min-h-[44px] w-full rounded-control border border-rule-strong bg-tile px-3 py-2 text-[14px] outline-none focus:border-action focus:ring-2 focus:ring-action/30 sm:min-h-9" />
   </div>
   <div>
-  <label htmlFor="gender" className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('form.gender')}</label>
+  <label htmlFor="gender" className="mb-1 block text-[14px] font-semibold text-ink">{t('form.gender')}</label>
   <select id="gender" value={form.gender} onChange={e => setForm(p => ({...p, gender: e.target.value}))}
   className="min-h-[44px] w-full rounded-control border border-rule-strong bg-tile px-3 py-2 text-[14px] outline-none focus:border-action focus:ring-2 focus:ring-action/30 sm:min-h-9">
   <option value="">{t('form.select')}</option>
@@ -177,7 +179,7 @@ export default function NewStaffPage() {
   </select>
   </div>
   <div className="col-span-2">
-  <label htmlFor="dateOfBirth" className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('form.dateOfBirth')}</label>
+  <label htmlFor="dateOfBirth" className="mb-1 block text-[14px] font-semibold text-ink">{t('form.dateOfBirth')}</label>
   <input id="dateOfBirth" type="date" value={form.dateOfBirth} max={new Date().toISOString().split('T')[0]} onChange={e => setForm(p => ({...p, dateOfBirth: e.target.value}))}
   className="min-h-[44px] w-full rounded-control border border-rule-strong bg-tile px-3 py-2 text-[14px] outline-none focus:border-action focus:ring-2 focus:ring-action/30 sm:min-h-9" />
   </div>
@@ -187,7 +189,7 @@ export default function NewStaffPage() {
   {/* Role */}
   <div className="bg-tile rounded-tile border border-rule p-4">
   <h2 className="mb-3 font-display text-[15px] text-ink">{t('form.role')} *</h2>
-  <div className="grid grid-cols-3 gap-3">
+  <div className="flex flex-col gap-3 sm:grid sm:grid-cols-3">
   {(['PHARMACIST', 'CASHIER', 'NURSE'] as const).map(role => (
   <button
   type="button"
@@ -224,7 +226,8 @@ export default function NewStaffPage() {
   type="button"
   key={perm}
   onClick={() => togglePermission(perm)}
-  className={`px-3 py-1.5 rounded-control text-xs font-medium transition-all ${
+  aria-pressed={form.permissions.includes(perm)}
+  className={`min-h-11 px-3 py-1.5 rounded-control text-[14px] font-medium transition-colors ${
   form.permissions.includes(perm)
   ? 'bg-wash text-action'
   : 'bg-canvas text-muted'
@@ -240,17 +243,12 @@ export default function NewStaffPage() {
   </div>
 
   {/* Submit */}
-  <button
-  type="submit"
-  disabled={loading}
-  className="w-full text-white py-3 rounded-control font-semibold transition-all disabled:opacity-50 flex items-center justify-center gap-2 bg-action"
-  >
-  {loading ? (
-  <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> {t('common.loading')}</>
-  ) : (
-  t('staffMgmt.createStaffAndSend')
-  )}
-  </button>
+  <StickyActions>
+  <Button type="button" variant="quiet" onClick={() => router.back()}>{t('common.cancel', 'Cancel')}</Button>
+  <Button type="submit" loading={loading}>
+  {loading ? t('common.loading') : t('staffMgmt.createStaffAndSend')}
+  </Button>
+  </StickyActions>
   </form>
   </div>
 );

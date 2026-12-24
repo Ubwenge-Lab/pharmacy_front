@@ -21,6 +21,7 @@ interface QueueItem {
 }
 
 const TONE: Record<string, PillTone> = { WAITING: 'amber', CALLED: 'action', 'IN CONSULTATION': 'action' };
+const RANK: Record<string, number> = { WAITING: 0, CALLED: 1, 'IN CONSULTATION': 2 };
 const LABEL: Record<string, string> = { WAITING: 'Waiting', CALLED: 'Called', 'IN CONSULTATION': 'With nurse' };
 
 export default function CheckInQueuePage() {
@@ -39,7 +40,9 @@ export default function CheckInQueuePage() {
       api.get(`/hospitals/${hospitalId}/receptionist/appointments`),
     ])
       .then(([q, a]) => {
-        setQueue(Array.isArray(unwrapData(q.data)) ? unwrapData(q.data) : []);
+        const list: QueueItem[] = Array.isArray(unwrapData(q.data)) ? unwrapData(q.data) : [];
+        // Waiting first, then called, then with the nurse (stable within a group)
+        setQueue(list.map((item, i) => ({ item, i })).sort((a, b) => (RANK[a.item.status] ?? 9) - (RANK[b.item.status] ?? 9) || a.i - b.i).map((x) => x.item));
         setExpected((unwrapData(a.data) || []).map(normalizeAppointment).filter((r: { status: string }) => r.status === 'SCHEDULED'));
         setError('');
       })

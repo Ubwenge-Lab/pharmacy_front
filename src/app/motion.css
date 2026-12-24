@@ -156,6 +156,10 @@
   .ev-table td:last-child { border-bottom: 0 !important; }
   .ev-table td::before { content: attr(data-label); flex: none; max-width: 45%; text-align: left; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-muted); }
   .ev-table td[data-label='']::before, .ev-table td:not([data-label])::before { content: none; }
+  /* Loading and empty notes are not records: no card chrome, centred copy */
+  .ev-table tr[data-note] { border: 0; background: transparent; padding: 0; margin-bottom: 0; }
+  .ev-table tr[data-note] td { display: block; text-align: center !important; padding: 12px 0 !important; border-bottom: 1px solid var(--color-rule) !important; }
+  .ev-table tr[data-note] td::before { content: none; }
 }
 
 /* Ticket tables (dashboard work lists: ref | title+sub | meta | state): on phones each row becomes a two-line ticket. */

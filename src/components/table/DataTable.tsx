@@ -18,6 +18,8 @@ export interface Column<T> {
   numeric?: boolean;
   /** width hint, e.g. '88px' */
   width?: string;
+  /** Drop this column on mid-width screens (tablet / small laptop) where the table would otherwise scroll sideways. */
+  hideMdToXl?: boolean;
   sortValue?: (row: T) => string | number;
   cell: (row: T) => React.ReactNode;
 }
@@ -115,7 +117,7 @@ export default function DataTable<T>({
                   style={{ width: column.width }}
                   className={`sticky top-0 z-10 bg-canvas px-3 py-2.5 text-[14px] font-semibold uppercase tracking-[0.08em] text-muted ${
                     column.numeric ? 'text-right' : 'text-left'
-                  }`}
+                  } ${column.hideMdToXl ? 'md:max-xl:hidden' : ''}`}
                 >
                   {column.sortValue ? (
                     <button
@@ -140,7 +142,7 @@ export default function DataTable<T>({
           <tbody>
             {loading &&
               [0, 1, 2, 3, 4, 5].map((i) => (
-                <tr key={i}>
+                <tr key={i} data-note>
                   <td colSpan={columns.length + (selectable ? 1 : 0)} className="border-b border-rule px-3 py-2.5">
                     <div aria-hidden className="ev-skel animate-pulse h-6" />
                   </td>
@@ -148,8 +150,11 @@ export default function DataTable<T>({
               ))}
 
             {!loading && sorted.length === 0 && (
-              <tr>
+              <tr data-note>
                 <td colSpan={columns.length + (selectable ? 1 : 0)} className="px-3 py-10 text-center">
+                  <span aria-hidden className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-wash">
+                    <span className="block h-2 w-2 rounded-full bg-brass" />
+                  </span>
                   <p className="font-display text-[18px] leading-tight text-ink">{emptyTitle}</p>
                   <p className="mx-auto mt-1 max-w-[44ch] text-[14px] leading-relaxed text-muted">{emptyBody}</p>
                   {emptyAction && <div className="mt-3 flex justify-center">{emptyAction}</div>}
@@ -195,7 +200,7 @@ export default function DataTable<T>({
                         data-label={column.header}
                         className={`border-b border-rule px-3 py-2.5 text-[14px] ${
                           column.numeric ? 'text-right tabular-nums' : 'text-left'
-                        }`}
+                        } ${column.hideMdToXl ? 'md:max-xl:hidden' : ''}`}
                       >
                         {column.cell(row)}
                       </td>

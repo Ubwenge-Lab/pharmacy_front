@@ -1,6 +1,6 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { useState } from 'react';
-import { Tabs, EmptyState, Progress, SkeletonRows, Tag } from '@/components/ui';
+import { Tabs, EmptyState, Progress, SkeletonRows, Tag, SuccessCheck } from '@/components/ui';
 import DataTable from '@/components/table/DataTable';
 import { useReveal } from '@/hooks/useReveal';
 
@@ -56,6 +56,21 @@ describe('UI foundation', () => {
     const row = cell.closest('tr')!;
     fireEvent.keyDown(row, { key: 'Enter' });
     expect(onRow).toHaveBeenCalledTimes(1);
+  });
+
+  it('DataTable marks empty and loading rows as notes, not record cards', () => {
+    const cols = [{ key: 'n', header: 'Name', cell: (r: { n: string }) => r.n }];
+    const { container, rerender } = render(<DataTable columns={cols} rows={[]} rowKey={(r) => r.n} emptyTitle="Nothing" />);
+    expect(screen.getByText('Nothing').closest('tr')).toHaveAttribute('data-note');
+    rerender(<DataTable columns={cols} rows={[]} rowKey={(r) => r.n} loading />);
+    expect(container.querySelectorAll('tbody tr[data-note]').length).toBe(6);
+  });
+
+  it('SuccessCheck is decorative and sized', () => {
+    const { container } = render(<SuccessCheck size={30} />);
+    const svg = container.querySelector('svg')!;
+    expect(svg).toHaveAttribute('aria-hidden', 'true');
+    expect(svg).toHaveAttribute('width', '30');
   });
 
   it('useReveal does nothing under reduced motion', () => {

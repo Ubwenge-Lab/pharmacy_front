@@ -73,7 +73,7 @@ export default function HospitalAdminInventoryPage() {
       header: 'Drug',
       sortValue: (r) => drugLabel(r),
       cell: (r) => (
-        <span className="block min-w-0">
+        <span className="block min-w-0 max-w-[18rem] md:max-w-[12rem] xl:max-w-[26rem]">
           <span className="block truncate text-[14px] font-semibold text-ink">{drugLabel(r)}</span>
           <span className="block truncate text-[12px] text-muted">{drugDetail(r) || 'No generic name recorded'}</span>
         </span>
@@ -83,7 +83,7 @@ export default function HospitalAdminInventoryPage() {
       key: 'quantity',
       header: 'Quantity',
       numeric: true,
-      width: '120px',
+      width: '110px',
       sortValue: (r) => r.quantity,
       cell: (r) => (
         <span className="block">
@@ -96,14 +96,14 @@ export default function HospitalAdminInventoryPage() {
       key: 'price',
       header: 'Unit price',
       numeric: true,
-      width: '110px',
+      width: '100px',
       sortValue: (r) => Number(r.unitPrice),
       cell: (r) => <span className="tabular-nums text-ink">{formatCurrency(Number(r.unitPrice))}</span>,
     },
     {
       key: 'expiry',
       header: 'Expiry',
-      width: '150px',
+      width: '130px',
       sortValue: (r) => r.expiryDate,
       cell: (r) => {
         const note = expiryNote(r.expiryDate);
@@ -129,13 +129,14 @@ export default function HospitalAdminInventoryPage() {
       key: 'updated',
       header: 'Updated',
       width: '110px',
+      hideMdToXl: true,
       sortValue: (r) => r.lastUpdated,
       cell: (r) => <span className="tabular-nums text-muted">{formatStockDay(r.lastUpdated)}</span>,
     },
     {
       key: 'actions',
       header: '',
-      width: '96px',
+      width: '92px',
       numeric: true,
       cell: (r) => (
         <button onClick={() => setEditing(r)} className={`${btnGhost} !min-h-[44px] !px-2.5 sm:!min-h-7`}>

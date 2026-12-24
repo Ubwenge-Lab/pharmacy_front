@@ -108,7 +108,7 @@ export default function CheckoutPage() {
   const handlePlaceOrder = async () => {
     if (orderType === 'DELIVERY' && !deliveryAddress.trim()) {
       setAddressError(t('form.enterDeliveryAddress', 'Enter the address to deliver to.'));
-      document.getElementById('delivery-address')?.focus();
+      document.getElementById('delivery-address-input')?.focus();
       return;
     }
     if (hasPrescription && !prescriptionId) {
@@ -245,7 +245,8 @@ export default function CheckoutPage() {
                   <div className="relative">
                     <MapPinIcon className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
                     <textarea
-                      id="delivery-address"
+                      id="delivery-address-input"
+                      aria-label={t('checkout2.deliveryAddress', 'Deliver to')}
                       value={deliveryAddress}
                       onChange={(e) => {
                         setDeliveryAddress(e.target.value);

@@ -6,15 +6,15 @@ import {
   Button,
   Drawer,
   EmptyState,
+  Input,
+  SkeletonRows,
   Panel,
   Pagination,
-  Table,
   Tabs,
-  Td,
-  Th,
   Tag,
-  Tr,
 } from '@/components/ui';
+import DataTable, { type Column } from '@/components/table/DataTable';
+import PageHeader from '@/components/shell/PageHeader';
 import { MagnifyingGlassIcon, UserGroupIcon } from '@heroicons/react/24/outline';
 
 export const PAGE_SIZE = 20;
@@ -116,6 +116,29 @@ export function PatientsScreen({
     { id: 'UNVERIFIED', label: `Unverified (${patients.length - verifiedCount})` },
   ];
 
+  const columns: Column<Patient>[] = [
+    {
+      key: 'patient',
+      header: 'Patient',
+      cell: (p) => (
+        <div className="flex items-center gap-2.5">
+          <span aria-hidden className="font-display grid h-8 w-8 shrink-0 place-items-center rounded-full bg-wash text-[12px] text-action">
+            {initials(p)}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-[14px] font-semibold text-ink">{[p.firstName, p.lastName].filter(Boolean).join(' ') || 'Unnamed'}</p>
+            <p className="truncate text-[12px] text-muted">{emailOf(p) || 'no email on file'}</p>
+          </div>
+        </div>
+      ),
+    },
+    { key: 'phone', header: 'Phone', cell: (p) => <span className="whitespace-nowrap tabular-nums text-ink">{p.phone || '\u2014'}</span> },
+    { key: 'loc', header: 'Location', hideMdToXl: true, cell: (p) => <p className="max-w-[26ch] truncate text-muted" title={p.address}>{p.address || '\u2014'}</p> },
+    { key: 'orders', header: 'Orders', numeric: true, cell: (p) => <span className="tabular-nums text-ink">{ordersOf(p)}</span> },
+    { key: 'joined', header: 'Joined', cell: (p) => <span className="whitespace-nowrap text-[12px] tabular-nums text-muted">{p.createdAt ? new Date(p.createdAt).toLocaleDateString() : '\u2014'}</span> },
+    { key: 'status', header: 'Status', cell: (p) => <Tag tone={isVerified(p) ? 'positive' : 'neutral'}>{isVerified(p) ? 'Verified' : 'Unverified'}</Tag> },
+  ];
+
   if (error) {
     return (
       <Panel>
@@ -127,43 +150,43 @@ export function PatientsScreen({
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-[22px] leading-tight tracking-[-0.02em] text-ink">
-            {t('superAdmin.patients', 'Patients')}
-          </h1>
-          <p className="mt-0.5 text-[14px] text-muted">
-            {patients.length} registered across every organisation. Identity only — this role sees no clinical records.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="relative">
-            <MagnifyingGlassIcon
-              className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted"
-              aria-hidden
-            />
-            <input
-              value={query}
-              onChange={(e) => onQueryChange(e.target.value)}
-              placeholder="Name, email, phone"
-              aria-label="Search patients"
-              className="h-8 w-[220px] rounded-control border border-rule bg-tile pl-8 pr-2.5 text-[14px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
-            />
-          </div>
-          <Button size="sm" variant="secondary" onClick={onRefresh}>
-            Refresh
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        eyebrow="Platform"
+        title={t('superAdmin.patients', 'Patients')}
+        lede="Identity only. This role sees no clinical records."
+        facts={[
+          { label: 'Registered', value: String(patients.length) },
+          { label: 'Verified', value: String(verifiedCount) },
+        ]}
+        actions={
+          <>
+            <div className="relative">
+              <MagnifyingGlassIcon
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+                aria-hidden
+              />
+              <Input
+                type="search"
+                value={query}
+                onChange={(e) => onQueryChange(e.target.value)}
+                placeholder="Name, email, phone"
+                aria-label="Search patients"
+                className="w-full pl-9 sm:w-[260px]"
+              />
+            </div>
+            <Button variant="secondary" onClick={onRefresh}>
+              Refresh
+            </Button>
+          </>
+        }
+      />
 
       <Tabs items={tabs} value={filter} onChange={onFilterChange} />
 
       <Panel className="overflow-hidden">
         {loading ? (
-          <div className="flex justify-center py-16">
-            <span className="text-[14px] text-muted">Loading patients…</span>
-          </div>
+          <SkeletonRows rows={6} className="p-3" />
         ) : pageRows.length === 0 ? (
           <EmptyState
             icon={<UserGroupIcon className="h-7 w-7" aria-hidden />}
@@ -183,61 +206,13 @@ export function PatientsScreen({
           />
         ) : (
           <>
-            <Table>
-              <thead>
-                <tr>
-                  <Th>Patient</Th>
-                  <Th>Phone</Th>
-                  <Th>Location</Th>
-                  <Th>Orders</Th>
-                  <Th>Joined</Th>
-                  <Th>Status</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {pageRows.map((p) => (
-                  <Tr key={p.id} onClick={() => setSelected(p)} className="cursor-pointer">
-                    <Td>
-                      <div className="flex items-center gap-2.5">
-                        <span
-                          aria-hidden
-                          className="font-display grid h-7 w-7 shrink-0 place-items-center rounded-full bg-wash text-[12px] text-action"
-                        >
-                          {initials(p)}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate text-[14px] font-semibold text-ink">
-                            {[p.firstName, p.lastName].filter(Boolean).join(' ') || 'Unnamed'}
-                          </p>
-                          {emailOf(p) ? (
-                            <p className="truncate text-[12px] text-muted">{emailOf(p)}</p>
-                          ) : (
-                            <p className="truncate text-[12px] text-muted">no email on file</p>
-                          )}
-                        </div>
-                      </div>
-                    </Td>
-                    <Td className="whitespace-nowrap text-[14px] tabular-nums text-ink">{p.phone || '\u2014'}</Td>
-                    <Td>
-                      <p className="max-w-[26ch] truncate text-[14px] text-muted" title={p.address}>
-                        {p.address || '\u2014'}
-                      </p>
-                    </Td>
-                    <Td className="whitespace-nowrap text-[14px] tabular-nums text-ink">
-                      {ordersOf(p) || <span className="text-muted">0</span>}
-                    </Td>
-                    <Td className="whitespace-nowrap text-[12px] tabular-nums text-muted">
-                      {p.createdAt ? new Date(p.createdAt).toLocaleDateString() : '\u2014'}
-                    </Td>
-                    <Td>
-                      <Tag tone={isVerified(p) ? 'positive' : 'neutral'}>
-                        {isVerified(p) ? 'Verified' : 'Unverified'}
-                      </Tag>
-                    </Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
+            <DataTable
+              columns={columns}
+              rows={pageRows}
+              rowKey={(p) => p.id}
+              onRowClick={setSelected}
+              activeKey={selected?.id}
+            />
             <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onChange={onPageChange} />
           </>
         )}

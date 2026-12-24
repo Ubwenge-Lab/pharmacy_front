@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Tabs } from '@/components/ui';
+import PageHeader from '@/components/shell/PageHeader';
 import AuditTable from '@/components/super-admin/AuditTable';
 
 type TabCategory = 'ALL' | 'AUTH' | 'SYSTEM' | 'PHARMACY';
@@ -19,15 +20,12 @@ export default function AuditPage() {
   ];
 
   return (
-    <div className="space-y-3">
-      <div>
-        <h1 className="font-display text-[22px] leading-tight tracking-[-0.02em] text-ink">
-          {t('superAdmin.audit.pageTitle', 'Audit trail')}
-        </h1>
-        <p className="mt-0.5 text-[14px] text-muted">
-          {t('superAdmin.audit.pageSubtitle', 'Every privileged action, who took it, and whether it worked.')}
-        </p>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        eyebrow="Platform"
+        title={t('superAdmin.audit.pageTitle', 'Audit trail')}
+        lede={t('superAdmin.audit.pageSubtitle', 'Every privileged action, who took it, and whether it worked.')}
+      />
 
       <Tabs items={tabs} value={activeTab} onChange={(id) => setActiveTab(id as TabCategory)} />
 

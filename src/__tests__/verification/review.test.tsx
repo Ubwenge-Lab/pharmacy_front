@@ -40,6 +40,17 @@ describe('subject review', () => {
     expect(within(item('dB')).getByRole('button', { name: 'Open' })).toBeInTheDocument();
   });
 
+  it('decision panel summarises review progress and approving shows a quiet confirmation', async () => {
+    await setup();
+    const panel = screen.getByRole('complementary');
+    expect(within(panel).getByText('1 / 2')).toBeInTheDocument();
+    expect(within(panel).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
+    fireEvent.click(within(panel).getByRole('button', { name: 'Approve account' }));
+    const dlg = await screen.findByRole('dialog');
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Approve account' }));
+    await waitFor(() => expect(within(screen.getByRole('complementary')).getByRole('status')).toHaveTextContent('Account approved.'));
+  });
+
   it('Open asks for a short-lived URL and shows it in a new tab without rendering it', async () => {
     const tab = { opener: {}, location: { href: '' }, close: jest.fn() };
     jest.spyOn(window, 'open').mockReturnValue(tab as unknown as Window);

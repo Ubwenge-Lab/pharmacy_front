@@ -7,7 +7,8 @@ import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { normType, textOr, humanizeType } from '@/lib/notificationType';
 import { POLLING_INTERVAL_MS } from '@/lib/constants';
-import { Button, EmptyState, Panel, Tabs, cn } from '@/components/ui';
+import { Button, EmptyState, Panel, SkeletonRows, Tabs, cn } from '@/components/ui';
+import PageHeader from '@/components/shell/PageHeader';
 import {
   BellIcon,
   CheckCircleIcon,
@@ -163,32 +164,28 @@ export default function SuperAdminNotificationsPage() {
   ];
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-[22px] leading-tight tracking-[-0.02em] text-ink">
-            {t('common.notifications', 'Notifications')}
-          </h1>
-          <p className="mt-0.5 text-[14px] text-muted">
-            {unreadCount > 0 ? `${unreadCount} unread` : 'Nothing unread'} · refreshed every{' '}
-            {Math.round(POLLING_INTERVAL_MS / 1000)}s
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button size="sm" variant="secondary" onClick={() => fetchNotifications(false)}>
-            Refresh
-          </Button>
-          <Button size="sm" disabled={unreadCount === 0} onClick={handleMarkAllAsRead}>
-            Mark all read
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        eyebrow="Account"
+        title={t('common.notifications', 'Notifications')}
+        lede={`${unreadCount > 0 ? `${unreadCount} unread` : 'Nothing unread'} · refreshed every ${Math.round(POLLING_INTERVAL_MS / 1000)}s`}
+        actions={
+          <>
+            <Button variant="secondary" onClick={() => fetchNotifications(false)}>
+              Refresh
+            </Button>
+            <Button disabled={unreadCount === 0} onClick={handleMarkAllAsRead}>
+              Mark all read
+            </Button>
+          </>
+        }
+      />
 
       <Tabs items={tabs} value={activeTab} onChange={(id) => setActiveTab(id as SeverityTab)} />
 
       <Panel className="overflow-hidden">
         {loading ? (
-          <div className="py-16 text-center text-[14px] text-muted">Loading notifications…</div>
+          <SkeletonRows rows={5} className="p-3" />
         ) : visible.length === 0 ? (
           <EmptyState
             icon={<InboxIcon className="h-7 w-7" aria-hidden />}
@@ -206,66 +203,54 @@ export default function SuperAdminNotificationsPage() {
               const Icon = getNotifIcon(n.type);
               return (
                 <li key={n.id}>
-                  <div
-                    role={n.isRead ? undefined : 'button'}
-                    tabIndex={n.isRead ? undefined : 0}
-                    onClick={() => !n.isRead && handleMarkRead(n.id)}
-                    onKeyDown={(e) => {
-                      if (!n.isRead && (e.key === 'Enter' || e.key === ' ')) {
-                        e.preventDefault();
-                        handleMarkRead(n.id);
-                      }
-                    }}
-                    className={cn(
-                      'group flex items-start gap-3 px-3 py-2.5 transition-colors',
-                      n.isRead ? 'bg-tile' : 'bg-tile hover:bg-canvas',
-                      !n.isRead && 'cursor-pointer',
-                    )}
-                  >
-                    <span
-                      aria-hidden
-                      className={cn('mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full', SEVERITY_CHIP[severity])}
+                  <div className={cn('group flex items-start gap-1 bg-tile transition-colors', !n.isRead && 'hover:bg-canvas')}>
+                    <button
+                      type="button"
+                      disabled={n.isRead}
+                      onClick={() => handleMarkRead(n.id)}
+                      aria-label={n.isRead ? undefined : `Mark as read: ${textOr(n.title, humanizeType(n.type))}`}
+                      className={cn(
+                        'flex min-h-14 min-w-0 flex-1 items-start gap-3 px-3 py-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-action',
+                        n.isRead ? 'cursor-default' : 'cursor-pointer',
+                      )}
                     >
-                      <Icon className="h-3.5 w-3.5" />
-                    </span>
+                      <span
+                        aria-hidden
+                        className={cn('mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full', SEVERITY_CHIP[severity])}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </span>
 
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline gap-2">
-                        <p
-                          className={cn(
-                            'truncate text-[14px] text-ink',
-                            n.isRead ? 'font-medium' : 'font-semibold',
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-baseline gap-2">
+                          <span className={cn('block truncate text-[14px] text-ink', n.isRead ? 'font-medium' : 'font-semibold')}>
+                            {textOr(n.title, humanizeType(n.type))}
+                          </span>
+                          {!n.isRead && <span className="h-2 w-2 shrink-0 rounded-full bg-brass" aria-hidden />}
+                          {!n.isRead && <span className="sr-only">Unread</span>}
+                        </span>
+                        <span className="mt-0.5 line-clamp-2 block text-[14px] leading-relaxed text-muted">{textOr(n.message)}</span>
+                        <span className="mt-1 block text-[12px] text-muted">
+                          {(severity === 'critical' || severity === 'warning') && (
+                            <>
+                              <span className={SEVERITY_TEXT[severity]}>{severity}</span>
+                              {' · '}
+                            </>
                           )}
-                        >
-                          {textOr(n.title, humanizeType(n.type))}
-                        </p>
-                        {!n.isRead && (
-                          <span
-                            aria-label="Unread"
-                            className="h-1.5 w-1.5 shrink-0 rounded-full bg-action"
-                          />
-                        )}
-                      </div>
-                      <p className="mt-0.5 line-clamp-2 text-[14px] leading-relaxed text-muted">{textOr(n.message)}</p>
-                      <p className="mt-1 text-[12px] text-muted">
-                        {(severity === 'critical' || severity === 'warning') && (
-                          <>
-                            <span className={SEVERITY_TEXT[severity]}>{severity}</span>
-                            {' · '}
-                          </>
-                        )}
-                        {n.category || getCategory(n.type)}
-                        {' · '}
-                        {formatTime(n.createdAt)}
-                      </p>
-                    </div>
+                          {n.category || getCategory(n.type)}
+                          {' · '}
+                          {formatTime(n.createdAt)}
+                        </span>
+                      </span>
+                    </button>
 
                     <button
+                      type="button"
                       onClick={() => handleDelete(n.id)}
                       aria-label={`Delete notification: ${textOr(n.title, humanizeType(n.type))}`}
-                      className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-control text-muted opacity-0 transition-all hover:bg-accent-wash hover:text-alert focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action group-hover:opacity-100"
+                      className="grid h-11 w-11 shrink-0 place-items-center rounded-control text-muted transition-colors hover:bg-accent-wash hover:text-alert focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
                     >
-                      <TrashIcon className="h-3.5 w-3.5" aria-hidden />
+                      <TrashIcon className="h-4 w-4" aria-hidden />
                     </button>
                   </div>
                 </li>

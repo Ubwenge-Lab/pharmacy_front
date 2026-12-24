@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { ChevronRightIcon, ShieldCheckIcon } from '@heroicons/react/24/outline';
-import { EmptyState, cn } from '@/components/ui';
-import LoadingSpinner from '@/components/shared/LoadingSpinner';
+import { EmptyState, SkeletonRows, cn } from '@/components/ui';
+import PageHeader from '@/components/shell/PageHeader';
 import {
   fetchQueue,
   formatBytes,
@@ -74,19 +74,12 @@ export default function VerificationQueue() {
   };
 
   return (
-    <div className="space-y-6">
-      <header>
-        <p className="text-[14px] font-semibold uppercase tracking-[0.14em] text-muted">
-          <span aria-hidden className="mr-2 inline-block h-px w-6 translate-y-[-3px] bg-brass align-middle" />
-          {t('verification.eyebrow', 'Account')}
-        </p>
-        <h1 className="mt-1 font-display text-[28px] leading-[1.15] tracking-[-0.022em] text-ink">
-          {t('verification.queueTitle', 'Verification queue')}
-        </h1>
-        <p className="mt-2 max-w-[62ch] text-sm leading-relaxed text-muted">
-          {t('verification.queueLede', 'Documents sent by pharmacies, hospitals and branches, oldest first. Open one to read it and decide.')}
-        </p>
-      </header>
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow={t('verification.eyebrow', 'Account')}
+        title={t('verification.queueTitle', 'Verification queue')}
+        lede={t('verification.queueLede', 'Documents sent by pharmacies, hospitals and branches, oldest first. Open one to read it and decide.')}
+      />
 
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex min-w-[11rem] flex-col gap-1 text-sm font-semibold text-ink">
@@ -116,11 +109,7 @@ export default function VerificationQueue() {
         </p>
       </div>
 
-      {loading && (
-        <div className="flex justify-center py-16" role="status" aria-label={t('verification.loading', 'Loading…')}>
-          <LoadingSpinner />
-        </div>
-      )}
+      {loading && <SkeletonRows rows={6} />}
 
       {!loading && error === 'load' && (
         <div role="alert" className="rounded-tile border border-rule bg-tile p-6 text-center">

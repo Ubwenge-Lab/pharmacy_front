@@ -9,7 +9,6 @@ import { useTranslation } from 'react-i18next';
 import api, { unwrapData } from '@/lib/api';
 import toast from 'react-hot-toast';
 import { normType, textOr, humanizeType, patientNotificationHref, NOTIFICATION_TYPES } from '@/lib/notificationType';
-import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import {
   BellIcon,
   CheckCircleIcon,
@@ -23,7 +22,7 @@ import {
 import { POLLING_INTERVAL_MS } from '@/lib/constants';
 import { formatCurrency } from '@/lib/currency';
 import { PageHeading } from '@/components/patient/PatientShell';
-import { Button, EmptyState, Panel, Tabs } from '@/components/ui';
+import { Button, EmptyState, Panel, SkeletonRows, Tabs } from '@/components/ui';
 
 /**
  * Notifications, newest first.
@@ -175,8 +174,8 @@ export default function PatientNotificationsPage() {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-16">
-        <LoadingSpinner />
+      <div className="space-y-3">
+        <SkeletonRows rows={5} />
       </div>
     );
   }
@@ -226,7 +225,7 @@ export default function PatientNotificationsPage() {
           />
         </Panel>
       ) : (
-        <Panel className="divide-y divide-rule overflow-hidden">
+        <Panel className="ev-stagger divide-y divide-rule overflow-hidden">
           {visible.map((n) => {
             const Icon = iconOf(n.type);
             const clickable = Boolean(patientNotificationHref(n));

@@ -7,14 +7,13 @@ import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import { useCart } from '@/context/CartContext';
-import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import toast from 'react-hot-toast';
 import { MagnifyingGlassIcon, ShoppingCartIcon } from '@heroicons/react/24/outline';
 import { formatCurrency } from '@/lib/currency';
 import MedicineSearchBox from '@/components/patient/MedicineSearchBox';
 import { rememberSearch } from '@/lib/recentMedicineSearches';
 import { PageHeading } from '@/components/patient/PatientShell';
-import { Button, EmptyState, Input, Panel, Tag } from '@/components/ui';
+import { Button, EmptyState, Input, Panel, SkeletonRows, Tag } from '@/components/ui';
 
 /**
  * Medicine search.
@@ -117,9 +116,7 @@ export default function SearchMedications() {
       </Panel>
 
       {loading && (
-        <div className="flex justify-center py-12">
-          <LoadingSpinner />
-        </div>
+        <SkeletonRows rows={4} />
       )}
 
       {!loading && searched && (

@@ -1828,6 +1828,7 @@ export const rw = {
     testAgain: 'Ongera ugerageze',
     join: 'Injira mu kwivuza',
     back: 'Subira inyuma',
+  },
   booking: {
     stepHospital: 'Ibitaro',
     stepDoctor: 'Muganga',

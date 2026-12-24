@@ -1827,6 +1827,7 @@ export const fr = {
     testAgain: 'Tester à nouveau',
     join: 'Rejoindre la consultation',
     back: 'Retour',
+  },
   booking: {
     stepHospital: 'Hôpital',
     stepDoctor: 'Médecin',

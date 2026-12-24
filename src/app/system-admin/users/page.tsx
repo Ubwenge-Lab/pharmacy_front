@@ -55,7 +55,7 @@ export default function UserManagementPage() {
       cell: (u) => <span className="font-medium text-ink">{`${u.firstName} ${u.lastName}`.trim() || '\u2014'}</span>,
     },
     { key: 'email', header: 'Email', sortValue: (u) => u.email.toLowerCase(), cell: (u) => <span className="break-all text-muted">{u.email || '\u2014'}</span> },
-    { key: 'role', header: 'Role', sortValue: (u) => u.role, cell: (u) => <Tag tone="action">{roleLabel(u.role)}</Tag> },
+    { key: 'role', header: 'Role', sortValue: (u) => u.role, cell: (u) => <Tag tone="neutral">{roleLabel(u.role)}</Tag> },
     {
       key: 'status',
       header: 'Status',

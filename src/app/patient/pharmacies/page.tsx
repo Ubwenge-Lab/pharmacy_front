@@ -6,10 +6,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import api from '@/lib/api';
-import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import { BuildingStorefrontIcon, MapPinIcon, PhoneIcon } from '@heroicons/react/24/outline';
 import { PageHeading } from '@/components/patient/PatientShell';
-import { EmptyState, Input, Panel, Tag } from '@/components/ui';
+import { EmptyState, Input, Panel, SkeletonRows, Tag } from '@/components/ui';
 
 /**
  * Pharmacies the patient can order from.
@@ -64,8 +63,8 @@ export default function BrowsePharmaciesPage() {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-16">
-        <LoadingSpinner />
+      <div className="space-y-3">
+        <SkeletonRows rows={5} />
       </div>
     );
   }

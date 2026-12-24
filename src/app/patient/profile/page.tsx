@@ -9,12 +9,11 @@ import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '@/lib/errorHandler';
 import { buildProfilePayload } from '@/lib/profilePayload';
-import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import { BellIcon, EyeIcon, EyeSlashIcon, LockClosedIcon, UserCircleIcon } from '@heroicons/react/24/outline';
 import { PageHeading } from '@/components/patient/PatientShell';
 import PatientAccountActions from '@/components/patient/PatientAccountActions';
 import PageHeader from '@/components/shell/PageHeader';
-import { Button, Field, Input, Panel, Tabs, Textarea } from '@/components/ui';
+import { Button, Field, Input, Panel, Tabs, Textarea, Skeleton, StickyActions } from '@/components/ui';
 
 /**
  * Profile.
@@ -130,8 +129,25 @@ export default function PatientProfilePage() {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-16">
-        <LoadingSpinner />
+      <div className="space-y-3" role="status" aria-busy="true">
+        <span className="sr-only">{t('common.loading', 'Loading')}</span>
+        <Skeleton className="h-8 w-40" />
+        <Skeleton className="h-4 w-64" />
+        <Panel className="flex items-center gap-3 p-3">
+          <Skeleton className="h-10 w-10 rounded-full" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-4 w-1/3" />
+            <Skeleton className="h-3.5 w-1/2" />
+          </div>
+        </Panel>
+        <Panel className="grid gap-3 p-3 md:grid-cols-2">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="space-y-2">
+              <Skeleton className="h-3.5 w-24" />
+              <Skeleton className="h-11 w-full" />
+            </div>
+          ))}
+        </Panel>
       </div>
     );
   }
@@ -182,17 +198,18 @@ export default function PatientProfilePage() {
           <Panel className="space-y-2.5 p-3">
             <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
               <Field label={t('profile2.firstName', 'First name')} id="firstName">
-                <Input id="firstName" value={profile.firstName} onChange={(e) => setProfile({ ...profile, firstName: e.target.value })} />
+                <Input id="firstName" autoComplete="given-name" value={profile.firstName} onChange={(e) => setProfile({ ...profile, firstName: e.target.value })} />
               </Field>
               <Field label={t('profile2.lastName', 'Last name')} id="lastName">
-                <Input id="lastName" value={profile.lastName} onChange={(e) => setProfile({ ...profile, lastName: e.target.value })} />
+                <Input id="lastName" autoComplete="family-name" value={profile.lastName} onChange={(e) => setProfile({ ...profile, lastName: e.target.value })} />
               </Field>
               <Field label={t('profile2.phone', 'Phone')} id="phone">
-                <Input id="phone" type="tel" value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} />
+                <Input id="phone" type="tel" autoComplete="tel" inputMode="tel" value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} />
               </Field>
               <Field label={t('profile2.dateOfBirth', 'Date of birth')} id="dob">
                 <Input
                   id="dob"
+                  autoComplete="bday"
                   type="date"
                   max={new Date().toISOString().slice(0, 10)}
                   value={profile.dateOfBirth}
@@ -216,7 +233,7 @@ export default function PatientProfilePage() {
               </Field>
             </div>
             <Field label={t('profile2.address', 'Delivery address')} id="address">
-              <Textarea id="address" rows={2} value={profile.address} onChange={(e) => setProfile({ ...profile, address: e.target.value })} />
+              <Textarea id="address" autoComplete="street-address" rows={2} value={profile.address} onChange={(e) => setProfile({ ...profile, address: e.target.value })} />
             </Field>
           </Panel>
 
@@ -257,7 +274,7 @@ export default function PatientProfilePage() {
             </div>
           </Panel>
 
-          <div className="flex items-center justify-end gap-2">
+          <StickyActions>
             {dirty && <span className="mr-auto text-[12px] text-muted">{t('common.unsaved', 'Unsaved changes')}</span>}
             <Button
               type="button"
@@ -274,7 +291,7 @@ export default function PatientProfilePage() {
             <Button type="submit" size="sm" loading={saving} disabled={!dirty}>
               {t('common.saveChanges', 'Save')}
             </Button>
-          </div>
+          </StickyActions>
         </form>
       )}
 
@@ -297,12 +314,12 @@ export default function PatientProfilePage() {
                   autoComplete="current-password"
                   value={passwords.currentPassword}
                   onChange={(e) => setPasswords({ ...passwords, currentPassword: e.target.value })}
-                  className="pr-9"
+                  className="pr-11"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPwd(!showPwd)}
-                  className="absolute right-1.5 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-control text-muted hover:text-ink"
+                  className="absolute right-0 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-control text-muted hover:text-ink"
                   aria-label={showPwd ? t('common.hidePassword', 'Hide password') : t('common.showPassword', 'Show password')}
                 >
                   {showPwd ? <EyeSlashIcon className="h-4 w-4" aria-hidden /> : <EyeIcon className="h-4 w-4" aria-hidden />}

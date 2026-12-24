@@ -12,6 +12,21 @@ jest.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'user-123', role: mockRole } }),
 }));
 
+// Only the pre-join strings matter here; every other key falls back to itself.
+const ROOM_TEXT: Record<string, string> = {
+  'room.join': 'Join the consultation',
+  'room.test': 'Test camera and microphone',
+  'room.testAgain': 'Test again',
+  'room.who': '{{patient}} with {{doctor}}',
+  'room.fix.blocked': 'Access is blocked. Allow the camera and microphone, then test again.',
+  'room.state.blocked': 'Blocked',
+};
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (k: string, o?: Record<string, string>) => (ROOM_TEXT[k] ?? k).replace(/\{\{(\w+)\}\}/g, (_: string, n: string) => o?.[n] ?? ''),
+  }),
+}));
+
 jest.mock('react-hot-toast', () => ({ __esModule: true, default: { success: jest.fn(), error: jest.fn() } }));
 
 jest.mock('@/lib/api', () => ({
@@ -49,6 +64,12 @@ const renderPage = async () => {
   });
 };
 
+// The room opens behind a device check; most tests want to be inside it.
+const renderRoom = async () => {
+  await renderPage();
+  fireEvent.click(await screen.findByRole('button', { name: 'Join the consultation' }));
+};
+
 beforeEach(() => {
   jest.clearAllMocks();
   mockRole = 'DOCTOR';
@@ -77,7 +98,7 @@ describe('ConsultationRoomPage', () => {
 
   test('renders the consultation file (patient, reason, vitals) when config loads', async () => {
     mockGet.mockResolvedValue({ data: ROOM_CONFIG });
-    await renderPage();
+    await renderRoom();
     expect(await screen.findByText('John Doe')).toBeInTheDocument();
     expect(screen.getByText('Annual checkup')).toBeInTheDocument();
     expect(screen.getByText('120/80 mmHg')).toBeInTheDocument();
@@ -85,28 +106,28 @@ describe('ConsultationRoomPage', () => {
 
   test('has no test simulator panel in the production page', async () => {
     mockGet.mockResolvedValue({ data: ROOM_CONFIG });
-    await renderPage();
+    await renderRoom();
     await screen.findByText('John Doe');
     expect(document.body.textContent).not.toMatch(/simulator|bypassed auth|simulate join/i);
   });
 
   test('a doctor sees Complete consultation; a patient does not', async () => {
     mockGet.mockResolvedValue({ data: ROOM_CONFIG });
-    await renderPage();
+    await renderRoom();
     expect(await screen.findByRole('button', { name: 'Complete consultation' })).toBeInTheDocument();
   });
 
   test('a patient in the room has no completion form', async () => {
     mockRole = 'PATIENT';
     mockGet.mockResolvedValue({ data: ROOM_CONFIG });
-    await renderPage();
+    await renderRoom();
     await screen.findByText('John Doe');
     expect(screen.queryByRole('button', { name: 'Complete consultation' })).not.toBeInTheDocument();
   });
 
   test('requires a diagnosis before anything is sent', async () => {
     mockGet.mockResolvedValue({ data: ROOM_CONFIG });
-    await renderPage();
+    await renderRoom();
     fireEvent.click(await screen.findByRole('button', { name: 'Complete consultation' }));
     expect(await screen.findByText(/Enter the diagnosis/i)).toBeInTheDocument();
     expect(mockPost).not.toHaveBeenCalledWith(expect.stringContaining('/consult'), expect.anything());
@@ -125,7 +146,7 @@ describe('ConsultationRoomPage', () => {
           })
         : Promise.resolve({ data: {} }),
     );
-    await renderPage();
+    await renderRoom();
 
     fireEvent.change(await screen.findByLabelText(/Diagnosis/), { target: { value: 'Acute pharyngitis' } });
     fireEvent.change(screen.getByLabelText(/Findings and recommendations/), { target: { value: 'Rest and fluids' } });
@@ -149,11 +170,33 @@ describe('ConsultationRoomPage', () => {
   test('shows the server message when completion is refused', async () => {
     mockGet.mockResolvedValue({ data: ROOM_CONFIG });
     mockPost.mockRejectedValue({ response: { status: 400, data: { message: 'Appointment is already completed' } }, message: 'Request failed' });
-    await renderPage();
+    await renderRoom();
     fireEvent.change(await screen.findByLabelText(/Diagnosis/), { target: { value: 'Malaria' } });
     fireEvent.click(screen.getByRole('button', { name: 'Complete consultation' }));
     fireEvent.click(await screen.findByRole('button', { name: /Complete and invoice/ }));
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(screen.queryByText('Consultation completed')).not.toBeInTheDocument();
+  });
+
+  test('shows the device check first and does not load the video service until the person joins', async () => {
+    mockGet.mockResolvedValue({ data: ROOM_CONFIG });
+    await renderPage();
+    expect(await screen.findByRole('button', { name: 'Join the consultation' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Test camera and microphone' })).toBeInTheDocument();
+    expect(screen.getByText('John Doe with Dr. Smith')).toBeInTheDocument();
+    expect(document.querySelector('script[src*="external_api"]')).toBeNull();
+    expect(screen.queryByText('Complete consultation')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Join the consultation' }));
+    expect(await screen.findByRole('button', { name: 'Complete consultation' })).toBeInTheDocument();
+    expect(document.querySelector('script[src*="external_api"]')).not.toBeNull();
+  });
+
+  test('a blocked camera is explained in plain words and joining stays possible', async () => {
+    mockGet.mockResolvedValue({ data: ROOM_CONFIG });
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: jest.fn().mockRejectedValue({ name: 'NotAllowedError' }) } });
+    await renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Test camera and microphone' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/blocked/i);
+    expect(screen.getByRole('button', { name: 'Join the consultation' })).toBeEnabled();
   });
 });

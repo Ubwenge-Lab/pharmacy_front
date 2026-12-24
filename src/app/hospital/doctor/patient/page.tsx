@@ -4,15 +4,9 @@ import PageHeader from '@/components/shell/PageHeader';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import {
-  MagnifyingGlassIcon,
-  UserGroupIcon,
-  UserPlusIcon,
-  CalendarDaysIcon,
-  FunnelIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-} from '@heroicons/react/24/outline';
+import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
+import DataTable, { type Column } from '@/components/table/DataTable';
+import { Button, EmptyState, Input, Pagination, Tag } from '@/components/ui';
 import { api, unwrapData } from '@/lib/api';
 import { useHospitalId } from '@/lib/hospital';
 import { buildMrnIndex, patientRecordHref, patientRef, type RosterRow } from '@/lib/doctorPatients';
@@ -34,13 +28,7 @@ interface DerivedPatient {
   followUpDue: boolean;
 }
 
-const PAGE_SIZE = 3;
-
-const STATUS_BADGE: Record<PatientStatus, string> = {
-  ACTIVE: 'bg-wash text-action',
-  CRITICAL: 'bg-accent-wash  text-alert',
-  INACTIVE: 'bg-canvas  text-muted',
-};
+const PAGE_SIZE = 8;
 
 export default function HospitalDoctorPatientsPage() {
   const { t } = useTranslation();
@@ -148,206 +136,95 @@ export default function HospitalDoctorPatientsPage() {
   setPage(1);
   }
 
+  const selectCls = 'min-h-11 rounded-control border border-rule-strong bg-tile px-3 text-[14px] text-ink hover:border-muted focus:border-action focus:outline-none focus:ring-[3px] focus:ring-action/20 sm:min-h-9';
+  const columns: Column<DerivedPatient>[] = [
+    { key: 'name', header: t('hospital.thPatient'), sortValue: (p) => p.name, cell: (p) => <span className="font-semibold text-ink">{p.name}</span> },
+    { key: 'ref', header: t('hospital.thPatientId'), cell: (p) => <span className="tabular-nums text-muted">{p.patientId}</span> },
+    { key: 'age', header: t('hospital.thAge'), width: '64px', cell: (p) => <span className="text-muted">{p.age > 0 ? p.age : '—'}</span> },
+    { key: 'gender', header: t('hospital.thGender'), width: '84px', cell: (p) => <span className="text-muted">{p.gender}</span> },
+    { key: 'last', header: t('hospital.thLastVisit'), width: '124px', sortValue: (p) => p.lastVisitMs, cell: (p) => <span className="tabular-nums text-muted">{p.lastVisit}</span> },
+    { key: 'cond', header: t('hospital.thCondition'), cell: (p) => <span className="block max-w-[240px] truncate text-muted md:max-w-[130px] xl:max-w-[240px]">{p.condition}</span> },
+    {
+      key: 'status',
+      header: t('hospital.status'),
+      width: '110px',
+      cell: (p) => (
+        <Tag tone={p.status === 'ACTIVE' ? 'positive' : p.status === 'CRITICAL' ? 'alert' : 'neutral'}>{t(`hospital.${p.status.toLowerCase()}`)}</Tag>
+      ),
+    },
+    {
+      key: 'open',
+      header: '',
+      width: '90px',
+      numeric: true,
+      cell: (p) => <span className="text-[14px] font-semibold text-action">View →</span>,
+    },
+  ];
+
   return (
-  <div className="space-y-3">
-  <PageHeader
-  eyebrow="Doctor - patients"
-  title={t('hospital.patientsTitle')}
-  lede={t('hospital.patientsSubtitle')}
-  facts={[
-  { label: t('hospital.totalPatients'), value: String(total) },
-  { label: t('hospital.activeCases'), value: String(activeCount) },
-  { label: t('hospital.newPatients'), value: String(newCount) },
-  { label: t('hospital.followUpsDue'), value: String(followUps) },
-  ]}
-  />
+    <div className="mx-auto max-w-6xl space-y-3">
+      <PageHeader
+        eyebrow="Doctor - patients"
+        title={t('hospital.patientsTitle')}
+        lede={t('hospital.patientsSubtitle')}
+        facts={[
+          { label: t('hospital.totalPatients'), value: String(total) },
+          { label: t('hospital.activeCases'), value: String(activeCount) },
+          { label: t('hospital.newPatients'), value: String(newCount) },
+          { label: t('hospital.followUpsDue'), value: String(followUps) },
+        ]}
+      />
 
-  {/* Filter bar — standalone card */}
-  <div className="flex flex-wrap items-center gap-2">
-  <div className="relative flex-1 min-w-[200px] max-w-xs">
-  <MagnifyingGlassIcon className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-  <input
-  type="text"
-  placeholder={t('hospital.searchByIdShort')}
-  value={search}
-  onChange={e => applyFilter(() => setSearch(e.target.value))}
-  className="h-9 w-full rounded-control border border-rule bg-tile pl-9 pr-3 text-[14px] focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30"
-  />
-  </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
+          <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
+          <Input
+            type="search"
+            aria-label={t('hospital.searchByIdShort')}
+            placeholder={t('hospital.searchByIdShort')}
+            value={search}
+            onChange={e => applyFilter(() => setSearch(e.target.value))}
+            className="pl-9"
+          />
+        </div>
 
-  <select
-  value={statusFilter}
-  onChange={e => applyFilter(() => setStatus(e.target.value as PatientStatus | 'ALL'))}
-  className="h-9 rounded-control border border-rule bg-tile px-3 text-[14px] text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30"
-  >
-  <option value="ALL">{t('hospital.allStatus')}</option>
-  <option value="ACTIVE">{t('hospital.active')}</option>
-  <option value="CRITICAL">{t('hospital.critical')}</option>
-  <option value="INACTIVE">{t('hospital.inactive')}</option>
-  </select>
+        <select aria-label={t('hospital.status')} value={statusFilter} onChange={e => applyFilter(() => setStatus(e.target.value as PatientStatus | 'ALL'))} className={selectCls}>
+          <option value="ALL">{t('hospital.allStatus')}</option>
+          <option value="ACTIVE">{t('hospital.active')}</option>
+          <option value="CRITICAL">{t('hospital.critical')}</option>
+          <option value="INACTIVE">{t('hospital.inactive')}</option>
+        </select>
 
-  <select
-  value={conditionFilter}
-  onChange={e => applyFilter(() => setCondition(e.target.value))}
-  className="h-9 rounded-control border border-rule bg-tile px-3 text-[14px] text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30"
-  >
-  {conditions.map(c => (
-  <option key={c} value={c}>{c === 'ALL' ? t('hospital.allConditions') : c}</option>
-  ))}
-  </select>
+        <select aria-label={t('hospital.thCondition')} value={conditionFilter} onChange={e => applyFilter(() => setCondition(e.target.value))} className={`${selectCls} max-w-[220px]`}>
+          {conditions.map(c => (
+            <option key={c} value={c}>{c === 'ALL' ? t('hospital.allConditions') : c}</option>
+          ))}
+        </select>
 
-  <select
-  value={lastVisitFilter}
-  onChange={e => applyFilter(() => setLastVisit(e.target.value))}
-  className="h-9 rounded-control border border-rule bg-tile px-3 text-[14px] text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30"
-  >
-  <option value="ALL">{t('hospital.lastVisitFilter')}</option>
-  <option value="7">{t('hospital.last7Days')}</option>
-  <option value="30">{t('hospital.last30Days')}</option>
-  <option value="90">{t('hospital.last90Days')}</option>
-  </select>
+        <select aria-label={t('hospital.thLastVisit')} value={lastVisitFilter} onChange={e => applyFilter(() => setLastVisit(e.target.value))} className={selectCls}>
+          <option value="ALL">{t('hospital.lastVisitFilter')}</option>
+          <option value="7">{t('hospital.last7Days')}</option>
+          <option value="30">{t('hospital.last30Days')}</option>
+          <option value="90">{t('hospital.last90Days')}</option>
+        </select>
+      </div>
 
-  <button className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-action border border-action/30 rounded-control hover:bg-wash transition-colors">
-  <FunnelIcon className="w-4 h-4" />
-  {t('common.filter')}
-  </button>
-  </div>
-
-  {/* Table card */}
-  <div className="overflow-hidden rounded-tile border border-rule bg-tile">
-  {/* Table */}
-  <div className="overflow-x-auto">
-  <table className="w-full">
-  <thead className="bg-canvas">
-  <tr>
-  {[t('hospital.thPatient'), t('hospital.thPatientId'), t('hospital.thAge'), t('hospital.thGender'), t('hospital.thLastVisit'), t('hospital.thCondition'), t('hospital.status'), ''].map((h, i) => (
-  <th key={i} className="text-left px-3 py-2 text-[12px] font-semibold text-muted uppercase tracking-[0.06em]">
-  {h}
-  </th>
-  ))}
-  </tr>
-  </thead>
-  <tbody className="divide-y divide-rule">
-  {loading ? (
-  Array.from({ length: 3 }).map((_, i) => (
-  <tr key={i} className="animate-pulse">
-  <td colSpan={8} className="px-3 py-2">
-  <div className="h-6 bg-canvas rounded w-full"></div>
-  </td>
-  </tr>
-  ))
-  ) : error ? (
-  <tr>
-  <td colSpan={8} className="px-3 py-12 text-center">
-  <p className="text-alert font-medium">{error}</p>
-  </td>
-  </tr>
-  ) : pageItems.length === 0 ? (
-  <tr>
-  <td colSpan={8} className="px-3 py-12 text-center">
-  <p className="text-muted font-medium">{t('hospital.noPatientsAssigned')}</p>
-  <p className="text-muted text-sm mt-1">{t('hospital.adjustSearchFilters')}</p>
-  </td>
-  </tr>
-  ) : (
-  pageItems.map(p => (
-  <tr
-  key={p.id}
-  className="hover:bg-wash/40 transition-colors cursor-pointer"
-  onClick={() => router.push(patientRecordHref(p.id))}
-  >
-  <td className="px-3 py-2 text-[14px] font-medium text-ink">{p.name}</td>
-  <td className="px-3 py-2 text-[14px] text-muted">{p.patientId}</td>
-  <td className="px-3 py-2 text-[14px] text-muted">{p.age > 0 ? p.age : '—'}</td>
-  <td className="px-3 py-2 text-[14px] text-muted">{p.gender}</td>
-  <td className="px-3 py-2 text-[14px] text-muted">{p.lastVisit}</td>
-  <td className="px-3 py-2 text-[14px] text-muted uppercase">{p.condition}</td>
-  <td className="px-3 py-2">
-  <span className={`inline-flex px-2 py-0.5 text-[12px] font-semibold rounded-full ${STATUS_BADGE[p.status]}`}>
-  {t(`hospital.${p.status.toLowerCase()}`)}
-  </span>
-  </td>
-  <td className="px-3 py-2">
-  <span className="text-xs font-medium text-action hover:text-action">
-  View →
-  </span>
-  </td>
-  </tr>
-  ))
-  )}
-  </tbody>
-  </table>
-  </div>
-
-  {/* Pagination */}
-  {filtered.length > 0 && (
-  <div className="flex items-center justify-between px-3 py-2 border-t border-rule text-[12px] text-muted">
-  <span>
-  {t('hospital.showingRange', { from: Math.min((safePage - 1) * PAGE_SIZE + 1, filtered.length), to: Math.min(safePage * PAGE_SIZE, filtered.length), total: filtered.length })}
-  </span>
-  <div className="flex items-center gap-1">
-  {/* Prev */}
-  <NavButton onClick={() => setPage(p => Math.max(1, p - 1))} disabled={safePage === 1}>
-  <ChevronLeftIcon className="w-3.5 h-3.5" />
-  </NavButton>
-
-  {/* Page numbers */}
-  {pageNumbers(safePage, totalPages).map((n, i) =>
-  n === '...'
-  ? <span key={`ellipsis-${i}`} className="px-1 text-muted">...</span>
-  : <PageButton key={n} label={n} active={n === safePage} onClick={() => setPage(n)} />
-  )}
-
-  {/* Next */}
-  <NavButton onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={safePage === totalPages}>
-  <ChevronRightIcon className="w-3.5 h-3.5" />
-  </NavButton>
-  </div>
-  </div>
-  )}
-  </div>
-  </div>
+      <div className="overflow-hidden rounded-tile border border-rule bg-tile">
+        {error ? (
+          <EmptyState title={error} action={<Button variant="secondary" onClick={() => window.location.reload()}>{t('common.retry', 'Retry')}</Button>} />
+        ) : (
+          <DataTable
+            columns={columns}
+            rows={pageItems}
+            rowKey={(p) => p.id}
+            loading={loading}
+            onRowClick={(p) => router.push(patientRecordHref(p.id))}
+            emptyTitle={t('hospital.noPatientsAssigned')}
+            emptyBody={t('hospital.adjustSearchFilters')}
+          />
+        )}
+        <Pagination page={safePage} pageSize={PAGE_SIZE} total={filtered.length} onChange={setPage} />
+      </div>
+    </div>
   );
 }
-
-function pageNumbers(current: number, total: number): (number | '...')[] {
-  if (total <= 5) return Array.from({ length: total }, (_, i) => i + 1);
-
-  const pages: (number | '...')[] = [1];
-
-  if (current > 3) pages.push('...');
-
-  for (let i = Math.max(2, current - 1); i <= Math.min(total - 1, current + 1); i++) {
-  pages.push(i);
-  }
-
-  if (current < total - 2) pages.push('...');
-
-  pages.push(total);
-  return pages;
-}
-
-function PageButton({ label, active, onClick }: { label: number; active: boolean; onClick: () => void }) {
-  return (
-  <button
-  onClick={onClick}
-  className={`w-7 h-7 text-xs rounded flex items-center justify-center transition-colors ${active ? 'bg-action text-white' : 'text-muted hover:bg-canvas'
-  }`}
-  >
-  {label}
-  </button>
-  );
-}
-
-function NavButton({ onClick, disabled, children }: { onClick: () => void; disabled: boolean; children: React.ReactNode }) {
-  return (
-  <button
-  onClick={onClick}
-  disabled={disabled}
-  className="w-7 h-7 flex items-center justify-center rounded transition-colors disabled:text-muted disabled:cursor-default text-muted hover:bg-canvas disabled:hover:bg-transparent"
-  >
-  {children}
-  </button>
-  );
-}
-

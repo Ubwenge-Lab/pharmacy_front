@@ -44,7 +44,7 @@ describe('DoctorPrescriptionPage', () => {
   test('shows loading skeleton while fetching patients', () => {
     mockGet.mockReturnValue(new Promise(() => {}));
     const { container } = render(<DoctorPrescriptionPage />);
-    expect(container.querySelectorAll('.animate-pulse').length).toBeGreaterThan(0);
+    expect(container.querySelectorAll('.ev-skel, .animate-pulse').length).toBeGreaterThan(0);
   });
 
   test('calls GET /appointments to load patient list', async () => {
@@ -127,6 +127,44 @@ describe('DoctorPrescriptionPage', () => {
       fireEvent.click(screen.getByText('Issue Prescription'));
       await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
       expect('instructions' in mockPost.mock.calls[0][1].medications[0]).toBe(false);
+    });
+  });
+
+  describe('inline validation and success', () => {
+    async function openBlank() {
+      mockGet.mockResolvedValue({ data: [makeAppt('a1', 'p1')] });
+      mockPost.mockResolvedValue({ data: { id: 'rx-1' } });
+      render(<DoctorPrescriptionPage />);
+      await waitFor(() => screen.getByText('Maria K'));
+      fireEvent.click(screen.getByText('Maria K'));
+    }
+
+    test('empty submit shows a message under each required field and focuses the first', async () => {
+      await openBlank();
+      fireEvent.click(screen.getByText('Issue Prescription'));
+      expect(mockPost).not.toHaveBeenCalled();
+      expect(screen.getAllByRole('alert').length).toBe(5); // diagnosis + name, dosage, frequency, duration
+      expect(screen.getByPlaceholderText('e.g. Upper respiratory tract infection')).toHaveFocus();
+    });
+
+    test('typing clears that field message', async () => {
+      await openBlank();
+      fireEvent.click(screen.getByText('Issue Prescription'));
+      fireEvent.change(screen.getByPlaceholderText('1 capsule'), { target: { value: '1 capsule' } });
+      expect(screen.getAllByRole('alert').length).toBe(4);
+    });
+
+    test('a successful issue shows the quiet confirmation with a way to write another', async () => {
+      await openBlank();
+      fireEvent.change(screen.getByPlaceholderText('e.g. Upper respiratory tract infection'), { target: { value: 'Flu' } });
+      fireEvent.change(screen.getByPlaceholderText('e.g. Amoxicillin 500mg'), { target: { value: 'Amoxicillin' } });
+      fireEvent.change(screen.getByPlaceholderText('1 capsule'), { target: { value: '1' } });
+      fireEvent.change(screen.getByPlaceholderText('3× daily'), { target: { value: '3x' } });
+      fireEvent.change(screen.getByPlaceholderText('7 days'), { target: { value: '7 days' } });
+      fireEvent.click(screen.getByText('Issue Prescription'));
+      await waitFor(() => screen.getByText('Prescription issued'));
+      fireEvent.click(screen.getByText('Write another for Maria'));
+      expect(screen.getByText('Issue Prescription')).toBeTruthy();
     });
   });
 });

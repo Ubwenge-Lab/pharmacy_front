@@ -215,9 +215,9 @@ export default function DoctorSchedulePage() {
   href={`/hospital/doctor/appointments/${entry.id}`}
   className={`block min-h-[44px] rounded-control border p-2 transition-colors duration-100 hover:border-action focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action/30 ${COLOR_MAP[entry.color]}`}
   >
-  <p className="text-[12px] font-semibold tabular-nums opacity-80">{entry.time}</p>
+  <p className="text-[12px] font-semibold tabular-nums">{entry.time}</p>
   <p className="truncate text-[14px] font-semibold leading-tight">{entry.patientName || t('common.unknown', 'Unknown')}</p>
-  {entry.type && <p className="mt-0.5 truncate text-[12px] opacity-80">{entry.type}</p>}
+  {entry.type && <p className="mt-0.5 truncate text-[12px]">{entry.type}</p>}
   </Link>
   ))
   : (

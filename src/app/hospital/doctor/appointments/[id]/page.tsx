@@ -24,13 +24,13 @@ interface BackendAppointment {
 
 const STATUS_COLOR: Record<string, { bg: string; color: string }> = {
   PENDING:  { bg: 'var(--color-wash)', color: 'var(--color-action)' },
-  SCHEDULED:  { bg: 'var(--color-accent-wash)', color: 'var(--color-accent)' },
+  SCHEDULED:  { bg: 'var(--color-accent-wash)', color: 'var(--color-alert)' },
   CONFIRMED:  { bg: 'var(--color-wash)', color: 'var(--color-action)' },
   ARRIVED:  { bg: 'var(--color-wash)', color: 'var(--color-action)' },
-  IN_TRIAGE:  { bg: 'var(--color-accent-wash)', color: '#C2410C' },
-  READY_FOR_DOCTOR: { bg: 'var(--color-accent-wash)', color: 'var(--color-accent)' },
+  IN_TRIAGE:  { bg: 'var(--color-accent-wash)', color: 'var(--color-alert)' },
+  READY_FOR_DOCTOR: { bg: 'var(--color-accent-wash)', color: 'var(--color-alert)' },
   COMPLETED:  { bg: 'var(--color-wash)', color: 'var(--color-action)' },
-  CANCELLED:  { bg: 'var(--color-accent-wash)', color: 'var(--color-accent)' },
+  CANCELLED:  { bg: 'var(--color-accent-wash)', color: 'var(--color-alert)' },
   NO_SHOW:  { bg: 'var(--color-canvas)', color: 'var(--color-muted)' },
 };
 

@@ -9,7 +9,7 @@ const req = (path: string, cookies: Record<string, string> = {}) => {
 };
 
 describe('middleware: guest browse stays public, accounts stay private', () => {
-  test.each(['/patient/dashboard', '/patient/find', '/patient/orders', '/pharmacy/dashboard', '/branch/dashboard', '/staff/dashboard', '/super-admin/dashboard'])(
+  test.each(['/patient/dashboard', '/patient/find', '/patient/orders', '/pharmacy/dashboard', '/branch/dashboard', '/staff/dashboard', '/super-admin/dashboard', '/system-admin/dashboard'])(
     'signed-out %s redirects to /',
     (path) => {
       const res = middleware(req(path));
@@ -32,5 +32,15 @@ describe('middleware: guest browse stays public, accounts stay private', () => {
   test('/find is not in the matcher (auth middleware never runs there)', () => {
     expect(config.matcher.some((m) => m.startsWith('/find'))).toBe(false);
     expect(config.matcher).toContain('/patient/:path*');
+  });
+
+  test('/system-admin is covered by the matcher and gated by role', () => {
+    expect(config.matcher).toContain('/system-admin/:path*');
+    const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+    const tok = (role: string) => `${b64({ alg: 'none' })}.${b64({ role })}.x`;
+    const wrong = middleware(req('/system-admin/users', { accessToken: tok('PATIENT') }));
+    expect(new URL(wrong.headers.get('location')!).pathname).toBe('/');
+    const ok = middleware(req('/system-admin/users', { accessToken: tok('SYSTEM_ADMIN') }));
+    expect(ok.headers.get('location')).toBeNull();
   });
 });

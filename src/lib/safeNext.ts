@@ -2,7 +2,7 @@
 // an allow-list of prefixes are accepted, so a crafted link can never send a
 // freshly signed-in user to another site (open redirect).
 
-const ALLOWED_PREFIXES = ['/find', '/patient'];
+const ALLOWED_PREFIXES = ['/find', '/patient', '/cashier'];
 const BASE = 'http://evuze.invalid';
 
 /** Returns a safe same-origin path (path + query, no hash) or null. */

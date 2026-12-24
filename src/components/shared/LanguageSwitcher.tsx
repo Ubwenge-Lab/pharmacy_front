@@ -5,7 +5,7 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-export default function LanguageSwitcher() {
+export default function LanguageSwitcher({ touch = false }: { touch?: boolean }) {
   const { i18n } = useTranslation();
   const [mounted, setMounted] = useState(false);
 
@@ -56,7 +56,7 @@ export default function LanguageSwitcher() {
           <button
             onClick={() => changeLanguage(lang.code)}
             aria-current={i18n.language === lang.code ? 'true' : undefined}
-            className={`px-1.5 py-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] transition-opacity ${
+            className={`${touch ? 'min-h-[48px] min-w-[44px] px-2 text-[14px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-action' : 'px-1.5 py-1 text-[10.5px]'} font-semibold uppercase tracking-[0.08em] transition-opacity ${
               i18n.language === lang.code ? 'opacity-100' : 'opacity-50 hover:opacity-90'
             }`}
           >

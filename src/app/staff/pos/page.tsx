@@ -2,7 +2,8 @@
 
 'use client';
 
-import { receiptLines, type RawReceiptItem } from '@/lib/posReceipt';
+import type { RawReceiptItem } from '@/lib/posReceipt';
+import ReceiptSlip from '@/components/counter/ReceiptSlip';
 import { useCallback, useMemo, useState } from 'react';
 import { MagnifyingGlassIcon, MinusIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
@@ -365,49 +366,8 @@ export default function PosPage() {
               </button>
             </div>
 
-            <div id="receipt-print" className="mt-3 border-t border-dashed border-rule pt-3">
-              <p className="text-center font-display text-[15px] text-ink">E-Vuze Pharmacy</p>
-              <p className="mt-0.5 text-center text-[10px] text-muted">
-                {receipt.saleNumber ?? receipt.id.slice(-8)} ·{' '}
-                {receipt.createdAt
-                  ? new Date(receipt.createdAt).toLocaleString('en-GB', {
-                      day: 'numeric',
-                      month: 'short',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })
-                  : ''}
-              </p>
-
-              <div className="mt-3 border-t border-dashed border-rule pt-2">
-                {receiptLines(receipt.items).map((line) => (
-                  <div key={line.key} className="py-0.5 text-[11px]">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="min-w-0 truncate text-ink">{line.name}</span>
-                      <span className="shrink-0 tabular-nums text-ink">{money(line.lineTotal)}</span>
-                    </div>
-                    <p className="text-[10px] tabular-nums text-muted">
-                      {line.quantity} × {money(line.unitPrice)}
-                    </p>
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-2 border-t border-dashed border-rule pt-2 text-[11px]">
-                <Row label="Subtotal" value={money(Number(receipt.subtotal ?? receipt.total ?? 0))} />
-                {Number(receipt.discount ?? 0) > 0 && <Row label="Discount" value={`−${money(Number(receipt.discount))}`} />}
-                <div className="mt-1 flex items-baseline justify-between text-[12px] font-semibold text-ink">
-                  <span>Total</span>
-                  <span className="tabular-nums">{money(Number(receipt.total ?? 0))}</span>
-                </div>
-                <div className="mt-1">
-                  <Row label={human(receipt.paymentMethod)} value={money(Number(receipt.amountReceived ?? 0))} />
-                  <Row label="Change" value={money(Number(receipt.change ?? 0))} />
-                </div>
-              </div>
-
-              {receipt.patientName && <p className="mt-2 text-[10px] text-muted">Patient: {receipt.patientName}</p>}
-              <p className="mt-3 text-center text-[9.5px] text-muted">Thank you.</p>
+            <div className="mt-3 border-t border-dashed border-rule pt-3">
+              <ReceiptSlip receipt={receipt} />
             </div>
 
             <div className="mt-3 flex gap-2 no-print">
@@ -429,17 +389,4 @@ export default function PosPage() {
       )}
     </div>
   );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-baseline justify-between text-muted">
-      <span>{label}</span>
-      <span className="tabular-nums text-ink">{value}</span>
-    </div>
-  );
-}
-
-function human(value?: string) {
-  return (value ?? '').toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 }

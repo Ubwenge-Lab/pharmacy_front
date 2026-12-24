@@ -1,24 +1,17 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
+import { buildCsp } from "./src/lib/csp";
 
 const isProd = process.env.NODE_ENV === 'production';
 
-// Report-only on purpose: it surfaces violations in the console without blocking anything.
-// Enforcing CSP is a later step once the report is clean.
-const cspReportOnly = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isProd ? '' : " 'unsafe-eval'"} https://unpkg.com https://meet.jit.si`,
-  "style-src 'self' 'unsafe-inline' https://unpkg.com",
-  "img-src 'self' data: blob: https:",
-  "font-src 'self' data:",
-  "connect-src 'self' https: wss:",
-  "frame-src 'self' https:",
-  "worker-src 'self' blob:",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-].join('; ');
+// CSP_MODE=report-only keeps the policy non-blocking (violations only show in the console).
+const cspHeaderName =
+  process.env.CSP_MODE === 'report-only' ? 'Content-Security-Policy-Report-Only' : 'Content-Security-Policy';
+const csp = buildCsp({
+  apiUrl: process.env.NEXT_PUBLIC_API_URL,
+  sentryDsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+  isProd,
+});
 
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -29,7 +22,7 @@ const securityHeaders = [
     key: 'Permissions-Policy',
     value: 'geolocation=(self), camera=(self "https://meet.jit.si"), microphone=(self "https://meet.jit.si")',
   },
-  { key: 'Content-Security-Policy-Report-Only', value: cspReportOnly },
+  { key: cspHeaderName, value: csp },
 ];
 
 const nextConfig: NextConfig = {

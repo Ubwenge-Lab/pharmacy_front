@@ -288,7 +288,7 @@ export default function BaseMap({
         .leaflet-control-zoom a {
           border-radius: 8px !important;
           border: 1px solid var(--color-rule) !important;
-          color: #374151 !important;
+          color: #1B211C !important;
           font-weight: 600 !important;
         }
         .leaflet-control-zoom {

@@ -55,7 +55,7 @@ export function Dialog({ open, onClose, title, description, children, footer, cl
   // the top of the viewport when it was mounted inside the blurred topbar.
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
-      <div className="absolute inset-0 bg-[#0B1310]/50" onClick={onClose} aria-hidden />
+      <div className="ev-fade absolute inset-0 bg-forest/50" onClick={onClose} aria-hidden />
       <div
         ref={panel}
         role="dialog"
@@ -64,18 +64,18 @@ export function Dialog({ open, onClose, title, description, children, footer, cl
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
         className={cn(
-          'relative w-full rounded-t-tile border border-rule bg-tile p-4 outline-none',
+          'ev-pop relative w-full rounded-t-tile border border-rule bg-tile p-4 outline-none',
           'max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain',
           'sm:max-w-[440px] sm:max-h-[min(90dvh,44rem)] sm:rounded-tile',
           'shadow-[0_24px_60px_-24px_rgba(11,19,16,0.5)]',
           className,
         )}
       >
-        <h2 id={titleId} className="font-display text-[16px] leading-tight text-ink">
+        <h2 id={titleId} className="font-display text-[20px] leading-tight text-ink">
           {title}
         </h2>
         {description && (
-          <p id={descId} className="mt-1.5 text-[12px] leading-relaxed text-muted">
+          <p id={descId} className="mt-1.5 text-[14px] leading-relaxed text-muted">
             {description}
           </p>
         )}

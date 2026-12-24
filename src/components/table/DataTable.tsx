@@ -29,6 +29,8 @@ interface DataTableProps<T> {
   loading?: boolean;
   emptyTitle?: string;
   emptyBody?: string;
+  /** A helpful next step shown under the empty message, e.g. a button. */
+  emptyAction?: React.ReactNode;
   selectable?: boolean;
   selected?: Set<string>;
   onSelect?: (next: Set<string>) => void;
@@ -44,6 +46,7 @@ export default function DataTable<T>({
   loading = false,
   emptyTitle = 'Nothing here yet.',
   emptyBody = 'Rows appear here once there is something to show.',
+  emptyAction,
   selectable = false,
   selected,
   onSelect,
@@ -92,7 +95,7 @@ export default function DataTable<T>({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-auto">
-        <table className="w-full border-collapse">
+        <table className="ev-table w-full border-collapse">
           <thead>
             <tr>
               {selectable && (
@@ -102,7 +105,7 @@ export default function DataTable<T>({
                     checked={allSelected}
                     onChange={toggleAll}
                     aria-label="Select all rows"
-                    className="h-[13px] w-[13px] accent-action"
+                    className="h-[18px] w-[18px] accent-action"
                   />
                 </th>
               )}
@@ -110,7 +113,7 @@ export default function DataTable<T>({
                 <th
                   key={column.key}
                   style={{ width: column.width }}
-                  className={`sticky top-0 z-10 bg-canvas px-3 py-2 text-[8.5px] font-semibold uppercase tracking-[0.1em] text-muted ${
+                  className={`sticky top-0 z-10 bg-canvas px-3 py-2.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted ${
                     column.numeric ? 'text-right' : 'text-left'
                   }`}
                 >
@@ -121,7 +124,7 @@ export default function DataTable<T>({
                           prev?.key === column.key ? { key: column.key, dir: prev.dir === 1 ? -1 : 1 } : { key: column.key, dir: 1 },
                         )
                       }
-                      className="uppercase tracking-[0.1em] hover:text-ink"
+                      className="inline-flex min-h-11 items-center uppercase tracking-[0.08em] hover:text-ink md:min-h-0"
                     >
                       {column.header}
                       {sort?.key === column.key ? (sort.dir === 1 ? ' ↑' : ' ↓') : ''}
@@ -139,7 +142,7 @@ export default function DataTable<T>({
               [0, 1, 2, 3, 4, 5].map((i) => (
                 <tr key={i}>
                   <td colSpan={columns.length + (selectable ? 1 : 0)} className="border-b border-rule px-3 py-2.5">
-                    <div className="h-6 animate-pulse rounded bg-canvas" />
+                    <div aria-hidden className="ev-skel animate-pulse h-6" />
                   </td>
                 </tr>
               ))}
@@ -147,8 +150,9 @@ export default function DataTable<T>({
             {!loading && sorted.length === 0 && (
               <tr>
                 <td colSpan={columns.length + (selectable ? 1 : 0)} className="px-3 py-10 text-center">
-                  <p className="text-[12.5px] font-semibold text-ink">{emptyTitle}</p>
-                  <p className="mx-auto mt-1 max-w-[42ch] text-[11px] leading-relaxed text-muted">{emptyBody}</p>
+                  <p className="font-display text-[18px] leading-tight text-ink">{emptyTitle}</p>
+                  <p className="mx-auto mt-1 max-w-[44ch] text-[14px] leading-relaxed text-muted">{emptyBody}</p>
+                  {emptyAction && <div className="mt-3 flex justify-center">{emptyAction}</div>}
                 </td>
               </tr>
             )}
@@ -161,23 +165,35 @@ export default function DataTable<T>({
                   <tr
                     key={id}
                     onClick={() => onRowClick?.(row)}
-                    className={`${onRowClick ? 'cursor-pointer' : ''} ${active ? 'bg-wash' : 'hover:bg-[#FDFBF6]'}`}
+                    onKeyDown={
+                      onRowClick
+                        ? (event) => {
+                            if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+                              event.preventDefault();
+                              onRowClick(row);
+                            }
+                          }
+                        : undefined
+                    }
+                    tabIndex={onRowClick ? 0 : undefined}
+                    className={`transition-colors duration-150 ${onRowClick ? 'cursor-pointer' : ''} ${active ? 'bg-wash' : 'hover:bg-wash/50'}`}
                   >
                     {selectable && (
-                      <td className="border-b border-rule px-3 py-2.5" onClick={(event) => event.stopPropagation()}>
+                      <td data-label="Select" className="border-b border-rule px-3 py-2.5" onClick={(event) => event.stopPropagation()}>
                         <input
                           type="checkbox"
                           checked={selection.has(id)}
                           onChange={() => toggleRow(id)}
                           aria-label="Select row"
-                          className="h-[13px] w-[13px] accent-action"
+                          className="h-[18px] w-[18px] accent-action"
                         />
                       </td>
                     )}
                     {columns.map((column) => (
                       <td
                         key={column.key}
-                        className={`border-b border-rule px-3 py-2.5 text-[11px] ${
+                        data-label={column.header}
+                        className={`border-b border-rule px-3 py-2.5 text-[14px] ${
                           column.numeric ? 'text-right tabular-nums' : 'text-left'
                         }`}
                       >

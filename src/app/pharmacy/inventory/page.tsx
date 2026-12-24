@@ -243,7 +243,7 @@ export default function InventoryPage() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-104px)] min-h-[600px] flex-col">
+    <div className="flex min-h-[600px] flex-col lg:h-[calc(100vh-104px)]">
       <div className="pb-3">
         <PageHeader
           eyebrow="Pharmacy · stock"

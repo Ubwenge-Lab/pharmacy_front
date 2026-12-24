@@ -11,6 +11,7 @@ import I18nProvider from '@/components/providers/I18nProvider';
 import ApiWakeBanner from '@/components/shared/ApiWakeBanner';
 import SentryInit from '@/components/SentryInit';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
+import MotionRoot from '@/components/ui/MotionRoot';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 const fraunces = Fraunces({
@@ -41,6 +42,7 @@ export default function RootLayout({
       <body className={`${inter.variable} ${fraunces.variable} ${inter.className}`}>
         <SentryInit />
         <ServiceWorkerRegister />
+        <MotionRoot />
         <I18nProvider>
           <ApiWakeBanner />
           <AuthProvider>

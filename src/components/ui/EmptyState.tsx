@@ -15,10 +15,12 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn('flex flex-col items-center px-6 py-14 text-center', className)}>
-      {icon && <div className="mb-3 text-rule-strong">{icon}</div>}
-      <p className="text-[13px] font-semibold text-ink">{title}</p>
-      {description && <p className="mt-1 max-w-[40ch] text-[11.5px] leading-relaxed text-muted">{description}</p>}
+    <div className={cn('ev-rise flex flex-col items-center px-6 py-12 text-center', className)}>
+      <div aria-hidden className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-wash text-action">
+        {icon ?? <span className="block h-2 w-2 rounded-full bg-brass" />}
+      </div>
+      <p className="font-display text-[18px] leading-tight text-ink">{title}</p>
+      {description && <p className="mt-1 max-w-[44ch] text-[14px] leading-relaxed text-muted">{description}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );

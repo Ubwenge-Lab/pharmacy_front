@@ -1,11 +1,12 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
+@import "./motion.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #FBF8F3;
+  --foreground: #1B211C;
 }
 
 @theme inline {
@@ -34,9 +35,14 @@
   --color-accent:        #B4552D;
   --color-accent-wash:   #F8EBE3;
   --color-amber:         #8A6A1F;
-  --color-amber-wash:    #F3EEE3;
+  --color-amber-wash:    #F8F4EA;
   --color-positive:      #1F5D4C;
   --color-alert:         #A33B2A;
+
+  /* 10% layer: brass is for hairlines, dots, active indicators and small highlights only (never body text). */
+  --color-brass:         #B08A3E;
+  --color-brass-wash:    #F6EFDD;
+  --color-forest:        #0F2A22;
 
   /* the "inverted" surface: a tile that must stand out from the page.
      It flips with the theme, so it stays the loudest thing on screen. */

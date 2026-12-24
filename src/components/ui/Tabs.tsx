@@ -19,24 +19,38 @@ export function Tabs({
   onChange: (id: string) => void;
   className?: string;
 }) {
+  const refs = React.useRef<Array<HTMLButtonElement | null>>([]);
+  const onKeyDown = (event: React.KeyboardEvent, index: number) => {
+    const last = items.length - 1;
+    const next =
+      event.key === 'ArrowRight' ? (index === last ? 0 : index + 1)
+      : event.key === 'ArrowLeft' ? (index === 0 ? last : index - 1)
+      : event.key === 'Home' ? 0
+      : event.key === 'End' ? last
+      : -1;
+    if (next < 0) return;
+    event.preventDefault();
+    onChange(items[next].id);
+    refs.current[next]?.focus();
+  };
+
   return (
-    <div role="tablist" className={cn('flex gap-1 border-b border-rule', className)}>
-      {items.map((item) => {
+    <div role="tablist" className={cn('ev-tabs', className)}>
+      {items.map((item, index) => {
         const selected = item.id === value;
         return (
           <button
             key={item.id}
+            ref={(node) => { refs.current[index] = node; }}
+            onKeyDown={(event) => onKeyDown(event, index)}
             type="button"
             role="tab"
             aria-selected={selected}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(item.id)}
             className={cn(
-              '-mb-px min-h-8 border-b-2 px-3 text-xs font-semibold transition-colors duration-[120ms]',
-              'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30',
-              selected
-                ? 'border-action text-ink'
-                : 'border-transparent text-muted hover:text-ink',
+              'ev-tab',
+              'focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-action',
             )}
           >
             {item.label}

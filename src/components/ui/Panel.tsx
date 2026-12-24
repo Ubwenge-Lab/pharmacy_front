@@ -1,9 +1,16 @@
 import * as React from 'react';
 import { cn } from './cn';
 
-export function Panel({ className, children, ...rest }: React.HTMLAttributes<HTMLElement>) {
+/** `interactive` adds the hover lift + brass spotlight (for clickable cards); `sweep` adds the gradient-sweep border on hover. */
+export function Panel({
+  className,
+  children,
+  interactive = false,
+  sweep = false,
+  ...rest
+}: React.HTMLAttributes<HTMLElement> & { interactive?: boolean; sweep?: boolean }) {
   return (
-    <section className={cn('rounded-tile border border-rule bg-tile', className)} {...rest}>
+    <section className={cn('ev-card', interactive && 'ev-card--link', sweep && 'ev-sweep', className)} {...rest}>
       {children}
     </section>
   );
@@ -27,7 +34,7 @@ export function PanelHeader({
         className,
       )}
     >
-      <h2 id={id} className="font-display text-[15px] leading-tight tracking-[-0.01em] text-ink">
+      <h2 id={id} className="font-display text-[17px] leading-tight tracking-[-0.01em] text-ink">
         {title}
       </h2>
       {action}

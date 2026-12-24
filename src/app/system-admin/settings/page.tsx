@@ -117,7 +117,7 @@ export default function SystemAdminSettingsPage() {
   <button
   type="submit"
   disabled={saving}
-  className="px-6 py-2 bg-wash hover:bg-wash text-white font-medium rounded-control transition-colors shadow-sm shadow-sky-200 disabled:opacity-50"
+  className="px-6 py-2 bg-wash hover:bg-wash text-white font-medium rounded-control transition-colors shadow-sm shadow-action/20 disabled:opacity-50"
   >
   {saving ? 'Saving...' : 'Save Settings'}
   </button>

@@ -4,11 +4,11 @@ import * as React from 'react';
 import { cn } from './cn';
 
 export const inputClasses = [
-  'w-full min-h-10 rounded-control border border-rule-strong bg-tile px-3 py-2 text-sm text-ink',
-  'placeholder:text-muted/70 hover:border-muted transition-colors duration-[120ms]',
-  'focus-visible:border-action focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-action/30',
+  'w-full min-h-11 rounded-control border border-rule-strong bg-tile px-3 py-2 text-sm text-ink',
+  'placeholder:text-muted hover:border-muted transition-[border-color,box-shadow] duration-[150ms]',
+  'focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)]',
   'disabled:cursor-not-allowed disabled:bg-canvas disabled:text-muted',
-  'aria-[invalid=true]:border-alert aria-[invalid=true]:shadow-[0_0_0_1px_var(--color-alert)]',
+  'aria-[invalid=true]:border-alert aria-[invalid=true]:shadow-[0_0_0_1px_var(--color-alert)] aria-[invalid=true]:focus-visible:shadow-[0_0_0_3px_rgba(163,59,42,0.22)]',
 ].join(' ');
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
@@ -55,13 +55,13 @@ export function Field({ id, label, hint, error, className, children }: FieldProp
         {label}
       </label>
       {hint && (
-        <p id={hintId} className="text-xs text-muted">
+        <p id={hintId} className="text-[13px] text-muted">
           {hint}
         </p>
       )}
       {control}
       {error && (
-        <p id={errorId} className="text-xs font-medium text-alert">
+        <p id={errorId} role="alert" className="text-[13px] font-medium text-alert">
           {error}
         </p>
       )}

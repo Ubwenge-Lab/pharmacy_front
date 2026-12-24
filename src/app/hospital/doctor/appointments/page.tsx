@@ -173,11 +173,11 @@ export default function HospitalDoctorAppointmentsPage() {
   key={tab.id}
   onClick={() => { setActiveTab(tab.id); setPage(1); }}
   className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 ${
-  activeTab === tab.id ? 'bg-wash text-white shadow-sm' : 'bg-canvas border border-rule text-muted hover:border-rule-strong'
+  activeTab === tab.id ? 'bg-action text-white shadow-sm' : 'bg-canvas border border-rule text-muted hover:border-rule-strong'
   }`}
   >
   {tab.label}
-  <span className={`text-[12px] px-1.5 py-0.5 rounded-full ${activeTab === tab.id ? 'bg-wash text-white' : 'bg-rule text-ink'}`}>{count}</span>
+  <span className={`text-[12px] px-1.5 py-0.5 rounded-full ${activeTab === tab.id ? 'bg-action text-white' : 'bg-rule text-ink'}`}>{count}</span>
   </button>
   );
   })}
@@ -290,7 +290,7 @@ function aptPageNumbers(current: number, total: number): (number | '...')[] {
 
 function AptPageButton({ label, active, onClick }: { label: number; active: boolean; onClick: () => void }) {
   return (
-  <button onClick={onClick} className={`w-7 h-7 text-xs rounded flex items-center justify-center transition-colors ${active ? 'bg-wash text-white' : 'text-muted hover:bg-canvas'}`}>
+  <button onClick={onClick} className={`w-7 h-7 text-xs rounded flex items-center justify-center transition-colors ${active ? 'bg-action text-white' : 'text-muted hover:bg-canvas'}`}>
   {label}
   </button>
   );

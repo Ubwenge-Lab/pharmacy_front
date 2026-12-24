@@ -7,6 +7,8 @@ import { MagnifyingGlassIcon, ChatBubbleLeftRightIcon, ArrowPathIcon } from '@he
 import { api, unwrapData } from '@/lib/api';
 import PageHeader from '@/components/shell/PageHeader';
 import ChatThread from '@/components/chat/ChatThread';
+import Link from 'next/link';
+import { EmptyState, Skeleton, Tag } from '@/components/ui';
 
 // Conversations are per appointment: the doctor and the patient on a booking can
 // message each other (GET /chat/:appointmentId/history + the /chat socket).
@@ -122,11 +124,11 @@ function PatientMessagesInner() {
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
             {loading ? (
-              <div className="space-y-3 p-4">
+              <div className="divide-y divide-rule" role="status" aria-label={t('common.loading', 'Loading')}>
                 {Array.from({ length: 5 }).map((_, i) => (
-                  <div key={i} className="animate-pulse space-y-1.5">
-                    <div className="h-3 w-32 rounded bg-rule" />
-                    <div className="h-2.5 w-48 rounded bg-rule" />
+                  <div key={i} className="flex items-start justify-between gap-3 px-4 py-3">
+                    <div className="flex-1 space-y-2"><Skeleton className="h-4 w-3/4" /><Skeleton className="h-3 w-1/2" /></div>
+                    <Skeleton className="h-5 w-16 rounded-full" />
                   </div>
                 ))}
               </div>
@@ -138,9 +140,19 @@ function PatientMessagesInner() {
                 </button>
               </div>
             ) : filtered.length === 0 ? (
-              <p className="px-5 py-8 text-center text-[14px] text-muted">
-                {items.length === 0 ? 'Book an appointment to start a conversation with a doctor.' : 'No conversation matches that search.'}
-              </p>
+              items.length === 0 ? (
+                <EmptyState
+                  title="No conversations yet"
+                  description="Book an appointment to start a conversation with a doctor."
+                  action={
+                    <Link href="/patient/appointments" className="inline-flex min-h-11 items-center rounded-control border border-rule-strong bg-tile px-4 text-[14px] font-semibold text-action hover:border-action hover:bg-wash">
+                      Book an appointment
+                    </Link>
+                  }
+                />
+              ) : (
+                <p className="px-5 py-8 text-center text-[14px] text-muted">No conversation matches that search.</p>
+              )
             ) : (
               <div>
                 {groups.map((group) => (
@@ -156,7 +168,7 @@ function PatientMessagesInner() {
                             type="button"
                             onClick={() => select(c.id)}
                             aria-current={c.id === activeId ? 'true' : undefined}
-                            className={`flex min-h-[56px] w-full items-start justify-between gap-3 px-4 py-3 text-left transition-colors duration-100 hover:bg-canvas ${c.id === activeId ? 'bg-wash shadow-[inset_2px_0_0_var(--color-action)]' : ''}`}
+                            className={`flex min-h-[56px] w-full items-start justify-between gap-3 px-4 py-3 text-left transition-colors duration-100 hover:bg-canvas ${c.id === activeId ? 'bg-wash shadow-[inset_2px_0_0_var(--color-brass)]' : ''}`}
                           >
                             <span className="min-w-0">
                               <span className="block truncate text-[14px] font-semibold text-ink">{c.reason}</span>
@@ -164,7 +176,7 @@ function PatientMessagesInner() {
                                 {formatDate(c.date, true)} · {c.name}
                               </span>
                             </span>
-                            <span className="shrink-0 text-[12px] capitalize text-muted">{c.status.toLowerCase().replace(/_/g, ' ')}</span>
+                            <Tag tone={c.status === 'SCHEDULED' ? 'positive' : 'neutral'} className="shrink-0 !px-2 !text-[12px] capitalize">{c.status.toLowerCase().replace(/_/g, ' ')}</Tag>
                           </button>
                         </li>
                       ))}

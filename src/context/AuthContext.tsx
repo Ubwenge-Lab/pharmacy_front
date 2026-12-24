@@ -155,6 +155,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [user]);
 
+  // Counter staff opening the installed till land on /cashier after sign-in, nowhere else.
+  const counterNext = (raw?: string | null) => {
+    const safe = safeNextPath(raw);
+    return safe && (safe === '/cashier' || safe.startsWith('/cashier/')) ? safe : null;
+  };
+
   const login = async (email: string, password: string, next?: string | null) => {
     try {
       const response = await api.post('/auth/login', { email, password });
@@ -206,7 +212,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (response.data.requiresPasswordChange) {
             router.push('/branch/change-password');
           } else {
-            router.push('/branch/dashboard');
+            router.push(counterNext(next) ?? '/branch/dashboard');
           }
           break;
 
@@ -217,7 +223,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (response.data.requiresPasswordChange) {
             router.push('/staff/change-password');
           } else {
-            router.push('/staff/dashboard');
+            router.push(counterNext(next) ?? '/staff/dashboard');
           }
           break;
 

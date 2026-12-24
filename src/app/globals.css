@@ -112,21 +112,45 @@ body {
 }
 
 
-/* ── Receipt printing ───────────────────────────────────────────────────── */
+/* ── Receipt printing ───────────────────────────────────────────────────────
+   Thermal paper: 80 mm by default, 58 mm when <body> has .paper-58. No page margins, so the
+   browser prints no header or footer. Black on white, monospace. */
+@page { margin: 0; }
+
+.counter-safe {
+  height: 100dvh;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+}
+
 @media print {
+  html, body { background: #fff !important; }
   body * { visibility: hidden; }
   #receipt-print, #receipt-print * { visibility: visible; }
   #receipt-print {
     position: absolute;
     left: 0;
     top: 0;
-    width: 100%;
-    max-width: 320px;
-    margin: 0 auto;
+    width: 80mm;
+    max-width: 80mm;
+    margin: 0;
+    padding: 4mm 3mm;
     border: 0;
     box-shadow: none;
     background: #fff;
+    color: #000 !important;
+    font-family: ui-monospace, 'Courier New', monospace;
+    font-size: 11pt;
+    line-height: 1.25;
   }
+  body.paper-58 #receipt-print { width: 58mm; max-width: 58mm; padding: 3mm 2mm; font-size: 9pt; }
+  #receipt-print * { color: #000 !important; border-color: #000 !important; }
+  /* the till behind the receipt must not add a blank second page */
+  .counter-safe { height: auto !important; }
+  .counter-root { height: 1px !important; overflow: hidden !important; }
   .no-print { display: none !important; }
 }
 

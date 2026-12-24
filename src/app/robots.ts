@@ -12,6 +12,7 @@ export const PRIVATE_DISALLOW = [
   '/pharmacy-rejected',
   '/branch',
   '/staff',
+  '/cashier',
   '/super-admin',
   '/system-admin',
   '/hospital',

@@ -11,6 +11,9 @@ import PageHeader from '@/components/shell/PageHeader';
 import { formatCurrency } from '@/lib/currency';
 import { getErrorMessage } from '@/lib/errorHandler';
 import { useFetch } from '@/hooks/useFetch';
+import { usePagedList } from '@/hooks/usePagedList';
+import { countLabel } from '@/lib/paging';
+import LoadMore from '@/components/shared/LoadMore';
 
 /**
  * OrderWorkbench — family C.
@@ -109,21 +112,24 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
   const [detail, setDetail] = useState<WorkbenchOrder | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(
+  // The API returns the newest 200 orders per page; "Load more" follows X-Next-Cursor.
+  const list = usePagedList<WorkbenchOrder>(listEndpoint);
+  const { items: orders, total, hasMore, loading, error, loadingMore, loadMoreFailed, loadMore } = list;
+
+  const loadBranchList = useCallback(
     async (signal: AbortSignal) => {
-      const [orders, branches] = await Promise.all([
-        api.get(listEndpoint, { signal }),
-        loadBranches ? api.get('/branches/my-branches', { signal }).catch(() => ({ data: [] })) : Promise.resolve({ data: [] }),
-      ]);
-      return { orders: unwrapData<WorkbenchOrder>(orders.data), branches: unwrapData<Branch>(branches.data) };
+      if (!loadBranches) return [] as Branch[];
+      const res = await api.get('/branches/my-branches', { signal }).catch(() => ({ data: [] }));
+      return unwrapData<Branch>(res.data);
     },
-    [listEndpoint, loadBranches],
+    [loadBranches],
   );
-
-  const { data, loading, error, refetch } = useFetch(load, []);
-
-  const orders = data?.orders ?? [];
-  const branches = data?.branches ?? [];
+  const { data: branchData, refetch: refetchBranches } = useFetch(loadBranchList, []);
+  const branches = branchData ?? [];
+  const refetch = useCallback(() => {
+    list.refetch();
+    refetchBranches();
+  }, [list, refetchBranches]);
 
   const visible = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -212,10 +218,10 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
         title={title}
         lede="Every order across your branches. Pick one to read it, accept it, or open the full record."
         facts={[
-          { label: 'Open', value: loading ? '-' : String(orders.filter((o) => OPEN.includes(o.status)).length) },
-          { label: 'Pending', value: loading ? '-' : String(orders.filter((o) => o.status === 'PENDING').length) },
-          { label: 'Ready', value: loading ? '-' : String(orders.filter((o) => o.status === 'READY_FOR_PICKUP' || o.status === 'READY_FOR_CHECKOUT').length) },
-          { label: 'Showing', value: loading ? '-' : `${visible.length} of ${orders.length}` },
+          { label: 'Open', value: loading ? '-' : countLabel(orders.filter((o) => OPEN.includes(o.status)).length, hasMore) },
+          { label: 'Pending', value: loading ? '-' : countLabel(orders.filter((o) => o.status === 'PENDING').length, hasMore) },
+          { label: 'Ready', value: loading ? '-' : countLabel(orders.filter((o) => o.status === 'READY_FOR_PICKUP' || o.status === 'READY_FOR_CHECKOUT').length, hasMore) },
+          { label: 'Showing', value: loading ? '-' : `${visible.length} of ${hasMore ? total : orders.length}` },
         ]}
         actions={
         <div className="flex flex-wrap items-center gap-2">
@@ -304,8 +310,15 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
               );
             })}
           </div>
+          {!loading && hasMore && (
+            <div className="border-t border-rule">
+              <LoadMore onClick={loadMore} loading={loadingMore} failed={loadMoreFailed} />
+            </div>
+          )}
           {!loading && (
-            <p className="border-t border-rule px-3 py-2 text-[9.5px] tabular-nums text-muted">End of orders - {visible.length} of {orders.length}</p>
+            <p className="border-t border-rule px-3 py-2 text-[9.5px] tabular-nums text-muted">
+              {hasMore ? `Loaded ${orders.length} of ${total} orders (newest first)` : `End of orders - ${visible.length} of ${orders.length}`}
+            </p>
           )}
         </section>
 

@@ -100,7 +100,7 @@ export default function PreJoinCheck({ patientName, doctorName, onJoin, onBack }
   return (
     <div className="ev-page flex min-h-screen items-center justify-center bg-canvas p-4">
       <div className="ev-rise w-full max-w-[880px] overflow-hidden rounded-tile border border-rule bg-tile lg:grid lg:grid-cols-[1.15fr_1fr]">
-        <div className="relative bg-forest">
+        <div className="relative flex flex-col bg-forest">
           <div className="relative aspect-video w-full">
             <video ref={videoRef} autoPlay muted playsInline className={`h-full w-full object-cover ${state === 'ready' ? '' : 'invisible'}`} aria-label={t('room.previewLabel')} />
             {state !== 'ready' && (
@@ -111,7 +111,7 @@ export default function PreJoinCheck({ patientName, doctorName, onJoin, onBack }
               </div>
             )}
           </div>
-          <div className="flex items-center gap-3 border-t border-white/15 px-4 py-3" aria-hidden={state !== 'ready'}>
+          <div className="mt-auto flex items-center gap-3 border-t border-white/15 px-4 py-3" aria-hidden={state !== 'ready'}>
             <span className="text-[12px] font-semibold uppercase tracking-[0.1em] text-white/85">{t('room.micLevel')}</span>
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/15">
               <div className="h-full rounded-full bg-brass transition-[width] duration-100" style={{ width: `${state === 'ready' ? level : 0}%` }} />

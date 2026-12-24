@@ -143,7 +143,7 @@ export default function HospitalDoctorPatientsPage() {
     { key: 'age', header: t('hospital.thAge'), width: '64px', cell: (p) => <span className="text-muted">{p.age > 0 ? p.age : '—'}</span> },
     { key: 'gender', header: t('hospital.thGender'), width: '84px', cell: (p) => <span className="text-muted">{p.gender}</span> },
     { key: 'last', header: t('hospital.thLastVisit'), width: '124px', sortValue: (p) => p.lastVisitMs, cell: (p) => <span className="tabular-nums text-muted">{p.lastVisit}</span> },
-    { key: 'cond', header: t('hospital.thCondition'), cell: (p) => <span className="block max-w-[240px] truncate text-muted">{p.condition}</span> },
+    { key: 'cond', header: t('hospital.thCondition'), cell: (p) => <span className="block max-w-[240px] truncate text-muted md:max-w-[130px] xl:max-w-[240px]">{p.condition}</span> },
     {
       key: 'status',
       header: t('hospital.status'),

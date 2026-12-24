@@ -121,7 +121,7 @@ export default function HospitalDoctorAppointmentsPage() {
     { key: 'patient', header: t('hospital.thPatient', 'Patient'), cell: (apt) => <span className="font-semibold text-ink">{patientName(apt)}</span> },
     { key: 'time', header: t('hospital.thTime', 'Time'), width: '90px', cell: (apt) => <span className="tabular-nums text-muted">{formatTime(getAptDate(apt))}</span> },
     { key: 'type', header: t('hospital.thType', 'Type'), width: '130px', cell: (apt) => <Tag>{(apt.type || t('hospital.general', 'General')).replaceAll('_', ' ')}</Tag> },
-    { key: 'reason', header: t('hospital.thNotes', 'Reason'), cell: (apt) => <span className="block max-w-[260px] truncate text-muted md:max-w-[220px]">{apt.reason ?? '—'}</span> },
+    { key: 'reason', header: t('hospital.thNotes', 'Reason'), cell: (apt) => <span className="block max-w-[260px] truncate text-muted md:max-w-[140px] xl:max-w-[260px]">{apt.reason ?? '—'}</span> },
     {
       key: 'status',
       header: t('hospital.thStatus', 'Status'),

@@ -181,6 +181,7 @@
 @keyframes ev-hairline { from { transform: scaleX(0); } to { transform: none; } }
 @keyframes ev-shimmer { to { transform: translateX(100%); } }
 @keyframes ev-spin-ang { to { --ev-ang: 360deg; } }
+@keyframes ev-draw { from { stroke-dashoffset: 26; } to { stroke-dashoffset: 0; } }
 @property --ev-ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -203,6 +204,8 @@
 
   .ev-eyebrow::before { animation: ev-hairline 420ms var(--ease-out) 120ms both; }
   .ev-skel::after { animation: ev-shimmer 1.4s linear infinite; }
+  .ev-check circle { animation: ev-fade var(--dur-base) var(--ease-out) both; }
+  .ev-check path { stroke-dasharray: 26; animation: ev-draw 360ms var(--ease-out) 140ms both; }
   .ev-pop { animation: ev-pop var(--dur-base) var(--ease-out) both; }
   .ev-slide-in { animation: ev-slide-in var(--dur-base) var(--ease-out) both; }
   .ev-fade { animation: ev-fade var(--dur-fast) linear both; }

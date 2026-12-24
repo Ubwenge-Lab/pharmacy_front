@@ -3,10 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import api from '@/lib/api';
 import { notifyError, notifySuccess } from '@/lib/notify';
-import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import PageHeader from '@/components/shell/PageHeader';
 import BookAppointmentDrawer from '@/components/patient/BookAppointmentDrawer';
-import { Button, Dialog, EmptyState, Panel, PanelHeader, Tag, type TagTone } from '@/components/ui';
+import { Button, Dialog, EmptyState, Panel, PanelHeader, SkeletonRows, Tag, type TagTone } from '@/components/ui';
 import { CalendarDaysIcon } from '@heroicons/react/24/outline';
 import {
   appointmentStatusLabel,
@@ -109,7 +108,7 @@ export default function PatientAppointmentsPage() {
       />
 
       {loading ? (
-        <div className="grid min-h-[40vh] place-items-center"><LoadingSpinner /></div>
+        <SkeletonRows rows={3} />
       ) : loadError ? (
         <Panel>
           <EmptyState

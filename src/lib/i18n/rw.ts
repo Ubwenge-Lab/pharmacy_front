@@ -1,5 +1,12 @@
 ﻿// src/lib/i18n/rw.ts
 export const rw = {
+  payLabel: {
+    findMedicineCta: 'Shaka umuti',
+    online: 'Kwishyura kuri interineti',
+    cash: 'Amafaranga ufashe umuti',
+    card: 'Karita',
+    insurance: 'Ubwishingizi',
+  },
   common: {
     waking: 'Turimo gukangura seriveri, bishobora gutwara iminota igera kuri umwe ku nshuro ya mbere.',
     loading: 'Birategerezwa...',
@@ -1203,6 +1210,8 @@ export const rw = {
     recentMedicalOrders: 'Ibyatumijwe Bishyashya',
   },
   orders2: {
+    placedTitle: 'Itegeko ryakiriwe',
+    placedBody: 'Farumasi irarigaragariza vuba. Urashobora kuribona hano.',
     myOrders: 'Ibyo Natumije',
     trackManage: 'Kurikirana no gucunga ibyatumijwe byawe by\'imiti',
     noOrdersFound: 'Nta byatumijwe byabonetse',
@@ -1267,6 +1276,8 @@ export const rw = {
     manageOrder: 'Gucunga Itumiza',
   },
   checkout2: {
+    stepOf: 'Intambwe ya 2 kuri 3',
+    stepName: 'Ibisobanuro no kwishyura',
     cartEmpty: 'Agasanduku kawe kari ubusa',
     browseMedications: 'Shakisha Imiti',
     fulfillmentMethod: 'Uburyo bwo Gufata',
@@ -2656,6 +2667,8 @@ export const rw = {
     filterRejected: 'Zanzwe',
   },
   rxPatient: {
+    loading: 'Turimo gushaka ibyangombwa byawe bya muganga',
+    emptyAction: 'Fata gahunda yo kwa muganga',
     nav: 'Ibyangombwa bya muganga',
     eyebrow: 'Umurwayi - Ubuvuzi',
     title: 'Ibyangombwa bya muganga',

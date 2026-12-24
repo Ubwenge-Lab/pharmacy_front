@@ -6,7 +6,8 @@ import { useEffect, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import api from '@/lib/api';
 import Link from 'next/link';
-import LoadingSpinner from '@/components/shared/LoadingSpinner';
+import { EmptyState, Button, SkeletonRows } from '@/components/ui';
+import { paymentMethodLabel } from '@/lib/paymentLabel';
 import StatusBadge from '@/components/shared/StatusBadge';
 import {
   ClipboardDocumentListIcon,
@@ -301,7 +302,7 @@ function OrderDetailDialog({ order, onClose }: { order: any; onClose: () => void
               <div className="flex items-center justify-between pt-1">
                 <div className="flex items-center gap-2">
                   <BanknotesIcon className="w-4 h-4 text-muted" />
-                  <span className="text-xs text-muted ">{order.paymentMethod}</span>
+                  <span className="text-xs text-muted ">{paymentMethodLabel(order.paymentMethod, t)}</span>
                 </div>
                 <span
                   className="text-xs font-bold px-2.5 py-1 rounded-full"
@@ -428,8 +429,13 @@ export default function OrdersPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <LoadingSpinner />
+      <div className="space-y-3 pb-4">
+        <PageHeader
+          eyebrow="Patient · orders"
+          title={t('orders2.myOrders', 'My orders')}
+          lede={t('orders2.trackManage', 'Track and manage your medication orders.')}
+        />
+        <SkeletonRows rows={4} />
       </div>
     );
   }
@@ -458,8 +464,10 @@ export default function OrdersPage() {
           ] as const).map(([key, label]) => (
             <button
               key={key}
+              type="button"
+              aria-pressed={filter === key}
               onClick={() => setFilter(key)}
-              className={`rounded-full border px-2.5 py-1 text-[12px] ${
+              className={`min-h-11 rounded-full border px-3.5 py-1 text-[14px] transition-colors duration-150 ${
                 filter === key ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted'
               }`}
             >
@@ -481,21 +489,25 @@ export default function OrdersPage() {
 
         {/* Orders List */}
         {filteredOrders.length === 0 ? (
-          <div className="bg-tile  rounded-tile border border-rule  shadow-sm p-12 text-center">
-            <div className="w-16 h-16 bg-canvas  rounded-tile flex items-center justify-center mx-auto mb-4">
-              <ClipboardDocumentListIcon className="w-8 h-8 text-muted" />
-            </div>
-            <p className="text-ink  text-base font-bold mb-1">{t('orders2.noOrdersFound')}</p>
-            <p className="text-muted  text-sm">
-              {filter === 'pending'
+          <EmptyState
+            icon={<ClipboardDocumentListIcon className="h-5 w-5" />}
+            title={t('orders2.noOrdersFound')}
+            description={
+              filter === 'pending'
                 ? t('orders2.noActiveOrders')
                 : filter === 'completed'
-                ? t('orders2.noCompletedOrders')
-                : t('orders2.ordersWillAppearOnce')}
-            </p>
-          </div>
+                  ? t('orders2.noCompletedOrders')
+                  : t('orders2.ordersWillAppearOnce')
+            }
+            action={
+              <Link href="/patient/find">
+                <Button>{t('payLabel.findMedicineCta', 'Find medicine')}</Button>
+              </Link>
+            }
+            className="rounded-tile border border-rule bg-tile"
+          />
         ) : (
-          <div className="space-y-3">
+          <div className="ev-stagger space-y-3">
             {filteredOrders.map((order: any) => {
               const meta = getStatusMeta(order.status as OrderStatus, t);
               const date = new Date(order.createdAt);
@@ -503,7 +515,7 @@ export default function OrdersPage() {
                 <button
                   key={order.id}
                   onClick={() => setSelectedOrder(order)}
-                  className="w-full text-left bg-tile  rounded-tile shadow-sm hover:shadow-sm border border-rule  hover:border-action/30 transition-all duration-200 overflow-hidden group active:scale-[0.99]"
+                  className="ev-card ev-card--link group w-full overflow-hidden text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
                 >
                   <div className="flex">
                     <div className={`w-1.5 shrink-0 rounded-l-2xl ${TONE_BAR[meta.tone]}`} />
@@ -577,7 +589,7 @@ export default function OrdersPage() {
               type="button"
               onClick={loadMore}
               disabled={loadingMore}
-              className="rounded-control border border-rule bg-tile px-4 py-2 text-xs font-semibold text-action hover:bg-canvas disabled:opacity-60"
+              className="min-h-11 rounded-control border border-rule-strong bg-tile px-4 text-sm font-semibold text-action hover:bg-wash disabled:opacity-60"
             >
               {loadingMore ? t('common.loading', 'Loading…') : t('orders2.loadMore', 'Load more orders')}
             </button>

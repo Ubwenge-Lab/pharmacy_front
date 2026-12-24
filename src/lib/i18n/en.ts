@@ -8,6 +8,13 @@ import { requestFormReset } from "react-dom";
 
 // src/lib/i18n/en.ts
 export const en = {
+  payLabel: {
+    findMedicineCta: 'Find medicine',
+    online: 'Online payment',
+    cash: 'Cash at pickup',
+    card: 'Card',
+    insurance: 'Insurance',
+  },
   common: {
     waking: 'Waking up the server, this can take up to a minute the first time.',
     loading: 'Loading...',
@@ -1209,6 +1216,8 @@ export const en = {
     recentMedicalOrders: 'Recent Medical Orders',
   },
   orders2: {
+    placedTitle: 'Order placed',
+    placedBody: 'The pharmacy will confirm it shortly. You can follow it here.',
     myOrders: 'My Orders',
     trackManage: 'Track and manage your medication orders',
     noOrdersFound: 'No orders found',
@@ -1273,6 +1282,8 @@ export const en = {
     manageOrder: 'Manage Order',
   },
   checkout2: {
+    stepOf: 'Step 2 of 3',
+    stepName: 'Details and payment',
     cartEmpty: 'Your cart is empty',
     browseMedications: 'Browse Medications',
     fulfillmentMethod: 'Fulfillment Method',
@@ -2678,6 +2689,8 @@ export const en = {
     filterRejected: 'Rejected',
   },
   rxPatient: {
+    loading: 'Loading your prescriptions',
+    emptyAction: 'Book an appointment',
     nav: 'Prescriptions',
     eyebrow: 'Patient - Care',
     title: 'Prescriptions',

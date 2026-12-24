@@ -15,7 +15,8 @@ import PrescriptionScanPanel from '@/components/shared/PrescriptionScanPanel';
 import toast from 'react-hot-toast';
 import { ArrowLeftIcon, MapPinIcon, PhoneIcon } from '@heroicons/react/24/outline';
 import PageHeader from '@/components/shell/PageHeader';
-import { Button, Panel } from '@/components/ui';
+import { paymentMethodLabel } from '@/lib/paymentLabel';
+import { Button, Panel, SuccessCheck } from '@/components/ui';
 
 const STATUS_LABEL_KEYS: Record<string, string> = {
   PENDING: 'orders2.statusPending',
@@ -26,14 +27,6 @@ const STATUS_LABEL_KEYS: Record<string, string> = {
   DELIVERED: 'orders2.statusDelivered',
   CANCELLED: 'orders2.statusCancelled',
   COMPLETED: 'orders2.orderCompleted',
-};
-
-const PAYMENT_METHOD_KEYS: Record<string, string> = {
-  MTN_MOMO: 'cashier.method_mtn_momo',
-  AIRTEL_MONEY: 'cashier.method_airtel_money',
-  CASH: 'cashier.method_cash',
-  CARD: 'cashier.method_card',
-  INSURANCE: 'cashier.method_insurance',
 };
 
 const PAYMENT_STATUS_KEYS: Record<string, string> = {
@@ -49,6 +42,7 @@ export default function OrderDetailsPage() {
   const router = useRouter();
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
+  const [justPlaced, setJustPlaced] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [cancellationReason, setCancellationReason] = useState('');
 
@@ -60,6 +54,16 @@ export default function OrderDetailsPage() {
   const [paymentId, setPaymentId] = useState<string | null>(null);
 
   useEffect(() => { fetchOrderDetails(); }, [params.id]);
+
+  // Arriving from checkout (?placed=1): show a quiet confirmation, then tidy the address bar.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('placed') === '1') {
+      setJustPlaced(true);
+      url.searchParams.delete('placed');
+      window.history.replaceState(null, '', url.pathname + url.search);
+    }
+  }, []);
 
   const fetchOrderDetails = async () => {
     try {
@@ -164,6 +168,16 @@ export default function OrderDetailsPage() {
       <button onClick={() => router.back()} className="flex min-h-[44px] items-center gap-1.5 text-[14px] text-muted transition-colors duration-100 hover:text-ink sm:min-h-0">
         <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden /> {t('common.back', 'Back')}
       </button>
+
+      {justPlaced && (
+        <div role="status" className="ev-pop flex items-center gap-3 rounded-tile border border-brass/40 bg-brass-wash p-3.5">
+          <SuccessCheck />
+          <div className="min-w-0">
+            <p className="font-display text-[18px] leading-tight text-ink">{t('orders2.placedTitle', 'Order placed')}</p>
+            <p className="text-[14px] text-muted">{t('orders2.placedBody', 'The pharmacy will confirm it shortly. You can follow it here.')}</p>
+          </div>
+        </div>
+      )}
 
       <PageHeader
         eyebrow="Patient - Orders"
@@ -286,7 +300,7 @@ export default function OrderDetailsPage() {
               <span className="font-display text-[19px] tabular-nums text-action">{formatCurrency(Number(order.total ?? 0))}</span>
             </div>
           </div>
-          <p className="text-[12px] text-muted">{t('orders.paymentMethod', 'Method')}: {t(PAYMENT_METHOD_KEYS[order.paymentMethod] ?? order.paymentMethod)}</p>
+          <p className="text-[12px] text-muted">{t('orders.paymentMethod', 'Method')}: {paymentMethodLabel(order.paymentMethod, t)}</p>
           <p className="text-[12px] text-muted">{t('orders2.paymentStatus', 'Status')}: <span className={`font-semibold ${paid ? 'text-action' : 'text-alert'}`}>{t(PAYMENT_STATUS_KEYS[order.paymentStatus ?? ''] ?? order.paymentStatus ?? '')}</span></p>
 
           {order.paymentStatus === 'PENDING' && order.status !== 'CANCELLED' && (

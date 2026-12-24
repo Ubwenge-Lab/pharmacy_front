@@ -2,8 +2,11 @@
 
 import { formatCurrency } from '@/lib/currency';
 import { useEffect, useState } from 'react';
+import { countLabel } from '@/lib/paging';
+import LoadMore from '@/components/shared/LoadMore';
+import { usePagedList } from '@/hooks/usePagedList';
 import { useTranslation } from 'react-i18next';
-import api, { unwrapData } from '@/lib/api';
+import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '@/lib/errorHandler';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
@@ -21,7 +24,6 @@ import PermissionGate from '@/components/shared/PermissionGate';
 import CashierOrdersView from '@/components/staff/CashierOrdersView';
 import { Order, OrderStatus } from '@/types';
 import PageHeader from '@/components/shell/PageHeader';
-import { useFetch } from '@/hooks/useFetch';
 
 const NEXT_STATUSES: Partial<Record<OrderStatus, OrderStatus[]>> = {
   PENDING:          ['ACCEPTED'],
@@ -42,7 +44,6 @@ export default function StaffOrdersPage() {
   const { can } = useStaffPermissions();
   const isCashier = user?.role === 'CASHIER';
 
-  const [orders, setOrders]                   = useState<Order[]>([]);
   const [filter, setFilter]                   = useState('all');
   const [expanded, setExpanded]               = useState<string | null>(null);
   const [updatingId, setUpdatingId]           = useState<string | null>(null);
@@ -50,20 +51,10 @@ export default function StaffOrdersPage() {
   const [rejectReason, setRejectReason]       = useState('');
   const [showRejectModal, setShowRejectModal] = useState(false);
 
-  const { data, loading, error } = useFetch<Order[]>(
-    async (signal) => {
-      const res = await api.get('/orders/pharmacy-orders', { signal });
-      return unwrapData<Order>(res.data);
-    },
-    []
-  );
-
-
-  useEffect(() => {
-    if (data) {
-      setOrders(data);
-    }
-  }, [data]);
+  // newest 200 per page; "Load more" follows X-Next-Cursor. setOrders keeps local status edits in the list.
+  const {
+    items: orders, setItems: setOrders, total, hasMore, loading, error, loadingMore, loadMoreFailed, loadMore,
+  } = usePagedList<Order>('/orders/pharmacy-orders');
   useEffect(() => { if (error) toast.error(t('errors.failedToLoadOrders')); }, [error, t]);
 
   const handleStatusUpdate = async (orderId: string, newStatus: OrderStatus) => {
@@ -108,7 +99,7 @@ export default function StaffOrdersPage() {
   const completedCount = orders.filter(o => ['COMPLETED', 'DELIVERED'].includes(o.status)).length;
   const pendingCount   = orders.filter(o => o.status === 'PENDING').length;
 
-  if (isCashier) return <CashierOrdersView orders={orders} loading={loading} />;
+  if (isCashier) return <CashierOrdersView orders={orders} loading={loading} hasMore={hasMore} total={total} onLoadMore={loadMore} loadingMore={loadingMore} loadMoreFailed={loadMoreFailed} />;
   if (loading)   return <div className="flex justify-center py-20"><LoadingSpinner /></div>;
 
   return (
@@ -118,10 +109,10 @@ export default function StaffOrdersPage() {
         title={t('staffPages.orderOverview')}
         lede={t('staffPages.orderOverviewSubtitle')}
         facts={[
-          { label: t('orders2.orderTotal'), value: String(orders.length) },
-          { label: t('orders2.orderPending'), value: String(pendingCount) },
-          { label: t('orders2.orderActive'), value: String(activeCount) },
-          { label: t('orders2.orderCompleted'), value: String(completedCount) },
+          { label: t('orders2.orderTotal'), value: String(hasMore ? total : orders.length) },
+          { label: t('orders2.orderPending'), value: countLabel(pendingCount, hasMore) },
+          { label: t('orders2.orderActive'), value: countLabel(activeCount, hasMore) },
+          { label: t('orders2.orderCompleted'), value: countLabel(completedCount, hasMore) },
         ]}
       />
 
@@ -281,6 +272,8 @@ export default function StaffOrdersPage() {
           })}
         </div>
       )}
+
+      {hasMore && <LoadMore onClick={loadMore} loading={loadingMore} failed={loadMoreFailed} />}
 
       {/* ── Reject modal ── */}
       {showRejectModal && (

@@ -7,6 +7,8 @@ import { CreditCardIcon, CubeIcon, CheckCircleIcon, QueueListIcon, UserIcon, Sho
 import CashierPOSModal from './CashierPOSModal';
 import { useAuth } from '@/context/AuthContext';
 import { Order } from '@/types';
+import { countLabel } from '@/lib/paging';
+import LoadMore from '@/components/shared/LoadMore';
 
 type CashierTab = 'pending_payment' | 'ready_pickup' | 'completed' | 'all';
 
@@ -17,9 +19,16 @@ const STATUS_COMPLETED = ['COMPLETED', 'DELIVERED'];
 interface CashierOrdersViewProps {
   orders: Order[];
   loading: boolean;
+  /** true when the server holds older orders than the ones loaded (X-Next-Cursor) */
+  hasMore?: boolean;
+  /** X-Total-Count */
+  total?: number;
+  onLoadMore?: () => void;
+  loadingMore?: boolean;
+  loadMoreFailed?: boolean;
 }
 
-export default function CashierOrdersView({ orders, loading }: CashierOrdersViewProps) {
+export default function CashierOrdersView({ orders, loading, hasMore = false, total, onLoadMore, loadingMore = false, loadMoreFailed = false }: CashierOrdersViewProps) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const [tab, setTab] = useState<CashierTab>('pending_payment');
@@ -76,10 +85,10 @@ export default function CashierOrdersView({ orders, loading }: CashierOrdersView
       {/* Stat cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
-          { label: t('cashier.tabAll'),             value: orders.length,                                                          dark: false },
-          { label: t('cashier.tabPendingPayment'),  value: orders.filter((o) => o.status === 'READY_FOR_PICKUP' && o.paymentStatus !== 'COMPLETED' && !advancedIds.has(o.id)).length, dark: false },
-          { label: t('cashier.tabReadyPickup'),     value: orders.filter((o) => o.status === 'READY_FOR_PICKUP' && o.paymentStatus === 'COMPLETED' && !advancedIds.has(o.id)).length,    dark: false },
-          { label: t('cashier.tabCompleted'),       value: orders.filter((o) => o.status === 'COMPLETED' || o.status === 'DELIVERED').length + advancedIds.size, dark: true },
+          { label: t('cashier.tabAll'),             value: String(hasMore ? total ?? orders.length : orders.length), dark: false },
+          { label: t('cashier.tabPendingPayment'),  value: orders.filter((o) => o.status === 'READY_FOR_PICKUP' && o.paymentStatus !== 'COMPLETED' && !advancedIds.has(o.id)).length, lowerBound: true, dark: false },
+          { label: t('cashier.tabReadyPickup'),     value: orders.filter((o) => o.status === 'READY_FOR_PICKUP' && o.paymentStatus === 'COMPLETED' && !advancedIds.has(o.id)).length, lowerBound: true,   dark: false },
+          { label: t('cashier.tabCompleted'),       value: orders.filter((o) => o.status === 'COMPLETED' || o.status === 'DELIVERED').length + advancedIds.size, lowerBound: true, dark: true },
         ].map((s) => (
           <div
             key={s.label}
@@ -87,7 +96,7 @@ export default function CashierOrdersView({ orders, loading }: CashierOrdersView
           >
             <div>
               <p className="text-white/80 text-sm">{s.label}</p>
-              <p className="text-white font-display text-[19px] tracking-[-0.01em] mt-1">{s.value}</p>
+              <p className="text-white font-display text-[19px] tracking-[-0.01em] mt-1">{typeof s.value === 'number' ? countLabel(s.value, hasMore && !!s.lowerBound) : s.value}</p>
             </div>
             <div className="w-12 h-12 rounded-control flex items-center justify-center bg-tile/15">
               <ShoppingCartIcon className="w-5 h-5 text-white" />
@@ -178,6 +187,10 @@ export default function CashierOrdersView({ orders, loading }: CashierOrdersView
             );
           })}
         </div>
+      )}
+
+      {hasMore && onLoadMore && (
+        <LoadMore onClick={onLoadMore} loading={loadingMore} failed={loadMoreFailed} />
       )}
 
       <CashierPOSModal

@@ -4,6 +4,7 @@ import { formatCurrency } from '@/lib/currency';
 import { useState, useMemo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckCircleIcon, ShieldCheckIcon, BanknotesIcon, DocumentTextIcon, ArrowPathIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import axios from 'axios';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '@/lib/errorHandler';
@@ -108,7 +109,15 @@ export default function CashierPOSModal({
   const handleVerify = async () => {
     setVerifyStatus('loading');
     try {
-      await api.get(`/payments/verify/${order.id}`);
+      // POST performs the provider check and settles the order. The read-only GET
+      // on the same path only reports status and must never be used to confirm.
+      const res = await api.post(`/payments/verify/${order.id}`);
+      if (res?.data?.success === false) {
+        // The payment has not completed yet: nothing was settled.
+        toast(t('cashier.verifyStillPending'));
+        setVerifyStatus('idle');
+        return;
+      }
       setVerifyStatus('confirmed');
       setReceipt({
         receiptNumber: `FLW-${order.id.slice(0, 8).toUpperCase()}`,
@@ -118,7 +127,12 @@ export default function CashierPOSModal({
         reference: order.id,
       });
     } catch (error: unknown) {
-      toast.error(getErrorMessage(error));
+      const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+      if (status === 404) toast.error(t('cashier.verifyNotFound'));
+      else if (status === 403) toast.error(t('cashier.verifyForbidden'));
+      else if (status === 409) toast.error(t('cashier.verifyConflict'));
+      else if (status === 400) toast.error(t('cashier.verifyProviderUnavailable'));
+      else toast.error(getErrorMessage(error));
       setVerifyStatus('idle');
     }
   };

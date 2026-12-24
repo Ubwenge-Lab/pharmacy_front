@@ -7,7 +7,7 @@ import { notifyError, notifySuccess } from '@/lib/notify';
 import { useHospitalId } from '@/lib/hospital';
 import { buildWalkInPayload, type FoundPatient } from '@/lib/hospitalPortal';
 import PageHeader from '@/components/shell/PageHeader';
-import { Panel } from '@/components/ui';
+import { Panel, SuccessCheck } from '@/components/ui';
 import PatientFinder from '@/components/hospital/PatientFinder';
 import { btnGhost, btnPrimary, field, label } from '@/components/hospital/portalKit';
 
@@ -81,7 +81,8 @@ export default function WalkinRegistrationPage() {
       />
 
       {done ? (
-        <Panel className="p-6 text-center">
+        <Panel className="p-6 text-center" role="status">
+          <div className="mb-3 flex justify-center"><SuccessCheck /></div>
           <p className={label}>Added to the queue</p>
           <h2 className="mt-1 font-display text-[21px] text-ink">{done.name}</h2>
           {done.ticket && <p className="mt-2 font-display text-[34px] tracking-[0.04em] text-action">{done.ticket}</p>}
@@ -99,8 +100,10 @@ export default function WalkinRegistrationPage() {
               <PatientFinder selected={patient} onSelect={setPatient} onClear={() => setPatient(null)} />
             </section>
 
-            <section className={`border-t border-rule pt-4 ${patient ? '' : 'pointer-events-none opacity-50'}`}>
-              <p className="mb-2 font-display text-[15px] text-ink">2. Visit</p>
+            <fieldset disabled={!patient} className={`min-w-0 border-0 border-t border-rule p-0 pt-4 transition-opacity duration-200 ${patient ? '' : 'opacity-60'}`}>
+              <legend className="float-left mb-2 w-full font-display text-[15px] text-ink">2. Visit</legend>
+              {!patient && <p className="clear-both mb-2 text-[14px] text-muted">Choose a patient above to continue.</p>}
+              <div className="clear-both" />
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label htmlFor="wk-reason" className={label}>Reason for visit</label>
@@ -131,7 +134,7 @@ export default function WalkinRegistrationPage() {
                   </select>
                 </div>
               </div>
-            </section>
+            </fieldset>
           </div>
 
           <div className="mt-4 flex items-center justify-between gap-2 border-t border-rule pt-3">

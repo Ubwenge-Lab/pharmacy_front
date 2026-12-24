@@ -140,7 +140,7 @@ export default function DataTable<T>({
           <tbody>
             {loading &&
               [0, 1, 2, 3, 4, 5].map((i) => (
-                <tr key={i}>
+                <tr key={i} data-note>
                   <td colSpan={columns.length + (selectable ? 1 : 0)} className="border-b border-rule px-3 py-2.5">
                     <div aria-hidden className="ev-skel animate-pulse h-6" />
                   </td>
@@ -148,8 +148,11 @@ export default function DataTable<T>({
               ))}
 
             {!loading && sorted.length === 0 && (
-              <tr>
+              <tr data-note>
                 <td colSpan={columns.length + (selectable ? 1 : 0)} className="px-3 py-10 text-center">
+                  <span aria-hidden className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-wash">
+                    <span className="block h-2 w-2 rounded-full bg-brass" />
+                  </span>
                   <p className="font-display text-[18px] leading-tight text-ink">{emptyTitle}</p>
                   <p className="mx-auto mt-1 max-w-[44ch] text-[14px] leading-relaxed text-muted">{emptyBody}</p>
                   {emptyAction && <div className="mt-3 flex justify-center">{emptyAction}</div>}

@@ -73,7 +73,7 @@ export default function HospitalAdminInventoryPage() {
       header: 'Drug',
       sortValue: (r) => drugLabel(r),
       cell: (r) => (
-        <span className="block min-w-0">
+        <span className="block min-w-0 max-w-[18rem] lg:max-w-[26rem]">
           <span className="block truncate text-[14px] font-semibold text-ink">{drugLabel(r)}</span>
           <span className="block truncate text-[12px] text-muted">{drugDetail(r) || 'No generic name recorded'}</span>
         </span>

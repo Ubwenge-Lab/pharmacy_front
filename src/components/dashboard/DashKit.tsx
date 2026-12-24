@@ -133,7 +133,7 @@ export function Hero({
         {metrics.map((metric) => (
           <div key={metric.label} className="min-w-0">
             <p className="truncate font-display text-[16px] leading-none tabular-nums text-ink">{metric.value}</p>
-            <p className="mt-1 text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{metric.label}</p>
+            <p className="mt-1 break-words text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">{metric.label}</p>
           </div>
         ))}
       </div>

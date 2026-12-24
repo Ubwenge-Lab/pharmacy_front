@@ -295,7 +295,7 @@ export default function HospitalAdminSchedulePage() {
             )}
           </aside>
 
-          <div className="min-w-0 flex-1 overflow-x-auto">
+          <div className="min-w-0 flex-1 overflow-x-auto" tabIndex={0} role="region" aria-label="Appointments calendar">
             {apptsLoading ? (
               <div className="space-y-2 p-4">
                 {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-8 animate-pulse rounded bg-canvas" />)}

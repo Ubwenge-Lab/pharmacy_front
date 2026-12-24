@@ -17,6 +17,7 @@ import {
   EmptyState,
   Panel,
   PanelBody,
+  Skeleton,
   PanelHeader,
   Table,
   Tag,
@@ -205,7 +206,17 @@ export default function SuperAdminPharmacyDetailPage() {
   };
 
   if (loading) {
-    return <p className="py-16 text-center text-[14px] text-muted">Loading pharmacy…</p>;
+    return (
+      <div className="space-y-4" role="status" aria-label="Loading pharmacy">
+        <Skeleton className="h-4 w-32" />
+        <Skeleton className="h-10 w-1/2" />
+        <div className="grid gap-3 lg:grid-cols-2">
+          <Skeleton className="h-56 w-full" />
+          <Skeleton className="h-56 w-full" />
+        </div>
+        <Skeleton className="h-48 w-full" />
+      </div>
+    );
   }
   if (!pharmacy) {
     return (
@@ -239,7 +250,7 @@ export default function SuperAdminPharmacyDetailPage() {
         <div className="min-w-0">
           <button
             onClick={() => router.push('/super-admin/pharmacies')}
-            className="mb-1 inline-flex items-center gap-1 text-[12px] font-semibold uppercase tracking-[0.1em] text-muted transition-colors hover:text-ink"
+            className="mb-1 inline-flex min-h-11 items-center gap-1 text-[12px] font-semibold uppercase tracking-[0.1em] text-muted transition-colors hover:text-ink"
           >
             <ArrowLeftIcon className="h-3 w-3" aria-hidden />
             All applications
@@ -258,7 +269,7 @@ export default function SuperAdminPharmacyDetailPage() {
           {pharmacy.verificationStatus && (
             <Link
               href={`/super-admin/verification/PHARMACY/${pharmacy.id}`}
-              className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
+              className="inline-flex min-h-11 items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
             >
               <StatusChip status={pharmacy.verificationStatus} />
             </Link>

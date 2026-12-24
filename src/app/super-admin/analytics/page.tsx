@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { formatCurrency } from '@/lib/currency';
-import { Button, Panel, PanelBody, PanelHeader, Tag } from '@/components/ui';
+import { Button, Panel, PanelBody, PanelHeader, Skeleton, SkeletonCards, Tag } from '@/components/ui';
+import PageHeader from '@/components/shell/PageHeader';
 
 /**
  * Analytics used to draw four charts. Three of them were invented:
@@ -96,6 +97,53 @@ function Proportion({
   );
 }
 
+
+/**
+ * One stacked bar, two segments (green = completed, brass = still open), with the same
+ * numbers in a small table beneath so the chart is never the only way to read them.
+ */
+function OrderSplit({ done, total }: { done: number; total: number }) {
+  const open = Math.max(0, total - done);
+  const pct = total > 0 ? (done / total) * 100 : 0;
+  return (
+    <figure>
+      <figcaption className="mb-1.5 text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">
+        Orders by state
+      </figcaption>
+      <div
+        role="img"
+        aria-label={`Orders by state: ${done} completed, ${open} still open, of ${total}`}
+        className="flex h-3 w-full overflow-hidden rounded-full bg-rule"
+      >
+        <div className="h-full bg-action transition-[width] duration-300 ease-out" style={{ width: `${pct}%` }} />
+        <div className="h-full bg-brass transition-[width] duration-300 ease-out" style={{ width: `${total > 0 ? 100 - pct : 0}%` }} />
+      </div>
+      <table className="mt-2 w-full text-[14px]">
+        <caption className="sr-only">Orders by state</caption>
+        <thead className="sr-only">
+          <tr><th scope="col">State</th><th scope="col">Orders</th><th scope="col">Share</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row" className="py-0.5 text-left font-normal text-ink">
+              <span aria-hidden className="mr-2 inline-block h-2 w-2 rounded-full bg-action" />Completed
+            </th>
+            <td className="py-0.5 text-right tabular-nums text-ink">{done}</td>
+            <td className="w-16 py-0.5 text-right tabular-nums text-muted">{total > 0 ? Math.round(pct) : 0}%</td>
+          </tr>
+          <tr>
+            <th scope="row" className="py-0.5 text-left font-normal text-ink">
+              <span aria-hidden className="mr-2 inline-block h-2 w-2 rounded-full bg-brass" />Still open
+            </th>
+            <td className="py-0.5 text-right tabular-nums text-ink">{open}</td>
+            <td className="w-16 py-0.5 text-right tabular-nums text-muted">{total > 0 ? 100 - Math.round(pct) : 0}%</td>
+          </tr>
+        </tbody>
+      </table>
+    </figure>
+  );
+}
+
 export default function SuperAdminAnalyticsPage() {
   const { t } = useTranslation();
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
@@ -121,7 +169,13 @@ export default function SuperAdminAnalyticsPage() {
   }, [load]);
 
   if (loading) {
-    return <p className="py-16 text-center text-[14px] text-muted">Loading analytics…</p>;
+    return (
+      <div className="space-y-4" role="status" aria-label="Loading analytics">
+        <Skeleton className="h-16 w-1/2" />
+        <SkeletonCards count={4} className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4" />
+        <Skeleton className="h-56 w-full" />
+      </div>
+    );
   }
 
   if (error || !analytics) {
@@ -150,20 +204,17 @@ export default function SuperAdminAnalyticsPage() {
     totalOrders > 0 ? ((completedOrders / totalOrders) * 100).toFixed(1) : '0.0';
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-[22px] leading-tight tracking-[-0.02em] text-ink">
-            {t('analytics.title', 'Analytics')}
-          </h1>
-          <p className="mt-0.5 text-[14px] text-muted">
-            Platform totals across every organisation. All-time, not a period.
-          </p>
-        </div>
-        <Button size="sm" variant="secondary" onClick={load}>
-          Refresh
-        </Button>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        eyebrow="Platform"
+        title={t('analytics.title', 'Analytics')}
+        lede="Platform totals across every organisation. All-time, not a period."
+        actions={
+          <Button size="sm" variant="secondary" onClick={load}>
+            Refresh
+          </Button>
+        }
+      />
 
       {/* Real aggregates only */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
@@ -200,14 +251,8 @@ export default function SuperAdminAnalyticsPage() {
       <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
         <Panel>
           <PanelHeader title="Orders" action={<Tag>{totalOrders}</Tag>} />
-          <PanelBody className="space-y-3 pt-2">
-            <Proportion
-              label="Completed"
-              done={completedOrders}
-              total={totalOrders}
-              doneLabel="completed"
-              restLabel="still open"
-            />
+          <PanelBody className="space-y-4 pt-2">
+            <OrderSplit done={completedOrders} total={totalOrders} />
             <Proportion
               label="Organisations approved"
               done={approved}
@@ -219,19 +264,14 @@ export default function SuperAdminAnalyticsPage() {
         </Panel>
 
         <Panel>
-          <PanelHeader title="What this page does not show" />
+          <PanelHeader title="Over time" />
           <PanelBody className="pt-2">
             <p className="text-[14px] leading-relaxed text-muted">
-              Growth over time. Every recorded payment currently falls on a single day, so a
-              trend would be a chart of one point.
+              A trend line needs more than one day of recorded activity. Until then this page shows
+              all-time totals only, so nothing here is estimated or drawn from a guess.
             </p>
             <p className="mt-2 text-[14px] leading-relaxed text-muted">
-              The series behind it is real now — <span className="font-mono text-[12px]">/super-admin/revenue</span>{' '}
-              returns a date-to-amount map. It used to return one concatenated string, because
-              a Decimal was being added onto an accumulator as text; the previous version of
-              this page responded by generating a six-month curve from a single total using
-              fixed weights. As soon as there is more than a day of data, the trend goes here,
-              drawn from the series rather than invented around it.
+              When enough days exist, the growth chart will appear in this panel.
             </p>
           </PanelBody>
         </Panel>

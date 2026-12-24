@@ -4,8 +4,8 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
-import { Dialog } from '@/components/ui';
-import LoadingSpinner from '@/components/shared/LoadingSpinner';
+import { Dialog, Skeleton, SuccessCheck } from '@/components/ui';
+import PageHeader from '@/components/shell/PageHeader';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import {
   ERROR_DEFAULTS,
@@ -39,6 +39,8 @@ export default function SubjectReview({ type, id }: { type: SubjectType; id: str
   const [action, setAction] = useState<Action | null>(null);
   const [busy, setBusy] = useState(false);
   const [openingId, setOpeningId] = useState<string | null>(null);
+  // set after the account decision succeeds, so the decision panel can show a quiet confirmation
+  const [decided, setDecided] = useState<'approved' | 'rejected' | null>(null);
   // form fields for the open dialog
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
@@ -88,9 +90,11 @@ export default function SubjectReview({ type, id }: { type: SubjectType; id: str
       } else if (action.kind === 'approve') {
         await approveSubject(type, id, note);
         notifySuccess(t('verification.approved', 'Account approved.'), 'vf-review');
+        setDecided('approved');
       } else {
         await rejectSubject(type, id, reason);
         notifySuccess(t('verification.subjectRejected', 'Account rejected.'), 'vf-review');
+        setDecided('rejected');
       }
       setAction(null);
       await load();
@@ -137,14 +141,29 @@ export default function SubjectReview({ type, id }: { type: SubjectType; id: str
 
   if (!data && !failed) {
     return (
-      <div className="flex justify-center py-16" role="status" aria-label={t('verification.loading', 'Loading…')}>
-        <LoadingSpinner />
+      <div className="space-y-5" role="status" aria-label={t('verification.loading', 'Loading…')}>
+        <Skeleton className="h-11 w-40" />
+        <Skeleton className="h-20 w-2/3" />
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="space-y-4">
+            <Skeleton className="h-52 w-full" />
+            <Skeleton className="h-52 w-full" />
+          </div>
+          <Skeleton className="h-64 w-full" />
+        </div>
       </div>
     );
   }
 
+  const docs = data?.documents ?? [];
+  const pendingDocs = docs.filter((d) => d.status === 'PENDING_REVIEW').length;
+  const acceptedDocs = docs.filter((d) => d.status === 'ACCEPTED').length;
+  const rejectedDocs = docs.filter((d) => d.status === 'REJECTED' || d.status === 'EXPIRED').length;
+  const reviewed = docs.length - pendingDocs;
+  const pct = docs.length > 0 ? Math.round((reviewed / docs.length) * 100) : 0;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <Link
         href="/super-admin/verification"
         className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-action focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
@@ -164,80 +183,136 @@ export default function SubjectReview({ type, id }: { type: SubjectType; id: str
 
       {data && (
         <>
-          <header className="rounded-tile border border-rule bg-tile p-4 sm:p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-[14px] text-muted">{t(`verification.subject.${data.subjectType}`, data.subjectType)}</p>
-                <h1 className="font-display text-[26px] leading-tight tracking-[-0.02em] text-ink">{data.subjectName}</h1>
-                <p className="mt-1 text-sm text-muted">
-                  {t('verification.operating', 'Account status')}: <span className="font-semibold text-ink">{data.operatingStatus}</span>
+          <PageHeader
+            eyebrow={t(`verification.subject.${data.subjectType}`, data.subjectType)}
+            title={data.subjectName}
+            lede={
+              <>
+                {t('verification.operating', 'Account status')}: <span className="font-semibold text-ink">{data.operatingStatus}</span>
+              </>
+            }
+            actions={<StatusChip status={data.verificationStatus} className="!min-h-9 !text-sm" />}
+          />
+
+          {data.verificationReason && (
+            <p role="note" className="rounded-control border-l-2 border-accent bg-accent-wash px-3 py-2 text-sm text-alert">
+              {data.verificationReason}
+            </p>
+          )}
+
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+            <section aria-labelledby={`${uid}-docs`} className="min-w-0 lg:col-start-1 lg:row-start-1">
+              <h2 id={`${uid}-docs`} className="mb-3 font-display text-[20px] text-ink">
+                {t('verification.documents', 'Documents')}
+              </h2>
+              {docs.length === 0 && <p className="text-sm text-muted">{t('verification.noDocs', 'No documents sent yet.')}</p>}
+              <ul className="space-y-4">
+                {docs.map((d, i) => (
+                  <li
+                    key={d.id}
+                    className="vf-rise rounded-tile border border-rule bg-tile p-4 sm:p-5"
+                    style={{ ['--vf-i' as string]: Math.min(i, 8) }}
+                    data-doc-id={d.id}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <h3 className="font-display text-[17px] leading-snug text-ink">{docLabel(t, d.docType)}</h3>
+                      <StatusChip status={d.status} />
+                    </div>
+                    <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                      <dt className="text-muted">{t('verification.file', 'File')}</dt>
+                      <dd className="font-medium tabular-nums text-ink">
+                        {d.contentType === 'application/pdf' ? 'PDF' : d.contentType.replace('image/', '').toUpperCase()} · {formatBytes(d.sizeBytes)}
+                      </dd>
+                      <dt className="text-muted">{t('verification.uploaded', 'Sent')}</dt>
+                      <dd className="font-medium tabular-nums text-ink">{formatDate(d.createdAt, i18n?.language)}</dd>
+                      {d.issuer && (<><dt className="text-muted">{t('verification.issuer', 'Issued by')}</dt><dd className="font-medium text-ink">{d.issuer}</dd></>)}
+                      {d.referenceNumber && (<><dt className="text-muted">{t('verification.reference', 'Reference number')}</dt><dd className="font-medium text-ink tabular-nums">{d.referenceNumber}</dd></>)}
+                      {d.expiresAt && (<><dt className="text-muted">{t('verification.expiresOn', 'Expires')}</dt><dd className="font-medium tabular-nums text-ink">{formatDate(d.expiresAt, i18n?.language)}</dd></>)}
+                    </dl>
+                    {d.status === 'REJECTED' && d.rejectionReason && (
+                      <p role="note" className="mt-3 rounded-control border-l-2 border-accent bg-accent-wash px-3 py-2 text-sm text-alert">
+                        {d.rejectionReason}
+                      </p>
+                    )}
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <button type="button" className={BTN_SECONDARY} disabled={openingId === d.id} onClick={() => void open(d)}>
+                        {openingId === d.id ? t('verification.opening', 'Opening…') : t('verification.open', 'Open')}
+                      </button>
+                      {d.status === 'PENDING_REVIEW' && (
+                        <>
+                          <button type="button" className={BTN_PRIMARY} onClick={() => begin({ kind: 'accept', doc: d })}>
+                            {t('verification.accept', 'Accept')}
+                          </button>
+                          <button type="button" className={BTN_DANGER} onClick={() => begin({ kind: 'reject', doc: d })}>
+                            {t('verification.reject', 'Reject')}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <aside
+              aria-labelledby={`${uid}-decision`}
+              className="rounded-tile border border-rule bg-tile p-4 sm:p-5 lg:sticky lg:top-4 lg:col-start-2 lg:row-start-1"
+            >
+              <h2 id={`${uid}-decision`} className="font-display text-[20px] text-ink">
+                {t('verification.decision', 'Decision')}
+              </h2>
+
+              <div className="mt-3">
+                <div className="flex items-baseline justify-between text-sm">
+                  <span className="text-muted">{t('verification.reviewedCount', 'Documents reviewed')}</span>
+                  <span className="font-semibold tabular-nums text-ink">
+                    {reviewed} / {docs.length}
+                  </span>
+                </div>
+                <div
+                  role="progressbar"
+                  aria-label={t('verification.reviewedCount', 'Documents reviewed')}
+                  aria-valuemin={0}
+                  aria-valuemax={docs.length}
+                  aria-valuenow={reviewed}
+                  className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-rule"
+                >
+                  <div className="vf-bar h-full rounded-full bg-action" style={{ width: `${pct}%` }} />
+                </div>
+                <p className="mt-2 text-[14px] text-muted tabular-nums">
+                  {acceptedDocs} {t('verification.status.ACCEPTED', 'Accepted').toLowerCase()} · {pendingDocs}{' '}
+                  {t('verification.status.PENDING_REVIEW', 'In review').toLowerCase()} · {rejectedDocs}{' '}
+                  {t('verification.status.REJECTED', 'Rejected').toLowerCase()}
                 </p>
               </div>
-              <StatusChip status={data.verificationStatus} className="!min-h-9 !text-sm" />
-            </div>
-            {data.verificationReason && (
-              <p role="note" className="mt-3 rounded-control border-l-2 border-accent bg-accent-wash px-3 py-2 text-sm text-alert">
-                {data.verificationReason}
-              </p>
-            )}
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" className={BTN_PRIMARY} onClick={() => begin({ kind: 'approve' })}>
-                {t('verification.approve', 'Approve account')}
-              </button>
-              <button type="button" className={BTN_DANGER} onClick={() => begin({ kind: 'rejectSubject' })}>
-                {t('verification.rejectAccount', 'Reject account')}
-              </button>
-            </div>
-          </header>
 
-          <h2 className="font-display text-[20px] text-ink">{t('verification.documents', 'Documents')}</h2>
-          {data.documents.length === 0 && <p className="text-sm text-muted">{t('verification.noDocs', 'No documents sent yet.')}</p>}
-          <ul className="grid gap-4 lg:grid-cols-2">
-            {data.documents.map((d, i) => (
-              <li
-                key={d.id}
-                className="vf-rise rounded-tile border border-rule bg-tile p-4 sm:p-5"
-                style={{ ['--vf-i' as string]: Math.min(i, 8) }}
-                data-doc-id={d.id}
-              >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <h3 className="font-display text-[17px] leading-snug text-ink">{docLabel(t, d.docType)}</h3>
-                  <StatusChip status={d.status} />
-                </div>
-                <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-                  <dt className="text-muted">{t('verification.file', 'File')}</dt>
-                  <dd className="font-medium tabular-nums text-ink">
-                    {d.contentType === 'application/pdf' ? 'PDF' : d.contentType.replace('image/', '').toUpperCase()} · {formatBytes(d.sizeBytes)}
-                  </dd>
-                  <dt className="text-muted">{t('verification.uploaded', 'Sent')}</dt>
-                  <dd className="font-medium tabular-nums text-ink">{formatDate(d.createdAt, i18n?.language)}</dd>
-                  {d.issuer && (<><dt className="text-muted">{t('verification.issuer', 'Issued by')}</dt><dd className="font-medium text-ink">{d.issuer}</dd></>)}
-                  {d.referenceNumber && (<><dt className="text-muted">{t('verification.reference', 'Reference number')}</dt><dd className="font-medium text-ink tabular-nums">{d.referenceNumber}</dd></>)}
-                  {d.expiresAt && (<><dt className="text-muted">{t('verification.expiresOn', 'Expires')}</dt><dd className="font-medium tabular-nums text-ink">{formatDate(d.expiresAt, i18n?.language)}</dd></>)}
-                </dl>
-                {d.status === 'REJECTED' && d.rejectionReason && (
-                  <p role="note" className="mt-3 rounded-control border-l-2 border-accent bg-accent-wash px-3 py-2 text-sm text-alert">
-                    {d.rejectionReason}
+              {decided ? (
+                <div role="status" className="mt-4 flex items-center gap-3 rounded-control bg-wash px-3 py-3">
+                  {decided === 'approved' ? <SuccessCheck size={32} /> : null}
+                  <p className="text-sm font-semibold text-ink">
+                    {decided === 'approved'
+                      ? t('verification.approved', 'Account approved.')
+                      : t('verification.subjectRejected', 'Account rejected.')}
                   </p>
-                )}
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <button type="button" className={BTN_SECONDARY} disabled={openingId === d.id} onClick={() => void open(d)}>
-                    {openingId === d.id ? t('verification.opening', 'Opening…') : t('verification.open', 'Open')}
-                  </button>
-                  {d.status === 'PENDING_REVIEW' && (
-                    <>
-                      <button type="button" className={BTN_PRIMARY} onClick={() => begin({ kind: 'accept', doc: d })}>
-                        {t('verification.accept', 'Accept')}
-                      </button>
-                      <button type="button" className={BTN_DANGER} onClick={() => begin({ kind: 'reject', doc: d })}>
-                        {t('verification.reject', 'Reject')}
-                      </button>
-                    </>
-                  )}
                 </div>
-              </li>
-            ))}
-          </ul>
+              ) : (
+                pendingDocs > 0 && (
+                  <p className="mt-4 text-[14px] leading-relaxed text-muted">
+                    {t('verification.decisionHint', 'Review every document first. Approval needs the required documents accepted.')}
+                  </p>
+                )
+              )}
+
+              <div className="mt-4 flex flex-col gap-2">
+                <button type="button" className={`${BTN_PRIMARY} w-full`} onClick={() => begin({ kind: 'approve' })}>
+                  {t('verification.approve', 'Approve account')}
+                </button>
+                <button type="button" className={`${BTN_DANGER} w-full`} onClick={() => begin({ kind: 'rejectSubject' })}>
+                  {t('verification.rejectAccount', 'Reject account')}
+                </button>
+              </div>
+            </aside>
+          </div>
         </>
       )}
 

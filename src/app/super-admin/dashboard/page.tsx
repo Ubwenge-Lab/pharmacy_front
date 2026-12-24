@@ -4,6 +4,7 @@
 
 import { useCallback, useMemo } from 'react';
 import api, { unwrapData } from '@/lib/api';
+import { Button, Skeleton } from '@/components/ui';
 import { useFetch } from '@/hooks/useFetch';
 import {
   DashShell,
@@ -88,9 +89,9 @@ export default function SuperAdminDashboardPage() {
       <div className="rounded-tile border border-rule bg-tile p-6">
         <p className="text-[14px] font-semibold text-ink">The platform view did not load.</p>
         <p className="mt-1 text-[14px] text-muted">{error}</p>
-        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action">
+        <Button variant="secondary" className="mt-3" onClick={refetch}>
           Try again
-        </button>
+        </Button>
       </div>
     );
   }
@@ -99,10 +100,10 @@ export default function SuperAdminDashboardPage() {
     return (
       <DashShell>
         <DashGrid>
-          <div className="col-span-12 h-[176px] animate-pulse rounded-tile bg-canvas lg:col-span-7" />
-          <div className="col-span-12 h-[176px] animate-pulse rounded-tile bg-canvas lg:col-span-5" />
-          <div className="col-span-12 h-[320px] animate-pulse rounded-tile bg-canvas lg:col-span-7" />
-          <div className="col-span-12 h-[320px] animate-pulse rounded-tile bg-canvas lg:col-span-5" />
+          <Skeleton className="col-span-12 h-[176px] lg:col-span-7" />
+          <Skeleton className="col-span-12 h-[176px] lg:col-span-5" />
+          <Skeleton className="col-span-12 h-[320px] lg:col-span-7" />
+          <Skeleton className="col-span-12 h-[320px] lg:col-span-5" />
         </DashGrid>
       </DashShell>
     );

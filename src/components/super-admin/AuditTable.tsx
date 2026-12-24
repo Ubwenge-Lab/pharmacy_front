@@ -6,15 +6,10 @@ import api from '@/lib/api';
 import {
   Button,
   Drawer,
-  EmptyState,
   Panel,
-  Table,
   Tag,
-  Td,
-  Th,
-  Tr,
 } from '@/components/ui';
-import { ShieldCheckIcon } from '@heroicons/react/24/outline';
+import DataTable, { type Column } from '@/components/table/DataTable';
 
 interface AuditLog {
   id: string;
@@ -78,6 +73,43 @@ export default function AuditTable({ category }: AuditTableProps) {
     { id: 'FAILURE', label: 'Failures' },
   ];
 
+  const columns: Column<AuditLog>[] = [
+    {
+      key: 'when',
+      header: 'When',
+      cell: (log) => {
+        const when = stamp(log.createdAt);
+        return (
+          <div className="whitespace-nowrap">
+            <p className="text-[14px] tabular-nums text-ink">{when.date}</p>
+            <p className="text-[12px] tabular-nums text-muted">{when.time}</p>
+          </div>
+        );
+      },
+    },
+    {
+      key: 'actor',
+      header: 'Actor',
+      cell: (log) => (
+        <div className="min-w-0">
+          <p className="truncate text-[14px] text-ink">{log.actorEmail || t('superAdmin.audit.system', 'System')}</p>
+          <p className="text-[12px] text-muted">{log.actorRole || '\u2014'}</p>
+        </div>
+      ),
+    },
+    { key: 'action', header: 'Action', cell: (log) => <span className="font-mono text-[12px] text-muted">{log.action}</span> },
+    { key: 'target', header: 'Target', hideMdToXl: true, cell: (log) => <span className="whitespace-nowrap text-muted">{log.targetType}</span> },
+    {
+      key: 'outcome',
+      header: 'Outcome',
+      cell: (log) => (
+        <Tag tone={log.outcome === 'SUCCESS' ? 'positive' : 'alert'}>
+          {log.outcome === 'SUCCESS' ? t('superAdmin.audit.outcome.success', 'Success') : t('superAdmin.audit.outcome.failure', 'Failure')}
+        </Tag>
+      ),
+    },
+  ];
+
   return (
     <>
       <Panel className="overflow-hidden">
@@ -96,15 +128,15 @@ export default function AuditTable({ category }: AuditTableProps) {
                     aria-pressed={outcome === o.id}
                     className={
                       outcome === o.id
-                        ? 'rounded-[2px] bg-wash px-2 py-1 text-[12px] font-semibold text-action'
-                        : 'rounded-[2px] px-2 py-1 text-[12px] text-muted transition-colors hover:text-ink'
+                        ? 'min-h-11 rounded-[2px] bg-wash px-3 text-[14px] font-semibold text-action'
+                        : 'min-h-11 rounded-[2px] px-3 text-[14px] text-muted transition-colors hover:text-ink'
                     }
                   >
                     {o.label}
                   </button>
                 ))}
               </div>
-              <Button size="sm" variant="secondary" onClick={fetchLogs}>
+              <Button variant="secondary" onClick={fetchLogs}>
                 Refresh
               </Button>
           </div>
@@ -116,64 +148,20 @@ export default function AuditTable({ category }: AuditTableProps) {
           </div>
         )}
 
-        {loading ? (
-          <div className="py-16 text-center text-[14px] text-muted">
-            {t('superAdmin.audit.table.loading', 'Loading entries…')}
-          </div>
-        ) : logs.length === 0 ? (
-          <EmptyState
-            icon={<ShieldCheckIcon className="h-7 w-7" aria-hidden />}
-            title={t('superAdmin.audit.table.empty', 'No entries')}
-            description="Nothing has been recorded for this filter yet."
-          />
-        ) : (
-          <>
-            <Table>
-              <thead>
-                <tr>
-                  <Th>When</Th>
-                  <Th>Actor</Th>
-                  <Th>Action</Th>
-                  <Th>Target</Th>
-                  <Th>Outcome</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {logs.map((log) => {
-                  const when = stamp(log.createdAt);
-                  return (
-                    <Tr key={log.id} onClick={() => setSelected(log)} className="cursor-pointer">
-                      <Td className="whitespace-nowrap">
-                        <p className="text-[14px] tabular-nums text-ink">{when.date}</p>
-                        <p className="text-[12px] tabular-nums text-muted">{when.time}</p>
-                      </Td>
-                      <Td>
-                        <p className="truncate text-[14px] text-ink">
-                          {log.actorEmail || t('superAdmin.audit.system', 'System')}
-                        </p>
-                        <p className="text-[12px] text-muted">{log.actorRole || '\u2014'}</p>
-                      </Td>
-                      <Td>
-                        <span className="font-mono text-[12px] text-muted">{log.action}</span>
-                      </Td>
-                      <Td className="whitespace-nowrap text-[14px] text-muted">{log.targetType}</Td>
-                      <Td>
-                        <Tag tone={log.outcome === 'SUCCESS' ? 'positive' : 'alert'}>
-                          {log.outcome === 'SUCCESS'
-                            ? t('superAdmin.audit.outcome.success', 'Success')
-                            : t('superAdmin.audit.outcome.failure', 'Failure')}
-                        </Tag>
-                      </Td>
-                    </Tr>
-                  );
-                })}
-              </tbody>
-            </Table>
-            <p className="border-t border-rule px-3 py-2 text-[12px] text-muted">
-              Latest {logs.length} entries. The endpoint caps this view at 50.
-            </p>
-          </>
-        )}
+        <DataTable
+          columns={columns}
+          rows={logs}
+          rowKey={(l) => l.id}
+          loading={loading}
+          onRowClick={setSelected}
+          emptyTitle={t('superAdmin.audit.table.empty', 'No entries')}
+          emptyBody="Nothing has been recorded for this filter yet."
+          footer={
+            logs.length > 0 ? (
+              <p className="text-[12px] text-muted">Latest {logs.length} entries. The endpoint caps this view at 50.</p>
+            ) : undefined
+          }
+        />
       </Panel>
 
       <Drawer

@@ -7,16 +7,16 @@ import {
   Dialog,
   Drawer,
   EmptyState,
+  Input,
+  SkeletonRows,
   Panel,
   Pagination,
-  Table,
   Tabs,
-  Td,
-  Th,
   Tag,
-  Tr,
   cn,
 } from '@/components/ui';
+import DataTable, { type Column } from '@/components/table/DataTable';
+import PageHeader from '@/components/shell/PageHeader';
 import {
   MagnifyingGlassIcon,
   BuildingStorefrontIcon,
@@ -161,6 +161,66 @@ export function PharmaciesScreen({
     setSelected(null);
   };
 
+  const columns: Column<Pharmacy>[] = [
+    {
+      key: 'pharmacy',
+      header: 'Pharmacy',
+      cell: (p) => (
+        <div className="flex items-center gap-2.5">
+          <span aria-hidden className="font-display grid h-8 w-8 shrink-0 place-items-center rounded-control bg-wash text-[14px] text-action">
+            {p.name?.charAt(0)?.toUpperCase() || 'P'}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-[14px] font-semibold text-ink">{p.name || 'Unnamed'}</p>
+            <p className="truncate text-[12px] text-muted">{p.user?.email || '\u2014'}</p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'rep',
+      header: 'Representative',
+      hideMdToXl: true,
+      cell: (p) => (
+        <>
+          <p className="text-ink">{p.representativeName || '\u2014'}</p>
+          {p.phone && <p className="text-[12px] tabular-nums text-muted">{p.phone}</p>}
+        </>
+      ),
+    },
+    { key: 'cred', header: 'Credentials', cell: (p) => <Credentials pharmacy={p} /> },
+    {
+      key: 'status',
+      header: 'Status',
+      cell: (p) => (
+        <>
+          <Tag tone={STATUS_TONE[p.status] ?? 'neutral'}>{p.status}</Tag>
+          {p.status === 'REJECTED' && p.rejectionReason && (
+            <p className="mt-1 max-w-[18ch] truncate text-[12px] text-muted" title={p.rejectionReason}>{p.rejectionReason}</p>
+          )}
+        </>
+      ),
+    },
+    { key: 'submitted', header: 'Submitted', cell: (p) => <span className="whitespace-nowrap text-[12px] tabular-nums text-muted">{p.createdAt ? new Date(p.createdAt).toLocaleDateString() : '\u2014'}</span> },
+    {
+      key: 'actions',
+      header: 'Actions',
+      cell: (p) => (
+        <Button
+          size="sm"
+          variant="secondary"
+          aria-label={`Review ${p.name || 'application'}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            setSelected(p);
+          }}
+        >
+          Review
+        </Button>
+      ),
+    },
+  ];
+
   if (error) {
     return (
       <Panel>
@@ -172,43 +232,43 @@ export function PharmaciesScreen({
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-[22px] leading-tight tracking-[-0.02em] text-ink">
-            {t('superAdminPages.pharmacyApplications', 'Pharmacy applications')}
-          </h1>
-          <p className="mt-0.5 text-[14px] text-muted">
-            {t('superAdminPages.reviewVerify', 'Review licences and approve access to the platform.')}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="relative">
-            <MagnifyingGlassIcon
-              className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted"
-              aria-hidden
-            />
-            <input
-              value={query}
-              onChange={(e) => onQueryChange(e.target.value)}
-              placeholder="Name, email, RDB, licence"
-              aria-label="Search applications"
-              className="h-8 w-[220px] rounded-control border border-rule bg-tile pl-8 pr-2.5 text-[14px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
-            />
-          </div>
-          <Button size="sm" variant="secondary" onClick={onRefresh}>
-            Refresh
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        eyebrow="Platform"
+        title={t('superAdminPages.pharmacyApplications', 'Pharmacy applications')}
+        lede={t('superAdminPages.reviewVerify', 'Review licences and approve access to the platform.')}
+        facts={[
+          { label: 'Applications', value: String(pharmacies.length) },
+          { label: 'Awaiting review', value: String(pendingCount) },
+        ]}
+        actions={
+          <>
+            <div className="relative">
+              <MagnifyingGlassIcon
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+                aria-hidden
+              />
+              <Input
+                type="search"
+                value={query}
+                onChange={(e) => onQueryChange(e.target.value)}
+                placeholder="Name, email, RDB, licence"
+                aria-label="Search applications"
+                className="w-full pl-9 sm:w-[260px]"
+              />
+            </div>
+            <Button variant="secondary" onClick={onRefresh}>
+              Refresh
+            </Button>
+          </>
+        }
+      />
 
       <Tabs items={tabs} value={filter} onChange={onFilterChange} />
 
       <Panel className="overflow-hidden">
         {loading ? (
-          <div className="flex justify-center py-16">
-            <span className="text-[14px] text-muted">Loading applications…</span>
-          </div>
+          <SkeletonRows rows={6} className="p-3" />
         ) : pageRows.length === 0 ? (
           <EmptyState
             icon={<BuildingStorefrontIcon className="h-7 w-7" aria-hidden />}
@@ -228,68 +288,13 @@ export function PharmaciesScreen({
           />
         ) : (
           <>
-            <Table>
-              <thead>
-                <tr>
-                  <Th>Pharmacy</Th>
-                  <Th>Representative</Th>
-                  <Th>Credentials</Th>
-                  <Th>Status</Th>
-                  <Th>Submitted</Th>
-                  <Th className="text-right">Actions</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {pageRows.map((p) => (
-                  <Tr key={p.id} onClick={() => setSelected(p)} className="cursor-pointer">
-                    <Td>
-                      <div className="flex items-center gap-2.5">
-                        <span
-                          aria-hidden
-                          className="font-display grid h-7 w-7 shrink-0 place-items-center rounded-control bg-wash text-[14px] text-action"
-                        >
-                          {p.name?.charAt(0)?.toUpperCase() || 'P'}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate text-[14px] font-semibold text-ink">{p.name || 'Unnamed'}</p>
-                          <p className="truncate text-[12px] text-muted">{p.user?.email || '\u2014'}</p>
-                        </div>
-                      </div>
-                    </Td>
-                    <Td>
-                      <p className="text-[14px] text-ink">{p.representativeName || '\u2014'}</p>
-                      {p.phone && <p className="text-[12px] tabular-nums text-muted">{p.phone}</p>}
-                    </Td>
-                    <Td>
-                      <Credentials pharmacy={p} />
-                    </Td>
-                    <Td>
-                      <Tag tone={STATUS_TONE[p.status] ?? 'neutral'}>{p.status}</Tag>
-                      {p.status === 'REJECTED' && p.rejectionReason && (
-                        <p className="mt-1 max-w-[16ch] truncate text-[12px] text-muted" title={p.rejectionReason}>
-                          {p.rejectionReason}
-                        </p>
-                      )}
-                    </Td>
-                    <Td className="whitespace-nowrap text-[12px] tabular-nums text-muted">
-                      {p.createdAt ? new Date(p.createdAt).toLocaleDateString() : '\u2014'}
-                    </Td>
-                    <Td className="text-right">
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelected(p);
-                        }}
-                      >
-                        Review
-                      </Button>
-                    </Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
+            <DataTable
+              columns={columns}
+              rows={pageRows}
+              rowKey={(p) => p.id}
+              onRowClick={setSelected}
+              activeKey={selected?.id}
+            />
             <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onChange={onPageChange} />
           </>
         )}

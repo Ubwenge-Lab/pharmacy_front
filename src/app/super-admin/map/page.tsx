@@ -18,7 +18,8 @@ import { fetchPharmacyLocations } from '@/services/pharmacies';
 import { PharmacyLocation } from '@/features/map/pharmacyData';
 import { MapSkeleton } from '@/components/map/MapStates';
 import MapLayout from '@/components/map/MapLayout';
-import { Panel, PanelBody, Tag } from '@/components/ui';
+import { Button, Input, Panel, PanelBody, Skeleton, Tag } from '@/components/ui';
+import PageHeader from '@/components/shell/PageHeader';
 
 const MapView = dynamic(() => import('@/components/map/MapView'), {
   ssr: false,
@@ -114,11 +115,11 @@ export default function SuperAdminMapPage() {
         <div className="divide-y divide-rule">
           {loading
             ? [1, 2, 3, 4].map((i) => (
-                <div key={i} className="flex animate-pulse gap-3 p-3">
-                  <div className="h-7 w-7 shrink-0 rounded-full bg-canvas" />
+                <div key={i} className="flex gap-3 p-3">
+                  <Skeleton className="h-8 w-8 shrink-0 rounded-full" />
                   <div className="flex-1 space-y-1.5">
-                    <div className="h-2.5 w-3/4 rounded bg-canvas" />
-                    <div className="h-2 w-1/2 rounded bg-canvas" />
+                    <Skeleton className="h-3 w-3/4" />
+                    <Skeleton className="h-3 w-1/2" />
                   </div>
                 </div>
               ))
@@ -126,7 +127,7 @@ export default function SuperAdminMapPage() {
                 <button
                   key={p.id}
                   onClick={() => handleSelectPharmacy(p)}
-                  className={`flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-canvas ${
+                  className={`flex min-h-14 w-full items-center gap-3 p-3 text-left transition-colors hover:bg-canvas ${
                     selectedId === p.id ? 'bg-accent-wash/60' : ''
                   }`}
                 >
@@ -143,7 +144,7 @@ export default function SuperAdminMapPage() {
                     <p className="truncate text-[12px] text-muted">{p.region}</p>
                   </div>
                   <span
-                    className={`h-2 w-2 shrink-0 rounded-full ${p.status === 'OPEN' ? 'bg-action' : 'bg-rule-strong'}`}
+                    className={`h-2 w-2 shrink-0 rounded-full ${p.status === 'OPEN' ? 'bg-action' : 'bg-muted'}`}
                     aria-label={p.status === 'OPEN' ? 'Open now' : 'Closed'}
                   />
                 </button>
@@ -154,18 +155,12 @@ export default function SuperAdminMapPage() {
   );
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-[22px] leading-tight tracking-[-0.02em] text-ink">
-            Global pharmacy map
-          </h1>
-          <p className="mt-0.5 text-[14px] text-muted">
-            Every registered pharmacy on the platform, and whether it is open right now.
-          </p>
-        </div>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        eyebrow="Platform"
+        title="Global pharmacy map"
+        lede="Every registered pharmacy on the platform, and whether it is open right now."
+      />
 
       {/* Counts — four numbers, no per-card rainbow */}
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
@@ -188,16 +183,16 @@ export default function SuperAdminMapPage() {
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[200px] flex-1">
           <MagnifyingGlassIcon
-            className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted"
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
             aria-hidden
           />
-          <input
-            type="text"
+          <Input
+            type="search"
             placeholder="Search pharmacy, area, region"
             aria-label="Search pharmacies"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-8 w-full rounded-control border border-rule bg-tile pl-8 pr-2.5 text-[14px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
+            className="pl-9"
           />
         </div>
 
@@ -209,8 +204,8 @@ export default function SuperAdminMapPage() {
               aria-pressed={statusFilter === v}
               className={
                 statusFilter === v
-                  ? 'rounded-[2px] bg-wash px-2.5 py-1 text-[12px] font-semibold capitalize text-action'
-                  : 'rounded-[2px] px-2.5 py-1 text-[12px] capitalize text-muted transition-colors hover:text-ink'
+                  ? 'min-h-11 rounded-[2px] bg-wash px-3.5 text-[14px] font-semibold capitalize text-action'
+                  : 'min-h-11 rounded-[2px] px-3.5 text-[14px] capitalize text-muted transition-colors hover:text-ink'
               }
             >
               {v}
@@ -226,8 +221,8 @@ export default function SuperAdminMapPage() {
               aria-pressed={activeFilter === v}
               className={
                 activeFilter === v
-                  ? 'rounded-[2px] bg-wash px-2.5 py-1 text-[12px] font-semibold capitalize text-action'
-                  : 'rounded-[2px] px-2.5 py-1 text-[12px] capitalize text-muted transition-colors hover:text-ink'
+                  ? 'min-h-11 rounded-[2px] bg-wash px-3.5 text-[14px] font-semibold capitalize text-action'
+                  : 'min-h-11 rounded-[2px] px-3.5 text-[14px] capitalize text-muted transition-colors hover:text-ink'
               }
             >
               {v}
@@ -235,10 +230,20 @@ export default function SuperAdminMapPage() {
           ))}
         </div>
 
-        <span className="ml-auto text-[12px] tabular-nums text-muted">
+        <span className="ml-auto text-[14px] tabular-nums text-muted" aria-live="polite">
           {filtered.length} of {allPharmacies.length}
         </span>
       </div>
+
+      <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-muted" aria-label="Map legend">
+        <li className="flex items-center gap-1.5">
+          <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-action" />Open now
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-muted" />Closed or inactive
+        </li>
+        <li>Select a marker or a list entry for details.</li>
+      </ul>
 
       {/* Map + sidebar via MapLayout */}
       <MapLayout
@@ -294,8 +299,8 @@ function DetailsPanel({
         <p className="font-display truncate text-[14px] text-ink">{pharmacy.name}</p>
         <button
           onClick={onClose}
-          className="grid h-7 w-7 shrink-0 place-items-center rounded-control text-muted transition-colors hover:bg-canvas hover:text-ink"
-          aria-label="Close"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-control text-muted transition-colors hover:bg-canvas hover:text-ink"
+          aria-label="Close details"
         >
           ×
         </button>
@@ -317,12 +322,9 @@ function DetailsPanel({
             <span className="break-words text-right text-[14px] text-ink">{value}</span>
           </div>
         ))}
-        <button
-          onClick={() => onViewDetails(pharmacy.id)}
-          className="mt-1 w-full rounded-control bg-action py-2 text-[14px] font-semibold text-white transition-colors hover:bg-action-press"
-        >
+        <Button className="mt-1 w-full" onClick={() => onViewDetails(pharmacy.id)}>
           Open full profile
-        </button>
+        </Button>
       </div>
     </div>
   );

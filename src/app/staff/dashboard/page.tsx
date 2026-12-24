@@ -65,8 +65,8 @@ const SETTLED = ['COMPLETED', 'DELIVERED'];
 const human = (s: string) => s.toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 
 const METHOD_LABEL: Record<string, string> = {
-  MTN_MOMO: 'MTN MoMo',
-  AIRTEL_MONEY: 'Airtel Money',
+  MTN_MOMO: 'Mobile money',
+  AIRTEL_MONEY: 'Mobile money (other network)',
   CARD: 'Card',
   CASH: 'Cash',
   INSURANCE: 'Insurance',

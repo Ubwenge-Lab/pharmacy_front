@@ -77,8 +77,8 @@ interface DailySummary {
 
 const PM_LABELS: Record<PaymentMethod, string> = {
   CASH: 'Cash',
-  MTN_MOMO: 'MTN MoMo',
-  AIRTEL_MONEY: 'Airtel Money',
+  MTN_MOMO: 'Mobile money',
+  AIRTEL_MONEY: 'Mobile money (other network)',
   CARD: 'Card',
   INSURANCE: 'Insurance',
 };

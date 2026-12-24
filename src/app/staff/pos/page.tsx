@@ -53,8 +53,8 @@ type Method = 'MTN_MOMO' | 'AIRTEL_MONEY' | 'CARD' | 'INSURANCE' | 'CASH';
 
 const METHODS: Array<{ id: Method; label: string }> = [
   { id: 'CASH', label: 'Cash' },
-  { id: 'MTN_MOMO', label: 'MTN MoMo' },
-  { id: 'AIRTEL_MONEY', label: 'Airtel Money' },
+  { id: 'MTN_MOMO', label: 'Mobile money' },
+  { id: 'AIRTEL_MONEY', label: 'Mobile money (other network)' },
   { id: 'CARD', label: 'Card' },
   { id: 'INSURANCE', label: 'Insurance' },
 ];

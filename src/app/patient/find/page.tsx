@@ -21,7 +21,7 @@ import { MagnifyingGlassIcon, MapPinIcon, TruckIcon, ShoppingBagIcon } from '@he
  * never stored server-side.
  *
  * Ordering here is deliberately plain: a single line item, cash on pickup or
- * delivery. Prepaid mobile money needs the Flutterwave keys, so this screen
+ * delivery. Prepaid online payment is not offered here, so this screen
  * does not pretend to offer it.
  */
 

@@ -6,7 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { MapPinIcon } from '@heroicons/react/24/outline';
 import MedicineSearchBox from '@/components/patient/MedicineSearchBox';
 import GuestShell from '@/components/find/GuestShell';
-import { Button, Panel, Tag } from '@/components/ui';
+import { PopularSearches, ResultsSkeleton } from '@/components/find/FindBits';
+import { Button, EmptyState, Panel, Tag } from '@/components/ui';
 import { formatCurrency } from '@/lib/currency';
 import { withNext } from '@/lib/safeNext';
 import { CENTRAL_KIGALI, DEFAULT_AREA_ID, KIGALI_AREA_GROUPS, areaById, loadAreaId, saveAreaId } from '@/lib/kigaliAreas';
@@ -43,6 +44,7 @@ export default function FindClient() {
   const [coolingDown, setCoolingDown] = useState(false);
   const ctrl = useRef<AbortController | null>(null);
   const lastTerm = useRef('');
+  const resultsRef = useRef<HTMLHeadingElement | null>(null);
   const cooldownTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Restore only the remembered area NAME/id for this browser session (never coordinates).
@@ -81,6 +83,8 @@ export default function FindClient() {
         const res = await searchPublicAvailability(q, at, c.signal);
         if (ctrl.current !== c) return;
         setData(res);
+        // Move focus to the results so keyboard and screen-reader users land on them.
+        requestAnimationFrame(() => resultsRef.current?.focus({ preventScroll: false }));
       } catch (err) {
         if (isAbort(err) || ctrl.current !== c) return;
         setData(null);
@@ -162,7 +166,7 @@ export default function FindClient() {
       <Panel className="mt-5 p-3">
         <form onSubmit={onSubmit} className="flex flex-wrap gap-2">
           <MedicineSearchBox
-            className="min-w-[220px] flex-1"
+            className="min-w-[160px] flex-1"
             value={query}
             onChange={setQuery}
             onSelect={(text) => {
@@ -171,7 +175,7 @@ export default function FindClient() {
             placeholder={t('find.placeholder')}
             ariaLabel={t('find.searchLabel')}
           />
-          <Button type="submit" className="min-h-11" disabled={loading || coolingDown}>
+          <Button type="submit" className="min-h-11 min-w-[7.5rem] shrink-0" disabled={loading || coolingDown}>
             {loading ? t('find.searching') : t('find.search')}
           </Button>
         </form>
@@ -238,12 +242,26 @@ export default function FindClient() {
         </div>
       )}
 
-      {data && !error && (
+      {loading && <ResultsSkeleton />}
+
+      {!loading && !data && !error && (
+        <PopularSearches
+          disabled={coolingDown}
+          onPick={(term) => {
+            setQuery(term);
+            if (!coolingDown) void run(term, where);
+          }}
+        />
+      )}
+
+      {!loading && data && !error && (
         <section className="mt-5" aria-live="polite">
           {rows.length > 0 ? (
             <>
-              <h2 className="font-display text-xl text-ink">{t('find.resultsCount', { count: rows.length })}</h2>
-              <ul className="mt-3 space-y-3">
+              <h2 ref={resultsRef} tabIndex={-1} className="font-display text-xl text-ink outline-none">
+                {t('find.resultsCount', { count: rows.length })}
+              </h2>
+              <ul className="ev-stagger mt-3 space-y-3">
                 {rows.map((r) => (
                   <ResultRow key={`${r.branchId}-${r.medicationId}`} row={r} showDistance={where.kind === 'you'} />
                 ))}
@@ -251,11 +269,14 @@ export default function FindClient() {
             </>
           ) : (
             <>
-              <p className="text-base text-ink">{t('find.noResults')}</p>
+              <h2 ref={resultsRef} tabIndex={-1} className="sr-only">
+                {t('find.noResults')}
+              </h2>
+              <EmptyState title={t('find.noResults')} description={t('find.noResultsHint')} className="rounded-tile border border-rule bg-tile py-8" />
               {nearest.length > 0 && (
                 <>
-                  <p className="mt-3 text-sm text-muted">{t('find.nearestOutside', { km: SEARCH_RADIUS_KM })}</p>
-                  <ul className="mt-3 space-y-3">
+                  <p className="mt-4 text-sm text-muted">{t('find.nearestOutside', { km: SEARCH_RADIUS_KM })}</p>
+                  <ul className="ev-stagger mt-3 space-y-3">
                     {nearest.map((r) => (
                       <ResultRow key={`${r.branchId}-${r.medicationId}`} row={r} showDistance={where.kind === 'you'} />
                     ))}
@@ -291,7 +312,7 @@ export default function FindClient() {
 function ResultRow({ row, showDistance }: { row: PublicAvailabilityRow; showDistance: boolean }) {
   const { t } = useTranslation();
   return (
-    <li className="rounded-tile border border-rule bg-tile p-4">
+    <li className="ev-card rounded-tile border border-rule bg-tile p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-base font-semibold text-ink">{row.name}</p>

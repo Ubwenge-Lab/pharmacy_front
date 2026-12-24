@@ -3,7 +3,11 @@
 import React, { useCallback, useEffect, useRef, useState, use } from 'react';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
-import { ArrowLeft, CheckCircle2, Loader2, ShieldAlert, VideoOff } from 'lucide-react';
+import { ArrowLeft, ShieldAlert, VideoOff } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import PreJoinCheck from '@/components/consultation/PreJoinCheck';
+import { Skeleton, SuccessCheck, StickyActions } from '@/components/ui';
+import { formatElapsed } from '@/lib/mediaCheck';
 import api from '@/lib/api';
 import { getErrorMessage } from '@/lib/errorHandler';
 import { useAuth } from '@/context/AuthContext';
@@ -61,6 +65,11 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
   const [error, setError] = useState<string | null>(null);
   const [config, setConfig] = useState<RoomConfig | null>(null);
   const [isJoined, setIsJoined] = useState(false);
+  const { t } = useTranslation();
+  // The video room only opens after the person has passed the device check screen.
+  const [entered, setEntered] = useState(false);
+  const [others, setOthers] = useState(0);
+  const [elapsed, setElapsed] = useState(0);
 
   const [form, setForm] = useState<ConsultForm>(EMPTY_FORM);
   const [errors, setErrors] = useState<ConsultErrors>({});
@@ -111,7 +120,7 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
   );
 
   useEffect(() => {
-    if (!config || !appointmentId) return;
+    if (!config || !appointmentId || !entered) return;
 
     const script = document.createElement('script');
     script.src = 'https://meet.jit.si/external_api.js';
@@ -134,8 +143,11 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
           setIsJoined(true);
           void logSession('JOIN');
         });
+        api.addEventListener('participantJoined', () => setOthers((n) => n + 1));
+        api.addEventListener('participantLeft', () => setOthers((n) => Math.max(0, n - 1)));
         api.addEventListener('videoConferenceLeft', () => {
           setIsJoined(false);
+          setOthers(0);
           void logSession('LEAVE');
         });
       } catch (e) {
@@ -150,7 +162,15 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
       jitsiApiRef.current = null;
       document.body.removeChild(script);
     };
-  }, [config, appointmentId, isDoctor, logSession]);
+  }, [config, appointmentId, entered, isDoctor, logSession]);
+
+  // Quiet call clock: counts only while connected.
+  useEffect(() => {
+    if (!isJoined) return;
+    setElapsed(0);
+    const id = window.setInterval(() => setElapsed((n) => n + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [isJoined]);
 
   const set = (key: keyof ConsultForm, value: string) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -185,9 +205,18 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-canvas">
-        <Loader2 className="animate-spin text-action" size={28} aria-hidden />
-        <p className="text-[14px] text-muted">Opening the consultation room…</p>
+      <div className="flex min-h-screen items-center justify-center bg-canvas p-4" role="status" aria-live="polite">
+        <div className="w-full max-w-[880px] overflow-hidden rounded-tile border border-rule bg-tile lg:grid lg:grid-cols-[1.15fr_1fr]">
+          <Skeleton className="aspect-video w-full rounded-none" />
+          <div className="space-y-3 p-6">
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="h-7 w-3/4" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-11 w-full" />
+            <Skeleton className="h-11 w-full" />
+          </div>
+        </div>
+        <span className="sr-only">Opening the consultation room…</span>
       </div>
     );
   }
@@ -201,12 +230,23 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
           <p className="mt-1 text-[14px] text-muted">{error || 'Appointment data is unavailable.'}</p>
           <button
             onClick={() => router.push(isDoctor ? '/hospital/doctor/appointments' : '/')}
-            className="mt-4 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-control bg-action text-[14px] font-semibold text-white hover:bg-action-press"
+            className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-control bg-action text-[14px] font-semibold text-white hover:bg-action-press"
           >
             <ArrowLeft size={14} aria-hidden /> Back to appointments
           </button>
         </div>
       </div>
+    );
+  }
+
+  if (!entered) {
+    return (
+      <PreJoinCheck
+        patientName={config.patientName}
+        doctorName={config.doctorName}
+        onJoin={() => setEntered(true)}
+        onBack={() => router.back()}
+      />
     );
   }
 
@@ -240,8 +280,18 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
               </p>
             </div>
           </div>
-          <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${isJoined ? 'bg-wash text-action' : 'border border-rule text-muted'}`}>
-            {isJoined ? 'Connected' : 'Not connected'}
+          <span
+            role="status"
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${
+              !isJoined ? 'border border-rule text-muted' : others === 0 ? 'bg-amber-wash text-amber' : 'bg-wash text-action-press'
+            }`}
+          >
+            <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${!isJoined ? 'bg-muted' : others === 0 ? 'bg-amber' : 'bg-action'}`} />
+            {!isJoined
+              ? 'Not connected'
+              : others === 0
+                ? `Waiting for ${isDoctor ? config.patientName : config.doctorName}`
+                : `Connected · ${formatElapsed(elapsed)}`}
           </span>
         </header>
 
@@ -250,8 +300,8 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
             {!isJoined && (
               <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center bg-tile p-6 text-center">
                 <VideoOff size={28} className="mb-2 text-muted" aria-hidden />
-                <p className="text-[14px] font-semibold text-ink">Ready to connect</p>
-                <p className="mt-1 max-w-xs text-[14px] text-muted">Allow camera and microphone access when the video panel asks.</p>
+                <p className="text-[14px] font-semibold text-ink">Connecting to the room…</p>
+                <p className="mt-1 max-w-xs text-[14px] text-muted">If the browser asks, allow camera and microphone access.</p>
               </div>
             )}
           </div>
@@ -365,7 +415,7 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
                     type="button"
                     onClick={() => setConfirming(false)}
                     disabled={submitting}
-                    className="min-h-10 flex-1 rounded-control border border-rule text-[14px] font-semibold text-muted hover:bg-tile disabled:opacity-50"
+                    className="min-h-11 flex-1 rounded-control border border-rule text-[14px] font-semibold text-muted hover:bg-tile disabled:opacity-50"
                   >
                     Keep editing
                   </button>
@@ -373,25 +423,30 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
                     type="button"
                     onClick={complete}
                     disabled={submitting}
-                    className="min-h-10 flex-1 rounded-control bg-action text-[14px] font-semibold text-white hover:bg-action-press disabled:opacity-50"
+                    className="min-h-11 flex-1 rounded-control bg-action text-[14px] font-semibold text-white hover:bg-action-press disabled:opacity-50"
                   >
                     {submitting ? 'Completing…' : 'Complete and invoice'}
                   </button>
                 </div>
               </div>
             ) : (
-              <button type="submit" className="min-h-10 w-full rounded-control bg-action text-[14px] font-semibold text-white hover:bg-action-press">
-                Complete consultation
-              </button>
+              <StickyActions>
+                <button type="submit" className="ev-fill min-h-11 w-full rounded-control bg-action text-[14px] font-semibold text-white">
+                  Complete consultation
+                </button>
+              </StickyActions>
             )}
           </form>
         )}
 
         {summary && (
           <section className="space-y-2 px-4 py-3" aria-live="polite">
-            <div className="flex items-center gap-1.5 text-action">
-              <CheckCircle2 size={16} aria-hidden />
-              <p className="font-display text-[15px] text-ink">Consultation completed</p>
+            <div className="flex items-center gap-3">
+              <SuccessCheck size={36} />
+              <div>
+                <p className="font-display text-[17px] leading-tight text-ink">Consultation completed</p>
+                <p className="text-[12px] text-muted">{config.patientName} · {formatElapsed(elapsed)} on the call</p>
+              </div>
             </div>
             <dl className="divide-y divide-rule rounded-control border border-rule text-[14px]">
               {[
@@ -409,7 +464,7 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
             <p className="text-[14px] leading-relaxed text-muted">{summary.claimLine}</p>
             <button
               onClick={() => router.push('/hospital/doctor/appointments')}
-              className="min-h-10 w-full rounded-control border border-rule text-[14px] font-semibold text-action hover:bg-canvas"
+              className="min-h-11 w-full rounded-control border border-rule text-[14px] font-semibold text-action hover:bg-canvas"
             >
               Back to appointments
             </button>

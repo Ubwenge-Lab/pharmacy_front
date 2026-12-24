@@ -6,11 +6,57 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
+import { normalizeHealth } from '@/lib/systemAdmin';
+import { StatusChip } from '@/components/system-admin/kit';
+import { redisTone, useRedisLabel } from '@/components/system-admin/HealthView';
+import type { Health } from '@/lib/systemAdmin';
 
 interface SystemStats {
   systemUptime: number;
   activeErrors: number;
   auditLogsToday: number;
+}
+
+function HealthSummaryCard() {
+  const { t } = useTranslation();
+  const redisLabel = useRedisLabel();
+  const [health, setHealth] = useState<Health | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    api.get('/system-admin/health')
+      .then((res) => live && setHealth(normalizeHealth(res.data)))
+      .catch(() => live && setFailed(true));
+    return () => { live = false; };
+  }, []);
+  const failedJobs = health ? health.jobs.filter((j) => j.lastRun?.ok === false).length : 0;
+  const dbOk = health?.database.ok;
+  return (
+    <section aria-labelledby="health-summary" className="sa-rise bg-tile rounded-tile p-6 border border-rule shadow-sm">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#B08A3E]/35 pb-2">
+        <h2 id="health-summary" className="font-display text-lg text-ink">{t('sysAdmin.overview.healthTitle', 'System health')}</h2>
+        <Link href="/system-admin/health" className="inline-flex min-h-11 items-center text-sm font-semibold text-action hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action">
+          {t('sysAdmin.overview.healthLink', 'Open full health view')} &rarr;
+        </Link>
+      </div>
+      {failed ? (
+        <p className="text-sm text-muted">{t('sysAdmin.overview.healthUnavailable', 'Health information is not available right now.')}</p>
+      ) : !health ? (
+        <div aria-hidden className="sa-skeleton h-8 w-2/3 rounded-control" />
+      ) : (
+        <div className="flex flex-wrap items-center gap-3">
+          <StatusChip tone={dbOk === true ? 'ok' : dbOk === false ? 'bad' : 'neutral'}>{t('sysAdmin.health.database', 'Database')}: {dbOk === true ? t('sysAdmin.health.ok', 'OK') : dbOk === false ? t('sysAdmin.health.unreachable', 'Unreachable') : t('sysAdmin.health.unknown', 'Unknown')}</StatusChip>
+          <StatusChip tone={redisTone(health.redis)}>{t('sysAdmin.health.redis', 'Redis cache')}: {redisLabel(health.redis)}</StatusChip>
+          <StatusChip tone={failedJobs > 0 ? 'bad' : 'ok'}>
+            {failedJobs > 0
+              ? t('sysAdmin.overview.jobsFailed', '{{count}} job(s) failed last run', { count: failedJobs })
+              : t('sysAdmin.overview.jobsOk', 'Scheduled jobs: no failures')}
+          </StatusChip>
+        </div>
+      )}
+    </section>
+  );
 }
 
 export default function SystemAdminDashboard() {
@@ -48,8 +94,10 @@ export default function SystemAdminDashboard() {
   <div className="space-y-6">
   <div className="bg-tile rounded-tile p-8 border border-rule shadow-sm">
   <h1 className="font-display text-[19px] tracking-[-0.01em] text-ink">Engineer Dashboard</h1>
-  <p className="text-muted mt-1">Welcome back, {user?.profile?.firstName || 'Engineer'}. All systems operational.</p>
+  <p className="text-muted mt-1">Welcome back, {user?.profile?.firstName || 'Engineer'}.</p>
   </div>
+
+  <HealthSummaryCard />
 
   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
   {stats.map((stat) => {

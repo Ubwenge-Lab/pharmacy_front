@@ -21,6 +21,7 @@ import {
   MagnifyingGlassIcon,
   MapIcon,
   MapPinIcon,
+  ServerStackIcon,
   ShieldCheckIcon,
   ShoppingCartIcon,
   Squares2X2Icon,
@@ -297,6 +298,15 @@ export function useSystemAdminNav(): SidebarNav {
   const { t } = useTranslation();
   const groups: NavGroup[] = [
     { title: 'Overview', items: [{ href: '/system-admin/dashboard', label: 'Dashboard', icon: Squares2X2Icon }] },
+    {
+      title: t('sysAdmin.nav.maintenance', 'Maintenance'),
+      items: [
+        { href: '/system-admin/health', label: t('sysAdmin.nav.health', 'System health'), icon: ServerStackIcon },
+        { href: '/system-admin/setup-check', label: t('sysAdmin.nav.setup', 'Setup check'), icon: ClipboardDocumentCheckIcon },
+        { href: '/system-admin/usage', label: t('sysAdmin.nav.usage', 'Usage'), icon: ChartBarIcon },
+        { href: '/system-admin/errors', label: t('sysAdmin.nav.errors', 'Error lookup'), icon: MagnifyingGlassIcon },
+      ],
+    },
     {
       title: 'Platform',
       items: [

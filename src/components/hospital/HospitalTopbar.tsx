@@ -2,6 +2,7 @@
 
 import { MenuButton } from '@/components/shell/AppSidebar';
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { Bell } from 'lucide-react';
 import { SUPPORTED_LANGUAGES } from '@/lib/i18n';
 import { useTranslation } from 'react-i18next';
@@ -11,10 +12,12 @@ interface Props {
   roleLabel: string;
   hospitalName: string;
   onMenuClick?: () => void;
+  /** The role's existing notifications page. Without one there is nothing to open, so no bell is drawn. */
+  notificationsHref?: string;
 }
 
-export default function HospitalTopbar({ userName, roleLabel, hospitalName, onMenuClick }: Props) {
-  const { i18n } = useTranslation();
+export default function HospitalTopbar({ userName, roleLabel, hospitalName, onMenuClick, notificationsHref }: Props) {
+  const { t, i18n } = useTranslation();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => { setMounted(true); }, []);
@@ -58,9 +61,15 @@ export default function HospitalTopbar({ userName, roleLabel, hospitalName, onMe
           ))}
         </div>
 
-        <button className="relative p-2 rounded-full hover:bg-canvas shrink-0" aria-label="Notifications">
-          <Bell size={18} className="text-muted" />
-        </button>
+        {notificationsHref && (
+          <Link
+            href={notificationsHref}
+            aria-label={t('common.notifications', 'Notifications')}
+            className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
+          >
+            <Bell size={18} className="text-muted" aria-hidden />
+          </Link>
+        )}
 
         <div className="flex items-center gap-2">
           <div

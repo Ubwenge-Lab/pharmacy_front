@@ -8,6 +8,7 @@ import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { normalizeHealth } from '@/lib/systemAdmin';
+import PageHeader from '@/components/shell/PageHeader';
 import { StatusChip } from '@/components/system-admin/kit';
 import { redisTone, useRedisLabel } from '@/components/system-admin/HealthView';
 import type { Health } from '@/lib/systemAdmin';
@@ -34,8 +35,8 @@ function HealthSummaryCard() {
   const dbOk = health?.database.ok;
   return (
     <section aria-labelledby="health-summary" className="sa-rise bg-tile rounded-tile p-6 border border-rule shadow-sm">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#B08A3E]/35 pb-2">
-        <h2 id="health-summary" className="font-display text-lg text-ink">{t('sysAdmin.overview.healthTitle', 'System health')}</h2>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-brass/35 pb-2">
+        <h2 id="health-summary" className="font-display text-[18px] text-ink">{t('sysAdmin.overview.healthTitle', 'System health')}</h2>
         <Link href="/system-admin/health" className="inline-flex min-h-11 items-center text-sm font-semibold text-action hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action">
           {t('sysAdmin.overview.healthLink', 'Open full health view')} &rarr;
         </Link>
@@ -91,15 +92,16 @@ export default function SystemAdminDashboard() {
   ];
 
   return (
-  <div className="space-y-6">
-  <div className="bg-tile rounded-tile p-8 border border-rule shadow-sm">
-  <h1 className="font-display text-[19px] tracking-[-0.01em] text-ink">Engineer Dashboard</h1>
-  <p className="text-muted mt-1">Welcome back, {user?.profile?.firstName || 'Engineer'}.</p>
-  </div>
+  <div className="space-y-4">
+  <PageHeader
+    eyebrow="Platform"
+    title="Engineer Dashboard"
+    lede={`Welcome back, ${user?.profile?.firstName || 'Engineer'}.`}
+  />
 
   <HealthSummaryCard />
 
-  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
   {stats.map((stat) => {
   const Icon = stat.icon;
   return (
@@ -117,9 +119,9 @@ export default function SystemAdminDashboard() {
   </div>
 
   <div className="bg-tile rounded-tile p-6 border border-rule shadow-sm">
-  <h2 className="text-lg font-bold text-ink mb-4">Quick Links</h2>
+  <h2 className="font-display text-[18px] text-ink mb-3">Quick Links</h2>
   <div className="flex flex-col gap-3">
-  <Link href="/system-admin/audit-logs" className="p-4 rounded-control border border-rule hover:bg-canvas transition-colors flex justify-between items-center">
+  <Link href="/system-admin/audit-logs" className="min-h-11 p-4 rounded-control border border-rule hover:bg-canvas transition-colors flex justify-between items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action">
   <div>
   <h3 className="font-semibold text-ink">View Audit Logs</h3>
   <p className="text-sm text-muted">Monitor system access and critical changes</p>

@@ -1,5 +1,6 @@
 'use client';
 
+import DataTable from '@/components/table/DataTable';
 import { useTranslation } from 'react-i18next';
 import {
   type Health,
@@ -116,41 +117,30 @@ export function JobsTable({ jobs }: { jobs: JobRow[] }) {
       {jobs.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted">{t('sysAdmin.jobs.empty', 'This server did not report any scheduled jobs.')}</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="block w-full border-collapse text-sm sm:table">
-            <thead className="max-sm:sr-only">
-              <tr className="text-left text-muted">
-                {[
-                  t('sysAdmin.jobs.job', 'Job'),
-                  t('sysAdmin.jobs.lastRun', 'Last run'),
-                  t('sysAdmin.jobs.duration', 'Duration'),
-                  t('sysAdmin.jobs.result', 'Result'),
-                  t('sysAdmin.jobs.nextRun', 'Next run'),
-                ].map((h) => (
-                  <th key={h} scope="col" className="border-b border-rule px-3 py-2 font-semibold">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="block sm:table-row-group">
-              {jobs.map((j) => (
-                <tr key={j.jobName} className="block border-b border-rule py-2 align-top last:border-b-0 sm:table-row sm:py-0">
-                  <td data-label={t('sysAdmin.jobs.job', 'Job')} className="block px-3 py-1 before:mr-2 before:text-muted before:content-[attr(data-label)] sm:table-cell sm:py-3 sm:before:content-none font-mono text-[14px] text-ink">{j.jobName}</td>
-                  <td data-label={t('sysAdmin.jobs.lastRun', 'Last run')} className="block px-3 py-1 before:mr-2 before:text-muted before:content-[attr(data-label)] sm:table-cell sm:py-3 sm:before:content-none text-ink">{formatDateTime(j.lastRun?.startedAt ?? null, i18n.language)}</td>
-                  <td data-label={t('sysAdmin.jobs.duration', 'Duration')} className="block px-3 py-1 before:mr-2 before:text-muted before:content-[attr(data-label)] sm:table-cell sm:py-3 sm:before:content-none tabular-nums text-ink">{formatDuration(durationMs(j.lastRun))}</td>
-                  <td data-label={t('sysAdmin.jobs.result', 'Result')} className="block px-3 py-1 before:mr-2 before:text-muted before:content-[attr(data-label)] sm:table-cell sm:py-3 sm:before:content-none">
-                    <JobStatus job={j} />
-                    {j.lastRun?.ok === false && j.lastRun.errorMessage && (
-                      <p className="mt-1 max-w-[34ch] break-words text-sm text-alert" title={j.lastRun.errorMessage}>
-                        {truncate(j.lastRun.errorMessage)}
-                      </p>
-                    )}
-                  </td>
-                  <td data-label={t('sysAdmin.jobs.nextRun', 'Next run')} className="block px-3 py-1 before:mr-2 before:text-muted before:content-[attr(data-label)] sm:table-cell sm:py-3 sm:before:content-none text-ink">{formatDateTime(j.nextRunAt, i18n.language)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          columns={[
+            { key: 'job', header: t('sysAdmin.jobs.job', 'Job'), cell: (j: JobRow) => <span className="font-mono text-[14px] text-ink">{j.jobName}</span> },
+            { key: 'last', header: t('sysAdmin.jobs.lastRun', 'Last run'), cell: (j) => <span className="text-ink">{formatDateTime(j.lastRun?.startedAt ?? null, i18n.language)}</span> },
+            { key: 'dur', header: t('sysAdmin.jobs.duration', 'Duration'), cell: (j) => <span className="tabular-nums text-ink">{formatDuration(durationMs(j.lastRun))}</span> },
+            {
+              key: 'res',
+              header: t('sysAdmin.jobs.result', 'Result'),
+              cell: (j) => (
+                <>
+                  <JobStatus job={j} />
+                  {j.lastRun?.ok === false && j.lastRun.errorMessage && (
+                    <p className="mt-1 max-w-[34ch] break-words text-sm text-alert" title={j.lastRun.errorMessage}>
+                      {truncate(j.lastRun.errorMessage)}
+                    </p>
+                  )}
+                </>
+              ),
+            },
+            { key: 'next', header: t('sysAdmin.jobs.nextRun', 'Next run'), cell: (j) => <span className="text-ink">{formatDateTime(j.nextRunAt, i18n.language)}</span> },
+          ]}
+          rows={jobs}
+          rowKey={(j) => j.jobName}
+        />
       )}
     </Card>
   );

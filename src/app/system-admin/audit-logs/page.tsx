@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { useTranslation } from 'react-i18next';
-import LoadingSpinner from '@/components/shared/LoadingSpinner';
-import { ArrowPathIcon } from '@heroicons/react/24/outline';
+import { Button } from '@/components/ui';
+import PageHeader from '@/components/shell/PageHeader';
+import DataTable, { type Column } from '@/components/table/DataTable';
 
 interface AuditEntry {
   id: string;
@@ -75,123 +76,106 @@ export default function AuditLogsPage() {
   }
   };
 
+  const SELECT =
+    'min-h-11 rounded-control border border-rule-strong bg-tile px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action';
+
+  const columns: Column<AuditEntry>[] = [
+    {
+      key: 'ts',
+      header: 'Timestamp',
+      cell: (log) => <span className="whitespace-nowrap tabular-nums text-muted">{new Date(log.createdAt).toLocaleString()}</span>,
+    },
+    {
+      key: 'action',
+      header: 'Action',
+      cell: (log) => (
+        <div className="flex flex-col gap-1">
+          <span className={`w-fit rounded-md px-2.5 py-1 text-[12px] font-medium ${actionColor(log.action)}`}>{log.action}</span>
+          {log.outcome && (
+            <span className={`text-[12px] font-semibold ${log.outcome === 'SUCCESS' ? 'text-action' : 'text-alert'}`}>{log.outcome}</span>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'entity',
+      header: 'Entity',
+      cell: (log) => (
+        <span className="font-medium text-ink">
+          {log.targetType} <span className="text-[12px] font-normal text-muted">({(log.targetId ?? '-').slice(0, 12)})</span>
+        </span>
+      ),
+    },
+    {
+      key: 'actor',
+      header: 'Actor',
+      cell: (log) => (
+        <div className="flex flex-col">
+          <span className="break-all text-muted">{log.actorEmail ?? log.actorId ?? '-'}</span>
+          {log.actorRole && <span className="text-[12px] text-muted">{log.actorRole}</span>}
+        </div>
+      ),
+    },
+    {
+      key: 'details',
+      header: 'Details',
+      hideMdToXl: true,
+      cell: (log) => (
+        <div className="max-w-xs">
+          <p className="truncate font-mono text-[12px] text-muted" title={prettyMetadata(log.metadata)}>
+            {prettyMetadata(log.metadata)}
+          </p>
+          {log.correlationId && <p className="mt-0.5 text-[12px] text-muted">corr: {log.correlationId.slice(0, 12)}</p>}
+        </div>
+      ),
+    },
+  ];
+
   return (
-  <div className="space-y-6">
-  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-  <div>
-  <h1 className="font-display text-[19px] tracking-[-0.01em] text-ink">System Audit Logs</h1>
-  <p className="text-sm text-muted mt-1">
-  Monitor all critical actions across the platform ({total} records).
-  </p>
-  </div>
-  <div className="flex items-center gap-2">
-  <span className="hidden sm:flex items-center gap-1.5 text-xs text-muted mr-1">
-  <span className="w-2 h-2 rounded-full bg-wash animate-pulse" />
-  Live
-  </span>
-  <select
-  aria-label="Filter by outcome"
-  value={outcomeFilter}
-  onChange={(e) => setOutcomeFilter(e.target.value)}
-  className="px-3 py-2 rounded-control border border-rule bg-tile text-sm text-ink focus:outline-none focus:ring-2 focus:ring-action"
-  >
-  <option value="">All outcomes</option>
-  <option value="SUCCESS">Success</option>
-  <option value="FAILURE">Failure</option>
-  </select>
-  <select
-  aria-label="Rows per page"
-  value={limit}
-  onChange={(e) => setLimit(parseInt(e.target.value))}
-  className="px-3 py-2 rounded-control border border-rule bg-tile text-sm text-ink focus:outline-none focus:ring-2 focus:ring-action"
-  >
-  <option value={50}>50 rows</option>
-  <option value={100}>100 rows</option>
-  <option value={200}>200 rows</option>
-  </select>
-  <button
-  onClick={fetchLogs}
-  disabled={loading}
-  className="px-3 py-2 rounded-control bg-action hover:bg-action/90 text-white text-sm font-medium flex items-center gap-1.5 disabled:opacity-50"
-  >
-  <ArrowPathIcon className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
-  </button>
-  </div>
-  </div>
+    <div className="space-y-4">
+      <PageHeader
+        eyebrow="Platform"
+        title="System audit logs"
+        lede={`Monitor all critical actions across the platform (${total} records).`}
+        actions={
+          <>
+            <span className="flex items-center gap-1.5 text-[12px] text-muted" title="Refreshes every 15 seconds while this tab is visible">
+              <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-action" />
+              Live
+            </span>
+            <select aria-label="Filter by outcome" value={outcomeFilter} onChange={(e) => setOutcomeFilter(e.target.value)} className={SELECT}>
+              <option value="">All outcomes</option>
+              <option value="SUCCESS">Success</option>
+              <option value="FAILURE">Failure</option>
+            </select>
+            <select aria-label="Rows per page" value={limit} onChange={(e) => setLimit(parseInt(e.target.value))} className={SELECT}>
+              <option value={50}>50 rows</option>
+              <option value={100}>100 rows</option>
+              <option value={200}>200 rows</option>
+            </select>
+            <Button onClick={fetchLogs} loading={loading && logs.length > 0}>
+              Refresh
+            </Button>
+          </>
+        }
+      />
 
-  {error && (
-  <div className="bg-accent-wash border border-accent/30 rounded-control px-4 py-3 text-sm text-alert">
-  {error}
-  </div>
-  )}
+      {error && (
+        <div role="alert" className="rounded-control border border-accent/30 bg-accent-wash px-4 py-3 text-sm text-alert">
+          {error}
+        </div>
+      )}
 
-  <div className="bg-tile rounded-tile shadow-sm border border-rule overflow-hidden">
-  <div className="overflow-x-auto">
-  <table className="ev-table w-full text-left border-collapse">
-  <thead>
-  <tr className="bg-canvas border-b border-rule">
-  <th className="px-6 py-4 text-xs font-semibold text-muted uppercase tracking-wider">Timestamp</th>
-  <th className="px-6 py-4 text-xs font-semibold text-muted uppercase tracking-wider">Action</th>
-  <th className="px-6 py-4 text-xs font-semibold text-muted uppercase tracking-wider">Entity</th>
-  <th className="px-6 py-4 text-xs font-semibold text-muted uppercase tracking-wider">Actor</th>
-  <th className="px-6 py-4 text-xs font-semibold text-muted uppercase tracking-wider">Details</th>
-  </tr>
-  </thead>
-  <tbody className="divide-y divide-rule">
-  {loading ? (
-  <tr>
-  <td colSpan={5} className="px-6 py-10">
-  <LoadingSpinner />
-  </td>
-  </tr>
-  ) : logs.length === 0 ? (
-  <tr>
-  <td colSpan={5} className="px-6 py-8 text-center text-muted">
-  No audit logs found{outcomeFilter ? ` for outcome "${outcomeFilter}"` : ''}. Logins, POS sales and 500 errors are recorded here.
-  </td>
-  </tr>
-  ) : (
-  logs.map((log) => (
-  <tr key={log.id} className="hover:bg-canvas transition-colors">
-  <td data-label="Timestamp" className="px-6 py-4 text-sm text-muted whitespace-nowrap">
-  {new Date(log.createdAt).toLocaleString()}
-  </td>
-  <td data-label="Action" className="px-6 py-4 text-sm">
-  <div className="flex flex-col gap-1">
-  <span className={`px-2.5 py-1 rounded-md text-xs font-medium w-fit ${actionColor(log.action)}`}>
-  {log.action}
-  </span>
-  {log.outcome && (
-  <span className={`text-[12px] font-semibold ${log.outcome === 'SUCCESS' ? 'text-action' : 'text-alert'}`}>
-  {log.outcome}
-  </span>
-  )}
-  </div>
-  </td>
-  <td data-label="Entity" className="px-6 py-4 text-sm text-ink font-medium">
-  {log.targetType} <span className="text-muted text-xs">({(log.targetId ?? '-').slice(0, 12)})</span>
-  </td>
-  <td data-label="Actor" className="px-6 py-4 text-sm text-muted">
-  <div className="flex flex-col">
-  <span>{log.actorEmail ?? log.actorId ?? '-'}</span>
-  {log.actorRole && <span className="text-xs text-muted">{log.actorRole}</span>}
-  </div>
-  </td>
-  <td data-label="Details" className="px-6 py-4 text-sm text-muted max-w-xs">
-  <p className="truncate font-mono text-xs" title={prettyMetadata(log.metadata)}>
-  {prettyMetadata(log.metadata)}
-  </p>
-  {log.correlationId && (
-  <p className="text-[12px] text-muted mt-0.5">corr: {log.correlationId.slice(0, 12)}</p>
-  )}
-  </td>
-  </tr>
-  ))
-  )}
-  </tbody>
-  </table>
-  </div>
-  </div>
-  </div>
+      <div className="overflow-hidden rounded-tile border border-rule bg-tile">
+        <DataTable
+          columns={columns}
+          rows={logs}
+          rowKey={(l) => l.id}
+          loading={loading && logs.length === 0}
+          emptyTitle="No audit logs found"
+          emptyBody={`${outcomeFilter ? `Nothing with outcome "${outcomeFilter}". ` : ''}Logins, POS sales and 500 errors are recorded here.`}
+        />
+      </div>
+    </div>
   );
 }

@@ -203,3 +203,42 @@ export function httpStatusOf(error: unknown): number | null {
   const s = (error as { response?: { status?: unknown } })?.response?.status;
   return typeof s === 'number' ? s : null;
 }
+
+export interface SysUser {
+  id: string;
+  email: string;
+  role: string;
+  isActive: boolean;
+  isVerified: boolean;
+  createdAt: string | null;
+  firstName: string;
+  lastName: string;
+}
+
+/**
+ * GET /system-admin/users is documented as a plain array, but an empty, wrapped
+ * ({ items } / { data } / { users }) or partly filled payload must never crash the page:
+ * anything that is not an object with an id is dropped and every field falls back to a safe value.
+ */
+export function normalizeUsers(raw: unknown): SysUser[] {
+  const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null;
+  const list = Array.isArray(raw) ? raw : r ? (['items', 'data', 'users'].map((k) => r[k]).find(Array.isArray) as unknown[] | undefined) ?? [] : [];
+  const out: SysUser[] = [];
+  list.forEach((entry, i) => {
+    if (!entry || typeof entry !== 'object') return;
+    const o = entry as Record<string, unknown>;
+    const id = str(o.id) ?? (str(o.email) ? `email:${str(o.email)}` : null);
+    if (!id) return;
+    out.push({
+      id: id || String(i),
+      email: str(o.email) ?? '',
+      role: str(o.role) ?? '',
+      isActive: o.isActive !== false,
+      isVerified: o.isVerified === true,
+      createdAt: str(o.createdAt),
+      firstName: str(o.firstName) ?? '',
+      lastName: str(o.lastName) ?? '',
+    });
+  });
+  return out;
+}

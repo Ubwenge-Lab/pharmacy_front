@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { createPortal } from 'react-dom';
 import { cn } from './cn';
 import { isTopOverlay, popOverlay, pushOverlay } from './overlayStack';
 
@@ -44,9 +45,11 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, class
     };
   }, [open, onClose, overlayId]);
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
-  return (
+  // Portalled to <body>: a page block that is animating (transform) becomes the containing
+  // block for position:fixed, which pushed the panel under the sticky top bar on phones.
+  return createPortal(
     <div className="fixed inset-0 z-40 flex justify-end">
       <div className="ev-fade absolute inset-0 bg-[#0B1310]/40" onClick={onClose} aria-hidden />
       <aside
@@ -81,6 +84,7 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, class
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">{children}</div>
         {footer && <footer className="border-t border-rule px-4 py-3">{footer}</footer>}
       </aside>
-    </div>
+    </div>,
+    document.body,
   );
 }

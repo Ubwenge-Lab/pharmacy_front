@@ -305,7 +305,7 @@ export default function PatientDashboard() {
             </div>
             <div className="flex items-center justify-between px-4 py-2">
               <span className="text-[12px] text-muted">OpenStreetMap</span>
-              <Link href="/patient/search" className="text-[12px] font-semibold text-action">
+              <Link href="/patient/search" className="inline-flex min-h-11 items-center text-[14px] font-semibold text-action">
                 Open map →
               </Link>
             </div>
@@ -318,10 +318,10 @@ export default function PatientDashboard() {
               you.
             </p>
             <div className="mt-2 flex items-center gap-3">
-              <Link href="/patient/profile" className="text-[12px] font-semibold text-action">
+              <Link href="/patient/profile" className="inline-flex min-h-11 items-center text-[14px] font-semibold text-action">
                 Profile →
               </Link>
-              <Link href="/patient/notifications" className="text-[12px] font-semibold text-action">
+              <Link href="/patient/notifications" className="inline-flex min-h-11 items-center text-[14px] font-semibold text-action">
                 Notifications →
               </Link>
             </div>

@@ -5,9 +5,8 @@ import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import api from '@/lib/api';
-import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import { PageHeading } from '@/components/patient/PatientShell';
-import { Button, EmptyState, Panel, Tag, type TagTone } from '@/components/ui';
+import { Button, EmptyState, Panel, Skeleton, Tag, type TagTone } from '@/components/ui';
 import { DocumentTextIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import {
   buildOrderPayload,
@@ -108,8 +107,27 @@ export default function PatientPrescriptionsPage() {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-16">
-        <LoadingSpinner />
+      <div className="space-y-3" role="status" aria-busy="true">
+        <span className="sr-only">{tr('loading', 'Loading your prescriptions')}</span>
+        <PageHeading
+          eyebrow={tr('eyebrow', 'Patient - Care')}
+          title={tr('title', 'Prescriptions')}
+          lede={tr('lede', 'Prescriptions from your doctor and the ones you sent in.')}
+        />
+        {[0, 1, 2].map((i) => (
+          <Panel key={i} className="space-y-3 p-3.5">
+            <div className="flex justify-between gap-3">
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-4 w-1/3" />
+                <Skeleton className="h-3.5 w-1/4" />
+              </div>
+              <Skeleton className="h-6 w-20 rounded-full" />
+            </div>
+            <Skeleton className="h-3.5 w-3/4" />
+            <Skeleton className="h-3.5 w-1/2" />
+            <Skeleton className="h-11 w-36" />
+          </Panel>
+        ))}
       </div>
     );
   }
@@ -135,10 +153,15 @@ export default function PatientPrescriptionsPage() {
             icon={<DocumentTextIcon className="h-7 w-7" aria-hidden />}
             title={tr('empty', 'No prescriptions yet')}
             description={tr('emptyHint', 'When a doctor sends you a prescription it appears here.')}
+            action={
+              <Link href="/patient/appointments">
+                <Button variant="secondary">{tr('emptyAction', 'Book an appointment')}</Button>
+              </Link>
+            }
           />
         </Panel>
       ) : (
-        <ul aria-label={tr('list', 'Your prescriptions')} className="space-y-3">
+        <ul aria-label={tr('list', 'Your prescriptions')} className="ev-stagger space-y-3">
           {rows.map((rx) => (
             <li key={rx.id}>
               <RxCard rx={rx} tr={tr} focused={focusId === rx.id} busy={busyId === rx.id} onOrder={() => place(rx)} />

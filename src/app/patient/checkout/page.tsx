@@ -11,10 +11,11 @@ import toast from 'react-hot-toast';
 import { getErrorMessage } from '@/lib/errorHandler';
 import { ArrowLeftIcon, CheckCircleIcon, DocumentTextIcon, MapPinIcon } from '@heroicons/react/24/outline';
 import { PaymentMethod } from '@/types';
+import { paymentMethodLabel } from '@/lib/paymentLabel';
 import { formatCurrency } from '@/lib/currency';
 import { DELIVERY_FEE_ESTIMATE_RWF } from '@/lib/constants';
 import { fetchDeliveryFee } from '@/lib/deliveryQuote';
-import { Button, Field, Input, Panel, Tag } from '@/components/ui';
+import { Button, Field, Input, Panel, Progress, Tag } from '@/components/ui';
 import { PageHeading } from '@/components/patient/PatientShell';
 
 /**
@@ -102,9 +103,12 @@ export default function CheckoutPage() {
     }
   };
 
+  const [addressError, setAddressError] = useState<string | null>(null);
+
   const handlePlaceOrder = async () => {
     if (orderType === 'DELIVERY' && !deliveryAddress.trim()) {
-      toast.error(t('form.enterDeliveryAddress', 'Enter the address to deliver to.'));
+      setAddressError(t('form.enterDeliveryAddress', 'Enter the address to deliver to.'));
+      document.getElementById('delivery-address')?.focus();
       return;
     }
     if (hasPrescription && !prescriptionId) {
@@ -145,7 +149,7 @@ export default function CheckoutPage() {
 
       // A wrapped payload used to send the patient to /patient/orders/undefined
       // with an empty cart and no way back to the order they had just paid for.
-      if (orderId) router.push(`/patient/orders/${orderId}`);
+      if (orderId) router.push(`/patient/orders/${orderId}?placed=1`);
       else router.push('/patient/orders');
     } catch (error: unknown) {
       toast.error(getErrorMessage(error));
@@ -180,6 +184,13 @@ export default function CheckoutPage() {
         <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden />
         {t('checkout2.backToCart', 'Back to cart')}
       </button>
+
+      <div className="max-w-sm">
+        <p className="mb-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-muted">
+          {t('checkout2.stepOf', 'Step 2 of 3')} · {t('checkout2.stepName', 'Details and payment')}
+        </p>
+        <Progress value={2} max={3} label={t('checkout2.stepOf', 'Step 2 of 3')} />
+      </div>
 
       <PageHeading
         eyebrow="Patient - Care"
@@ -236,13 +247,24 @@ export default function CheckoutPage() {
                     <textarea
                       id="delivery-address"
                       value={deliveryAddress}
-                      onChange={(e) => setDeliveryAddress(e.target.value)}
+                      onChange={(e) => {
+                        setDeliveryAddress(e.target.value);
+                        if (addressError) setAddressError(null);
+                      }}
+                      aria-invalid={addressError ? true : undefined}
+                      aria-describedby={addressError ? 'delivery-address-err' : undefined}
+                      autoComplete="street-address"
                       rows={2}
                       placeholder={t('checkout2.deliveryAddressPlaceholder', 'Street, sector, district, and a landmark')}
                       className="w-full resize-none rounded-control border border-rule-strong bg-tile py-2 pl-8 pr-2.5 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30"
                     />
                   </div>
                 </Field>
+                {addressError && (
+                  <p id="delivery-address-err" role="alert" className="mt-1 text-[14px] text-alert">
+                    {addressError}
+                  </p>
+                )}
               </div>
             )}
           </Panel>
@@ -311,8 +333,7 @@ export default function CheckoutPage() {
             </h2>
             <div className="mt-2 space-y-1.5">
               {[
-                { value: 'MTN_MOMO', label: t('cashier.method_mtn_momo', 'Mobile money') },
-                { value: 'AIRTEL_MONEY', label: t('cashier.method_airtel_money', 'Mobile money (other network)') },
+                { value: 'MTN_MOMO', label: paymentMethodLabel('MTN_MOMO', t) },
                 { value: 'CARD', label: 'Debit / credit card' },
                 { value: 'INSURANCE', label: t('checkout2.insurancePayment', 'Insurance') },
               ].map((opt) => {

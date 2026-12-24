@@ -13,3 +13,4 @@ export { Kpi, Sparkline, BarSeries, type KpiTone, type KpiProps, type SeriesPoin
 export { Skeleton, SkeletonRows, SkeletonCards } from './Skeleton';
 export { default as Progress } from './Progress';
 export { default as StickyActions } from './StickyActions';
+export { default as SuccessCheck } from './SuccessCheck';

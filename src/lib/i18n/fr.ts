@@ -1,5 +1,12 @@
 // src/lib/i18n/fr.ts
 export const fr = {
+  payLabel: {
+    findMedicineCta: 'Trouver un médicament',
+    online: 'Paiement en ligne',
+    cash: 'Espèces au retrait',
+    card: 'Carte',
+    insurance: 'Assurance',
+  },
   common: {
     waking: 'Réveil du serveur, cela peut prendre jusqu’à une minute la première fois.',
     loading: 'Chargement...',
@@ -1202,6 +1209,8 @@ export const fr = {
     recentMedicalOrders: 'Commandes médicales récentes',
   },
   orders2: {
+    placedTitle: 'Commande passée',
+    placedBody: 'La pharmacie va la confirmer rapidement. Vous pouvez la suivre ici.',
     myOrders: 'Mes commandes',
     trackManage: 'Suivez et gérez vos commandes de médicaments',
     noOrdersFound: 'Aucune commande trouvée',
@@ -1266,6 +1275,8 @@ export const fr = {
     manageOrder: 'Gérer la commande',
   },
   checkout2: {
+    stepOf: 'Étape 2 sur 3',
+    stepName: 'Détails et paiement',
     cartEmpty: 'Votre panier est vide',
     browseMedications: 'Parcourir les médicaments',
     fulfillmentMethod: 'Mode de livraison',
@@ -2655,6 +2666,8 @@ export const fr = {
     filterRejected: 'Rejetées',
   },
   rxPatient: {
+    loading: 'Chargement de vos ordonnances',
+    emptyAction: 'Prendre rendez-vous',
     nav: 'Ordonnances',
     eyebrow: 'Patient - Soins',
     title: 'Ordonnances',

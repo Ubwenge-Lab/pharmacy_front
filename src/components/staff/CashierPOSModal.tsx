@@ -244,7 +244,7 @@ export default function CashierPOSModal({
             <div className="space-y-5">
               <div className="flex flex-col items-center text-center py-2">
                 <div className="h-12 w-12 rounded-full flex items-center justify-center mb-3 bg-accent-wash">
-                  <BanknotesIcon className="w-6 h-6 text-accent" />
+                  <BanknotesIcon className="w-6 h-6 text-alert" />
                 </div>
                 <h3 className="text-base font-semibold text-ink">{t('cashier.confirmPaymentTitle', 'Confirm Payment')}</h3>
                 <p className="text-sm text-muted mt-0.5">{t('cashier.confirmPaymentSubtitle', 'Please review the details before processing.')}</p>
@@ -381,7 +381,7 @@ export default function CashierPOSModal({
                       className={`px-2.5 py-1 rounded-full text-xs font-medium ${
                         verifyStatus === 'confirmed'
                           ? 'bg-wash text-action-press'
-                          : 'bg-accent-wash text-accent'
+                          : 'bg-accent-wash text-alert'
                       }`}
                     >
                       {verifyStatus === 'confirmed' ? t('cashier.confirmed') : t('cashier.pendingStatus')}
@@ -435,7 +435,7 @@ export default function CashierPOSModal({
                   {method === 'cash' && (
                     <div className="space-y-1.5">
                       <label className="text-sm font-medium text-ink">
-                        {t('cashier.amountReceived')} <span className="text-accent">*</span>
+                        {t('cashier.amountReceived')} <span className="text-alert">*</span>
                       </label>
                       <input
                         type="number"
@@ -457,7 +457,7 @@ export default function CashierPOSModal({
                   {(method === 'mtn_momo' || method === 'airtel_money') && (
                     <div className="space-y-1.5">
                       <label className="text-sm font-medium text-ink">
-                        {t('cashier.phoneNumber') || 'Phone Number'} <span className="text-accent">*</span>
+                        {t('cashier.phoneNumber') || 'Phone Number'} <span className="text-alert">*</span>
                       </label>
                       <input
                         type="text"
@@ -486,7 +486,7 @@ export default function CashierPOSModal({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="space-y-1.5">
                         <label className="text-sm font-medium text-ink">
-                          {t('cashier.insuranceProvider')} <span className="text-accent">*</span>
+                          {t('cashier.insuranceProvider')} <span className="text-alert">*</span>
                         </label>
                         <input
                           type="text"
@@ -498,7 +498,7 @@ export default function CashierPOSModal({
                       </div>
                       <div className="space-y-1.5">
                         <label className="text-sm font-medium text-ink">
-                          {t('cashier.policyNumber')} <span className="text-accent">*</span>
+                          {t('cashier.policyNumber')} <span className="text-alert">*</span>
                         </label>
                         <input
                           type="text"

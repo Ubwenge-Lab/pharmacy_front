@@ -88,7 +88,7 @@ export default function BrowsePharmaciesPage() {
         />
       </div>
 
-      <p className="text-[11px] text-muted">
+      <p className="text-[12px] text-muted">
         {filtered.length} {filtered.length === 1 ? 'pharmacy' : 'pharmacies'}
         {query && ` · matching “${query}”`}
       </p>
@@ -128,22 +128,22 @@ export default function BrowsePharmaciesPage() {
                   className="w-full rounded-tile border border-rule bg-tile p-3.5 text-left transition-colors hover:border-muted"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <p className="min-w-0 text-[13px] font-semibold text-ink">{pharmacy.name}</p>
+                    <p className="min-w-0 text-[14px] font-semibold text-ink">{pharmacy.name}</p>
                     {status && <Tag tone={open ? 'positive' : 'neutral'}>{open ? 'open' : status.toLowerCase()}</Tag>}
                   </div>
 
-                  <p className="mt-1 flex items-start gap-1.5 text-[11.5px] text-muted">
+                  <p className="mt-1 flex items-start gap-1.5 text-[14px] text-muted">
                     <MapPinIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
                     <span>{pharmacy.address || 'no address recorded'}</span>
                   </p>
 
                   <div className="mt-0.5 flex items-center justify-between gap-2">
-                    <p className="flex items-center gap-1.5 text-[11.5px] text-muted">
+                    <p className="flex items-center gap-1.5 text-[14px] text-muted">
                       <PhoneIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
                       <span>{pharmacy.phone || 'no phone recorded'}</span>
                     </p>
                     {typeof pharmacy._count?.medications === 'number' && (
-                      <span className="shrink-0 text-[10.5px] text-muted">
+                      <span className="shrink-0 text-[12px] text-muted">
                         {pharmacy._count.medications} medications
                       </span>
                     )}

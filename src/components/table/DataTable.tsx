@@ -113,7 +113,7 @@ export default function DataTable<T>({
                 <th
                   key={column.key}
                   style={{ width: column.width }}
-                  className={`sticky top-0 z-10 bg-canvas px-3 py-2.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted ${
+                  className={`sticky top-0 z-10 bg-canvas px-3 py-2.5 text-[14px] font-semibold uppercase tracking-[0.08em] text-muted ${
                     column.numeric ? 'text-right' : 'text-left'
                   }`}
                 >

@@ -60,7 +60,7 @@ export default function AuditLogsPage() {
 
   const actionColor = (action?: string | null) => {
   if (!action) return 'bg-canvas text-muted';
-  if (action.includes('FAILURE') || action === 'HTTP_500') return 'bg-accent-wash text-accent';
+  if (action.includes('FAILURE') || action === 'HTTP_500') return 'bg-accent-wash text-alert';
   if (action.includes('SUCCESS') || action === 'POS_SALE') return 'bg-wash text-action';
   if (action.includes('LOGIN')) return 'bg-wash text-action';
   return 'bg-wash text-action';
@@ -118,7 +118,7 @@ export default function AuditLogsPage() {
   </div>
 
   {error && (
-  <div className="bg-accent-wash border border-accent/30 rounded-control px-4 py-3 text-sm text-accent">
+  <div className="bg-accent-wash border border-accent/30 rounded-control px-4 py-3 text-sm text-alert">
   {error}
   </div>
   )}
@@ -160,7 +160,7 @@ export default function AuditLogsPage() {
   {log.action}
   </span>
   {log.outcome && (
-  <span className={`text-[10px] font-semibold ${log.outcome === 'SUCCESS' ? 'text-action' : 'text-accent'}`}>
+  <span className={`text-[12px] font-semibold ${log.outcome === 'SUCCESS' ? 'text-action' : 'text-alert'}`}>
   {log.outcome}
   </span>
   )}
@@ -180,7 +180,7 @@ export default function AuditLogsPage() {
   {prettyMetadata(log.metadata)}
   </p>
   {log.correlationId && (
-  <p className="text-[10px] text-muted mt-0.5">corr: {log.correlationId.slice(0, 12)}</p>
+  <p className="text-[12px] text-muted mt-0.5">corr: {log.correlationId.slice(0, 12)}</p>
   )}
   </td>
   </tr>

@@ -7,7 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 const ROLE_COLORS: Record<string, string> = {
   PHARMACIST: 'bg-canvas text-muted',
   CASHIER:    'bg-wash text-action',
-  NURSE:      'bg-accent-wash text-accent',
+  NURSE:      'bg-accent-wash text-alert',
 };
 
 /**

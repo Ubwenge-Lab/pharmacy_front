@@ -94,7 +94,7 @@ export default function BranchEditMedicationPage() {
   <div className="mx-auto max-w-2xl space-y-3">
 
   <button onClick={() => router.push('/branch/inventory')}
-  className="flex items-center gap-1.5 text-[11.5px] font-medium hover:underline"
+  className="flex items-center gap-1.5 text-[14px] font-medium hover:underline"
   style={{ color: NAVY }}>
   <ArrowLeftIcon className="w-4 h-4" /> Back to Inventory
   </button>
@@ -103,10 +103,10 @@ export default function BranchEditMedicationPage() {
 
   {!backendReady && (
   <div className="flex items-start gap-3 px-4 py-4 rounded-control border border-accent/30 bg-accent-wash">
-  <LockClosedIcon className="w-5 h-5 text-accent shrink-0 mt-0.5" />
+  <LockClosedIcon className="w-5 h-5 text-alert shrink-0 mt-0.5" />
   <div>
-  <p className="text-sm font-semibold text-accent">{t('branch.backendPending')}</p>
-  <p className="text-xs text-accent mt-0.5">
+  <p className="text-sm font-semibold text-alert">{t('branch.backendPending')}</p>
+  <p className="text-xs text-alert mt-0.5">
   The backend team needs to add
   <span className="font-mono font-bold mx-1">Role.BRANCH_MANAGER</span>
   to the
@@ -120,7 +120,7 @@ export default function BranchEditMedicationPage() {
   <form onSubmit={handleSave} className="space-y-3 rounded-tile border border-rule bg-tile p-4">
 
   <div>
-  <label className={labelCls}>Medication Name <span className="text-accent">*</span></label>
+  <label className={labelCls}>Medication Name <span className="text-alert">*</span></label>
   <input type="text" required value={form.name}
   onChange={e => setForm((f: any) => ({ ...f, name: e.target.value }))}
   className={inputCls} />
@@ -134,7 +134,7 @@ export default function BranchEditMedicationPage() {
   </div>
 
   <div>
-  <label className={labelCls}>Category <span className="text-accent">*</span></label>
+  <label className={labelCls}>Category <span className="text-alert">*</span></label>
   <select required value={form.category}
   onChange={e => setForm((f: any) => ({ ...f, category: e.target.value }))}
   className={inputCls}>
@@ -144,13 +144,13 @@ export default function BranchEditMedicationPage() {
 
   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
   <div>
-  <label className={labelCls}>Price (RWF) <span className="text-accent">*</span></label>
+  <label className={labelCls}>Price (RWF) <span className="text-alert">*</span></label>
   <input type="number" required min="0" step="any" value={form.price}
   onChange={e => setForm((f: any) => ({ ...f, price: e.target.value }))}
   className={inputCls} />
   </div>
   <div>
-  <label className={labelCls}>Quantity (units) <span className="text-accent">*</span></label>
+  <label className={labelCls}>Quantity (units) <span className="text-alert">*</span></label>
   <input type="number" required min="0" value={form.quantity}
   onChange={e => setForm((f: any) => ({ ...f, quantity: e.target.value }))}
   className={inputCls} />
@@ -175,16 +175,16 @@ export default function BranchEditMedicationPage() {
   <input type="checkbox" id="rx" checked={form.requiresPrescription}
   onChange={e => setForm((f: any) => ({ ...f, requiresPrescription: e.target.checked }))}
   className="w-4 h-4 rounded" />
-  <label htmlFor="rx" className="text-[12px] font-medium text-ink">{t('inventory.requiresPrescription')}</label>
+  <label htmlFor="rx" className="text-[14px] font-medium text-ink">{t('inventory.requiresPrescription')}</label>
   </div>
 
   <div className="flex gap-3 pt-2">
   <button type="button" onClick={() => router.push('/branch/inventory')}
-  className="flex-1 min-h-10 rounded-control border border-rule text-[12px] font-semibold text-muted transition-colors hover:bg-canvas">
+  className="flex-1 min-h-10 rounded-control border border-rule text-[14px] font-semibold text-muted transition-colors hover:bg-canvas">
   Cancel
   </button>
   <button type="submit" disabled={saving}
-  className="flex-1 min-h-10 rounded-control text-[12px] font-semibold text-white transition-colors hover:bg-action-press disabled:opacity-50"
+  className="flex-1 min-h-10 rounded-control text-[14px] font-semibold text-white transition-colors hover:bg-action-press disabled:opacity-50"
   style={{ backgroundColor: TEAL }}>
   {saving ? t('branch.saving') : t('common.saveChanges')}
   </button>

@@ -135,7 +135,7 @@ export default function PharmacyOrderDetailPage() {
     <div className="space-y-3">
       <button
         onClick={() => router.push('/pharmacy/orders')}
-        className="flex items-center gap-1.5 text-[11.5px] text-muted transition-colors hover:text-ink"
+        className="flex items-center gap-1.5 text-[14px] text-muted transition-colors hover:text-ink"
       >
         <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden />
         {t('orders2.backToOrders', 'Back to orders')}
@@ -146,8 +146,8 @@ export default function PharmacyOrderDetailPage() {
           <h1 className="font-display text-[20px] leading-tight tracking-[-0.02em] text-ink">
             {[order.patient?.firstName, order.patient?.lastName].filter(Boolean).join(' ') || 'Walk-in customer'}
           </h1>
-          <p className="mt-0.5 text-[11.5px] text-muted">
-            <span className="font-mono text-[11px] text-ink">{order.orderNumber || `#${order.id?.slice(0, 8)}`}</span>
+          <p className="mt-0.5 text-[14px] text-muted">
+            <span className="font-mono text-[12px] text-ink">{order.orderNumber || `#${order.id?.slice(0, 8)}`}</span>
             {' · '}
             {new Date(order.createdAt).toLocaleString('en-GB', {
               day: 'numeric',
@@ -190,7 +190,7 @@ export default function PharmacyOrderDetailPage() {
                   <div className="flex flex-col items-center gap-1">
                     <span
                       className={
-                        'grid h-5 w-5 place-items-center rounded-full text-[9px] font-bold ' +
+                        'grid h-5 w-5 place-items-center rounded-full text-[12px] font-bold ' +
                         (done ? 'bg-action text-white' : 'border border-rule bg-canvas text-muted')
                       }
                       aria-hidden
@@ -199,7 +199,7 @@ export default function PharmacyOrderDetailPage() {
                     </span>
                     <span
                       className={
-                        'max-w-[76px] text-center text-[9.5px] leading-tight ' +
+                        'max-w-[76px] text-center text-[12px] leading-tight ' +
                         (done ? 'font-semibold text-ink' : 'text-muted')
                       }
                     >
@@ -219,7 +219,7 @@ export default function PharmacyOrderDetailPage() {
       <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
         <Panel className="overflow-hidden">
           <div className="border-b border-rule px-3.5 py-2.5">
-            <h2 className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+            <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
               {t('orders2.items', 'Medications')}
             </h2>
           </div>
@@ -239,9 +239,9 @@ export default function PharmacyOrderDetailPage() {
                   {order.orderItems.map((item: any) => (
                     <Tr key={item.id}>
                       <Td>
-                        <p className="text-[12.5px] font-medium text-ink">{item.medication?.name ?? 'Unknown item'}</p>
+                        <p className="text-[14px] font-medium text-ink">{item.medication?.name ?? 'Unknown item'}</p>
                         {item.medication?.requiresPrescription && (
-                          <span className="text-[10px] uppercase tracking-[0.06em] text-accent">prescription</span>
+                          <span className="text-[12px] uppercase tracking-[0.06em] text-alert">prescription</span>
                         )}
                       </Td>
                       <Td className="text-center tabular-nums">{item.quantity}</Td>
@@ -254,7 +254,7 @@ export default function PharmacyOrderDetailPage() {
                 </tbody>
               </Table>
 
-              <div className="space-y-1 border-t border-rule px-3.5 py-2.5 text-[12px]">
+              <div className="space-y-1 border-t border-rule px-3.5 py-2.5 text-[14px]">
                 <div className="flex justify-between text-muted">
                   <span>{t('orders2.subtotal', 'Subtotal')}</span>
                   <span className="tabular-nums">{formatCurrency(Number(order.subtotal || 0))}</span>
@@ -265,7 +265,7 @@ export default function PharmacyOrderDetailPage() {
                     <span className="tabular-nums">{formatCurrency(Number(order.deliveryFee ?? 0))}</span>
                   </div>
                 )}
-                <div className="flex justify-between border-t border-rule pt-1.5 text-[13px] font-semibold text-ink">
+                <div className="flex justify-between border-t border-rule pt-1.5 text-[14px] font-semibold text-ink">
                   <span>{t('cart.total', 'Total')}</span>
                   <span className="tabular-nums">{formatCurrency(Number(order.total || 0))}</span>
                 </div>
@@ -281,10 +281,10 @@ export default function PharmacyOrderDetailPage() {
 
         <div className="space-y-2.5">
           <Panel className="p-3.5">
-            <h2 className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+            <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
               {t('orders2.patientInfo', 'Customer')}
             </h2>
-            <div className="mt-2 space-y-1.5 text-[12px]">
+            <div className="mt-2 space-y-1.5 text-[14px]">
               <p className="font-semibold text-ink">
                 {[order.patient?.firstName, order.patient?.lastName].filter(Boolean).join(' ') || 'Walk-in customer'}
               </p>
@@ -307,10 +307,10 @@ export default function PharmacyOrderDetailPage() {
           </Panel>
 
           <Panel className="p-3.5">
-            <h2 className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+            <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
               {t('orders2.payment', 'Payment')}
             </h2>
-            <div className="mt-2 flex items-center justify-between gap-2 text-[12px]">
+            <div className="mt-2 flex items-center justify-between gap-2 text-[14px]">
               <span className="text-muted">{order.paymentMethod?.replace(/_/g, ' ').toLowerCase() ?? 'not recorded'}</span>
               <Tag tone={order.paymentStatus === 'PAID' ? 'positive' : 'neutral'}>
                 {order.paymentStatus?.toLowerCase() ?? 'unknown'}
@@ -319,7 +319,7 @@ export default function PharmacyOrderDetailPage() {
           </Panel>
 
           <Panel className="p-3.5">
-            <h2 className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+            <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
               {t('orders2.prescription', 'Prescription')}
             </h2>
             {order.prescription ? (
@@ -328,7 +328,7 @@ export default function PharmacyOrderDetailPage() {
                 {order.prescription.id && <PrescriptionScanPanel prescriptionId={order.prescription.id} />}
               </div>
             ) : (
-              <p className="mt-2 text-[11.5px] text-muted">
+              <p className="mt-2 text-[14px] text-muted">
                 {t('orders2.noPrescriptionAttached', 'None attached to this order.')}
               </p>
             )}
@@ -355,7 +355,7 @@ export default function PharmacyOrderDetailPage() {
           </>
         }
       >
-        <label htmlFor="cancel-reason" className="text-[11px] font-semibold text-ink">
+        <label htmlFor="cancel-reason" className="text-[12px] font-semibold text-ink">
           {t('orders2.reason', 'Reason')}
         </label>
         <textarea
@@ -364,7 +364,7 @@ export default function PharmacyOrderDetailPage() {
           onChange={(e) => setRejectReason(e.target.value)}
           rows={3}
           placeholder={t('checkout2.rejectReasonPlaceholder', 'Explain why, so the customer understands.')}
-          className="mt-1 w-full resize-none rounded-control border border-rule-strong bg-tile px-2.5 py-2 text-[12px] text-ink placeholder:text-muted/70 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
+          className="mt-1 w-full resize-none rounded-control border border-rule-strong bg-tile px-2.5 py-2 text-[14px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
         />
       </Dialog>
     </div>

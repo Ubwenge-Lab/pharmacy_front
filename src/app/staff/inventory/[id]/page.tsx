@@ -80,9 +80,9 @@ export default function StaffEditMedicationPage() {
     }
   };
 
-  const inputCls = 'min-h-[44px] w-full rounded-control border border-rule bg-tile px-3 py-2 text-[12px] text-ink placeholder:text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 sm:min-h-9';
-  const labelCls = 'mb-1 block text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted';
-  const sectionCls = 'text-[9px] font-semibold uppercase tracking-[0.14em] text-muted';
+  const inputCls = 'min-h-[44px] w-full rounded-control border border-rule bg-tile px-3 py-2 text-[14px] text-ink placeholder:text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 sm:min-h-9';
+  const labelCls = 'mb-1 block text-[12px] font-semibold uppercase tracking-[0.14em] text-muted';
+  const sectionCls = 'text-[12px] font-semibold uppercase tracking-[0.14em] text-muted';
 
   if (loading) return <div className="flex justify-center py-20"><LoadingSpinner /></div>;
 
@@ -92,7 +92,7 @@ export default function StaffEditMedicationPage() {
 
   return (
     <form onSubmit={handleSave} className="mx-auto max-w-3xl space-y-3">
-      <button type="button" onClick={() => router.push('/staff/inventory')} className="flex min-h-[44px] items-center gap-1.5 text-[11.5px] text-muted transition-colors duration-100 hover:text-ink sm:min-h-0">
+      <button type="button" onClick={() => router.push('/staff/inventory')} className="flex min-h-[44px] items-center gap-1.5 text-[14px] text-muted transition-colors duration-100 hover:text-ink sm:min-h-0">
         <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden /> Back to inventory
       </button>
 
@@ -111,7 +111,7 @@ export default function StaffEditMedicationPage() {
       <Panel className="space-y-3 p-4">
         <h2 className={sectionCls}>Identity</h2>
         <div>
-          <label htmlFor="m-name" className={labelCls}>Medication name <span className="text-accent">*</span></label>
+          <label htmlFor="m-name" className={labelCls}>Medication name <span className="text-alert">*</span></label>
           <input id="m-name" type="text" required value={form.name} onChange={e => setForm((f: any) => ({ ...f, name: e.target.value }))} className={inputCls} />
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -120,7 +120,7 @@ export default function StaffEditMedicationPage() {
             <input id="m-chem" type="text" value={form.chemicalName} onChange={e => setForm((f: any) => ({ ...f, chemicalName: e.target.value }))} className={inputCls} />
           </div>
           <div>
-            <label htmlFor="m-cat" className={labelCls}>Category <span className="text-accent">*</span></label>
+            <label htmlFor="m-cat" className={labelCls}>Category <span className="text-alert">*</span></label>
             <select id="m-cat" required value={form.category} onChange={e => setForm((f: any) => ({ ...f, category: e.target.value }))} className={inputCls}>
               {FDA_CATEGORIES.map(c => <option key={c} value={c}>{t('medicationCategories.' + c) || c}</option>)}
             </select>
@@ -136,11 +136,11 @@ export default function StaffEditMedicationPage() {
         <h2 className={sectionCls}>Stock and price</h2>
         <div className="grid gap-3 sm:grid-cols-3">
           <div>
-            <label htmlFor="m-price" className={labelCls}>Price (RWF) <span className="text-accent">*</span></label>
+            <label htmlFor="m-price" className={labelCls}>Price (RWF) <span className="text-alert">*</span></label>
             <input id="m-price" type="number" required min="0" step="any" value={form.price} onChange={e => setForm((f: any) => ({ ...f, price: e.target.value }))} className={inputCls} />
           </div>
           <div>
-            <label htmlFor="m-qty" className={labelCls}>Quantity (units) <span className="text-accent">*</span></label>
+            <label htmlFor="m-qty" className={labelCls}>Quantity (units) <span className="text-alert">*</span></label>
             <input id="m-qty" type="number" required min="0" value={form.quantity} onChange={e => setForm((f: any) => ({ ...f, quantity: e.target.value }))} className={inputCls} />
           </div>
           <div>
@@ -148,7 +148,7 @@ export default function StaffEditMedicationPage() {
             <input id="m-low" type="number" min="1" value={form.lowStockThreshold} onChange={e => setForm((f: any) => ({ ...f, lowStockThreshold: e.target.value }))} className={inputCls} />
           </div>
         </div>
-        <label htmlFor="rx" className="flex min-h-[44px] items-center gap-2 text-[12px] text-ink sm:min-h-0">
+        <label htmlFor="rx" className="flex min-h-[44px] items-center gap-2 text-[14px] text-ink sm:min-h-0">
           <input type="checkbox" id="rx" checked={form.requiresPrescription} onChange={e => setForm((f: any) => ({ ...f, requiresPrescription: e.target.checked }))} className="h-4 w-4 rounded accent-[var(--color-action)]" />
           {t('inventory.requiresPrescription', 'Requires a prescription')}
         </label>

@@ -26,7 +26,7 @@ export default function StaffTopbar({ onMenuClick }: StaffTopbarProps) {
       <div className="flex w-full items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <MenuButton onClick={onMenuClick} />
-          <p className="truncate text-[11px] text-muted">
+          <p className="truncate text-[12px] text-muted">
             {t('topbar.eVuzeHealthcare', 'E-Vuze healthcare')}
             <span className="mx-1.5 text-rule">/</span>
             <span className="text-ink">{t('topbar.staffPortal', 'Staff portal')}</span>
@@ -36,12 +36,12 @@ export default function StaffTopbar({ onMenuClick }: StaffTopbarProps) {
         <div className="flex shrink-0 items-center gap-2">
           <LanguageSwitcher />
           <div className="flex items-center gap-2 rounded-control border border-rule bg-tile px-2 py-1">
-            <span className="grid h-6 w-6 place-items-center rounded-full bg-wash text-[9px] font-semibold text-action">
+            <span className="grid h-6 w-6 place-items-center rounded-full bg-wash text-[12px] font-semibold text-action">
               {initials}
             </span>
             <span className="hidden min-w-0 sm:block">
-              <span className="block max-w-[160px] truncate text-[11px] font-semibold leading-tight text-ink">{displayName}</span>
-              <span className="block text-[9px] leading-tight text-muted">{roleLabel}</span>
+              <span className="block max-w-[160px] truncate text-[12px] font-semibold leading-tight text-ink">{displayName}</span>
+              <span className="block text-[12px] leading-tight text-muted">{roleLabel}</span>
             </span>
           </div>
         </div>

@@ -106,7 +106,7 @@ export default function SuperAdminMapPage() {
       {/* Pharmacy index list */}
       <div className="flex-1 overflow-y-auto rounded-tile border border-rule bg-tile" style={{ maxHeight: 300 }}>
         <div className="sticky top-0 z-10 border-b border-rule bg-tile px-3 py-2">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
             Pharmacy index
             <span className="ml-2 tabular-nums normal-case tracking-normal">{filtered.length} shown</span>
           </p>
@@ -132,15 +132,15 @@ export default function SuperAdminMapPage() {
                 >
                   <span
                     aria-hidden
-                    className={`font-display grid h-7 w-7 shrink-0 place-items-center rounded-full text-[10.5px] ${
+                    className={`font-display grid h-7 w-7 shrink-0 place-items-center rounded-full text-[12px] ${
                       p.isActive ? 'bg-wash text-action' : 'bg-canvas text-muted'
                     }`}
                   >
                     {p.name?.charAt(0)?.toUpperCase() || 'P'}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[12px] font-semibold text-ink">{p.name}</p>
-                    <p className="truncate text-[10.5px] text-muted">{p.region}</p>
+                    <p className="truncate text-[14px] font-semibold text-ink">{p.name}</p>
+                    <p className="truncate text-[12px] text-muted">{p.region}</p>
                   </div>
                   <span
                     className={`h-2 w-2 shrink-0 rounded-full ${p.status === 'OPEN' ? 'bg-action' : 'bg-rule-strong'}`}
@@ -161,7 +161,7 @@ export default function SuperAdminMapPage() {
           <h1 className="font-display text-[22px] leading-tight tracking-[-0.02em] text-ink">
             Global pharmacy map
           </h1>
-          <p className="mt-0.5 text-[11.5px] text-muted">
+          <p className="mt-0.5 text-[14px] text-muted">
             Every registered pharmacy on the platform, and whether it is open right now.
           </p>
         </div>
@@ -177,7 +177,7 @@ export default function SuperAdminMapPage() {
         ].map((stat) => (
           <Panel key={stat.label}>
             <PanelBody className="py-2.5">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">{stat.label}</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{stat.label}</p>
               <p className="font-display mt-1 text-[22px] leading-none tabular-nums text-ink">{stat.value}</p>
             </PanelBody>
           </Panel>
@@ -197,7 +197,7 @@ export default function SuperAdminMapPage() {
             aria-label="Search pharmacies"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-8 w-full rounded-control border border-rule bg-tile pl-8 pr-2.5 text-[12px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
+            className="h-8 w-full rounded-control border border-rule bg-tile pl-8 pr-2.5 text-[14px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
           />
         </div>
 
@@ -209,8 +209,8 @@ export default function SuperAdminMapPage() {
               aria-pressed={statusFilter === v}
               className={
                 statusFilter === v
-                  ? 'rounded-[2px] bg-wash px-2.5 py-1 text-[10.5px] font-semibold capitalize text-action'
-                  : 'rounded-[2px] px-2.5 py-1 text-[10.5px] capitalize text-muted transition-colors hover:text-ink'
+                  ? 'rounded-[2px] bg-wash px-2.5 py-1 text-[12px] font-semibold capitalize text-action'
+                  : 'rounded-[2px] px-2.5 py-1 text-[12px] capitalize text-muted transition-colors hover:text-ink'
               }
             >
               {v}
@@ -226,8 +226,8 @@ export default function SuperAdminMapPage() {
               aria-pressed={activeFilter === v}
               className={
                 activeFilter === v
-                  ? 'rounded-[2px] bg-wash px-2.5 py-1 text-[10.5px] font-semibold capitalize text-action'
-                  : 'rounded-[2px] px-2.5 py-1 text-[10.5px] capitalize text-muted transition-colors hover:text-ink'
+                  ? 'rounded-[2px] bg-wash px-2.5 py-1 text-[12px] font-semibold capitalize text-action'
+                  : 'rounded-[2px] px-2.5 py-1 text-[12px] capitalize text-muted transition-colors hover:text-ink'
               }
             >
               {v}
@@ -235,7 +235,7 @@ export default function SuperAdminMapPage() {
           ))}
         </div>
 
-        <span className="ml-auto text-[10.5px] tabular-nums text-muted">
+        <span className="ml-auto text-[12px] tabular-nums text-muted">
           {filtered.length} of {allPharmacies.length}
         </span>
       </div>
@@ -272,8 +272,8 @@ function SelectPrompt() {
       <div className="mx-auto mb-2 grid h-9 w-9 place-items-center rounded-control bg-wash text-action">
         <BuildingStorefrontIcon className="h-4 w-4" aria-hidden />
       </div>
-      <p className="text-[12px] font-semibold text-ink">Select a pharmacy</p>
-      <p className="mt-0.5 text-[10.5px] text-muted">Click a map marker or an entry in the list.</p>
+      <p className="text-[14px] font-semibold text-ink">Select a pharmacy</p>
+      <p className="mt-0.5 text-[12px] text-muted">Click a map marker or an entry in the list.</p>
     </div>
   );
 }
@@ -300,7 +300,7 @@ function DetailsPanel({
           ×
         </button>
       </div>
-      <div className="space-y-2.5 px-3 pb-3 text-[12px]">
+      <div className="space-y-2.5 px-3 pb-3 text-[14px]">
         <Tag tone={isOpen ? 'positive' : 'neutral'}>
           {isOpen ? 'Open now' : 'Closed'} · {pharmacy.isActive ? 'Active' : 'Inactive'}
         </Tag>
@@ -313,13 +313,13 @@ function DetailsPanel({
           ['Coordinates', `${pharmacy.latitude.toFixed(4)}, ${pharmacy.longitude.toFixed(4)}`],
         ].map(([label, value]) => (
           <div key={label} className="flex justify-between gap-3">
-            <span className="shrink-0 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</span>
-            <span className="break-words text-right text-[11.5px] text-ink">{value}</span>
+            <span className="shrink-0 text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</span>
+            <span className="break-words text-right text-[14px] text-ink">{value}</span>
           </div>
         ))}
         <button
           onClick={() => onViewDetails(pharmacy.id)}
-          className="mt-1 w-full rounded-control bg-action py-2 text-[12px] font-semibold text-white transition-colors hover:bg-action-press"
+          className="mt-1 w-full rounded-control bg-action py-2 text-[14px] font-semibold text-white transition-colors hover:bg-action-press"
         >
           Open full profile
         </button>

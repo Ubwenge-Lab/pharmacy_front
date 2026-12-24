@@ -29,8 +29,8 @@ export default function StaffAddMedicationPage() {
 
   if (user?.role === 'CASHIER') return null;
 
-  const inputCls = 'min-h-[44px] w-full rounded-control border border-rule bg-tile px-3 py-2 text-[12px] text-ink focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 sm:min-h-9';
-  const labelCls = 'mb-1 block text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted';
+  const inputCls = 'min-h-[44px] w-full rounded-control border border-rule bg-tile px-3 py-2 text-[14px] text-ink focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 sm:min-h-9';
+  const labelCls = 'mb-1 block text-[12px] font-semibold uppercase tracking-[0.14em] text-muted';
 
   return (
     <div className="space-y-6 max-w-2xl mx-auto">
@@ -53,7 +53,7 @@ export default function StaffAddMedicationPage() {
           </div>
 
           <div>
-            <label className={labelCls}>Medication Name <span className="text-accent">*</span></label>
+            <label className={labelCls}>Medication Name <span className="text-alert">*</span></label>
             <input type="text" required value={form.name}
               onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
               placeholder="e.g. Amoxicillin 500mg" className={inputCls} />
@@ -67,7 +67,7 @@ export default function StaffAddMedicationPage() {
           </div>
 
           <div>
-            <label className={labelCls}>Category <span className="text-accent">*</span></label>
+            <label className={labelCls}>Category <span className="text-alert">*</span></label>
             <select required value={form.category}
               onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
               className={inputCls}>
@@ -77,13 +77,13 @@ export default function StaffAddMedicationPage() {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className={labelCls}>Price (RWF) <span className="text-accent">*</span></label>
+              <label className={labelCls}>Price (RWF) <span className="text-alert">*</span></label>
               <input type="number" required min="0" step="any" value={form.price}
                 onChange={e => setForm(f => ({ ...f, price: e.target.value }))}
                 placeholder="e.g. 1500" className={inputCls} />
             </div>
             <div>
-              <label className={labelCls}>Quantity (units) <span className="text-accent">*</span></label>
+              <label className={labelCls}>Quantity (units) <span className="text-alert">*</span></label>
               <input type="number" required min="0" value={form.quantity}
                 onChange={e => setForm(f => ({ ...f, quantity: e.target.value }))}
                 placeholder="e.g. 100" className={inputCls} />

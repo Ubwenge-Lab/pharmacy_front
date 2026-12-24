@@ -448,12 +448,12 @@ export default function POSPage() {
   <p className="text-xs text-muted mt-0.5 truncate">{med.category}</p>
   <div className="flex items-center justify-between mt-2">
   <span className="text-sm font-bold text-action">{med.price.toLocaleString()} RWF</span>
-  <span className={`text-xs ${med.quantity <= 5 ? 'text-accent' : 'text-muted'}`}>
+  <span className={`text-xs ${med.quantity <= 5 ? 'text-alert' : 'text-muted'}`}>
   {med.quantity} left
   </span>
   </div>
   {med.requiresPrescription && (
-  <span className="text-xs bg-accent-wash text-accent px-1.5 py-0.5 rounded mt-1 inline-block">Rx</span>
+  <span className="text-xs bg-accent-wash text-alert px-1.5 py-0.5 rounded mt-1 inline-block">Rx</span>
   )}
   </button>
   ))}
@@ -476,7 +476,7 @@ export default function POSPage() {
   )}
   </div>
   {cart.length > 0 && (
-  <button onClick={clearCart} className="text-xs text-accent hover:text-accent flex items-center gap-1">
+  <button onClick={clearCart} className="text-xs text-alert hover:text-alert flex items-center gap-1">
   <TrashIcon className="w-4 h-4" /> Clear
   </button>
   )}
@@ -485,7 +485,7 @@ export default function POSPage() {
   {/* Cart items */}
   <div className="flex-1 overflow-y-auto">
   {cart.length === 0 ? (
-  <div className="flex flex-col items-center justify-center h-32 text-muted/60">
+  <div className="flex flex-col items-center justify-center h-32 text-muted">
   <ShoppingCartIcon className="w-10 h-10 mb-2" />
   <p className="text-sm">Tap a medication to add</p>
   </div>

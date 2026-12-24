@@ -15,7 +15,7 @@ export const BTN_PRIMARY = `${BTN} border-transparent bg-action text-white enabl
 export const BTN_SECONDARY = `${BTN} border-rule-strong bg-tile text-action enabled:hover:bg-wash`;
 export const BTN_DANGER = `${BTN} border-accent/60 bg-tile text-alert enabled:hover:bg-accent-wash`;
 export const INPUT =
-  'w-full min-h-11 rounded-control border border-rule-strong bg-tile px-3 py-2 text-sm text-ink placeholder:text-muted/70 ' +
+  'w-full min-h-11 rounded-control border border-rule-strong bg-tile px-3 py-2 text-sm text-ink placeholder:text-muted ' +
   'focus-visible:border-action focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-action/40';
 
 type Tone = 'neutral' | 'pending' | 'good' | 'bad';
@@ -41,7 +41,7 @@ export function StatusChip({ status, className }: { status: VerificationStatus |
   return (
     <span
       data-status={status}
-      className={cn('vf-chip inline-flex min-h-7 items-center gap-1.5 rounded-full border px-2.5 text-[13px] font-semibold', tone.chip, className)}
+      className={cn('vf-chip inline-flex min-h-7 items-center gap-1.5 rounded-full border px-2.5 text-[14px] font-semibold', tone.chip, className)}
     >
       {good ? (
         <CheckIcon className="h-3.5 w-3.5" aria-hidden />
@@ -58,7 +58,7 @@ export function RequiredBadge({ required }: { required: boolean }) {
   return (
     <span
       className={cn(
-        'inline-flex min-h-6 items-center rounded-full border px-2 text-[12px] font-semibold',
+        'inline-flex min-h-6 items-center rounded-full border px-2 text-[14px] font-semibold',
         required ? 'border-action/30 text-action' : 'border-rule text-muted',
       )}
     >

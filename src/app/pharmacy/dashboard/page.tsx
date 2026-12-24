@@ -200,11 +200,11 @@ export default function PharmacyDashboardPage() {
   if (error) {
     return (
       <div className="rounded-tile border border-rule bg-tile p-6">
-        <p className="text-[13px] font-semibold text-ink">The dashboard did not load.</p>
-        <p className="mt-1 text-[11.5px] text-muted">{error}</p>
+        <p className="text-[14px] font-semibold text-ink">The dashboard did not load.</p>
+        <p className="mt-1 text-[14px] text-muted">{error}</p>
         <button
           onClick={refetch}
-          className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action"
+          className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action"
         >
           Try again
         </button>
@@ -241,7 +241,7 @@ export default function PharmacyDashboardPage() {
               <select
                 value={branchId}
                 onChange={(e) => setBranchId(e.target.value)}
-                className="appearance-none rounded-control border border-rule bg-tile py-1.5 pl-3 pr-7 text-[11.5px] text-ink"
+                className="appearance-none rounded-control border border-rule bg-tile py-1.5 pl-3 pr-7 text-[14px] text-ink"
               >
                 <option value="">All branches</option>
                 {branches.map((b) => (
@@ -252,7 +252,7 @@ export default function PharmacyDashboardPage() {
           )}
           <Link
             href="/pharmacy/orders"
-            className="flex items-center gap-1 rounded-control bg-action px-3 py-1.5 text-[11.5px] font-semibold text-white"
+            className="flex items-center gap-1 rounded-control bg-action px-3 py-1.5 text-[14px] font-semibold text-white"
           >
             Open queue <ArrowRightIcon className="h-3 w-3" aria-hidden />
           </Link>
@@ -268,7 +268,7 @@ export default function PharmacyDashboardPage() {
           <button
             key={id}
             onClick={() => setPeriod(id)}
-            className={`-mb-px border-b-2 pb-2 text-[11.5px] ${
+            className={`-mb-px border-b-2 pb-2 text-[14px] ${
               period === id ? 'border-action font-semibold text-ink' : 'border-transparent text-muted'
             }`}
           >
@@ -280,13 +280,13 @@ export default function PharmacyDashboardPage() {
       {/* ── row 1: greeting + hero ──────────────────────────────────────────── */}
       <div className="grid grid-cols-12 gap-3">
         <section className="col-span-12 rounded-tile border border-rule bg-tile p-5 lg:col-span-7">
-          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
             {new Date().getHours() < 17 ? 'Day shift' : 'Evening shift'} · {today.pharmacy.name}
           </p>
           <h2 className="mt-2 font-display text-[30px] leading-[1.15] tracking-[-0.02em] text-ink">
             Good {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}.
           </h2>
-          <p className="mt-2 max-w-[52ch] text-[12.5px] leading-relaxed text-muted">
+          <p className="mt-2 max-w-[52ch] text-[14px] leading-relaxed text-muted">
             {queue.length > 0
               ? `${queueN} ${queue.length === 1 && !more ? 'order is' : 'orders are'} waiting to be dispensed`
               : 'Nothing is waiting to be dispensed'}
@@ -303,10 +303,10 @@ export default function PharmacyDashboardPage() {
 
         <section className="col-span-12 rounded-tile border border-rule bg-tile p-5 lg:col-span-5">
           <div className="flex items-start justify-between gap-2">
-            <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
               {period === 'today' ? "Today's takings" : period === '7d' ? 'Last 7 days' : 'Last 30 days'}
             </p>
-            <span className="rounded-full bg-wash px-2 py-0.5 text-[10px] font-semibold text-action">
+            <span className="rounded-full bg-wash px-2 py-0.5 text-[12px] font-semibold text-action">
               {waitingCount} {period === 'today' ? 'waiting today' : 'open'}
             </span>
           </div>
@@ -316,11 +316,11 @@ export default function PharmacyDashboardPage() {
               <p className="font-display text-[36px] leading-none tracking-[-0.02em] tabular-nums text-ink">
                 {formatCurrency(heroValue).replace(' RWF', '')}
               </p>
-              <p className="mt-1 text-[11px] text-muted">{heroCaption}</p>
+              <p className="mt-1 text-[12px] text-muted">{heroCaption}</p>
             </div>
             <div className="flex h-14 flex-1 items-end justify-end gap-1">
               {week.every((d) => d.value === 0) ? (
-                <p className="text-right text-[10px] leading-snug text-muted">
+                <p className="text-right text-[12px] leading-snug text-muted">
                   No revenue
                   <br />
                   in this window
@@ -357,21 +357,21 @@ export default function PharmacyDashboardPage() {
         <section className="col-span-12 overflow-hidden rounded-tile border border-rule bg-tile lg:col-span-7">
           <div className="flex items-baseline justify-between border-b border-rule px-4 py-3">
             <div className="flex flex-wrap items-baseline gap-2">
-              <span className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">To dispense</span>
-              <span className="text-[11px] text-muted">
+              <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">To dispense</span>
+              <span className="text-[12px] text-muted">
                 {queueN} open · {formatCurrency(queue.reduce((s, o) => s + Number(o.total ?? 0), 0))}{more ? '+' : ''}
               </span>
             </div>
-            <Link href="/pharmacy/orders" className="flex items-center gap-1 text-[11.5px] font-semibold text-action">
+            <Link href="/pharmacy/orders" className="flex items-center gap-1 text-[14px] font-semibold text-action">
               View all <ArrowRightIcon className="h-3 w-3" aria-hidden />
             </Link>
           </div>
 
           {queue.length === 0 ? (
             <div className="p-8 text-center">
-              <ClipboardDocumentListIcon className="mx-auto h-7 w-7 text-muted/60" aria-hidden />
-              <p className="mt-2 text-[13px] font-semibold text-ink">Nothing waiting.</p>
-              <p className="mx-auto mt-1 max-w-[40ch] text-[11.5px] leading-relaxed text-muted">
+              <ClipboardDocumentListIcon className="mx-auto h-7 w-7 text-muted" aria-hidden />
+              <p className="mt-2 text-[14px] font-semibold text-ink">Nothing waiting.</p>
+              <p className="mx-auto mt-1 max-w-[40ch] text-[14px] leading-relaxed text-muted">
                 Orders appear here the moment a patient checks out, and stay until they are dispensed.
               </p>
             </div>
@@ -393,11 +393,11 @@ export default function PharmacyDashboardPage() {
                   return (
                     <tr key={o.id}>
                       <Td>
-                        <span className="whitespace-nowrap font-display text-[12px] text-muted">#{shortRef(o)}</span>
+                        <span className="whitespace-nowrap font-display text-[14px] text-muted">#{shortRef(o)}</span>
                       </Td>
                       <Td>
-                        <span className="block text-[12px] font-semibold text-ink">{name}</span>
-                        <span className="block text-[10.5px] text-muted">
+                        <span className="block text-[14px] font-semibold text-ink">{name}</span>
+                        <span className="block text-[12px] text-muted">
                           {human(o.status)} · {o.paymentMethod ? METHOD_LABEL[o.paymentMethod] ?? human(o.paymentMethod) : 'no method'}
                         </span>
                       </Td>
@@ -417,8 +417,8 @@ export default function PharmacyDashboardPage() {
           {/* the order you are about to touch */}
           <section className="rounded-tile border border-action bg-action p-4 text-white">
             <div className="flex items-center justify-between">
-              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55">Next to dispense</p>
-              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-white/75">Next to dispense</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-white/75">
                 {queueN} open
               </p>
             </div>
@@ -428,7 +428,7 @@ export default function PharmacyDashboardPage() {
                 <p className="mt-2 font-display text-[22px] leading-tight">
                   {[nextUp.patient?.firstName, nextUp.patient?.lastName].filter(Boolean).join(' ') || 'Patient not attached'}
                 </p>
-                <p className="mt-0.5 text-[11.5px] text-white/75">
+                <p className="mt-0.5 text-[14px] text-white/75">
                   #{shortRef(nextUp)} ·{' '}
                   {nextUp.paymentMethod ? METHOD_LABEL[nextUp.paymentMethod] ?? human(nextUp.paymentMethod) : 'no method'} ·{' '}
                   {human(nextUp.status)}
@@ -442,13 +442,13 @@ export default function PharmacyDashboardPage() {
 
                 <Link
                   href="/pharmacy/orders"
-                  className="mt-3 block rounded-control bg-tile px-3 py-2 text-center text-[12px] font-semibold text-action"
+                  className="mt-3 block rounded-control bg-tile px-3 py-2 text-center text-[14px] font-semibold text-action"
                 >
                   Open order
                 </Link>
               </>
             ) : (
-              <p className="mt-3 text-[12.5px] leading-relaxed text-white/80">
+              <p className="mt-3 text-[14px] leading-relaxed text-white/80">
                 Nothing waiting. The next order will appear here.
               </p>
             )}
@@ -457,12 +457,12 @@ export default function PharmacyDashboardPage() {
           {/* payment mix — the endpoint added for this card */}
           <section className="rounded-tile border border-rule bg-tile p-4">
             <div className="flex items-baseline justify-between">
-              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">Payment mix</p>
-              <p className="text-[10.5px] text-muted">{settledCount} settled</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Payment mix</p>
+              <p className="text-[12px] text-muted">{settledCount} settled</p>
             </div>
 
             {mix.length === 0 ? (
-              <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
+              <p className="mt-2 text-[14px] leading-relaxed text-muted">
                 No settled order today, so there is no mix to draw.
               </p>
             ) : (
@@ -477,7 +477,7 @@ export default function PharmacyDashboardPage() {
                 </div>
                 <div className="mt-2.5 flex flex-col gap-1.5">
                   {mix.map((m) => (
-                    <div key={m.method} className="flex items-center justify-between text-[11px]">
+                    <div key={m.method} className="flex items-center justify-between text-[12px]">
                       <span className="flex items-center gap-1.5 text-muted">
                         <span
                           className="h-2 w-2 rounded-full"
@@ -499,8 +499,8 @@ export default function PharmacyDashboardPage() {
           {/* stock */}
           <section className="overflow-hidden rounded-tile border border-rule bg-tile">
             <div className="flex items-baseline justify-between border-b border-rule px-4 py-2.5">
-              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">Stock</p>
-              <p className="text-[10.5px] text-muted">{stock?.lines ?? 0} lines</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Stock</p>
+              <p className="text-[12px] text-muted">{stock?.lines ?? 0} lines</p>
             </div>
 
             <div className="p-4">
@@ -509,7 +509,7 @@ export default function PharmacyDashboardPage() {
                 <div style={{ width: `${((stock?.low ?? 0) / stockTotal) * 100}%`, background: '#C9B37E' }} />
                 <div style={{ width: `${((stock?.zero ?? 0) / stockTotal) * 100}%`, background: 'var(--color-accent)' }} />
               </div>
-              <div className="mt-2 flex flex-wrap justify-between gap-2 text-[10.5px] text-muted">
+              <div className="mt-2 flex flex-wrap justify-between gap-2 text-[12px] text-muted">
                 <span><b className="text-ink">{stock?.healthy ?? 0}</b> healthy</span>
                 <span><b className="text-ink">{stock?.low ?? 0}</b> low</span>
                 <span><b className="text-ink">{stock?.zero ?? 0}</b> at zero</span>
@@ -518,24 +518,24 @@ export default function PharmacyDashboardPage() {
               {stock && stock.zeroLines.length > 0 ? (
                 <div className="mt-3 flex flex-col gap-1.5 border-t border-rule pt-3">
                   {stock.zeroLines.map((m) => (
-                    <div key={m.id} className="flex items-center justify-between text-[11px]">
+                    <div key={m.id} className="flex items-center justify-between text-[12px]">
                       <span className="truncate text-muted">{m.name}</span>
-                      <span className="ml-2 shrink-0 font-semibold tabular-nums text-accent">
+                      <span className="ml-2 shrink-0 font-semibold tabular-nums text-alert">
                         {m.quantity} / {m.threshold}
                       </span>
                     </div>
                   ))}
                 </div>
               ) : (
-                <p className="mt-3 border-t border-rule pt-3 text-[11px] text-muted">No medicine is out of stock.</p>
+                <p className="mt-3 border-t border-rule pt-3 text-[12px] text-muted">No medicine is out of stock.</p>
               )}
             </div>
           </section>
         </div>
       </div>
 
-      <PagingNote kind="orders" loaded={data?.queue.length ?? 0} total={data?.queueTotal ?? 0} hasMore={more} className="text-[10.5px] text-muted" />
-      <p className="text-[10px] text-muted">
+      <PagingNote kind="orders" loaded={data?.queue.length ?? 0} total={data?.queueTotal ?? 0} hasMore={more} className="text-[12px] text-muted" />
+      <p className="text-[12px] text-muted">
         Today is read from this pharmacy&apos;s orders; the queue is every open order regardless of when it was placed.
       </p>
     </div>
@@ -543,15 +543,15 @@ export default function PharmacyDashboardPage() {
 }
 
 function Chip({ children, tone }: { children: React.ReactNode; tone: 'ok' | 'al' | 'wt' }) {
-  const map = { ok: 'bg-wash text-action', al: 'bg-accent-wash text-accent', wt: 'bg-canvas text-muted' };
-  return <span className={`rounded-full px-2.5 py-1 text-[10.5px] font-semibold ${map[tone]}`}>{children}</span>;
+  const map = { ok: 'bg-wash text-action', al: 'bg-accent-wash text-alert', wt: 'bg-canvas text-muted' };
+  return <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${map[tone]}`}>{children}</span>;
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
       <p className="truncate font-display text-[16px] leading-none tabular-nums text-ink">{value}</p>
-      <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
+      <p className="mt-1 text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
     </div>
   );
 }
@@ -559,8 +559,8 @@ function Metric({ label, value }: { label: string; value: string }) {
 function Cell({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-white/50">{label}</p>
-      <p className="mt-0.5 truncate text-[12px] font-semibold tabular-nums">{value}</p>
+      <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-white/75">{label}</p>
+      <p className="mt-0.5 truncate text-[14px] font-semibold tabular-nums">{value}</p>
     </div>
   );
 }
@@ -569,7 +569,7 @@ function Th({ children, right, w }: { children: React.ReactNode; right?: boolean
   return (
     <th
       style={{ width: w }}
-      className={`bg-[#FAF6EE] px-4 py-2 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted ${right ? 'text-right' : 'text-left'}`}
+      className={`bg-[#FAF6EE] px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.1em] text-muted ${right ? 'text-right' : 'text-left'}`}
     >
       {children}
     </th>
@@ -578,7 +578,7 @@ function Th({ children, right, w }: { children: React.ReactNode; right?: boolean
 
 function Td({ children, right, muted }: { children: React.ReactNode; right?: boolean; muted?: boolean }) {
   return (
-    <td className={`border-t border-[#F3EEE3] px-4 py-2.5 ${right ? 'text-right' : ''} ${muted ? 'text-[12px] text-muted' : ''}`}>
+    <td className={`border-t border-[#F3EEE3] px-4 py-2.5 ${right ? 'text-right' : ''} ${muted ? 'text-[14px] text-muted' : ''}`}>
       {children}
     </td>
   );

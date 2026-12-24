@@ -116,7 +116,7 @@ function PatientMessagesInner() {
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t('chat.search', 'Search doctors')}
                 aria-label="Search conversations"
-                className="h-11 w-full rounded-control border border-rule bg-tile pl-9 pr-3 text-[12px] text-ink placeholder:text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 sm:h-9"
+                className="h-11 w-full rounded-control border border-rule bg-tile pl-9 pr-3 text-[14px] text-ink placeholder:text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 sm:h-9"
               />
             </div>
           </div>
@@ -132,20 +132,20 @@ function PatientMessagesInner() {
               </div>
             ) : error ? (
               <div className="space-y-2 p-5 text-center">
-                <p className="text-[11.5px] text-muted">{error}</p>
-                <button onClick={load} className="mx-auto flex min-h-[44px] items-center gap-1.5 text-[11px] font-semibold text-action">
+                <p className="text-[14px] text-muted">{error}</p>
+                <button onClick={load} className="mx-auto flex min-h-[44px] items-center gap-1.5 text-[12px] font-semibold text-action">
                   <ArrowPathIcon className="h-4 w-4" aria-hidden /> {t('common.retry', 'Retry')}
                 </button>
               </div>
             ) : filtered.length === 0 ? (
-              <p className="px-5 py-8 text-center text-[11.5px] text-muted">
+              <p className="px-5 py-8 text-center text-[14px] text-muted">
                 {items.length === 0 ? 'Book an appointment to start a conversation with a doctor.' : 'No conversation matches that search.'}
               </p>
             ) : (
               <div>
                 {groups.map((group) => (
                   <section key={group.name} aria-label={group.name}>
-                    <h3 className="sticky top-0 z-10 flex items-baseline justify-between border-b border-rule bg-canvas px-4 py-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
+                    <h3 className="sticky top-0 z-10 flex items-baseline justify-between border-b border-rule bg-canvas px-4 py-1.5 text-[12px] font-semibold uppercase tracking-[0.12em] text-muted">
                       <span className="truncate">{group.name}</span>
                       <span className="shrink-0 pl-2 normal-case tracking-normal">{group.items.length}</span>
                     </h3>
@@ -159,12 +159,12 @@ function PatientMessagesInner() {
                             className={`flex min-h-[56px] w-full items-start justify-between gap-3 px-4 py-3 text-left transition-colors duration-100 hover:bg-canvas ${c.id === activeId ? 'bg-wash shadow-[inset_2px_0_0_var(--color-action)]' : ''}`}
                           >
                             <span className="min-w-0">
-                              <span className="block truncate text-[12px] font-semibold text-ink">{c.reason}</span>
-                              <span className="block truncate text-[10.5px] text-muted">
+                              <span className="block truncate text-[14px] font-semibold text-ink">{c.reason}</span>
+                              <span className="block truncate text-[12px] text-muted">
                                 {formatDate(c.date, true)} · {c.name}
                               </span>
                             </span>
-                            <span className="shrink-0 text-[9.5px] capitalize text-muted">{c.status.toLowerCase().replace(/_/g, ' ')}</span>
+                            <span className="shrink-0 text-[12px] capitalize text-muted">{c.status.toLowerCase().replace(/_/g, ' ')}</span>
                           </button>
                         </li>
                       ))}
@@ -175,7 +175,7 @@ function PatientMessagesInner() {
             )}
           </div>
           {!loading && !error && (
-            <p className="border-t border-rule px-4 py-2 text-[9.5px] text-muted">End of conversations - {filtered.length} of {items.length}</p>
+            <p className="border-t border-rule px-4 py-2 text-[12px] text-muted">End of conversations - {filtered.length} of {items.length}</p>
           )}
         </aside>
 
@@ -194,7 +194,7 @@ function PatientMessagesInner() {
                 <ChatBubbleLeftRightIcon className="h-6 w-6 text-action" aria-hidden />
               </div>
               <h3 className="font-display text-[19px] text-ink">{t('chat.chooseTitle', 'Choose a conversation')}</h3>
-              <p className="mt-1 max-w-xs text-[11.5px] leading-relaxed text-muted">
+              <p className="mt-1 max-w-xs text-[14px] leading-relaxed text-muted">
                 {t('chat.chooseHint', 'Pick a doctor on the left to read and send messages.')}
               </p>
             </div>

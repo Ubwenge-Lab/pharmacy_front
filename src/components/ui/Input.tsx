@@ -55,13 +55,13 @@ export function Field({ id, label, hint, error, className, children }: FieldProp
         {label}
       </label>
       {hint && (
-        <p id={hintId} className="text-[13px] text-muted">
+        <p id={hintId} className="text-[14px] text-muted">
           {hint}
         </p>
       )}
       {control}
       {error && (
-        <p id={errorId} role="alert" className="text-[13px] font-medium text-alert">
+        <p id={errorId} role="alert" className="text-[14px] font-medium text-alert">
           {error}
         </p>
       )}

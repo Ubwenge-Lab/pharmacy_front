@@ -84,7 +84,7 @@ export default function AuditTable({ category }: AuditTableProps) {
         {/* no title here: the page heading and the topbar already name this screen.
             This row is a toolbar, and the count is the useful thing in it. */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule px-3 py-2">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
             {loading ? '—' : `${logs.length} ${logs.length === 1 ? 'entry' : 'entries'}`}
           </p>
           <div className="flex items-center gap-2">
@@ -96,8 +96,8 @@ export default function AuditTable({ category }: AuditTableProps) {
                     aria-pressed={outcome === o.id}
                     className={
                       outcome === o.id
-                        ? 'rounded-[2px] bg-wash px-2 py-1 text-[10.5px] font-semibold text-action'
-                        : 'rounded-[2px] px-2 py-1 text-[10.5px] text-muted transition-colors hover:text-ink'
+                        ? 'rounded-[2px] bg-wash px-2 py-1 text-[12px] font-semibold text-action'
+                        : 'rounded-[2px] px-2 py-1 text-[12px] text-muted transition-colors hover:text-ink'
                     }
                   >
                     {o.label}
@@ -112,12 +112,12 @@ export default function AuditTable({ category }: AuditTableProps) {
 
         {error && (
           <div className="border-b border-rule bg-accent-wash px-3 py-2">
-            <p className="text-[11.5px] text-accent">{error}</p>
+            <p className="text-[14px] text-alert">{error}</p>
           </div>
         )}
 
         {loading ? (
-          <div className="py-16 text-center text-[11.5px] text-muted">
+          <div className="py-16 text-center text-[14px] text-muted">
             {t('superAdmin.audit.table.loading', 'Loading entries…')}
           </div>
         ) : logs.length === 0 ? (
@@ -144,19 +144,19 @@ export default function AuditTable({ category }: AuditTableProps) {
                   return (
                     <Tr key={log.id} onClick={() => setSelected(log)} className="cursor-pointer">
                       <Td className="whitespace-nowrap">
-                        <p className="text-[12px] tabular-nums text-ink">{when.date}</p>
-                        <p className="text-[10px] tabular-nums text-muted">{when.time}</p>
+                        <p className="text-[14px] tabular-nums text-ink">{when.date}</p>
+                        <p className="text-[12px] tabular-nums text-muted">{when.time}</p>
                       </Td>
                       <Td>
-                        <p className="truncate text-[12px] text-ink">
+                        <p className="truncate text-[14px] text-ink">
                           {log.actorEmail || t('superAdmin.audit.system', 'System')}
                         </p>
-                        <p className="text-[10px] text-muted">{log.actorRole || '\u2014'}</p>
+                        <p className="text-[12px] text-muted">{log.actorRole || '\u2014'}</p>
                       </Td>
                       <Td>
-                        <span className="font-mono text-[10.5px] text-muted">{log.action}</span>
+                        <span className="font-mono text-[12px] text-muted">{log.action}</span>
                       </Td>
-                      <Td className="whitespace-nowrap text-[11.5px] text-muted">{log.targetType}</Td>
+                      <Td className="whitespace-nowrap text-[14px] text-muted">{log.targetType}</Td>
                       <Td>
                         <Tag tone={log.outcome === 'SUCCESS' ? 'positive' : 'alert'}>
                           {log.outcome === 'SUCCESS'
@@ -169,7 +169,7 @@ export default function AuditTable({ category }: AuditTableProps) {
                 })}
               </tbody>
             </Table>
-            <p className="border-t border-rule px-3 py-2 text-[10.5px] text-muted">
+            <p className="border-t border-rule px-3 py-2 text-[12px] text-muted">
               Latest {logs.length} entries. The endpoint caps this view at 50.
             </p>
           </>
@@ -185,35 +185,35 @@ export default function AuditTable({ category }: AuditTableProps) {
         {selected && (
           <div className="space-y-4">
             <section>
-              <h3 className="mb-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">Entry</h3>
+              <h3 className="mb-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Entry</h3>
               <div className="flex items-baseline justify-between gap-3 border-b border-rule py-1.5">
-                <span className="text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">Actor</span>
-                <span className="text-right text-[12px] text-ink">{selected.actorEmail || 'System'}</span>
+                <span className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">Actor</span>
+                <span className="text-right text-[14px] text-ink">{selected.actorEmail || 'System'}</span>
               </div>
               <div className="flex items-baseline justify-between gap-3 border-b border-rule py-1.5">
-                <span className="text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">Role</span>
-                <span className="text-right text-[12px] text-ink">{selected.actorRole || '\u2014'}</span>
+                <span className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">Role</span>
+                <span className="text-right text-[14px] text-ink">{selected.actorRole || '\u2014'}</span>
               </div>
               <div className="flex items-baseline justify-between gap-3 border-b border-rule py-1.5">
-                <span className="text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">When</span>
-                <span className="text-right text-[12px] tabular-nums text-ink">
+                <span className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">When</span>
+                <span className="text-right text-[14px] tabular-nums text-ink">
                   {selected.createdAt ? new Date(selected.createdAt).toLocaleString() : '\u2014'}
                 </span>
               </div>
               <div className="flex items-baseline justify-between gap-3 py-1.5">
-                <span className="text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">IP</span>
-                <span className="text-right font-mono text-[11.5px] text-ink">{selected.ip || '\u2014'}</span>
+                <span className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">IP</span>
+                <span className="text-right font-mono text-[14px] text-ink">{selected.ip || '\u2014'}</span>
               </div>
             </section>
 
             <section>
-              <h3 className="mb-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">Metadata</h3>
+              <h3 className="mb-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Metadata</h3>
               {selected.metadata && Object.keys(selected.metadata as object).length > 0 ? (
-                <pre className="overflow-x-auto rounded-control border border-rule bg-canvas p-2.5 font-mono text-[10.5px] leading-relaxed text-ink">
+                <pre className="overflow-x-auto rounded-control border border-rule bg-canvas p-2.5 font-mono text-[12px] leading-relaxed text-ink">
 {JSON.stringify(selected.metadata, null, 2)}
                 </pre>
               ) : (
-                <p className="text-[11.5px] text-muted">Nothing recorded beyond the entry itself.</p>
+                <p className="text-[14px] text-muted">Nothing recorded beyond the entry itself.</p>
               )}
             </section>
           </div>

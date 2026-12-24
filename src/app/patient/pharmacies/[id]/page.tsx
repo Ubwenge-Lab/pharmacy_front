@@ -115,7 +115,7 @@ export default function PharmacyDetailsPage() {
       <div className="space-y-2.5">
         <button
           onClick={() => router.push('/patient/pharmacies')}
-          className="flex items-center gap-1.5 text-[11.5px] text-muted transition-colors hover:text-ink"
+          className="flex items-center gap-1.5 text-[14px] text-muted transition-colors hover:text-ink"
         >
           <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden />
           {t('pharmacies.allPharmacies', 'All pharmacies')}
@@ -139,7 +139,7 @@ export default function PharmacyDetailsPage() {
     <div className="space-y-3">
       <button
         onClick={() => router.push('/patient/pharmacies')}
-        className="flex items-center gap-1.5 text-[11.5px] text-muted transition-colors hover:text-ink"
+        className="flex items-center gap-1.5 text-[14px] text-muted transition-colors hover:text-ink"
       >
         <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden />
         {t('pharmacies.allPharmacies', 'All pharmacies')}
@@ -147,7 +147,7 @@ export default function PharmacyDetailsPage() {
 
       <div>
         <h1 className="font-display text-[20px] leading-tight tracking-[-0.02em] text-ink">{pharmacy.name}</h1>
-        <div className="mt-1 flex flex-col gap-1 text-[11.5px] text-muted">
+        <div className="mt-1 flex flex-col gap-1 text-[14px] text-muted">
           {pharmacy.address && (
             <p className="flex items-start gap-1.5">
               <MapPinIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -182,7 +182,7 @@ export default function PharmacyDetailsPage() {
               onClick={() => setCategory(c)}
               aria-pressed={category === c}
               className={
-                'shrink-0 rounded-full border px-2.5 py-1 text-[11px] transition-colors ' +
+                'shrink-0 rounded-full border px-2.5 py-1 text-[12px] transition-colors ' +
                 (category === c
                   ? 'border-action bg-wash font-semibold text-action'
                   : 'border-rule bg-tile text-muted hover:border-muted')
@@ -194,7 +194,7 @@ export default function PharmacyDetailsPage() {
         </div>
       )}
 
-      <p className="text-[11px] text-muted">
+      <p className="text-[12px] text-muted">
         <span className="font-semibold text-ink">{visible.length}</span>{' '}
         {visible.length === 1
           ? t('medications.medication', 'medicine')
@@ -233,18 +233,18 @@ export default function PharmacyDetailsPage() {
 
                 <div className="flex flex-1 flex-col p-3">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="text-[13px] font-semibold leading-snug text-ink">{medication.name}</p>
+                    <p className="text-[14px] font-semibold leading-snug text-ink">{medication.name}</p>
                     {medication.category && <Tag>{medication.category}</Tag>}
                   </div>
 
                   {medication.description && (
-                    <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-muted">
+                    <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-muted">
                       {medication.description}
                     </p>
                   )}
 
                   {medication.requiresPrescription && (
-                    <p className="mt-1.5 inline-block w-fit rounded-full bg-wash px-2 py-0.5 text-[10px] font-semibold text-action">
+                    <p className="mt-1.5 inline-block w-fit rounded-full bg-wash px-2 py-0.5 text-[12px] font-semibold text-action">
                       {t('medications.prescriptionRequired', 'Prescription required')}
                     </p>
                   )}
@@ -252,7 +252,7 @@ export default function PharmacyDetailsPage() {
                   <div className="mt-auto flex items-end justify-between gap-2 pt-2.5">
                     <p className="text-[14px] font-semibold tabular-nums text-ink">
                       {formatCurrency(Number(medication.price ?? 0))}
-                      <span className="ml-1 text-[10px] font-normal text-muted">
+                      <span className="ml-1 text-[12px] font-normal text-muted">
                         {medication.quantity} {t('pharmacy.units', 'left')}
                       </span>
                     </p>

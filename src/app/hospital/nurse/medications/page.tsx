@@ -178,8 +178,8 @@ export default function MedicationAdministrationPage() {
       sortValue: (r) => r.patientName.toLowerCase(),
       cell: (r) => (
         <>
-          <span className="block text-[12px] font-semibold text-ink">{r.patientName}</span>
-          <span className="block text-[10px] text-muted">{r.assignedNurse === NOT_RECORDED ? 'Nurse not recorded' : r.assignedNurse}</span>
+          <span className="block text-[14px] font-semibold text-ink">{r.patientName}</span>
+          <span className="block text-[12px] text-muted">{r.assignedNurse === NOT_RECORDED ? 'Nurse not recorded' : r.assignedNurse}</span>
         </>
       ),
     },
@@ -190,7 +190,7 @@ export default function MedicationAdministrationPage() {
       cell: (r) => (
         <>
           <span className="block text-ink">{r.medicationName}</span>
-          <span className="block text-[10px] text-muted">{r.dosage} - {r.route}</span>
+          <span className="block text-[12px] text-muted">{r.dosage} - {r.route}</span>
         </>
       ),
     },
@@ -259,7 +259,7 @@ export default function MedicationAdministrationPage() {
 
         {error ? (
           <div className="px-3 py-8 text-center">
-            <p className="text-[11.5px] text-ink">Medication records did not load.</p>
+            <p className="text-[14px] text-ink">Medication records did not load.</p>
             <button onClick={loadMar} className={`${btnGhost} mt-2`}>Try again</button>
           </div>
         ) : (

@@ -138,7 +138,7 @@ export default function NewPatientDrawer({
   const credentialRow = (name: string, value: string, mono?: boolean) => (
     <div className="min-w-0">
       <p className={label}>{name}</p>
-      <p className={`mt-0.5 break-all text-[12px] text-ink ${mono ? 'font-mono tracking-[0.04em]' : ''}`}>{value || 'Not provided'}</p>
+      <p className={`mt-0.5 break-all text-[14px] text-ink ${mono ? 'font-mono tracking-[0.04em]' : ''}`}>{value || 'Not provided'}</p>
     </div>
   );
 
@@ -165,7 +165,7 @@ export default function NewPatientDrawer({
     >
       {created ? (
         <div className="space-y-3">
-          <div className="rounded-tile border border-action/30 bg-action/[0.06] px-3 py-2 text-[11.5px] text-ink">
+          <div className="rounded-tile border border-action/30 bg-action/[0.06] px-3 py-2 text-[14px] text-ink">
             <span className="font-semibold">{created.name}</span> is registered at this hospital.
           </div>
           <div className="rounded-tile border border-rule bg-tile p-3">
@@ -177,8 +177,8 @@ export default function NewPatientDrawer({
               {credentialRow('Temporary password', created.temporaryPassword, true)}
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-3">
-              <p className="text-[10px] text-muted">The patient changes it in the app after signing in.</p>
-              <button type="button" onClick={copyCredentials} className="rounded-tile border border-rule px-2.5 py-1 text-[10.5px] font-medium text-ink hover:border-action hover:text-action">
+              <p className="text-[12px] text-muted">The patient changes it in the app after signing in.</p>
+              <button type="button" onClick={copyCredentials} className="rounded-tile border border-rule px-2.5 py-1 text-[12px] font-medium text-ink hover:border-action hover:text-action">
                 {copied ? 'Copied' : 'Copy email and password'}
               </button>
             </div>

@@ -25,9 +25,9 @@ import { ScheduleEntry, EntryColor } from '@/types/hospital';
 const COLOR_MAP: Record<EntryColor, string> = {
   blue: 'bg-wash text-action border-action/30',
   green: 'bg-wash text-action border-action/30',
-  orange: 'bg-accent-wash text-accent border-accent/30',
+  orange: 'bg-accent-wash text-alert border-accent/30',
   purple: 'bg-canvas text-muted border-rule',
-  red: 'bg-accent-wash text-accent border-accent/30',
+  red: 'bg-accent-wash text-alert border-accent/30',
 };
 
 // ── Backend appointment type ──────────────────────────────────────────────────
@@ -157,7 +157,7 @@ export default function DoctorSchedulePage() {
   ? `${format(weekDays[0], 'MMM d')} - ${format(weekDays[6], 'MMM d, yyyy')}`
   : format(currentDate, 'MMMM yyyy');
   const seg = (active: boolean) =>
-  `min-h-[44px] rounded-control px-4 text-[11.5px] font-semibold transition-colors duration-100 sm:min-h-9 ${active ? 'bg-wash text-action' : 'text-muted hover:text-ink'}`;
+  `min-h-[44px] rounded-control px-4 text-[14px] font-semibold transition-colors duration-100 sm:min-h-9 ${active ? 'bg-wash text-action' : 'text-muted hover:text-ink'}`;
   const nav = 'grid h-11 w-11 place-items-center rounded-control border border-rule bg-tile text-muted transition-colors duration-100 hover:bg-canvas hover:text-ink sm:h-9 sm:w-9';
 
   return (
@@ -174,9 +174,9 @@ export default function DoctorSchedulePage() {
   />
 
   {error && (
-  <div role="alert" className="flex items-center gap-3 rounded-control border border-accent/30 bg-accent-wash px-4 py-3 text-[11.5px] text-accent">
+  <div role="alert" className="flex items-center gap-3 rounded-control border border-accent/30 bg-accent-wash px-4 py-3 text-[14px] text-alert">
   <span><span className="font-semibold">{t('hospital.failedLoadSchedule', 'Could not load the schedule')}:</span> {error}</span>
-  <button onClick={fetchSchedule} className="ml-auto min-h-[44px] px-2 text-[11px] font-semibold underline sm:min-h-0">
+  <button onClick={fetchSchedule} className="ml-auto min-h-[44px] px-2 text-[12px] font-semibold underline sm:min-h-0">
   {t('common.retry', 'Retry')}
   </button>
   </div>
@@ -189,7 +189,7 @@ export default function DoctorSchedulePage() {
   </div>
   <div className="flex items-center gap-2">
   <button onClick={handlePrev} className={nav} aria-label="Previous"><ChevronLeftIcon className="h-4 w-4" /></button>
-  <span className="min-w-[150px] text-center text-[12.5px] font-semibold text-ink">{rangeLabel}</span>
+  <span className="min-w-[150px] text-center text-[14px] font-semibold text-ink">{rangeLabel}</span>
   <button onClick={handleNext} className={nav} aria-label="Next"><ChevronRightIcon className="h-4 w-4" /></button>
   </div>
   </div>
@@ -204,7 +204,7 @@ export default function DoctorSchedulePage() {
   return (
   <div key={day.toISOString()} className="flex min-w-0 flex-col gap-2">
   <div className={`rounded-control border py-2 text-center ${isTodayDay ? 'border-action/30 bg-wash' : 'border-rule bg-tile'}`}>
-  <p className={`text-[8.5px] font-semibold uppercase tracking-[0.14em] ${isTodayDay ? 'text-action' : 'text-muted'}`}>{format(day, 'EEE')}</p>
+  <p className={`text-[12px] font-semibold uppercase tracking-[0.14em] ${isTodayDay ? 'text-action' : 'text-muted'}`}>{format(day, 'EEE')}</p>
   <p className={`font-display text-[19px] leading-tight ${isTodayDay ? 'text-action' : 'text-ink'}`}>{format(day, 'd')}</p>
   </div>
   <div className={`min-h-[96px] space-y-2 rounded-tile border border-rule p-2 sm:min-h-[260px] ${isTodayDay ? 'bg-wash/40' : 'bg-tile'}`}>
@@ -215,20 +215,20 @@ export default function DoctorSchedulePage() {
   href={`/hospital/doctor/appointments/${entry.id}`}
   className={`block min-h-[44px] rounded-control border p-2 transition-colors duration-100 hover:border-action focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action/30 ${COLOR_MAP[entry.color]}`}
   >
-  <p className="text-[9.5px] font-semibold tabular-nums opacity-80">{entry.time}</p>
-  <p className="truncate text-[11.5px] font-semibold leading-tight">{entry.patientName || t('common.unknown', 'Unknown')}</p>
-  {entry.type && <p className="mt-0.5 truncate text-[9.5px] opacity-80">{entry.type}</p>}
+  <p className="text-[12px] font-semibold tabular-nums opacity-80">{entry.time}</p>
+  <p className="truncate text-[14px] font-semibold leading-tight">{entry.patientName || t('common.unknown', 'Unknown')}</p>
+  {entry.type && <p className="mt-0.5 truncate text-[12px] opacity-80">{entry.type}</p>}
   </Link>
   ))
   : (
-  <p className="py-4 text-center text-[10.5px] text-muted">{t('hospital.noAppointmentsDay', 'No appointments')}</p>
+  <p className="py-4 text-center text-[12px] text-muted">{t('hospital.noAppointmentsDay', 'No appointments')}</p>
   )}
   </div>
   </div>
   );
   })}
   </div>
-  <p className="text-[9.5px] text-muted">{t('hospital.scheduleEndWeek', 'End of week')} - {totalVisible} {t('hospital.scheduleAppointments', 'appointments')}</p>
+  <p className="text-[12px] text-muted">{t('hospital.scheduleEndWeek', 'End of week')} - {totalVisible} {t('hospital.scheduleAppointments', 'appointments')}</p>
   </>
   )
   )}
@@ -240,7 +240,7 @@ export default function DoctorSchedulePage() {
   <div className="overflow-hidden rounded-tile border border-rule bg-tile">
   <div className="grid grid-cols-7 border-b border-rule bg-canvas">
   {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
-  <div key={d} className="py-2 text-center text-[8.5px] font-semibold uppercase tracking-[0.12em] text-muted">{d}</div>
+  <div key={d} className="py-2 text-center text-[12px] font-semibold uppercase tracking-[0.12em] text-muted">{d}</div>
   ))}
   </div>
   <div className="grid grid-cols-7">
@@ -258,9 +258,9 @@ export default function DoctorSchedulePage() {
   aria-label={`${format(day, 'EEEE d MMMM')}, ${dayEntries.length} appointments`}
   className={`relative h-16 border-b border-r border-rule p-1.5 text-left transition-colors duration-100 hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-action/30 sm:h-24 sm:p-2 ${isTodayDay ? 'bg-wash/60' : ''}`}
   >
-  <span className={`text-[11px] font-semibold ${isTodayDay ? 'text-action' : 'text-ink'}`}>{format(day, 'd')}</span>
+  <span className={`text-[12px] font-semibold ${isTodayDay ? 'text-action' : 'text-ink'}`}>{format(day, 'd')}</span>
   {dayEntries.length > 0 && (
-  <span className="mt-1 block w-fit rounded-full bg-wash px-1.5 py-0.5 text-[9.5px] font-semibold text-action">
+  <span className="mt-1 block w-fit rounded-full bg-wash px-1.5 py-0.5 text-[12px] font-semibold text-action">
   {dayEntries.length}
   </span>
   )}
@@ -268,7 +268,7 @@ export default function DoctorSchedulePage() {
   );
   })}
   </div>
-  <p className="border-t border-rule px-3 py-2 text-[9.5px] text-muted">
+  <p className="border-t border-rule px-3 py-2 text-[12px] text-muted">
   {t('hospital.scheduleEnd', 'End of month')} - {totalVisible} {t('hospital.scheduleAppointments', 'appointments')}
   </p>
   </div>

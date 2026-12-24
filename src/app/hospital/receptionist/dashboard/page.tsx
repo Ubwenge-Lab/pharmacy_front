@@ -104,9 +104,9 @@ export default function ReceptionistDashboardPage() {
   if (error) {
     return (
       <div className="rounded-tile border border-rule bg-tile p-6">
-        <p className="text-[13px] font-semibold text-ink">The front desk view did not load.</p>
-        <p className="mt-1 text-[11.5px] text-muted">{error}</p>
-        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action">
+        <p className="text-[14px] font-semibold text-ink">The front desk view did not load.</p>
+        <p className="mt-1 text-[14px] text-muted">{error}</p>
+        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action">
           Try again
         </button>
       </div>

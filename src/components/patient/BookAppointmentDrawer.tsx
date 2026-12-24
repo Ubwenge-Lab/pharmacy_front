@@ -218,7 +218,7 @@ export default function BookAppointmentDrawer({
         </Field>
 
         <div>
-          <p className="mb-1.5 text-[11px] font-medium text-muted">Day</p>
+          <p className="mb-1.5 text-[12px] font-medium text-muted">Day</p>
           <div className="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="Choose a day">
             {days.map((d) => {
               const active = date === d.value;
@@ -232,9 +232,9 @@ export default function BookAppointmentDrawer({
                     active ? 'border-transparent bg-action text-white' : 'border-rule bg-tile text-muted hover:border-rule-strong hover:text-ink'
                   }`}
                 >
-                  <span className="text-[10px] uppercase tracking-wide">{d.weekday}</span>
+                  <span className="text-[12px] uppercase tracking-wide">{d.weekday}</span>
                   <span className="text-sm font-semibold">{d.day}</span>
-                  <span className="text-[10px]">{d.month}</span>
+                  <span className="text-[12px]">{d.month}</span>
                 </button>
               );
             })}
@@ -242,13 +242,13 @@ export default function BookAppointmentDrawer({
         </div>
 
         <div>
-          <p className="mb-1.5 text-[11px] font-medium text-muted">Open times (30 min)</p>
+          <p className="mb-1.5 text-[12px] font-medium text-muted">Open times (30 min)</p>
           {!doctorId ? (
-            <p className="text-[11px] text-muted">Choose a doctor to see their open times.</p>
+            <p className="text-[12px] text-muted">Choose a doctor to see their open times.</p>
           ) : loadingSlots ? (
-            <p className="text-[11px] text-muted">Loading times...</p>
+            <p className="text-[12px] text-muted">Loading times...</p>
           ) : visibleSlots.length === 0 ? (
-            <p className="text-[11px] text-muted">No open times that day. Try another day.</p>
+            <p className="text-[12px] text-muted">No open times that day. Try another day.</p>
           ) : (
             <div className="flex flex-wrap gap-1.5">
               {visibleSlots.map((s) => (
@@ -279,7 +279,7 @@ export default function BookAppointmentDrawer({
         </Field>
 
         {fee !== null && (
-          <p className="rounded-control border border-rule bg-canvas px-3 py-2 text-[11px] text-muted">
+          <p className="rounded-control border border-rule bg-canvas px-3 py-2 text-[12px] text-muted">
             Consultation fee: <span className="font-semibold text-ink tabular-nums">{fee.toLocaleString('en-US')} RWF</span> {'\u00b7'} paid in cash at the hospital.
           </p>
         )}

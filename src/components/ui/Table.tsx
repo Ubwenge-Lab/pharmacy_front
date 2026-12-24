@@ -18,7 +18,7 @@ export function Th({
     <th
       scope="col"
       className={cn(
-        'border-b border-rule px-3 py-2.5 text-left text-[12px] font-semibold uppercase tracking-[0.06em] text-muted',
+        'border-b border-rule px-3 py-2.5 text-left text-[14px] font-semibold uppercase tracking-[0.06em] text-muted',
         className,
       )}
       {...rest}

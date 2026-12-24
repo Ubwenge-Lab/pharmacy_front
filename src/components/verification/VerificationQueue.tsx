@@ -76,7 +76,7 @@ export default function VerificationQueue() {
   return (
     <div className="space-y-6">
       <header>
-        <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
+        <p className="text-[14px] font-semibold uppercase tracking-[0.14em] text-muted">
           <span aria-hidden className="mr-2 inline-block h-px w-6 translate-y-[-3px] bg-brass align-middle" />
           {t('verification.eyebrow', 'Account')}
         </p>
@@ -154,7 +154,7 @@ export default function VerificationQueue() {
               >
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-ink">{d.subjectName ?? d.subjectId}</p>
-                  <p className="mt-0.5 text-[13px] text-muted">
+                  <p className="mt-0.5 text-[14px] text-muted">
                     {t(`verification.subject.${d.subjectType}`, d.subjectType)} · {docLabel(t, d.docType)} ·{' '}
                     <span className="tabular-nums">
                       {formatBytes(d.sizeBytes)} · {formatDate(d.createdAt, i18n?.language)}

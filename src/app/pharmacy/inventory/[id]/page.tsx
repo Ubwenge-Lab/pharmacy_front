@@ -33,7 +33,7 @@ const selectClasses =
 
 function ReadOnly({ value }: { value: string | number | null | undefined }) {
   const empty = value === null || value === undefined || value === '';
-  return <p className={empty ? 'text-[13px] text-muted' : 'text-[13px] text-ink'}>{empty ? '—' : value}</p>;
+  return <p className={empty ? 'text-[14px] text-muted' : 'text-[14px] text-ink'}>{empty ? '—' : value}</p>;
 }
 
 export default function EditMedicationPage() {
@@ -127,7 +127,7 @@ export default function EditMedicationPage() {
   if (!med) {
     return (
       <Panel className="p-6">
-        <p className="text-[12.5px] text-muted">
+        <p className="text-[14px] text-muted">
           {t('errors.medicationNotFound', 'This medication no longer exists.')}
         </p>
         <Button variant="secondary" className="mt-3" onClick={() => router.push('/pharmacy/inventory')}>
@@ -147,7 +147,7 @@ export default function EditMedicationPage() {
     <div className="space-y-3">
       <button
         onClick={() => router.push('/pharmacy/inventory')}
-        className="flex items-center gap-1.5 text-[11.5px] text-muted transition-colors hover:text-ink"
+        className="flex items-center gap-1.5 text-[14px] text-muted transition-colors hover:text-ink"
       >
         <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden />
         {t('inventory.backToInventory', 'Back to inventory')}
@@ -161,7 +161,7 @@ export default function EditMedicationPage() {
               {state === 'out' ? 'out of stock' : state === 'low' ? 'below threshold' : 'in stock'}
             </Tag>
           </h1>
-          <p className="mt-0.5 text-[11.5px] text-muted">
+          <p className="mt-0.5 text-[14px] text-muted">
             {[detail.chemicalName, detail.category, detail.branch?.name].filter(Boolean).join(' · ') || 'no category recorded'}
           </p>
         </div>
@@ -200,7 +200,7 @@ export default function EditMedicationPage() {
 
       <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_260px] lg:items-start">
         <Panel className="p-3.5">
-          <h2 className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+          <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
             {t('inventory.medicationInfo', 'Medication')}
           </h2>
 
@@ -292,7 +292,7 @@ export default function EditMedicationPage() {
 
         <div className="space-y-2.5">
           <Panel className="p-3.5">
-            <h2 className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">Stock</h2>
+            <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Stock</h2>
 
             <div className="mt-2.5 space-y-2.5">
               <Field id="med-qty" label={t('inventory.quantityInStock', 'On hand')}>
@@ -305,7 +305,7 @@ export default function EditMedicationPage() {
                   />
                 ) : (
                   <p className="text-[15px] font-semibold tabular-nums text-ink">
-                    {qty} <span className="text-[11px] font-normal text-muted">units</span>
+                    {qty} <span className="text-[12px] font-normal text-muted">units</span>
                   </p>
                 )}
               </Field>
@@ -319,17 +319,17 @@ export default function EditMedicationPage() {
                     onChange={(e) => setForm({ ...form, lowStockThreshold: e.target.value })}
                   />
                 ) : (
-                  <p className="text-[13px] tabular-nums text-ink">
-                    {threshold} <span className="text-[11px] text-muted">units</span>
+                  <p className="text-[14px] tabular-nums text-ink">
+                    {threshold} <span className="text-[12px] text-muted">units</span>
                   </p>
                 )}
               </Field>
 
               <div className="rounded-control border border-rule bg-canvas px-2.5 py-2">
-                <p className="text-[10px] uppercase tracking-[0.06em] text-muted">
+                <p className="text-[12px] uppercase tracking-[0.06em] text-muted">
                   {t('inventory.stockValue', 'Stock value')}
                 </p>
-                <p className="mt-0.5 text-[13px] font-semibold tabular-nums text-ink">
+                <p className="mt-0.5 text-[14px] font-semibold tabular-nums text-ink">
                   {formatCurrency(qty * Number(form.unitPrice || 0))}
                 </p>
               </div>
@@ -337,11 +337,11 @@ export default function EditMedicationPage() {
           </Panel>
 
           <Panel className="p-3.5">
-            <h2 className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+            <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
               {t('inventory.dispensing', 'Dispensing')}
             </h2>
             {editing ? (
-              <label className="mt-2 flex min-h-10 cursor-pointer items-center gap-2 text-[12.5px] text-ink">
+              <label className="mt-2 flex min-h-10 cursor-pointer items-center gap-2 text-[14px] text-ink">
                 <input
                   type="checkbox"
                   checked={form.requiresPrescription}

@@ -84,7 +84,7 @@ export default function AppointmentDetailPage() {
 
   return (
   <div className="mx-auto max-w-xl space-y-3">
-  <Link href="/hospital/doctor/appointments" className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-muted transition-colors hover:text-ink">
+  <Link href="/hospital/doctor/appointments" className="inline-flex items-center gap-1.5 text-[14px] font-medium text-muted transition-colors hover:text-ink">
   <ArrowLeftIcon className="w-4 h-4" />
   {t('hospital.backToAppointments', 'Back to Appointments')}
   </Link>
@@ -109,8 +109,8 @@ export default function AppointmentDetailPage() {
   {/* Error state */}
   {error && !loading && (
   <div className="bg-accent-wash border border-accent/30 rounded-tile p-6 flex flex-col items-center gap-3 text-center">
-  <p className="text-sm text-accent">{error}</p>
-  <button onClick={fetchAppointment} className="flex items-center gap-1.5 text-xs font-semibold text-accent hover:text-accent">
+  <p className="text-sm text-alert">{error}</p>
+  <button onClick={fetchAppointment} className="flex items-center gap-1.5 text-xs font-semibold text-alert hover:text-alert">
   <ArrowPathIcon className="w-4 h-4" /> {t('common.retry', 'Retry')}
   </button>
   </div>
@@ -120,11 +120,11 @@ export default function AppointmentDetailPage() {
   {!loading && !error && appointment && (
   <div className="space-y-3 rounded-tile border border-rule bg-tile p-4">
   <div>
-  <p className="text-[8.5px] font-semibold uppercase tracking-[0.16em] text-muted">
+  <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-muted">
   {t('hospital.detailCardHeader', 'Appointment profile')}
   </p>
   <h1 className="mt-1 font-display text-[26px] leading-[1.15] tracking-[-0.022em] text-ink">{t('hospital.appointmentDetailsTitle', 'Appointment details')}</h1>
-  <p className="mt-0.5 text-[11px] text-muted">{t('hospital.idRef', 'ID')}: {params.id}</p>
+  <p className="mt-0.5 text-[12px] text-muted">{t('hospital.idRef', 'ID')}: {params.id}</p>
   </div>
 
   <div className="border-t border-rule pt-4">
@@ -154,7 +154,7 @@ export default function AppointmentDetailPage() {
   {!['COMPLETED', 'CANCELLED'].includes(appointment.status) && (
   <Link
   href={`/hospital/consultation/${params.id}`}
-  className="inline-flex min-h-10 w-full items-center justify-center rounded-control bg-action text-[12px] font-semibold text-white hover:bg-action-press"
+  className="inline-flex min-h-10 w-full items-center justify-center rounded-control bg-action text-[14px] font-semibold text-white hover:bg-action-press"
   >
   Open consultation room and complete
   </Link>
@@ -164,7 +164,7 @@ export default function AppointmentDetailPage() {
 
   {/* Not found */}
   {!loading && !error && !appointment && (
-  <div className="bg-tile rounded-tile border border-rule p-10 text-center text-[12px] text-muted">
+  <div className="bg-tile rounded-tile border border-rule p-10 text-center text-[14px] text-muted">
   {t('hospital.appointmentNotFound', 'Appointment not found.')}
   </div>
   )}

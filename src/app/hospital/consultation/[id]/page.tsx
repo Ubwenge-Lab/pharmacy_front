@@ -47,8 +47,8 @@ interface PageProps {
 const EMPTY_FORM: ConsultForm = { diagnosis: '', findings: '', notes: '' };
 
 const fieldCls =
-  'w-full rounded-control border border-rule bg-tile px-3 py-2 text-[12px] text-ink outline-none focus:border-action focus:ring-2 focus:ring-action/30';
-const labelCls = 'mb-1 block text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted';
+  'w-full rounded-control border border-rule bg-tile px-3 py-2 text-[14px] text-ink outline-none focus:border-action focus:ring-2 focus:ring-action/30';
+const labelCls = 'mb-1 block text-[12px] font-semibold uppercase tracking-[0.14em] text-muted';
 
 export default function TelemedicineRoomPage({ params }: PageProps) {
   const router = useRouter();
@@ -187,7 +187,7 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-canvas">
         <Loader2 className="animate-spin text-action" size={28} aria-hidden />
-        <p className="text-[12px] text-muted">Opening the consultation room…</p>
+        <p className="text-[14px] text-muted">Opening the consultation room…</p>
       </div>
     );
   }
@@ -196,12 +196,12 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-canvas p-6">
         <div className="w-full max-w-sm rounded-tile border border-rule bg-tile p-6 text-center">
-          <ShieldAlert className="mx-auto mb-3 text-accent" size={28} aria-hidden />
+          <ShieldAlert className="mx-auto mb-3 text-alert" size={28} aria-hidden />
           <h1 className="font-display text-[19px] text-ink">The room could not be opened</h1>
-          <p className="mt-1 text-[12px] text-muted">{error || 'Appointment data is unavailable.'}</p>
+          <p className="mt-1 text-[14px] text-muted">{error || 'Appointment data is unavailable.'}</p>
           <button
             onClick={() => router.push(isDoctor ? '/hospital/doctor/appointments' : '/')}
-            className="mt-4 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-control bg-action text-[12px] font-semibold text-white hover:bg-action-press"
+            className="mt-4 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-control bg-action text-[14px] font-semibold text-white hover:bg-action-press"
           >
             <ArrowLeft size={14} aria-hidden /> Back to appointments
           </button>
@@ -235,12 +235,12 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
             </button>
             <div className="min-w-0">
               <h1 className="truncate font-display text-[15px] leading-tight text-ink">Consultation room</h1>
-              <p className="truncate text-[10.5px] text-muted">
+              <p className="truncate text-[12px] text-muted">
                 {config.patientName} · {config.appointmentType?.replace(/_/g, ' ').toLowerCase()}
               </p>
             </div>
           </div>
-          <span className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold ${isJoined ? 'bg-wash text-action' : 'border border-rule text-muted'}`}>
+          <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${isJoined ? 'bg-wash text-action' : 'border border-rule text-muted'}`}>
             {isJoined ? 'Connected' : 'Not connected'}
           </span>
         </header>
@@ -250,8 +250,8 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
             {!isJoined && (
               <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center bg-tile p-6 text-center">
                 <VideoOff size={28} className="mb-2 text-muted" aria-hidden />
-                <p className="text-[13px] font-semibold text-ink">Ready to connect</p>
-                <p className="mt-1 max-w-xs text-[11.5px] text-muted">Allow camera and microphone access when the video panel asks.</p>
+                <p className="text-[14px] font-semibold text-ink">Ready to connect</p>
+                <p className="mt-1 max-w-xs text-[14px] text-muted">Allow camera and microphone access when the video panel asks.</p>
               </div>
             )}
           </div>
@@ -260,15 +260,15 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
 
       <aside className="flex w-full shrink-0 flex-col overflow-y-auto border-t border-rule bg-tile lg:w-[380px] lg:border-l lg:border-t-0">
         <div className="border-b border-rule px-4 py-3">
-          <p className="text-[8.5px] font-semibold uppercase tracking-[0.16em] text-muted">Consultation file</p>
+          <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-muted">Consultation file</p>
           <p className="mt-0.5 font-display text-[19px] leading-tight text-ink">{config.patientName}</p>
-          <p className="text-[11px] text-muted">Clinician: {config.doctorName}</p>
+          <p className="text-[12px] text-muted">Clinician: {config.doctorName}</p>
         </div>
 
         <div className="space-y-3 border-b border-rule px-4 py-3">
           <div>
             <p className={labelCls}>Reason for consultation</p>
-            <p className="text-[12px] leading-relaxed text-ink">{config.reason || 'No reason was recorded.'}</p>
+            <p className="text-[14px] leading-relaxed text-ink">{config.reason || 'No reason was recorded.'}</p>
           </div>
           <div>
             <p className={labelCls}>Triage vitals</p>
@@ -276,15 +276,15 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
               <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5">
                 {vitalCells.map(([label, value]) => (
                   <div key={label}>
-                    <dt className="text-[10px] text-muted">{label}</dt>
-                    <dd className="text-[12px] font-semibold tabular-nums text-ink">{value}</dd>
+                    <dt className="text-[12px] text-muted">{label}</dt>
+                    <dd className="text-[14px] font-semibold tabular-nums text-ink">{value}</dd>
                   </div>
                 ))}
               </dl>
             ) : (
-              <p className="text-[11.5px] text-muted">No triage vitals recorded for this visit.</p>
+              <p className="text-[14px] text-muted">No triage vitals recorded for this visit.</p>
             )}
-            {vitals?.nurseNotes && <p className="mt-2 border-l-2 border-rule pl-2 text-[11.5px] leading-relaxed text-muted">{vitals.nurseNotes}</p>}
+            {vitals?.nurseNotes && <p className="mt-2 border-l-2 border-rule pl-2 text-[14px] leading-relaxed text-muted">{vitals.nurseNotes}</p>}
           </div>
         </div>
 
@@ -292,12 +292,12 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
           <form onSubmit={requestComplete} className="space-y-3 px-4 py-3" noValidate>
             <div>
               <p className="font-display text-[15px] text-ink">Complete consultation</p>
-              <p className="mt-0.5 text-[11px] text-muted">Closing the visit generates the invoice and, for insured patients, the insurance claim.</p>
+              <p className="mt-0.5 text-[12px] text-muted">Closing the visit generates the invoice and, for insured patients, the insurance claim.</p>
             </div>
 
             <div>
               <label htmlFor="diagnosis" className={labelCls}>
-                Diagnosis <span className="text-accent">*</span>
+                Diagnosis <span className="text-alert">*</span>
               </label>
               <textarea
                 id="diagnosis"
@@ -311,7 +311,7 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
                 maxLength={CONSULT_LIMITS.text + 50}
               />
               {errors.diagnosis && (
-                <p id="diagnosis-err" role="alert" className="mt-1 text-[11px] text-accent">
+                <p id="diagnosis-err" role="alert" className="mt-1 text-[12px] text-alert">
                   {errors.diagnosis}
                 </p>
               )}
@@ -331,7 +331,7 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
                 className={`${fieldCls} resize-none ${errors.findings ? 'border-accent' : ''}`}
               />
               {errors.findings && (
-                <p role="alert" className="mt-1 text-[11px] text-accent">
+                <p role="alert" className="mt-1 text-[12px] text-alert">
                   {errors.findings}
                 </p>
               )}
@@ -350,7 +350,7 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
                 className={`${fieldCls} resize-none ${errors.notes ? 'border-accent' : ''}`}
               />
               {errors.notes && (
-                <p role="alert" className="mt-1 text-[11px] text-accent">
+                <p role="alert" className="mt-1 text-[12px] text-alert">
                   {errors.notes}
                 </p>
               )}
@@ -358,14 +358,14 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
 
             {confirming ? (
               <div className="rounded-control border border-rule bg-canvas p-3" role="alertdialog" aria-label="Confirm completion">
-                <p className="text-[12px] font-semibold text-ink">Complete this consultation?</p>
-                <p className="mt-0.5 text-[11px] text-muted">The visit is closed and the invoice is created. This cannot be undone here.</p>
+                <p className="text-[14px] font-semibold text-ink">Complete this consultation?</p>
+                <p className="mt-0.5 text-[12px] text-muted">The visit is closed and the invoice is created. This cannot be undone here.</p>
                 <div className="mt-2 flex gap-2">
                   <button
                     type="button"
                     onClick={() => setConfirming(false)}
                     disabled={submitting}
-                    className="min-h-10 flex-1 rounded-control border border-rule text-[12px] font-semibold text-muted hover:bg-tile disabled:opacity-50"
+                    className="min-h-10 flex-1 rounded-control border border-rule text-[14px] font-semibold text-muted hover:bg-tile disabled:opacity-50"
                   >
                     Keep editing
                   </button>
@@ -373,14 +373,14 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
                     type="button"
                     onClick={complete}
                     disabled={submitting}
-                    className="min-h-10 flex-1 rounded-control bg-action text-[12px] font-semibold text-white hover:bg-action-press disabled:opacity-50"
+                    className="min-h-10 flex-1 rounded-control bg-action text-[14px] font-semibold text-white hover:bg-action-press disabled:opacity-50"
                   >
                     {submitting ? 'Completing…' : 'Complete and invoice'}
                   </button>
                 </div>
               </div>
             ) : (
-              <button type="submit" className="min-h-10 w-full rounded-control bg-action text-[12px] font-semibold text-white hover:bg-action-press">
+              <button type="submit" className="min-h-10 w-full rounded-control bg-action text-[14px] font-semibold text-white hover:bg-action-press">
                 Complete consultation
               </button>
             )}
@@ -393,7 +393,7 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
               <CheckCircle2 size={16} aria-hidden />
               <p className="font-display text-[15px] text-ink">Consultation completed</p>
             </div>
-            <dl className="divide-y divide-rule rounded-control border border-rule text-[12px]">
+            <dl className="divide-y divide-rule rounded-control border border-rule text-[14px]">
               {[
                 ['Invoice', `#${summary.invoiceRef}`],
                 ['Total', formatCurrency(summary.total)],
@@ -406,10 +406,10 @@ export default function TelemedicineRoomPage({ params }: PageProps) {
                 </div>
               ))}
             </dl>
-            <p className="text-[11.5px] leading-relaxed text-muted">{summary.claimLine}</p>
+            <p className="text-[14px] leading-relaxed text-muted">{summary.claimLine}</p>
             <button
               onClick={() => router.push('/hospital/doctor/appointments')}
-              className="min-h-10 w-full rounded-control border border-rule text-[12px] font-semibold text-action hover:bg-canvas"
+              className="min-h-10 w-full rounded-control border border-rule text-[14px] font-semibold text-action hover:bg-canvas"
             >
               Back to appointments
             </button>

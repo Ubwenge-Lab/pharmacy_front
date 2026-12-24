@@ -124,7 +124,7 @@ export default function SearchMedications() {
 
       {!loading && searched && (
         <>
-          <p className="text-[11px] text-muted">
+          <p className="text-[12px] text-muted">
             {t('medications.found', 'Found')} <span className="font-semibold text-ink">{results.length}</span>{' '}
             {results.length === 1 ? t('medications.medication', 'medicine') : t('medications.medications', 'medicines')}
           </p>
@@ -146,8 +146,8 @@ export default function SearchMedications() {
                     <Panel className="flex h-full flex-col p-3">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="text-[13px] font-semibold leading-snug text-ink">{med.name}</p>
-                          <p className="mt-0.5 text-[10.5px] text-muted">
+                          <p className="text-[14px] font-semibold leading-snug text-ink">{med.name}</p>
+                          <p className="mt-0.5 text-[12px] text-muted">
                             {[med.category, med.pharmacy?.name].filter(Boolean).join(' · ') ||
                               'no pharmacy recorded'}
                           </p>
@@ -156,7 +156,7 @@ export default function SearchMedications() {
                       </div>
 
                       {med.requiresPrescription && (
-                        <p className="mt-1.5 inline-block w-fit rounded-full bg-wash px-2 py-0.5 text-[10px] font-semibold text-action">
+                        <p className="mt-1.5 inline-block w-fit rounded-full bg-wash px-2 py-0.5 text-[12px] font-semibold text-action">
                           {t('medications.prescriptionRequired', 'Prescription required')}
                         </p>
                       )}
@@ -164,7 +164,7 @@ export default function SearchMedications() {
                       <div className="mt-auto flex items-end justify-between gap-2 pt-3">
                         <p className="text-[15px] font-semibold tabular-nums text-ink">
                           {formatCurrency(Number(med.price ?? 0))}
-                          <span className="ml-1 text-[10px] font-normal text-muted">
+                          <span className="ml-1 text-[12px] font-normal text-muted">
                             {out ? 'unavailable' : `${med.quantity} left`}
                           </span>
                         </p>

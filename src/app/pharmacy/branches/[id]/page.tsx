@@ -113,7 +113,7 @@ export default function BranchDetailPage() {
       <div className="space-y-2.5">
         <button
           onClick={() => router.push('/pharmacy/branches')}
-          className="flex items-center gap-1.5 text-[11.5px] text-muted transition-colors hover:text-ink"
+          className="flex items-center gap-1.5 text-[14px] text-muted transition-colors hover:text-ink"
         >
           <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden />
           {t('pharmacyOwner.backToBranches', 'Back to branches')}
@@ -140,7 +140,7 @@ export default function BranchDetailPage() {
     <div className="space-y-3">
       <button
         onClick={() => router.push('/pharmacy/branches')}
-        className="flex items-center gap-1.5 text-[11.5px] text-muted transition-colors hover:text-ink"
+        className="flex items-center gap-1.5 text-[14px] text-muted transition-colors hover:text-ink"
       >
         <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden />
         {t('pharmacyOwner.backToBranches', 'Back to branches')}
@@ -154,7 +154,7 @@ export default function BranchDetailPage() {
               {statusLabel(branch.branchStatus)}
             </Tag>
           </h1>
-          <p className="mt-0.5 text-[11.5px] text-muted">
+          <p className="mt-0.5 text-[14px] text-muted">
             {[branch.address, branch.phone].filter(Boolean).join(' · ') || 'no address recorded'}
           </p>
         </div>
@@ -184,7 +184,7 @@ export default function BranchDetailPage() {
         <Panel className="overflow-hidden">
           <div className="flex items-center gap-1.5 border-b border-rule px-3.5 py-2.5">
             <UsersIcon className="h-3.5 w-3.5 text-muted" aria-hidden />
-            <h2 className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+            <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
               {t('pharmacyOwner.staffMembers', 'Staff')}
             </h2>
           </div>
@@ -198,10 +198,10 @@ export default function BranchDetailPage() {
               {staffList.map((s: any) => (
                 <li key={s.id} className="flex items-center justify-between gap-2 px-3.5 py-2.5">
                   <div className="min-w-0">
-                    <p className="truncate text-[12.5px] text-ink">
+                    <p className="truncate text-[14px] text-ink">
                       {[s.firstName, s.lastName].filter(Boolean).join(' ') || 'Unnamed'}
                     </p>
-                    <p className="truncate text-[10.5px] text-muted">{s.user?.email ?? 'no email on file'}</p>
+                    <p className="truncate text-[12px] text-muted">{s.user?.email ?? 'no email on file'}</p>
                   </div>
                   <Tag tone={s.status === 'ACTIVE' ? 'positive' : 'neutral'}>
                     {(s.status ?? 'unknown').toLowerCase()}
@@ -217,8 +217,8 @@ export default function BranchDetailPage() {
             <p
               role="status"
               className={
-                'rounded-control px-3 py-2 text-[11.5px] ' +
-                (actionMsg.ok ? 'bg-wash text-action-press' : 'bg-accent-wash text-accent')
+                'rounded-control px-3 py-2 text-[14px] ' +
+                (actionMsg.ok ? 'bg-wash text-action-press' : 'bg-accent-wash text-alert')
               }
             >
               {actionMsg.text}
@@ -228,12 +228,12 @@ export default function BranchDetailPage() {
           <Panel className="p-3.5">
             <div className="flex items-center gap-1.5">
               <EnvelopeIcon className="h-3.5 w-3.5 text-muted" aria-hidden />
-              <h2 className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+              <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
                 {t('superAdminPages.managerAccount', 'Manager account')}
               </h2>
             </div>
 
-            <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
+            <p className="mt-1.5 text-[14px] leading-relaxed text-muted">
               {hasManager
                 ? t('pharmacyOwner.managerExists', 'An account exists for') + ' ' + managerEmail + '.'
                 : `${t('pharmacyOwner.managerMissing', 'No account yet for')} ${
@@ -256,7 +256,7 @@ export default function BranchDetailPage() {
               </Button>
             </div>
 
-            <p className="mt-1.5 text-[10.5px] leading-relaxed text-muted">
+            <p className="mt-1.5 text-[12px] leading-relaxed text-muted">
               {hasManager
                 ? t(
                     'pharmacyOwner.resendHint',

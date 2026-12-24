@@ -56,7 +56,7 @@ export default function BranchInventoryPage() {
 
   if (loading) return <div className="flex justify-center py-20"><LoadingSpinner /></div>;
 
-  const inputCls = 'h-9 rounded-control border border-rule bg-tile px-3 text-[12px] text-ink outline-none focus:border-action focus:ring-2 focus:ring-action/30';
+  const inputCls = 'h-9 rounded-control border border-rule bg-tile px-3 text-[14px] text-ink outline-none focus:border-action focus:ring-2 focus:ring-action/30';
 
   return (
     <div className="space-y-3">
@@ -101,7 +101,7 @@ export default function BranchInventoryPage() {
               role="tab"
               aria-selected={stockFilter === f}
               onClick={() => setStockFilter(f)}
-              className={`min-h-8 rounded-full px-3 text-[11px] font-semibold transition-colors ${
+              className={`min-h-8 rounded-full px-3 text-[12px] font-semibold transition-colors ${
                 stockFilter === f ? 'bg-wash text-action' : 'border border-rule bg-tile text-muted hover:text-ink'
               }`}
             >
@@ -130,12 +130,12 @@ export default function BranchInventoryPage() {
                   const isOut = m.quantity === 0;
                   return (
                     <Tr key={m.id} className="cursor-pointer" onClick={() => router.push(`/branch/inventory/${m.id}`)}>
-                      <Td className="text-[12px] font-semibold text-ink">{m.name}</Td>
-                      <Td className="text-[11.5px] text-muted">{m.category}</Td>
-                      <Td className="text-[11.5px] tabular-nums text-ink">{m.price.toLocaleString()}</Td>
-                      <Td className="text-[11.5px] font-semibold tabular-nums text-ink">{m.quantity}</Td>
-                      <Td className="text-[11.5px] tabular-nums text-muted">{m.lowStockThreshold}</Td>
-                      <Td className="text-[11.5px] text-muted">{m.requiresPrescription ? 'Yes' : 'No'}</Td>
+                      <Td className="text-[14px] font-semibold text-ink">{m.name}</Td>
+                      <Td className="text-[14px] text-muted">{m.category}</Td>
+                      <Td className="text-[14px] tabular-nums text-ink">{m.price.toLocaleString()}</Td>
+                      <Td className="text-[14px] font-semibold tabular-nums text-ink">{m.quantity}</Td>
+                      <Td className="text-[14px] tabular-nums text-muted">{m.lowStockThreshold}</Td>
+                      <Td className="text-[14px] text-muted">{m.requiresPrescription ? 'Yes' : 'No'}</Td>
                       <Td>
                         <Tag tone={isOut || isLow ? 'alert' : 'positive'}>{isOut ? 'Out of stock' : isLow ? 'Low stock' : 'Healthy'}</Tag>
                       </Td>
@@ -156,7 +156,7 @@ export default function BranchInventoryPage() {
                 })}
               </tbody>
             </Table>
-            <p className="border-t border-rule px-4 py-2 text-[10px] tabular-nums text-muted">End of medications - {filtered.length} of {meds.length}</p>
+            <p className="border-t border-rule px-4 py-2 text-[12px] tabular-nums text-muted">End of medications - {filtered.length} of {meds.length}</p>
           </>
         )}
       </Panel>

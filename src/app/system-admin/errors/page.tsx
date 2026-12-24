@@ -157,7 +157,7 @@ function ErrorLookup() {
                     {d.auditLogs.map((a) => (
                       <tr key={a.id} className="block border-b border-rule py-2 last:border-b-0 sm:table-row sm:py-0">
                         <td data-label={t('sysAdmin.errors.when', 'When')} className="block px-3 py-1 before:mr-2 before:text-muted before:content-[attr(data-label)] sm:table-cell sm:py-3 sm:before:content-none text-ink">{formatDateTime(a.createdAt, i18n.language)}</td>
-                        <td data-label={t('sysAdmin.errors.action', 'Action')} className="block px-3 py-1 before:mr-2 before:text-muted before:content-[attr(data-label)] sm:table-cell sm:py-3 sm:before:content-none font-mono text-[13px] text-ink">{a.action ?? '—'}</td>
+                        <td data-label={t('sysAdmin.errors.action', 'Action')} className="block px-3 py-1 before:mr-2 before:text-muted before:content-[attr(data-label)] sm:table-cell sm:py-3 sm:before:content-none font-mono text-[14px] text-ink">{a.action ?? '—'}</td>
                         <td data-label={t('sysAdmin.errors.outcome', 'Outcome')} className="block px-3 py-1 before:mr-2 before:text-muted before:content-[attr(data-label)] sm:table-cell sm:py-3 sm:before:content-none">
                           {a.outcome ? <StatusChip tone={/^SUCCESS$/i.test(a.outcome) ? 'ok' : 'bad'}>{a.outcome}</StatusChip> : '—'}
                         </td>

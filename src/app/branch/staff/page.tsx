@@ -15,7 +15,7 @@ import { Button, EmptyState, Panel, Table, Tag, Td, Th, Tr } from '@/components/
 const ROLE_COLORS: Record<string, string> = {
   CASHIER: 'bg-wash text-action',
   PHARMACIST: 'bg-canvas text-muted',
-  NURSE: 'bg-accent-wash text-accent',
+  NURSE: 'bg-accent-wash text-alert',
 };
 
 interface StaffMember {
@@ -101,16 +101,16 @@ export default function BranchStaffPage() {
                   return (
                     <Tr key={s.id}>
                       <Td>
-                        <p className="text-[12px] font-semibold text-ink">{name}</p>
-                        <p className="text-[10.5px] text-muted">{s.user.email}</p>
+                        <p className="text-[14px] font-semibold text-ink">{name}</p>
+                        <p className="text-[12px] text-muted">{s.user.email}</p>
                       </Td>
                       <Td>
-                        <span className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${ROLE_COLORS[s.user.role] ?? 'bg-canvas text-muted'}`}>
+                        <span className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${ROLE_COLORS[s.user.role] ?? 'bg-canvas text-muted'}`}>
                           {s.user.role.charAt(0) + s.user.role.slice(1).toLowerCase()}
                         </span>
                       </Td>
-                      <Td className="text-[11.5px] text-muted">{s.phone ?? '—'}</Td>
-                      <Td className="text-[11.5px] tabular-nums text-muted">{permCount}</Td>
+                      <Td className="text-[14px] text-muted">{s.phone ?? '—'}</Td>
+                      <Td className="text-[14px] tabular-nums text-muted">{permCount}</Td>
                       <Td>
                         <Tag tone={s.status === 'ACTIVE' ? 'positive' : 'neutral'}>{s.status === 'ACTIVE' ? 'Active' : 'Inactive'}</Tag>
                       </Td>
@@ -135,7 +135,7 @@ export default function BranchStaffPage() {
                           <button
                             onClick={() => handleDelete(s.id, name)}
                             disabled={deletingId === s.id}
-                            className="grid h-8 w-8 place-items-center rounded-control border border-rule text-accent hover:bg-accent-wash disabled:opacity-50"
+                            className="grid h-8 w-8 place-items-center rounded-control border border-rule text-alert hover:bg-accent-wash disabled:opacity-50"
                             title={t('staffMgmt.remove')}
                             aria-label={`Remove ${name}`}
                           >
@@ -148,7 +148,7 @@ export default function BranchStaffPage() {
                 })}
               </tbody>
             </Table>
-            <p className="border-t border-rule px-4 py-2 text-[10px] tabular-nums text-muted">End of staff - {list.length} of {list.length}</p>
+            <p className="border-t border-rule px-4 py-2 text-[12px] tabular-nums text-muted">End of staff - {list.length} of {list.length}</p>
           </>
         )}
       </Panel>

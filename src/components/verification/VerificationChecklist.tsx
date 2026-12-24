@@ -32,7 +32,7 @@ export default function VerificationChecklist() {
   return (
     <div className="space-y-8">
       <header>
-        <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
+        <p className="text-[14px] font-semibold uppercase tracking-[0.14em] text-muted">
           <span aria-hidden className="mr-2 inline-block h-px w-6 translate-y-[-3px] bg-brass align-middle" />
           {t('verification.eyebrow', 'Account')}
         </p>
@@ -80,7 +80,7 @@ export default function VerificationChecklist() {
             <div className="rounded-tile border border-rule bg-tile p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[13px] text-muted">{t(`verification.subject.${c.subjectType}`, c.subjectType)}</p>
+                  <p className="text-[14px] text-muted">{t(`verification.subject.${c.subjectType}`, c.subjectType)}</p>
                   <h2 className="font-display text-[20px] leading-tight text-ink">{c.subjectName}</h2>
                 </div>
                 <StatusChip status={c.verificationStatus} className="!min-h-9 !text-sm" />

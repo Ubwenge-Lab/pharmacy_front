@@ -167,14 +167,14 @@ export default function PatientProfilePage() {
         <form onSubmit={handleSaveProfile} className="space-y-2.5">
           <Panel className="p-3">
             <div className="flex items-center gap-2.5">
-              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-wash text-[13px] font-semibold text-action">
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-wash text-[14px] font-semibold text-action">
                 {initials}
               </div>
               <div className="min-w-0">
-                <p className="truncate text-[13px] font-semibold text-ink">
+                <p className="truncate text-[14px] font-semibold text-ink">
                   {[profile.firstName, profile.lastName].filter(Boolean).join(' ') || t('profile2.unnamed', 'No name yet')}
                 </p>
-                <p className="truncate text-[11px] text-muted">{user?.email}</p>
+                <p className="truncate text-[12px] text-muted">{user?.email}</p>
               </div>
             </div>
           </Panel>
@@ -204,7 +204,7 @@ export default function PatientProfilePage() {
                   id="gender"
                   value={profile.gender}
                   onChange={(e) => setProfile({ ...profile, gender: e.target.value })}
-                  className="w-full rounded-control border border-rule-strong bg-tile px-2.5 py-2 text-[12.5px] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30"
+                  className="w-full rounded-control border border-rule-strong bg-tile px-2.5 py-2 text-[14px] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30"
                 >
                   <option value="MALE">{t('form.male', 'Male')}</option>
                   <option value="FEMALE">{t('form.female', 'Female')}</option>
@@ -222,8 +222,8 @@ export default function PatientProfilePage() {
 
           <Panel className="space-y-2.5 p-3">
             <div>
-              <p className="text-[12.5px] font-semibold text-ink">{t('profile2.insurance', 'Insurance')}</p>
-              <p className="text-[11px] text-muted">
+              <p className="text-[14px] font-semibold text-ink">{t('profile2.insurance', 'Insurance')}</p>
+              <p className="text-[12px] text-muted">
                 {t('profile2.insuranceNote', 'Your insurer confirms coverage. You can record the policy details here.')}
               </p>
             </div>
@@ -233,7 +233,7 @@ export default function PatientProfilePage() {
                   id="provider"
                   value={profile.insuranceProvider}
                   onChange={(e) => setProfile({ ...profile, insuranceProvider: e.target.value })}
-                  className="w-full rounded-control border border-rule-strong bg-tile px-2.5 py-2 text-[12.5px] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30"
+                  className="w-full rounded-control border border-rule-strong bg-tile px-2.5 py-2 text-[14px] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30"
                 >
                   <option value="">{t('profile2.privatePay', 'None · paying privately')}</option>
                   <option value="RSSB">RSSB</option>
@@ -258,7 +258,7 @@ export default function PatientProfilePage() {
           </Panel>
 
           <div className="flex items-center justify-end gap-2">
-            {dirty && <span className="mr-auto text-[11px] text-muted">{t('common.unsaved', 'Unsaved changes')}</span>}
+            {dirty && <span className="mr-auto text-[12px] text-muted">{t('common.unsaved', 'Unsaved changes')}</span>}
             <Button
               type="button"
               variant="secondary"
@@ -282,8 +282,8 @@ export default function PatientProfilePage() {
         <form onSubmit={handleChangePassword} className="space-y-2.5">
           <Panel className="space-y-2.5 p-3">
             <div>
-              <p className="text-[12.5px] font-semibold text-ink">{t('profile2.changePassword', 'Change password')}</p>
-              <p className="text-[11px] text-muted">
+              <p className="text-[14px] font-semibold text-ink">{t('profile2.changePassword', 'Change password')}</p>
+              <p className="text-[12px] text-muted">
                 {t('profile2.changePasswordNote', 'Changing it signs out every other device.')}
               </p>
             </div>
@@ -368,12 +368,12 @@ export default function PatientProfilePage() {
               <BellIcon className="h-4 w-4" aria-hidden />
             </span>
             <div>
-              <p className="text-[12.5px] font-semibold text-ink">
+              <p className="text-[14px] font-semibold text-ink">
                 {t('profile2.notificationPreferences', 'Notification preferences')}
               </p>
               {/* These were four switches wired to nothing: defaultChecked, no state,
                   no request, and no reader anywhere in the product. */}
-              <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">
+              <p className="mt-0.5 text-[14px] leading-relaxed text-muted">
                 {t(
                   'profile2.notificationNotReady',
                   'Order and prescription updates are always sent. Choosing which alerts you receive is not available yet — this screen used to show switches that saved nothing.',

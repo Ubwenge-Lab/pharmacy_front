@@ -40,7 +40,7 @@ export default function KpiCard({
           className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full ${
             trendUp
               ? 'bg-wash text-action'
-              : 'bg-accent-wash text-accent'
+              : 'bg-accent-wash text-alert'
           }`}
         >
           {trendUp

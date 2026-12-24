@@ -135,8 +135,8 @@ export default function WardPage() {
       sortValue: (a) => nameOf(a).toLowerCase(),
       cell: (a) => (
         <>
-          <span className="block truncate text-[12px] font-semibold text-ink">{nameOf(a)}</span>
-          <span className="block truncate text-[10px] text-muted">{a.reason || 'Reason not recorded'}</span>
+          <span className="block truncate text-[14px] font-semibold text-ink">{nameOf(a)}</span>
+          <span className="block truncate text-[12px] text-muted">{a.reason || 'Reason not recorded'}</span>
         </>
       ),
     },
@@ -183,7 +183,7 @@ export default function WardPage() {
 
           {error ? (
             <div className="px-3 py-8 text-center">
-              <p className="text-[11.5px] text-ink">The ward did not load.</p>
+              <p className="text-[14px] text-ink">The ward did not load.</p>
               <button onClick={refetch} className={`${btnGhost} mt-2`}>Try again</button>
             </div>
           ) : (
@@ -235,7 +235,7 @@ export default function WardPage() {
                 {vitalsLoading ? (
                   <div className="mt-2 h-16 animate-pulse rounded-control bg-canvas" />
                 ) : vitalsError ? (
-                  <p className="mt-2 text-[11px] text-muted">Vitals did not load. Select the patient again to retry.</p>
+                  <p className="mt-2 text-[12px] text-muted">Vitals did not load. Select the patient again to retry.</p>
                 ) : latest ? (
                   <div className="mt-2 grid grid-cols-2 gap-2">
                     <Vital text="Blood pressure" value={reading(latest, ['blood', 'pressure', 'bp'])} unit="mmHg" />
@@ -244,7 +244,7 @@ export default function WardPage() {
                     <Vital text="Oxygen" value={reading(latest, ['oxygen', 'spo', 'o2'])} unit="%" />
                   </div>
                 ) : (
-                  <p className="mt-2 text-[11px] leading-relaxed text-muted">No vitals recorded for this admission yet. A reading appears here with its time and nurse.</p>
+                  <p className="mt-2 text-[12px] leading-relaxed text-muted">No vitals recorded for this admission yet. A reading appears here with its time and nurse.</p>
                 )}
               </div>
 
@@ -254,10 +254,10 @@ export default function WardPage() {
                   <ul className="mt-1.5 divide-y divide-rule rounded-control border border-rule">
                     {vitals.slice(0, 8).map((v) => (
                       <li key={v.id} className="px-2.5 py-1.5">
-                        <p className="text-[10.5px] text-ink">
+                        <p className="text-[12px] text-ink">
                           {readingsOf(v).map((r) => String(r.value ?? '')).filter(Boolean).join(' / ') || 'No readings'}
                         </p>
-                        <p className="text-[9.5px] text-muted">{when(v.recordedAt)} - {nurseName(v)}</p>
+                        <p className="text-[12px] text-muted">{when(v.recordedAt)} - {nurseName(v)}</p>
                       </li>
                     ))}
                   </ul>
@@ -267,13 +267,13 @@ export default function WardPage() {
               <div>
                 <p className={label}>Nursing notes</p>
                 {notes.length === 0 ? (
-                  <p className="mt-1 text-[11px] text-muted">No notes were left with the readings.</p>
+                  <p className="mt-1 text-[12px] text-muted">No notes were left with the readings.</p>
                 ) : (
                   <ul className="mt-1.5 space-y-1.5">
                     {notes.slice(0, 5).map((v) => (
                       <li key={v.id} className="rounded-control border border-rule px-2.5 py-1.5">
-                        <p className="text-[11px] leading-relaxed text-ink">{v.nurseNotes}</p>
-                        <p className="mt-0.5 text-[9.5px] text-muted">{when(v.recordedAt)} - {nurseName(v)}</p>
+                        <p className="text-[12px] leading-relaxed text-ink">{v.nurseNotes}</p>
+                        <p className="mt-0.5 text-[12px] text-muted">{when(v.recordedAt)} - {nurseName(v)}</p>
                       </li>
                     ))}
                   </ul>
@@ -283,7 +283,7 @@ export default function WardPage() {
               {active.notes && (
                 <div>
                   <p className={label}>Admission notes</p>
-                  <p className="mt-1 text-[11.5px] leading-relaxed text-ink">{active.notes}</p>
+                  <p className="mt-1 text-[14px] leading-relaxed text-ink">{active.notes}</p>
                 </div>
               )}
             </div>
@@ -298,7 +298,7 @@ function Fact({ label: text, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
       <p className={label}>{text}</p>
-      <p className="mt-0.5 text-[11.5px] font-semibold text-ink">{value}</p>
+      <p className="mt-0.5 text-[14px] font-semibold text-ink">{value}</p>
     </div>
   );
 }
@@ -307,9 +307,9 @@ function Vital({ text, value, unit }: { text: string; value?: string; unit: stri
   return (
     <div className="rounded-control border border-rule px-2.5 py-2">
       <p className={label}>{text}</p>
-      <p className="mt-0.5 text-[13px] font-semibold tabular-nums text-ink">
-        {value ?? <span className="text-[11px] font-normal text-muted">Not recorded</span>}
-        {value && <span className="ml-0.5 text-[9px] font-normal text-muted">{unit}</span>}
+      <p className="mt-0.5 text-[14px] font-semibold tabular-nums text-ink">
+        {value ?? <span className="text-[12px] font-normal text-muted">Not recorded</span>}
+        {value && <span className="ml-0.5 text-[12px] font-normal text-muted">{unit}</span>}
       </p>
     </div>
   );

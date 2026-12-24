@@ -68,7 +68,7 @@ export function LocationDeniedState({ onManual }: { onManual?: () => void }) {
         className="w-20 h-20 rounded-full flex items-center justify-center mb-5"
         style={{ background: '#FFF3CD' }}
       >
-        <MapPinIcon className="w-10 h-10 text-accent" />
+        <MapPinIcon className="w-10 h-10 text-alert" />
       </div>
       <h3 className="text-xl font-bold text-ink mb-2">{t('map.locationDenied')}</h3>
       <p className="text-muted text-sm max-w-xs mb-6">
@@ -92,7 +92,7 @@ export function OfflineState() {
   return (
     <div className="flex flex-col items-center justify-center min-h-80 bg-tile rounded-tile p-10 text-center shadow-inner">
       <div className="w-20 h-20 rounded-full bg-accent-wash flex items-center justify-center mb-5">
-        <WifiIcon className="w-10 h-10 text-accent" />
+        <WifiIcon className="w-10 h-10 text-alert" />
       </div>
       <h3 className="text-xl font-bold text-ink mb-2">{t('map.offline')}</h3>
       <p className="text-muted text-sm max-w-xs mb-6">
@@ -114,7 +114,7 @@ export function MapErrorState({ message, onRetry }: { message?: string; onRetry?
   return (
     <div className="flex flex-col items-center justify-center min-h-80 bg-tile rounded-tile p-10 text-center shadow-inner">
       <div className="w-20 h-20 rounded-full bg-accent-wash flex items-center justify-center mb-5">
-        <ExclamationTriangleIcon className="w-10 h-10 text-accent" />
+        <ExclamationTriangleIcon className="w-10 h-10 text-alert" />
       </div>
       <h3 className="text-xl font-bold text-ink mb-2">{t('map.mapError')}</h3>
       <p className="text-muted text-sm max-w-xs mb-6">
@@ -136,8 +136,8 @@ export function MapErrorState({ message, onRetry }: { message?: string; onRetry?
 export function MissingCoordsState() {
   return (
     <div className="flex flex-col items-center justify-center min-h-[200px] bg-accent-wash rounded-tile p-8 text-center border border-accent/30">
-      <ExclamationTriangleIcon className="w-10 h-10 text-accent mb-3" />
-      <p className="text-accent font-semibold text-sm">
+      <ExclamationTriangleIcon className="w-10 h-10 text-alert mb-3" />
+      <p className="text-alert font-semibold text-sm">
         Location coordinates are unavailable for this pharmacy.
       </p>
     </div>

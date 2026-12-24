@@ -38,7 +38,7 @@ interface StaffMember {
 const TONE: Record<string, string> = {
   ACTIVE: 'bg-wash text-action',
   INACTIVE: 'bg-canvas text-muted',
-  SUSPENDED: 'bg-accent-wash text-accent',
+  SUSPENDED: 'bg-accent-wash text-alert',
 };
 
 const human = (value?: string) => (value ?? 'unknown').toLowerCase();
@@ -102,12 +102,12 @@ export default function StaffManagementPage() {
       sortValue: (person) => fullName(person),
       cell: (person) => (
         <span className="flex items-center gap-2">
-          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-wash text-[8.5px] font-semibold text-action">
+          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-wash text-[12px] font-semibold text-action">
             {initials(person)}
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-[11.5px] font-semibold text-ink">{fullName(person)}</span>
-            <span className="block truncate text-[9.5px] text-muted">{person.user?.email ?? 'no email'}</span>
+            <span className="block truncate text-[14px] font-semibold text-ink">{fullName(person)}</span>
+            <span className="block truncate text-[12px] text-muted">{person.user?.email ?? 'no email'}</span>
           </span>
         </span>
       ),
@@ -117,20 +117,20 @@ export default function StaffManagementPage() {
       header: 'Role',
       width: '108px',
       sortValue: (person) => person.user?.role ?? '',
-      cell: (person) => <span className="text-[10.5px] text-muted">{human(person.user?.role)}</span>,
+      cell: (person) => <span className="text-[12px] text-muted">{human(person.user?.role)}</span>,
     },
     {
       key: 'department',
       header: 'Department',
       width: '150px',
       sortValue: (person) => person.department ?? '',
-      cell: (person) => <span className="text-[11px] text-muted">{person.department ?? 'Unassigned'}</span>,
+      cell: (person) => <span className="text-[12px] text-muted">{person.department ?? 'Unassigned'}</span>,
     },
     {
       key: 'phone',
       header: 'Phone',
       width: '140px',
-      cell: (person) => <span className="text-[11px] tabular-nums text-muted">{person.phone ?? '—'}</span>,
+      cell: (person) => <span className="text-[12px] tabular-nums text-muted">{person.phone ?? '—'}</span>,
     },
     {
       key: 'state',
@@ -141,7 +141,7 @@ export default function StaffManagementPage() {
       cell: (person) => {
         const status = (person.status ?? 'ACTIVE').toUpperCase();
         return (
-          <span className={`inline-block rounded-full px-2 py-0.5 text-[9px] font-semibold ${TONE[status] ?? 'bg-canvas text-muted'}`}>
+          <span className={`inline-block rounded-full px-2 py-0.5 text-[12px] font-semibold ${TONE[status] ?? 'bg-canvas text-muted'}`}>
             {human(status)}
           </span>
         );
@@ -152,7 +152,7 @@ export default function StaffManagementPage() {
   if (error) {
     return (
       <div className="mx-auto max-w-6xl">
-        <div role="alert" className="flex items-center justify-between gap-3 rounded-tile border border-rule bg-tile px-4 py-3 text-[11.5px] text-ink">
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-tile border border-rule bg-tile px-4 py-3 text-[14px] text-ink">
           Staff did not load.
           <button onClick={refetch} className={btnGhost}>Try again</button>
         </div>
@@ -184,7 +184,7 @@ export default function StaffManagementPage() {
                 <button
                   key={key}
                   onClick={() => setRole(key)}
-                  className={`min-h-[44px] rounded-full border px-3 text-[10px] sm:min-h-0 sm:px-2.5 sm:py-1 ${
+                  className={`min-h-[44px] rounded-full border px-3 text-[12px] sm:min-h-0 sm:px-2.5 sm:py-1 ${
                     role === key ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted hover:text-ink'
                   }`}
                 >
@@ -216,23 +216,23 @@ export default function StaffManagementPage() {
           </div>
 
           <div className="border-t border-rule p-4">
-            <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Assigned by department</p>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Assigned by department</p>
             {departments.size === 0 ? (
-              <p className="mt-1.5 text-[11px] text-muted">No departments recorded.</p>
+              <p className="mt-1.5 text-[12px] text-muted">No departments recorded.</p>
             ) : (
               <div className="mt-1.5 grid grid-cols-1 gap-x-6 sm:grid-cols-2">
                 {Array.from(departments.entries()).map(([department, people]) => (
                   <div key={department} className="flex items-baseline justify-between gap-2 border-t border-rule py-1.5">
                     <div className="min-w-0">
-                      <p className="truncate text-[11.5px] font-semibold text-ink">{department}</p>
-                      <p className="truncate text-[9.5px] text-muted">{people.map(fullName).join(', ')}</p>
+                      <p className="truncate text-[14px] font-semibold text-ink">{department}</p>
+                      <p className="truncate text-[12px] text-muted">{people.map(fullName).join(', ')}</p>
                     </div>
-                    <span className="shrink-0 text-[10px] tabular-nums text-muted">{people.length}</span>
+                    <span className="shrink-0 text-[12px] tabular-nums text-muted">{people.length}</span>
                   </div>
                 ))}
               </div>
             )}
-            <p className="mt-2 text-[9.5px] leading-snug text-muted">
+            <p className="mt-2 text-[12px] leading-snug text-muted">
               Shift hours are not stored per staff member, so this lists who is assigned, not who is on the floor.
             </p>
           </div>
@@ -259,12 +259,12 @@ export default function StaffManagementPage() {
         >
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2">
-              <span className="grid h-9 w-9 place-items-center rounded-full bg-wash text-[11px] font-semibold text-action">
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-wash text-[12px] font-semibold text-action">
                 {initials(active)}
               </span>
               <div className="min-w-0">
-                <p className="truncate text-[12.5px] font-semibold text-ink">{fullName(active)}</p>
-                <p className="truncate text-[10px] text-muted">{active.user?.email ?? 'no email'}</p>
+                <p className="truncate text-[14px] font-semibold text-ink">{fullName(active)}</p>
+                <p className="truncate text-[12px] text-muted">{active.user?.email ?? 'no email'}</p>
               </div>
             </div>
 
@@ -276,18 +276,18 @@ export default function StaffManagementPage() {
             </div>
 
             <div className="border-t border-rule pt-3">
-              <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">On record since</p>
-              <p className="mt-1 text-[11.5px] text-ink">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">On record since</p>
+              <p className="mt-1 text-[14px] text-ink">
                 {active.createdAt ? new Date(active.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
               </p>
             </div>
 
             <div className="border-t border-rule pt-3">
-              <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Today&apos;s shift</p>
-              <p className="mt-1 text-[11.5px] text-muted">Not recorded for this person.</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Today&apos;s shift</p>
+              <p className="mt-1 text-[14px] text-muted">Not recorded for this person.</p>
             </div>
 
-            <p className="border-t border-rule pt-3 text-[9.5px] leading-relaxed text-muted">
+            <p className="border-t border-rule pt-3 text-[12px] leading-relaxed text-muted">
               Read-only: there is no <code className="text-ink">PUT /staff/:id</code>. Role changes and invites run through
               onboarding.
             </p>
@@ -301,8 +301,8 @@ export default function StaffManagementPage() {
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <p className="text-[8.5px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
-      <p className="mt-0.5 truncate text-[11.5px] font-semibold text-ink">{value}</p>
+      <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
+      <p className="mt-0.5 truncate text-[14px] font-semibold text-ink">{value}</p>
     </div>
   );
 }

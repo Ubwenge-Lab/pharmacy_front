@@ -94,8 +94,8 @@ export default function PatientAccountActions() {
   return (
     <Panel className="space-y-3 p-3">
       <div>
-        <p className="text-[12.5px] font-semibold text-ink">{t('profile2.yourData', 'Your data')}</p>
-        <p className="text-[11px] text-muted">
+        <p className="text-[14px] font-semibold text-ink">{t('profile2.yourData', 'Your data')}</p>
+        <p className="text-[12px] text-muted">
           {t(
             'profile2.yourDataNote',
             'Download a copy of your account, profile, appointments, orders, prescriptions and invoices. Deleting your account is permanent.',

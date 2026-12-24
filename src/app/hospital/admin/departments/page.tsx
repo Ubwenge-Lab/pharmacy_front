@@ -61,7 +61,7 @@ export default function HospitalAdminDepartmentsPage() {
   });
 
   const columns: Column<Employee>[] = [
-    { key: 'name', header: 'Name', sortValue: (e) => e.name, cell: (e) => <span className="block truncate text-[11.5px] font-semibold text-ink">{e.name}</span> },
+    { key: 'name', header: 'Name', sortValue: (e) => e.name, cell: (e) => <span className="block truncate text-[14px] font-semibold text-ink">{e.name}</span> },
     { key: 'department', header: 'Department', sortValue: (e) => e.department, cell: (e) => <span className="text-muted">{e.department}</span> },
     { key: 'phone', header: 'Phone', cell: (e) => <span className="tabular-nums text-muted">{e.phone || 'Not recorded'}</span> },
     { key: 'availability', header: 'Availability', width: '120px', sortValue: (e) => (e.available ? 1 : 0), cell: (e) => <Pill tone={e.available ? 'action' : 'muted'}>{e.available ? 'Available' : 'Unavailable'}</Pill> },
@@ -76,8 +76,8 @@ export default function HospitalAdminDepartmentsPage() {
       sortValue: (d) => d.name,
       cell: (d) => (
         <span className="block min-w-0">
-          <span className="block truncate text-[11.5px] font-semibold text-ink">{d.name}</span>
-          <span className="block truncate text-[10px] text-muted">{d.head ? `Head: ${d.head}` : 'No head assigned'}</span>
+          <span className="block truncate text-[14px] font-semibold text-ink">{d.name}</span>
+          <span className="block truncate text-[12px] text-muted">{d.head ? `Head: ${d.head}` : 'No head assigned'}</span>
         </span>
       ),
     },
@@ -112,7 +112,7 @@ export default function HospitalAdminDepartmentsPage() {
       />
 
       {error && (
-        <div role="alert" className="flex items-center justify-between gap-3 rounded-tile border border-rule bg-tile px-4 py-3 text-[11.5px] text-ink">
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-tile border border-rule bg-tile px-4 py-3 text-[14px] text-ink">
           Departments did not load.
           <button onClick={load} className={btnGhost}>Try again</button>
         </div>
@@ -121,7 +121,7 @@ export default function HospitalAdminDepartmentsPage() {
       <div className="overflow-hidden rounded-tile border border-rule bg-tile">
         <div className="flex items-center justify-between border-b border-rule px-4 py-2">
           <h2 className="font-display text-[15px] leading-tight tracking-[-0.01em] text-ink">Departments</h2>
-          <span className="text-[10px] tabular-nums text-muted">{departments.length} listed</span>
+          <span className="text-[12px] tabular-nums text-muted">{departments.length} listed</span>
         </div>
         <div className="overflow-x-auto">
           <DataTable
@@ -139,7 +139,7 @@ export default function HospitalAdminDepartmentsPage() {
       <div className="overflow-hidden rounded-tile border border-rule bg-tile">
         <div className="flex items-center justify-between border-b border-rule px-4 py-2">
           <h2 className="font-display text-[15px] leading-tight tracking-[-0.01em] text-ink">Doctors by department</h2>
-          <span className="text-[10px] tabular-nums text-muted">{employees.length} doctors</span>
+          <span className="text-[12px] tabular-nums text-muted">{employees.length} doctors</span>
         </div>
         <div className="grid grid-cols-1 gap-3 border-b border-rule p-4 sm:grid-cols-3">
           <div>

@@ -76,17 +76,17 @@ function Credentials({ pharmacy }: { pharmacy: Pharmacy }) {
   const rows = all.filter(([, value]) => Boolean(value && String(value).trim()));
 
   if (rows.length === 0) {
-    return <span className="text-[10.5px] text-muted/60">Not provided</span>;
+    return <span className="text-[12px] text-muted">Not provided</span>;
   }
 
   return (
     <div className="space-y-0.5">
       {rows.map(([label, value]) => (
         <div key={label} className="flex items-baseline gap-1.5 leading-tight">
-          <span className="w-[22px] shrink-0 text-[8.5px] font-semibold uppercase tracking-[0.05em] text-muted/70">
+          <span className="w-[22px] shrink-0 text-[12px] font-semibold uppercase tracking-[0.05em] text-muted">
             {label}
           </span>
-          <span className="truncate font-mono text-[10.5px] text-muted" title={value}>
+          <span className="truncate font-mono text-[12px] text-muted" title={value}>
             {value}
           </span>
         </div>
@@ -98,8 +98,8 @@ function Credentials({ pharmacy }: { pharmacy: Pharmacy }) {
 function Record({ label, value }: { label: string; value?: string }) {
   return (
     <div className="flex items-baseline justify-between gap-3 border-b border-rule py-1.5 last:border-0">
-      <span className="shrink-0 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</span>
-      <span className="max-w-[62%] break-words text-right text-[12px] text-ink">{value || '\u2014'}</span>
+      <span className="shrink-0 text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</span>
+      <span className="max-w-[62%] break-words text-right text-[14px] text-ink">{value || '\u2014'}</span>
     </div>
   );
 }
@@ -165,7 +165,7 @@ export function PharmaciesScreen({
     return (
       <Panel>
         <div className="p-4">
-          <p className="text-[12px] text-alert">{error}</p>
+          <p className="text-[14px] text-alert">{error}</p>
         </div>
       </Panel>
     );
@@ -178,7 +178,7 @@ export function PharmaciesScreen({
           <h1 className="font-display text-[22px] leading-tight tracking-[-0.02em] text-ink">
             {t('superAdminPages.pharmacyApplications', 'Pharmacy applications')}
           </h1>
-          <p className="mt-0.5 text-[11.5px] text-muted">
+          <p className="mt-0.5 text-[14px] text-muted">
             {t('superAdminPages.reviewVerify', 'Review licences and approve access to the platform.')}
           </p>
         </div>
@@ -193,7 +193,7 @@ export function PharmaciesScreen({
               onChange={(e) => onQueryChange(e.target.value)}
               placeholder="Name, email, RDB, licence"
               aria-label="Search applications"
-              className="h-8 w-[220px] rounded-control border border-rule bg-tile pl-8 pr-2.5 text-[12px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
+              className="h-8 w-[220px] rounded-control border border-rule bg-tile pl-8 pr-2.5 text-[14px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
             />
           </div>
           <Button size="sm" variant="secondary" onClick={onRefresh}>
@@ -207,7 +207,7 @@ export function PharmaciesScreen({
       <Panel className="overflow-hidden">
         {loading ? (
           <div className="flex justify-center py-16">
-            <span className="text-[11.5px] text-muted">Loading applications…</span>
+            <span className="text-[14px] text-muted">Loading applications…</span>
           </div>
         ) : pageRows.length === 0 ? (
           <EmptyState
@@ -246,19 +246,19 @@ export function PharmaciesScreen({
                       <div className="flex items-center gap-2.5">
                         <span
                           aria-hidden
-                          className="font-display grid h-7 w-7 shrink-0 place-items-center rounded-control bg-wash text-[12px] text-action"
+                          className="font-display grid h-7 w-7 shrink-0 place-items-center rounded-control bg-wash text-[14px] text-action"
                         >
                           {p.name?.charAt(0)?.toUpperCase() || 'P'}
                         </span>
                         <div className="min-w-0">
-                          <p className="truncate text-[12.5px] font-semibold text-ink">{p.name || 'Unnamed'}</p>
-                          <p className="truncate text-[10.5px] text-muted">{p.user?.email || '\u2014'}</p>
+                          <p className="truncate text-[14px] font-semibold text-ink">{p.name || 'Unnamed'}</p>
+                          <p className="truncate text-[12px] text-muted">{p.user?.email || '\u2014'}</p>
                         </div>
                       </div>
                     </Td>
                     <Td>
-                      <p className="text-[12px] text-ink">{p.representativeName || '\u2014'}</p>
-                      {p.phone && <p className="text-[10.5px] tabular-nums text-muted">{p.phone}</p>}
+                      <p className="text-[14px] text-ink">{p.representativeName || '\u2014'}</p>
+                      {p.phone && <p className="text-[12px] tabular-nums text-muted">{p.phone}</p>}
                     </Td>
                     <Td>
                       <Credentials pharmacy={p} />
@@ -266,12 +266,12 @@ export function PharmaciesScreen({
                     <Td>
                       <Tag tone={STATUS_TONE[p.status] ?? 'neutral'}>{p.status}</Tag>
                       {p.status === 'REJECTED' && p.rejectionReason && (
-                        <p className="mt-1 max-w-[16ch] truncate text-[10px] text-muted" title={p.rejectionReason}>
+                        <p className="mt-1 max-w-[16ch] truncate text-[12px] text-muted" title={p.rejectionReason}>
                           {p.rejectionReason}
                         </p>
                       )}
                     </Td>
-                    <Td className="whitespace-nowrap text-[11px] tabular-nums text-muted">
+                    <Td className="whitespace-nowrap text-[12px] tabular-nums text-muted">
                       {p.createdAt ? new Date(p.createdAt).toLocaleDateString() : '\u2014'}
                     </Td>
                     <Td className="text-right">
@@ -321,7 +321,7 @@ export function PharmaciesScreen({
               </Button>
             </div>
           ) : (
-            <p className="text-[11px] text-muted">
+            <p className="text-[12px] text-muted">
               This application is already {selected?.status.toLowerCase()}.
             </p>
           )
@@ -332,14 +332,14 @@ export function PharmaciesScreen({
             <div className="flex items-center gap-2">
               <Tag tone={STATUS_TONE[selected.status] ?? 'neutral'}>{selected.status}</Tag>
               {selected.createdAt && (
-                <span className="text-[10.5px] text-muted">
+                <span className="text-[12px] text-muted">
                   submitted {new Date(selected.createdAt).toLocaleDateString()}
                 </span>
               )}
             </div>
 
             <section>
-              <h3 className="mb-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+              <h3 className="mb-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
                 Representative
               </h3>
               <Record label="Name" value={selected.representativeName} />
@@ -349,7 +349,7 @@ export function PharmaciesScreen({
             </section>
 
             <section>
-              <h3 className="mb-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+              <h3 className="mb-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
                 Registration
               </h3>
               <Record label="RDB certificate" value={selected.rdbCertificate} />
@@ -359,10 +359,10 @@ export function PharmaciesScreen({
 
             {selected.status === 'REJECTED' && selected.rejectionReason && (
               <section>
-                <h3 className="mb-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+                <h3 className="mb-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
                   Rejection reason
                 </h3>
-                <p className="rounded-control bg-accent-wash px-2.5 py-2 text-[11.5px] leading-relaxed text-accent">
+                <p className="rounded-control bg-accent-wash px-2.5 py-2 text-[14px] leading-relaxed text-alert">
                   {selected.rejectionReason}
                 </p>
               </section>
@@ -370,7 +370,7 @@ export function PharmaciesScreen({
 
             <button
               onClick={() => onOpenRecord(selected.id)}
-              className="text-[11.5px] font-semibold text-action underline underline-offset-2"
+              className="text-[14px] font-semibold text-action underline underline-offset-2"
             >
               Open the full record
             </button>
@@ -434,7 +434,7 @@ export function PharmaciesScreen({
       >
         <label
           htmlFor="reject-reason"
-          className="block text-[9px] font-semibold uppercase tracking-[0.1em] text-muted"
+          className="block text-[12px] font-semibold uppercase tracking-[0.1em] text-muted"
         >
           Reason
         </label>
@@ -444,7 +444,7 @@ export function PharmaciesScreen({
           onChange={(e) => setReason(e.target.value)}
           rows={4}
           placeholder="e.g. The licence number does not match the RDB certificate."
-          className="mt-1 w-full resize-none rounded-control border border-rule bg-canvas px-2.5 py-2 text-[12px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
+          className="mt-1 w-full resize-none rounded-control border border-rule bg-canvas px-2.5 py-2 text-[14px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
         />
       </Dialog>
     </div>

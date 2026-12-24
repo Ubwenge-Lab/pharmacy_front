@@ -30,7 +30,7 @@ export default function PagingNote({ kind, loaded, total, hasMore, className }: 
         ? t('paging.rxCapped', 'Showing the newest {{loaded}} of {{total}} prescriptions. Counts on this page cover only these.', { loaded, total })
         : t('paging.rxCappedUnknown', 'Showing the newest {{loaded}}+ prescriptions. Counts on this page cover only these.', { loaded });
   return (
-    <p role="note" data-testid="paging-note" className={className ?? 'text-[11px] text-muted'}>
+    <p role="note" data-testid="paging-note" className={className ?? 'text-[12px] text-muted'}>
       {text}
     </p>
   );

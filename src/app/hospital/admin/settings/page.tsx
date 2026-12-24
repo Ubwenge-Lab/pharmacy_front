@@ -158,7 +158,7 @@ export default function HospitalAdminSettingsPage() {
       />
 
       {profileError && (
-        <div role="alert" className="rounded-tile border border-rule bg-tile px-4 py-3 text-[11.5px] text-accent">
+        <div role="alert" className="rounded-tile border border-rule bg-tile px-4 py-3 text-[14px] text-alert">
           The hospital profile did not load. Check your connection and refresh.
         </div>
       )}
@@ -195,7 +195,7 @@ export default function HospitalAdminSettingsPage() {
             </div>
           )}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-3">
-            <p className="text-[10px] text-muted">The sign-in email belongs to your account and is changed from your profile, not here.</p>
+            <p className="text-[12px] text-muted">The sign-in email belongs to your account and is changed from your profile, not here.</p>
             <button onClick={saveProfile} disabled={saving || profileLoading || !dirty} className={btnPrimary}>
               {saving ? 'Saving...' : 'Save changes'}
             </button>
@@ -206,7 +206,7 @@ export default function HospitalAdminSettingsPage() {
       {tab === 'fees' && (
         <>
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] text-muted">What the hospital charges for each service.</p>
+            <p className="text-[12px] text-muted">What the hospital charges for each service.</p>
             <button onClick={() => setFeeOpen(true)} className={btnPrimary}>+ Add service</button>
           </div>
           {tableShell(
@@ -226,7 +226,7 @@ export default function HospitalAdminSettingsPage() {
       {tab === 'announcements' && (
         <>
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] text-muted">Notices every staff member sees.</p>
+            <p className="text-[12px] text-muted">Notices every staff member sees.</p>
             <button onClick={() => setAnnOpen(true)} className={btnPrimary}>+ New announcement</button>
           </div>
           <Panel className="overflow-hidden p-0">
@@ -234,8 +234,8 @@ export default function HospitalAdminSettingsPage() {
               <div className="p-4"><div className="h-9 animate-pulse rounded-control bg-canvas" /></div>
             ) : announcements.length === 0 ? (
               <div className="p-8 text-center">
-                <p className="text-[12.5px] font-semibold text-ink">No announcements yet.</p>
-                <p className="mt-1 text-[11px] text-muted">Publish one and staff will see it on their dashboards.</p>
+                <p className="text-[14px] font-semibold text-ink">No announcements yet.</p>
+                <p className="mt-1 text-[12px] text-muted">Publish one and staff will see it on their dashboards.</p>
               </div>
             ) : (
               <ul className="divide-y divide-rule">
@@ -243,10 +243,10 @@ export default function HospitalAdminSettingsPage() {
                   <li key={a.id} className="px-4 py-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <Pill tone={a.type === 'Urgent' ? 'accent' : a.type === 'Formal' ? 'amber' : 'muted'}>{a.type}</Pill>
-                      <p className="text-[12px] font-semibold text-ink">{a.title}</p>
-                      <span className="ml-auto text-[10px] text-muted">{formatDate(a)}</span>
+                      <p className="text-[14px] font-semibold text-ink">{a.title}</p>
+                      <span className="ml-auto text-[12px] text-muted">{formatDate(a)}</span>
                     </div>
-                    {a.message && <p className="mt-1 text-[11px] leading-relaxed text-muted">{a.message}</p>}
+                    {a.message && <p className="mt-1 text-[12px] leading-relaxed text-muted">{a.message}</p>}
                   </li>
                 ))}
               </ul>
@@ -258,7 +258,7 @@ export default function HospitalAdminSettingsPage() {
 
       {tab === 'departments' && (
         <>
-          <p className="text-[11px] text-muted">Departments follow your doctors&apos; specialties. There is no separate department record to add; register a doctor with a specialty and the department appears.</p>
+          <p className="text-[12px] text-muted">Departments follow your doctors&apos; specialties. There is no separate department record to add; register a doctor with a specialty and the department appears.</p>
           {tableShell(
             <DataTable
               columns={deptColumns}

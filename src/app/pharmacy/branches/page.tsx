@@ -173,9 +173,9 @@ export default function BranchManagementPage() {
   if (error) {
     return (
       <div className="rounded-tile border border-rule bg-tile p-6">
-        <p className="text-[13px] font-semibold text-ink">Branches did not load.</p>
-        <p className="mt-1 text-[11.5px] text-muted">{error}</p>
-        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action">
+        <p className="text-[14px] font-semibold text-ink">Branches did not load.</p>
+        <p className="mt-1 text-[14px] text-muted">{error}</p>
+        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action">
           Try again
         </button>
       </div>
@@ -188,7 +188,7 @@ export default function BranchManagementPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-baseline gap-3">
             <h1 className="font-display text-[24px] tracking-[-0.02em] text-ink">Branch Management</h1>
-            <span className="text-[11px] text-muted">
+            <span className="text-[12px] text-muted">
               {branches.length} branches · {branches.filter((b) => statusOf(b) === 'APPROVED').length} approved
             </span>
           </div>
@@ -199,10 +199,10 @@ export default function BranchManagementPage() {
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search branch…"
-                className="w-[200px] rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[11.5px] text-ink placeholder:text-muted/70"
+                className="w-[200px] rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[14px] text-ink placeholder:text-muted"
               />
             </label>
-            <Link href="/pharmacy/branches/new" className="rounded-control bg-action px-3 py-1.5 text-[11.5px] font-semibold text-white">
+            <Link href="/pharmacy/branches/new" className="rounded-control bg-action px-3 py-1.5 text-[14px] font-semibold text-white">
               + Add branch
             </Link>
           </div>
@@ -225,11 +225,11 @@ export default function BranchManagementPage() {
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+                    <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
                       {branch.name.split(' - ').slice(-1)[0] ?? branch.name}
                     </span>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[9px] font-semibold ${
+                      className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${
                         statusOf(branch) === 'APPROVED' ? 'bg-wash text-action' : 'bg-canvas text-muted'
                       }`}
                     >
@@ -237,26 +237,26 @@ export default function BranchManagementPage() {
                     </span>
                   </div>
                   <p className="mt-1 font-display text-[15px] leading-snug text-ink">{branch.name}</p>
-                  <p className="mt-0.5 text-[10.5px] text-muted">{branch.address ?? 'No address recorded'}</p>
+                  <p className="mt-0.5 text-[12px] text-muted">{branch.address ?? 'No address recorded'}</p>
 
                   <div className="mt-3 grid grid-cols-3 gap-2 border-t border-rule pt-2">
                     <div>
-                      <p className="text-[8px] font-semibold uppercase tracking-[0.1em] text-muted">Takings</p>
-                      <p className="text-[11.5px] font-semibold tabular-nums text-ink">{formatCurrency(row?.takings ?? 0)}</p>
-                      <p className="text-[9px] text-muted">{row?.orders ?? 0} today</p>
+                      <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">Takings</p>
+                      <p className="text-[14px] font-semibold tabular-nums text-ink">{formatCurrency(row?.takings ?? 0)}</p>
+                      <p className="text-[12px] text-muted">{row?.orders ?? 0} today</p>
                     </div>
                     <div>
-                      <p className="text-[8px] font-semibold uppercase tracking-[0.1em] text-muted">Orders</p>
-                      <p className="text-[11.5px] font-semibold tabular-nums text-ink">{countLabel(row?.waiting ?? 0, more)}</p>
-                      <p className="text-[9px] text-muted">waiting</p>
+                      <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">Orders</p>
+                      <p className="text-[14px] font-semibold tabular-nums text-ink">{countLabel(row?.waiting ?? 0, more)}</p>
+                      <p className="text-[12px] text-muted">waiting</p>
                     </div>
                     <div>
-                      <p className="text-[8px] font-semibold uppercase tracking-[0.1em] text-muted">Staff</p>
-                      <p className="text-[11.5px] font-semibold tabular-nums text-ink">{branch.staff?.length ?? 0}</p>
-                      <p className="text-[9px] text-muted">on record</p>
+                      <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">Staff</p>
+                      <p className="text-[14px] font-semibold tabular-nums text-ink">{branch.staff?.length ?? 0}</p>
+                      <p className="text-[12px] text-muted">on record</p>
                     </div>
                   </div>
-                  <p className="mt-2 truncate text-[10px] text-muted">{branch.manager?.email ?? branch.branchManagerEmail ?? 'No manager'}</p>
+                  <p className="mt-2 truncate text-[12px] text-muted">{branch.manager?.email ?? branch.branchManagerEmail ?? 'No manager'}</p>
                 </button>
               );
             })}
@@ -268,9 +268,9 @@ export default function BranchManagementPage() {
             <div className="flex items-baseline justify-between">
               <div>
                 <p className="font-display text-[14px] text-ink">Today&apos;s branch comparison</p>
-                <p className="text-[10px] text-muted">Live shift performance across Kigali locations</p>
+                <p className="text-[12px] text-muted">Live shift performance across Kigali locations</p>
               </div>
-              <span className="rounded-full bg-canvas px-2 py-0.5 text-[8.5px] font-semibold uppercase tracking-[0.1em] text-muted">
+              <span className="rounded-full bg-canvas px-2 py-0.5 text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">
                 {new Date().getHours() < 17 ? 'Day shift' : 'Evening shift'}
               </span>
             </div>
@@ -278,9 +278,9 @@ export default function BranchManagementPage() {
             <table className="mt-3 w-full">
               <thead>
                 <tr>
-                  <th className="pb-2 text-left text-[8.5px] font-semibold uppercase tracking-[0.1em] text-muted">Metric</th>
+                  <th className="pb-2 text-left text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">Metric</th>
                   {visible.map((branch) => (
-                    <th key={branch.id} className="pb-2 text-right text-[8.5px] font-semibold uppercase tracking-[0.1em] text-muted">
+                    <th key={branch.id} className="pb-2 text-right text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">
                       {branch.name.split(' - ').slice(-1)[0]?.replace(' Branch', '') ?? 'Branch'}
                     </th>
                   ))}
@@ -296,9 +296,9 @@ export default function BranchManagementPage() {
                   ['Staff on record', (_row: unknown, branch: BranchDetail) => String(branch.staff?.length ?? 0)],
                 ].map(([label, read]) => (
                   <tr key={label as string} className="border-t border-rule">
-                    <td className="py-2 text-[11px] text-muted">{label as string}</td>
+                    <td className="py-2 text-[12px] text-muted">{label as string}</td>
                     {visible.map((branch) => (
-                      <td key={branch.id} className="py-2 text-right text-[11px] tabular-nums text-ink">
+                      <td key={branch.id} className="py-2 text-right text-[12px] tabular-nums text-ink">
                         {(read as (row: unknown, branch: BranchDetail) => string)(stats.get(branch.id), branch)}
                       </td>
                     ))}
@@ -312,9 +312,9 @@ export default function BranchManagementPage() {
             <div className="flex items-baseline justify-between">
               <div>
                 <p className="font-display text-[14px] text-ink">Coverage</p>
-                <p className="text-[10px] text-muted">{branches.length} locations</p>
+                <p className="text-[12px] text-muted">{branches.length} locations</p>
               </div>
-              <Link href="/pharmacy/map" className="text-[10.5px] font-semibold text-action">
+              <Link href="/pharmacy/map" className="text-[12px] font-semibold text-action">
                 Open map
               </Link>
             </div>
@@ -332,13 +332,13 @@ export default function BranchManagementPage() {
                 ))}
               </svg>
               {points.length === 0 && (
-                <p className="absolute inset-0 grid place-items-center px-6 text-center text-[10.5px] text-muted">
+                <p className="absolute inset-0 grid place-items-center px-6 text-center text-[12px] text-muted">
                   No coordinates recorded for these branches.
                 </p>
               )}
             </div>
 
-            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[9.5px] text-muted">
+            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-muted">
               {points.map((point) => (
                 <span key={point.id} className="truncate">
                   <b className="text-ink">{point.name.split(' - ').slice(-1)[0]?.replace(' Branch', '')}</b> ·{' '}
@@ -350,8 +350,8 @@ export default function BranchManagementPage() {
           </section>
         </div>
 
-        <PagingNote kind="orders" loaded={orders.length} total={data?.ordersTotal ?? orders.length} hasMore={more} className="text-[10.5px] text-muted" />
-        <p className="text-[10px] text-muted">
+        <PagingNote kind="orders" loaded={orders.length} total={data?.ordersTotal ?? orders.length} hasMore={more} className="text-[12px] text-muted" />
+        <p className="text-[12px] text-muted">
           {formatCurrency(totals.takings)} taken today · {countLabel(totals.waiting, more)} orders waiting · {totals.low} stock lines low or out.
         </p>
       </div>
@@ -367,13 +367,13 @@ export default function BranchManagementPage() {
             <div className="flex flex-col gap-2">
               <Link
                 href={`/pharmacy/branches/${active.id}`}
-                className="rounded-control bg-action px-3 py-1.5 text-center text-[11.5px] font-semibold text-white"
+                className="rounded-control bg-action px-3 py-1.5 text-center text-[14px] font-semibold text-white"
               >
                 Open full branch page
               </Link>
               <Link
                 href="/pharmacy/map"
-                className="rounded-control border border-rule px-3 py-1.5 text-center text-[11.5px] font-semibold text-action"
+                className="rounded-control border border-rule px-3 py-1.5 text-center text-[14px] font-semibold text-action"
               >
                 View on branch map
               </Link>
@@ -392,18 +392,18 @@ export default function BranchManagementPage() {
             </div>
 
             <div className="border-t border-rule pt-3">
-              <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Coordinates</p>
-              <p className="mt-1 text-[11px] tabular-nums text-ink">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Coordinates</p>
+              <p className="mt-1 text-[12px] tabular-nums text-ink">
                 {active.latitude !== undefined ? Number(active.latitude).toFixed(3) : '—'}, {active.longitude !== undefined ? Number(active.longitude).toFixed(3) : '—'}
               </p>
             </div>
 
             <div className="border-t border-rule pt-3">
-              <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Staff on record</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Staff on record</p>
               {active.staff && active.staff.length > 0 ? (
                 <div className="mt-1 flex flex-col gap-1">
                   {active.staff.map((person) => (
-                    <div key={person.id} className="flex items-baseline justify-between gap-2 text-[11px]">
+                    <div key={person.id} className="flex items-baseline justify-between gap-2 text-[12px]">
                       <span className="truncate text-ink">
                         {[person.firstName, person.lastName].filter(Boolean).join(' ') || 'Staff member'}
                       </span>
@@ -412,9 +412,9 @@ export default function BranchManagementPage() {
                   ))}
                 </div>
               ) : (
-                <p className="mt-1 text-[11px] text-muted">No staff recorded on this branch.</p>
+                <p className="mt-1 text-[12px] text-muted">No staff recorded on this branch.</p>
               )}
-              <p className="mt-2 text-[9.5px] leading-snug text-muted">
+              <p className="mt-2 text-[12px] leading-snug text-muted">
                 Who is currently clocked in is recorded per person, not aggregated by branch — so this lists the roster, not the shift.
               </p>
             </div>
@@ -428,15 +428,15 @@ export default function BranchManagementPage() {
 function Field({ label, value, badge }: { label: string; value: string; badge?: boolean }) {
   return (
     <div className="min-w-0">
-      <p className="text-[8.5px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
+      <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
       {badge ? (
         <p className="mt-0.5">
-          <span className={`inline-block rounded-full px-2 py-0.5 text-[9px] font-semibold ${value === 'approved' ? 'bg-wash text-action' : 'bg-canvas text-muted'}`}>
+          <span className={`inline-block rounded-full px-2 py-0.5 text-[12px] font-semibold ${value === 'approved' ? 'bg-wash text-action' : 'bg-canvas text-muted'}`}>
             {value}
           </span>
         </p>
       ) : (
-        <p className="mt-0.5 truncate text-[11.5px] font-semibold text-ink">{value}</p>
+        <p className="mt-0.5 truncate text-[14px] font-semibold text-ink">{value}</p>
       )}
     </div>
   );

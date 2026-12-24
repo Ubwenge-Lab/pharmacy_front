@@ -226,7 +226,7 @@ export default function HospitalDoctorPrescriptionPage() {
   className="w-full text-left px-3 py-2.5 rounded-control transition-all flex items-center gap-2.5"
   style={isActive ? { background: 'var(--color-wash)', color: 'var(--color-action)', boxShadow: 'inset 2px 0 0 var(--color-action)' } : { color: NAVY }}
   >
-  <span className="w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-[10px] font-bold"
+  <span className="w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-[12px] font-bold"
   style={{ background: isActive ? 'var(--color-tile)' : 'var(--color-rule)', color: isActive ? 'var(--color-action)' : NAVY }}>
   {p.firstName[0]}{p.lastName[0]}
   </span>
@@ -314,7 +314,7 @@ export default function HospitalDoctorPrescriptionPage() {
   <span className="text-xs font-semibold text-muted">Medication</span>
   </div>
   {medications.length > 1 && (
-  <button type="button" onClick={() => removeMed(med.key)} className="text-accent hover:text-accent">
+  <button type="button" onClick={() => removeMed(med.key)} className="text-alert hover:text-alert">
   <Trash2 size={13} />
   </button>
   )}
@@ -393,7 +393,7 @@ export default function HospitalDoctorPrescriptionPage() {
   placeholder={t('hospital.lineInstructionsPlaceholder', 'e.g. Take after meals. Finish the full course.')}
   className="w-full px-3 py-1.5 text-xs border border-rule rounded-control focus:outline-none focus:ring-1 focus:ring-action/30"
   />
-  <p className="text-[11px] text-muted text-right mt-0.5" aria-live="polite" data-testid={`instructions-count-${med.key}`}>
+  <p className="text-[12px] text-muted text-right mt-0.5" aria-live="polite" data-testid={`instructions-count-${med.key}`}>
   {med.instructions.length}/{INSTRUCTIONS_MAX}
   </p>
   </div>

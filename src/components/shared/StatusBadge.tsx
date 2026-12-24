@@ -63,7 +63,7 @@ export default function StatusBadge({
   className = '',
 }: StatusBadgeProps) {
   const style = STATUS_STYLES[status] ?? DEFAULT_STYLE;
-  const sizeClasses = size === 'md' ? 'px-3 py-1 text-[14px]' : 'px-2.5 py-0.5 text-[12px]';
+  const sizeClasses = size === 'md' ? 'px-3 py-1 text-[14px]' : 'px-2.5 py-0.5 text-[14px]';
   const displayLabel = label ?? String(status).replace(/_/g, ' ').toLowerCase();
 
   return (

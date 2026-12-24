@@ -75,7 +75,7 @@ function TriageForm({ row, next, onNext, onSaved }: {
         <div className="min-w-0">
           <p className={label}>Recording for</p>
           <h2 className="mt-0.5 truncate font-display text-[19px] leading-tight text-ink">{row.name}</h2>
-          <p className="mt-0.5 text-[11px] text-muted">{row.doctor} - {row.department}{row.waitTime ? ` - ${row.waitTime}` : ''}</p>
+          <p className="mt-0.5 text-[12px] text-muted">{row.doctor} - {row.department}{row.waitTime ? ` - ${row.waitTime}` : ''}</p>
         </div>
         <Pill tone="amber">{row.status === 'IN_TRIAGE' ? 'In triage' : 'Arrived'}</Pill>
       </div>
@@ -98,7 +98,7 @@ function TriageForm({ row, next, onNext, onSaved }: {
         <label htmlFor="tv-notes" className={label}>Notes</label>
         <textarea id="tv-notes" rows={2} value={vitals.notes} onChange={(e) => set('notes')(e.target.value)} placeholder="Triage observations" className={`${field} resize-none`} />
       </div>
-      {error && <p role="alert" className="mt-2 text-[11px] text-accent">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-[12px] text-alert">{error}</p>}
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-3">
         <button onClick={save} disabled={saving} className={btnPrimary}>{saving ? 'Saving...' : 'Save vitals and send to doctor'}</button>
@@ -159,16 +159,16 @@ function TriageContent() {
             <p className={label}>Today&apos;s queue</p>
           </div>
           {loading ? (
-            <p className="px-3 py-6 text-center text-[11px] text-muted">Loading queue...</p>
+            <p className="px-3 py-6 text-center text-[12px] text-muted">Loading queue...</p>
           ) : error ? (
             <div className="px-3 py-6 text-center">
-              <p className="text-[11.5px] text-ink">The queue did not load.</p>
+              <p className="text-[14px] text-ink">The queue did not load.</p>
               <button onClick={load} className={`${btnGhost} mt-2`}>Try again</button>
             </div>
           ) : rows.length === 0 ? (
             <div className="px-3 py-6 text-center">
-              <p className="text-[12px] font-semibold text-ink">No one is waiting for triage.</p>
-              <p className="mt-1 text-[11px] text-muted">Patients appear here once reception checks them in.</p>
+              <p className="text-[14px] font-semibold text-ink">No one is waiting for triage.</p>
+              <p className="mt-1 text-[12px] text-muted">Patients appear here once reception checks them in.</p>
             </div>
           ) : (
             <ul className="divide-y divide-rule">
@@ -179,10 +179,10 @@ function TriageContent() {
                     className={`flex min-h-[44px] w-full items-center justify-between gap-2 px-3 py-2 text-left sm:min-h-0 ${r.appointmentId === selectedId ? 'bg-wash' : 'hover:bg-canvas'}`}
                   >
                     <span className="min-w-0">
-                      <span className="block truncate text-[12px] font-semibold text-ink">{r.name}</span>
-                      <span className="block truncate text-[10px] text-muted">{r.doctor}</span>
+                      <span className="block truncate text-[14px] font-semibold text-ink">{r.name}</span>
+                      <span className="block truncate text-[12px] text-muted">{r.doctor}</span>
                     </span>
-                    <span className="shrink-0 text-[10px] tabular-nums text-muted">{r.waitTime}</span>
+                    <span className="shrink-0 text-[12px] tabular-nums text-muted">{r.waitTime}</span>
                   </button>
                 </li>
               ))}
@@ -196,8 +196,8 @@ function TriageContent() {
             <TriageForm row={selected} next={nextRow} onNext={pick} onSaved={load} />
           ) : (
             <Panel className="p-8 text-center">
-              <p className="text-[12.5px] font-semibold text-ink">{loading ? 'Loading...' : 'Select a patient to begin'}</p>
-              <p className="mt-1 text-[11px] text-muted">Vitals recorded here appear on the doctor&apos;s consultation file.</p>
+              <p className="text-[14px] font-semibold text-ink">{loading ? 'Loading...' : 'Select a patient to begin'}</p>
+              <p className="mt-1 text-[12px] text-muted">Vitals recorded here appear on the doctor&apos;s consultation file.</p>
             </Panel>
           )}
         </div>
@@ -208,7 +208,7 @@ function TriageContent() {
 
 export default function OutpatientTriagePage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-[11px] text-muted">Loading triage...</div>}>
+    <Suspense fallback={<div className="p-8 text-center text-[12px] text-muted">Loading triage...</div>}>
       <TriageContent />
     </Suspense>
   );

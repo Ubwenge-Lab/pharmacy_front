@@ -33,9 +33,9 @@ function AppointmentMeta({ item }: { item: PatientAppointment }) {
   const tag = tagTone(item.status);
   return (
     <div className="min-w-0">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{when.weekday}</p>
+      <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{when.weekday}</p>
       <p className="mt-0.5 font-display text-[20px] leading-tight tracking-[-0.01em] text-ink tabular-nums">{when.time}</p>
-      <p className="text-[11.5px] text-muted tabular-nums">{when.day}</p>
+      <p className="text-[14px] text-muted tabular-nums">{when.day}</p>
       <div className="mt-2"><Tag tone={tag.tone} className={tag.className}>{appointmentStatusLabel(item.status)}</Tag></div>
     </div>
   );
@@ -132,7 +132,7 @@ export default function PatientAppointmentsPage() {
           <Panel>
             <PanelHeader title="Upcoming" />
             {upcoming.length === 0 ? (
-              <div className="px-4 py-5 text-[12px] text-muted">
+              <div className="px-4 py-5 text-[14px] text-muted">
                 Nothing booked yet.{' '}
                 <button type="button" className="font-semibold text-action underline-offset-2 hover:underline" onClick={() => setBookOpen(true)}>
                   Book an appointment
@@ -144,10 +144,10 @@ export default function PatientAppointmentsPage() {
                   <li key={a.id} className="grid grid-cols-[104px_minmax(0,1fr)_auto] items-start gap-4 px-4 py-4">
                     <AppointmentMeta item={a} />
                     <div className="min-w-0">
-                      <p className="text-[13px] font-semibold text-ink">{doctorDisplayName(a)}</p>
-                      {a.doctor?.specialization && <p className="text-[11.5px] text-muted">{a.doctor.specialization}</p>}
-                      <p className="mt-1 text-[11.5px] text-muted">{a.hospital?.name ?? 'Hospital'}{a.hospital?.address ? ` · ${a.hospital.address}` : ''}</p>
-                      {a.reason && <p className="mt-1.5 max-w-[60ch] text-[12px] text-ink">{a.reason}</p>}
+                      <p className="text-[14px] font-semibold text-ink">{doctorDisplayName(a)}</p>
+                      {a.doctor?.specialization && <p className="text-[14px] text-muted">{a.doctor.specialization}</p>}
+                      <p className="mt-1 text-[14px] text-muted">{a.hospital?.name ?? 'Hospital'}{a.hospital?.address ? ` · ${a.hospital.address}` : ''}</p>
+                      {a.reason && <p className="mt-1.5 max-w-[60ch] text-[14px] text-ink">{a.reason}</p>}
                     </div>
                     {canCancel(a) && (
                       <Button variant="quiet" size="sm" onClick={() => setCancelTarget(a)}>Cancel</Button>
@@ -166,10 +166,10 @@ export default function PatientAppointmentsPage() {
                   <li key={a.id} className="grid grid-cols-[104px_minmax(0,1fr)] items-start gap-4 px-4 py-4">
                     <AppointmentMeta item={a} />
                     <div className="min-w-0">
-                      <p className="text-[13px] font-semibold text-ink">{doctorDisplayName(a)}</p>
-                      {a.doctor?.specialization && <p className="text-[11.5px] text-muted">{a.doctor.specialization}</p>}
-                      <p className="mt-1 text-[11.5px] text-muted">{a.hospital?.name ?? 'Hospital'}</p>
-                      {a.reason && <p className="mt-1.5 max-w-[60ch] text-[12px] text-muted">{a.reason}</p>}
+                      <p className="text-[14px] font-semibold text-ink">{doctorDisplayName(a)}</p>
+                      {a.doctor?.specialization && <p className="text-[14px] text-muted">{a.doctor.specialization}</p>}
+                      <p className="mt-1 text-[14px] text-muted">{a.hospital?.name ?? 'Hospital'}</p>
+                      {a.reason && <p className="mt-1.5 max-w-[60ch] text-[14px] text-muted">{a.reason}</p>}
                     </div>
                   </li>
                 ))}
@@ -177,7 +177,7 @@ export default function PatientAppointmentsPage() {
             </Panel>
           )}
 
-          <p className="pt-1 text-center font-mono text-[10.5px] text-muted">
+          <p className="pt-1 text-center font-mono text-[12px] text-muted">
             End of appointments · {list.length} of {list.length}
           </p>
         </>

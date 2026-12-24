@@ -38,7 +38,7 @@ interface Prescription {
 }
 
 const TONE: Record<string, string> = {
-  PENDING: 'bg-accent-wash text-accent',
+  PENDING: 'bg-accent-wash text-alert',
   APPROVED: 'bg-wash text-action',
   REJECTED: 'bg-canvas text-muted',
 };
@@ -136,9 +136,9 @@ function PrescriptionsInner() {
   if (error) {
     return (
       <div className="rounded-tile border border-rule bg-tile p-6">
-        <p className="text-[13px] font-semibold text-ink">Prescriptions did not load.</p>
-        <p className="mt-1 text-[11.5px] text-muted">{error}</p>
-        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action">
+        <p className="text-[14px] font-semibold text-ink">Prescriptions did not load.</p>
+        <p className="mt-1 text-[14px] text-muted">{error}</p>
+        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action">
           Try again
         </button>
       </div>
@@ -150,7 +150,7 @@ function PrescriptionsInner() {
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
         <div className="flex flex-wrap items-baseline gap-3">
           <h1 className="font-display text-[24px] tracking-[-0.02em] text-ink">Prescriptions</h1>
-          <span className="text-[11px] text-muted">
+          <span className="text-[12px] text-muted">
             {countLabel(prescriptions.filter((rx) => rx.status === 'PENDING').length, hasMore)} pending · {hasMore ? total : prescriptions.length} on file
           </span>
         </div>
@@ -161,7 +161,7 @@ function PrescriptionsInner() {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search patient or file…"
-              className="w-[210px] rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[11.5px] text-ink placeholder:text-muted/70"
+              className="w-[210px] rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[14px] text-ink placeholder:text-muted"
             />
           </label>
           <div className="flex overflow-hidden rounded-control border border-rule">
@@ -169,7 +169,7 @@ function PrescriptionsInner() {
               <button
                 key={value}
                 onClick={() => setTab(value)}
-                className={`px-2.5 py-1.5 text-[11px] ${tab === value ? 'bg-wash font-semibold text-action' : 'text-muted'}`}
+                className={`px-2.5 py-1.5 text-[12px] ${tab === value ? 'bg-wash font-semibold text-action' : 'text-muted'}`}
               >
                 {value === 'open' ? 'Pending' : 'All'}
               </button>
@@ -184,12 +184,12 @@ function PrescriptionsInner() {
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[268px_minmax(0,1fr)_248px]">
         <section className={`flex min-h-0 flex-col overflow-hidden rounded-tile border border-rule bg-tile ${selected ? 'hidden lg:flex' : ''}`}>
           <div className="flex items-baseline justify-between border-b border-rule px-3 py-2">
-            <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">Queue</span>
-            <span className="text-[10px] tabular-nums text-muted">{visible.length}</span>
+            <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Queue</span>
+            <span className="text-[12px] tabular-nums text-muted">{visible.length}</span>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
             {!loading && visible.length === 0 && (
-              <p className="px-3 py-6 text-[11.5px] leading-relaxed text-muted">
+              <p className="px-3 py-6 text-[14px] leading-relaxed text-muted">
                 No prescriptions on this branch{tab === 'open' ? ' are pending' : ''}.
               </p>
             )}
@@ -205,18 +205,18 @@ function PrescriptionsInner() {
                 >
                   {active && <span className="absolute inset-y-0 left-0 w-[2px] bg-action" aria-hidden />}
                   <span className="flex items-baseline justify-between gap-2">
-                    <span className="font-display text-[11.5px] text-ink">{ref(rx)}</span>
-                    <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${TONE[rx.status] ?? 'bg-canvas text-muted'}`}>
+                    <span className="font-display text-[14px] text-ink">{ref(rx)}</span>
+                    <span className={`rounded-full px-1.5 py-0.5 text-[12px] font-semibold ${TONE[rx.status] ?? 'bg-canvas text-muted'}`}>
                       {human(rx.status)}
                     </span>
                   </span>
                   <span className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-[11px] text-ink">
+                    <span className="truncate text-[12px] text-ink">
                       {[rx.patient?.firstName, rx.patient?.lastName].filter(Boolean).join(' ') || 'Patient not attached'}
                     </span>
-                    <span className="shrink-0 text-[9.5px] tabular-nums text-muted">{ageOf(rx.createdAt)}</span>
+                    <span className="shrink-0 text-[12px] tabular-nums text-muted">{ageOf(rx.createdAt)}</span>
                   </span>
-                  <span className="truncate text-[10px] text-muted">{rx.fileName ?? 'No file attached'}</span>
+                  <span className="truncate text-[12px] text-muted">{rx.fileName ?? 'No file attached'}</span>
                 </button>
               );
             })}
@@ -227,8 +227,8 @@ function PrescriptionsInner() {
         <section className={`min-h-0 overflow-y-auto rounded-tile border border-rule bg-tile ${selected ? '' : 'hidden lg:block'}`}>
           {!selected ? (
             <div className="p-8 text-center">
-              <p className="text-[13px] font-semibold text-ink">Pick a prescription.</p>
-              <p className="mx-auto mt-1 max-w-[40ch] text-[11.5px] leading-relaxed text-muted">The scan and its transcription open here.</p>
+              <p className="text-[14px] font-semibold text-ink">Pick a prescription.</p>
+              <p className="mx-auto mt-1 max-w-[40ch] text-[14px] leading-relaxed text-muted">The scan and its transcription open here.</p>
             </div>
           ) : (
             <div className="flex min-h-full flex-col">
@@ -236,42 +236,42 @@ function PrescriptionsInner() {
                 <div className="min-w-0">
                   <button
                     onClick={() => router.replace('/staff/prescriptions', { scroll: false })}
-                    className="mb-1 flex items-center gap-1 text-[10.5px] text-muted lg:hidden"
+                    className="mb-1 flex items-center gap-1 text-[12px] text-muted lg:hidden"
                   >
                     <ArrowLeftIcon className="h-3 w-3" aria-hidden /> Back to queue
                   </button>
                   <p className="font-display text-[26px] leading-none tracking-[-0.02em] text-ink">{ref(selected)}</p>
-                  <p className="mt-1 text-[11px] text-muted">
+                  <p className="mt-1 text-[12px] text-muted">
                     {human(selected.status)} · uploaded {ageOf(selected.createdAt)} ago
                   </p>
                 </div>
-                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${TONE[selected.status] ?? 'bg-canvas text-muted'}`}>
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[12px] font-semibold ${TONE[selected.status] ?? 'bg-canvas text-muted'}`}>
                   {human(selected.status)}
                 </span>
               </div>
 
               <div className="mx-5 mb-3 grid grid-cols-1 gap-4 rounded-control border border-rule bg-canvas/40 px-4 py-3 sm:grid-cols-2">
                 <div>
-                  <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Patient</p>
-                  <p className="mt-1 text-[12px] font-semibold text-ink">
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Patient</p>
+                  <p className="mt-1 text-[14px] font-semibold text-ink">
                     {[selected.patient?.firstName, selected.patient?.lastName].filter(Boolean).join(' ') || 'Not attached'}
                   </p>
-                  <p className="text-[11px] text-muted">{selected.patient?.mrn ?? selected.patient?.phone ?? 'No identifier'}</p>
+                  <p className="text-[12px] text-muted">{selected.patient?.mrn ?? selected.patient?.phone ?? 'No identifier'}</p>
                 </div>
                 <div>
-                  <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Prescriber</p>
-                  <p className="mt-1 text-[12px] font-semibold text-ink">
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Prescriber</p>
+                  <p className="mt-1 text-[14px] font-semibold text-ink">
                     {[selected.doctor?.firstName, selected.doctor?.lastName].filter(Boolean).join(' ') || 'Not recorded'}
                   </p>
-                  <p className="text-[11px] text-muted">{selected.diagnosis ?? 'No diagnosis recorded'}</p>
+                  <p className="text-[12px] text-muted">{selected.diagnosis ?? 'No diagnosis recorded'}</p>
                 </div>
               </div>
 
               <div className="mx-5 mb-3 flex-1 overflow-hidden rounded-control border border-rule">
                 <div className="flex items-center justify-between border-b border-rule bg-canvas/50 px-3 py-1.5">
-                  <span className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Scan</span>
+                  <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Scan</span>
                   {selected.fileUrl && (
-                    <a href={selected.fileUrl} target="_blank" rel="noreferrer" className="text-[10.5px] font-semibold text-action underline">
+                    <a href={selected.fileUrl} target="_blank" rel="noreferrer" className="text-[12px] font-semibold text-action underline">
                       Open in new tab
                     </a>
                   )}
@@ -279,11 +279,11 @@ function PrescriptionsInner() {
                 {selected.fileUrl && !scanFailed ? (
                   isPdf ? (
                     <div className="flex flex-col items-center justify-center gap-2 px-4 py-10 text-center">
-                      <span className="grid h-10 w-10 place-items-center rounded-control border border-rule text-[10px] font-semibold text-muted">
+                      <span className="grid h-10 w-10 place-items-center rounded-control border border-rule text-[12px] font-semibold text-muted">
                         PDF
                       </span>
-                      <p className="text-[12px] font-semibold text-ink">{selected.fileName ?? 'Prescription scan'}</p>
-                      <p className="max-w-[42ch] text-[11px] leading-relaxed text-muted">
+                      <p className="text-[14px] font-semibold text-ink">{selected.fileName ?? 'Prescription scan'}</p>
+                      <p className="max-w-[42ch] text-[12px] leading-relaxed text-muted">
                         PDFs are opened in a new tab: an embedded frame cannot tell you when the file is missing, and a
                         grey box is worse than a link.
                       </p>
@@ -291,7 +291,7 @@ function PrescriptionsInner() {
                         href={selected.fileUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="mt-1 rounded-control border border-rule px-3 py-1.5 text-[11px] font-semibold text-action"
+                        className="mt-1 rounded-control border border-rule px-3 py-1.5 text-[12px] font-semibold text-action"
                       >
                         Open scan
                       </a>
@@ -306,8 +306,8 @@ function PrescriptionsInner() {
                   )
                 ) : selected.fileUrl && scanFailed ? (
                   <div className="px-3 py-8 text-center">
-                    <p className="text-[12px] font-semibold text-ink">The scan could not be loaded.</p>
-                    <p className="mx-auto mt-1 max-w-[40ch] text-[11px] leading-relaxed text-muted">
+                    <p className="text-[14px] font-semibold text-ink">The scan could not be loaded.</p>
+                    <p className="mx-auto mt-1 max-w-[40ch] text-[12px] leading-relaxed text-muted">
                       The file link does not resolve. Ask the patient or the prescriber to re-upload rather than dispensing
                       from a document you cannot read.
                     </p>
@@ -315,20 +315,20 @@ function PrescriptionsInner() {
                       href={selected.fileUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="mt-2 inline-block text-[11px] font-semibold text-action underline"
+                      className="mt-2 inline-block text-[12px] font-semibold text-action underline"
                     >
                       Try opening the file
                     </a>
                   </div>
                 ) : (
-                  <p className="px-3 py-8 text-center text-[11.5px] text-muted">No scan is attached to this prescription.</p>
+                  <p className="px-3 py-8 text-center text-[14px] text-muted">No scan is attached to this prescription.</p>
                 )}
               </div>
 
               {selected.notes && (
                 <div className="mx-5 mb-4 rounded-control border border-rule bg-accent-wash/40 px-3 py-2">
-                  <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-accent">Note</p>
-                  <p className="mt-0.5 text-[11.5px] text-ink">{selected.notes}</p>
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-alert">Note</p>
+                  <p className="mt-0.5 text-[14px] text-ink">{selected.notes}</p>
                 </div>
               )}
             </div>
@@ -337,14 +337,14 @@ function PrescriptionsInner() {
 
         <aside className={`flex min-h-0 flex-col overflow-y-auto rounded-tile border border-rule bg-tile ${selected ? '' : 'hidden lg:flex'}`}>
           <div className="border-b border-rule px-3 py-2">
-            <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">Inspector</span>
+            <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Inspector</span>
           </div>
           {selected ? (
             <div className="flex min-h-full flex-col gap-3 p-3">
               <div>
-                <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Status</p>
+                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Status</p>
                 <p className="mt-1">
-                  <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${TONE[selected.status] ?? 'bg-canvas text-muted'}`}>
+                  <span className={`inline-block rounded-full px-2 py-0.5 text-[12px] font-semibold ${TONE[selected.status] ?? 'bg-canvas text-muted'}`}>
                     {human(selected.status)}
                   </span>
                 </p>
@@ -361,17 +361,17 @@ function PrescriptionsInner() {
                 <button
                   onClick={verify}
                   disabled={!canVerify || busy}
-                  className="rounded-control bg-action px-3 py-1.5 text-[11.5px] font-semibold text-white disabled:opacity-40"
+                  className="rounded-control bg-action px-3 py-1.5 text-[14px] font-semibold text-white disabled:opacity-40"
                 >
                   {busy ? 'Verifying…' : canVerify ? 'Verify & dispense' : 'Not approved yet'}
                 </button>
-                <p className="text-[9.5px] leading-snug text-muted">
+                <p className="text-[12px] leading-snug text-muted">
                   Only an APPROVED prescription can be verified. Approval happens on the prescriber side.
                 </p>
               </div>
             </div>
           ) : (
-            <p className="p-3 text-[11.5px] text-muted">Select a prescription to inspect it.</p>
+            <p className="p-3 text-[14px] text-muted">Select a prescription to inspect it.</p>
           )}
         </aside>
       </div>
@@ -390,8 +390,8 @@ export default function PrescriptionsPage() {
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <p className="text-[8.5px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
-      <p className="mt-0.5 truncate text-[11.5px] font-semibold text-ink">{value}</p>
+      <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
+      <p className="mt-0.5 truncate text-[14px] font-semibold text-ink">{value}</p>
     </div>
   );
 }

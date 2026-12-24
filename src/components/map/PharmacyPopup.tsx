@@ -68,8 +68,8 @@ export default function PharmacyPopup({ pharmacy, onViewDetails, onClose }: Prop
         {/* Rating + Distance row */}
         <div className="flex items-center justify-between text-sm">
           {pharmacy.rating && (
-            <div className="flex items-center gap-1 text-accent">
-              <StarIcon className="w-4 h-4 fill-yellow-400 text-accent" />
+            <div className="flex items-center gap-1 text-alert">
+              <StarIcon className="w-4 h-4 fill-yellow-400 text-alert" />
               <span className="font-semibold text-ink">{pharmacy.rating}</span>
             </div>
           )}
@@ -104,7 +104,7 @@ export default function PharmacyPopup({ pharmacy, onViewDetails, onClose }: Prop
               href={directionsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 py-2.5 rounded-control border border-rule text-center text-[12px] font-semibold text-action hover:bg-canvas"
+              className="flex-1 py-2.5 rounded-control border border-rule text-center text-[14px] font-semibold text-action hover:bg-canvas"
             >
               Directions
             </a>
@@ -114,7 +114,7 @@ export default function PharmacyPopup({ pharmacy, onViewDetails, onClose }: Prop
         {onViewDetails && (
           <button
             onClick={() => onViewDetails(pharmacy.id)}
-            className="flex-1 py-2.5 rounded-control text-white text-[12px] font-semibold transition-all hover:opacity-90 active:scale-95"
+            className="flex-1 py-2.5 rounded-control text-white text-[14px] font-semibold transition-all hover:opacity-90 active:scale-95"
             style={{ background: 'var(--color-action-press)' }}
           >
             View details

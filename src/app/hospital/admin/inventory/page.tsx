@@ -74,8 +74,8 @@ export default function HospitalAdminInventoryPage() {
       sortValue: (r) => drugLabel(r),
       cell: (r) => (
         <span className="block min-w-0">
-          <span className="block truncate text-[11.5px] font-semibold text-ink">{drugLabel(r)}</span>
-          <span className="block truncate text-[10px] text-muted">{drugDetail(r) || 'No generic name recorded'}</span>
+          <span className="block truncate text-[14px] font-semibold text-ink">{drugLabel(r)}</span>
+          <span className="block truncate text-[12px] text-muted">{drugDetail(r) || 'No generic name recorded'}</span>
         </span>
       ),
     },
@@ -88,7 +88,7 @@ export default function HospitalAdminInventoryPage() {
       cell: (r) => (
         <span className="block">
           <span className="block font-semibold tabular-nums text-ink">{r.quantity}</span>
-          <span className="block text-[10px] tabular-nums text-muted">reorder at {r.reorderLevel}</span>
+          <span className="block text-[12px] tabular-nums text-muted">reorder at {r.reorderLevel}</span>
         </span>
       ),
     },
@@ -110,7 +110,7 @@ export default function HospitalAdminInventoryPage() {
         return (
           <span className="block">
             <span className="block tabular-nums text-ink">{formatStockDay(r.expiryDate)}</span>
-            {note && <span className="block text-[10px] font-medium text-accent">{note}</span>}
+            {note && <span className="block text-[12px] font-medium text-alert">{note}</span>}
           </span>
         );
       },
@@ -167,7 +167,7 @@ export default function HospitalAdminInventoryPage() {
       />
 
       {error && (
-        <div role="alert" className="flex items-center justify-between rounded-tile border border-rule bg-tile px-4 py-3 text-[11.5px] text-ink">
+        <div role="alert" className="flex items-center justify-between rounded-tile border border-rule bg-tile px-4 py-3 text-[14px] text-ink">
           {error}
           <button onClick={load} className={btnGhost}>Try again</button>
         </div>
@@ -180,7 +180,7 @@ export default function HospitalAdminInventoryPage() {
               key={f.key}
               onClick={() => setFilter(f.key)}
               aria-pressed={filter === f.key}
-              className={`min-h-[44px] rounded-full border px-3 text-[10px] sm:min-h-0 sm:px-2.5 sm:py-1 ${filter === f.key ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted hover:text-ink'}`}
+              className={`min-h-[44px] rounded-full border px-3 text-[12px] sm:min-h-0 sm:px-2.5 sm:py-1 ${filter === f.key ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted hover:text-ink'}`}
             >
               {f.label} {count(f.key)}
             </button>
@@ -190,7 +190,7 @@ export default function HospitalAdminInventoryPage() {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search drug or generic name"
             aria-label="Search inventory"
-            className="ml-auto min-h-[44px] w-full rounded-control border border-rule bg-tile px-2.5 py-1.5 text-[11.5px] text-ink placeholder:text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 sm:min-h-8 sm:w-[220px]"
+            className="ml-auto min-h-[44px] w-full rounded-control border border-rule bg-tile px-2.5 py-1.5 text-[14px] text-ink placeholder:text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 sm:min-h-8 sm:w-[220px]"
           />
         </div>
         <div className="overflow-x-auto">

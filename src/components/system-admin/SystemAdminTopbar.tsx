@@ -78,7 +78,7 @@ export default function SystemAdminTopbar({ onMenuClick }: SystemAdminTopbarProp
             >
             <BellIcon className="w-6 h-6" />
             {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-[10px] font-bold bg-accent-wash text-white rounded-full">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-[12px] font-bold bg-accent-wash text-white rounded-full">
                   {countLabel(unreadCount, unreadCapped)}
                 </span>
             )}
@@ -159,7 +159,7 @@ export default function SystemAdminTopbar({ onMenuClick }: SystemAdminTopbarProp
               <div className="border-t border-rule mt-2 pt-2">
                 <button
                     onClick={handleLogout}
-                    className="w-full px-4 py-3 text-left hover:bg-accent-wash transition-colors flex items-center gap-3 text-accent"
+                    className="w-full px-4 py-3 text-left hover:bg-accent-wash transition-colors flex items-center gap-3 text-alert"
                   >
                   <ArrowRightOnRectangleIcon className="w-5 h-5" />
                   <span>{t('common.logout')}</span>

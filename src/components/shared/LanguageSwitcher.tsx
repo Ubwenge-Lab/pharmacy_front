@@ -41,7 +41,7 @@ export default function LanguageSwitcher({ touch = false }: { touch?: boolean })
               {lang.name}
             </button>
             {index < languages.length - 1 && (
-              <span className="text-muted/60">|</span>
+              <span className="text-muted">|</span>
             )}
           </div>
         ))}
@@ -56,8 +56,8 @@ export default function LanguageSwitcher({ touch = false }: { touch?: boolean })
           <button
             onClick={() => changeLanguage(lang.code)}
             aria-current={i18n.language === lang.code ? 'true' : undefined}
-            className={`${touch ? 'min-h-[48px] min-w-[44px] px-2 text-[14px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-action' : 'px-1.5 py-1 text-[10.5px]'} font-semibold uppercase tracking-[0.08em] transition-opacity ${
-              i18n.language === lang.code ? 'opacity-100' : 'opacity-50 hover:opacity-90'
+            className={`${touch ? 'min-h-[48px] min-w-[44px] px-2 text-[14px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-action' : 'px-1.5 py-1 text-[12px]'} font-semibold uppercase tracking-[0.08em] transition-opacity ${
+              i18n.language === lang.code ? 'opacity-100' : 'opacity-70 hover:opacity-100'
             }`}
           >
             {lang.name}

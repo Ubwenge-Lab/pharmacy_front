@@ -43,7 +43,7 @@ export default function PageHeader({
         >
           {facts.map((fact) => (
             <div key={fact.label} className="min-w-0">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{fact.label}</p>
+              <p className="text-[14px] font-semibold uppercase tracking-[0.1em] text-muted">{fact.label}</p>
               <p className="mt-0.5 truncate text-[14px] font-semibold tabular-nums text-ink">{fact.value}</p>
             </div>
           ))}

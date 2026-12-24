@@ -66,7 +66,7 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, class
             <h2 id={titleId} className="font-display truncate text-[16px] leading-tight text-ink">
               {title}
             </h2>
-            {subtitle && <p className="mt-0.5 truncate text-[11px] text-muted">{subtitle}</p>}
+            {subtitle && <p className="mt-0.5 truncate text-[12px] text-muted">{subtitle}</p>}
           </div>
           <button
             onClick={onClose}

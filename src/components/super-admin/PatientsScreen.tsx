@@ -57,8 +57,8 @@ function initials(p: Patient) {
 function Record({ label, value }: { label: string; value?: string }) {
   return (
     <div className="flex items-baseline justify-between gap-3 border-b border-rule py-1.5 last:border-0">
-      <span className="shrink-0 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</span>
-      <span className="max-w-[62%] break-words text-right text-[12px] text-ink">{value || '\u2014'}</span>
+      <span className="shrink-0 text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</span>
+      <span className="max-w-[62%] break-words text-right text-[14px] text-ink">{value || '\u2014'}</span>
     </div>
   );
 }
@@ -120,7 +120,7 @@ export function PatientsScreen({
     return (
       <Panel>
         <div className="p-4">
-          <p className="text-[12px] text-alert">{error}</p>
+          <p className="text-[14px] text-alert">{error}</p>
         </div>
       </Panel>
     );
@@ -133,7 +133,7 @@ export function PatientsScreen({
           <h1 className="font-display text-[22px] leading-tight tracking-[-0.02em] text-ink">
             {t('superAdmin.patients', 'Patients')}
           </h1>
-          <p className="mt-0.5 text-[11.5px] text-muted">
+          <p className="mt-0.5 text-[14px] text-muted">
             {patients.length} registered across every organisation. Identity only — this role sees no clinical records.
           </p>
         </div>
@@ -148,7 +148,7 @@ export function PatientsScreen({
               onChange={(e) => onQueryChange(e.target.value)}
               placeholder="Name, email, phone"
               aria-label="Search patients"
-              className="h-8 w-[220px] rounded-control border border-rule bg-tile pl-8 pr-2.5 text-[12px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
+              className="h-8 w-[220px] rounded-control border border-rule bg-tile pl-8 pr-2.5 text-[14px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
             />
           </div>
           <Button size="sm" variant="secondary" onClick={onRefresh}>
@@ -162,7 +162,7 @@ export function PatientsScreen({
       <Panel className="overflow-hidden">
         {loading ? (
           <div className="flex justify-center py-16">
-            <span className="text-[11.5px] text-muted">Loading patients…</span>
+            <span className="text-[14px] text-muted">Loading patients…</span>
           </div>
         ) : pageRows.length === 0 ? (
           <EmptyState
@@ -201,32 +201,32 @@ export function PatientsScreen({
                       <div className="flex items-center gap-2.5">
                         <span
                           aria-hidden
-                          className="font-display grid h-7 w-7 shrink-0 place-items-center rounded-full bg-wash text-[10.5px] text-action"
+                          className="font-display grid h-7 w-7 shrink-0 place-items-center rounded-full bg-wash text-[12px] text-action"
                         >
                           {initials(p)}
                         </span>
                         <div className="min-w-0">
-                          <p className="truncate text-[12.5px] font-semibold text-ink">
+                          <p className="truncate text-[14px] font-semibold text-ink">
                             {[p.firstName, p.lastName].filter(Boolean).join(' ') || 'Unnamed'}
                           </p>
                           {emailOf(p) ? (
-                            <p className="truncate text-[10.5px] text-muted">{emailOf(p)}</p>
+                            <p className="truncate text-[12px] text-muted">{emailOf(p)}</p>
                           ) : (
-                            <p className="truncate text-[10.5px] text-muted/50">no email on file</p>
+                            <p className="truncate text-[12px] text-muted">no email on file</p>
                           )}
                         </div>
                       </div>
                     </Td>
-                    <Td className="whitespace-nowrap text-[12px] tabular-nums text-ink">{p.phone || '\u2014'}</Td>
+                    <Td className="whitespace-nowrap text-[14px] tabular-nums text-ink">{p.phone || '\u2014'}</Td>
                     <Td>
-                      <p className="max-w-[26ch] truncate text-[12px] text-muted" title={p.address}>
+                      <p className="max-w-[26ch] truncate text-[14px] text-muted" title={p.address}>
                         {p.address || '\u2014'}
                       </p>
                     </Td>
-                    <Td className="whitespace-nowrap text-[12px] tabular-nums text-ink">
-                      {ordersOf(p) || <span className="text-muted/50">0</span>}
+                    <Td className="whitespace-nowrap text-[14px] tabular-nums text-ink">
+                      {ordersOf(p) || <span className="text-muted">0</span>}
                     </Td>
-                    <Td className="whitespace-nowrap text-[11px] tabular-nums text-muted">
+                    <Td className="whitespace-nowrap text-[12px] tabular-nums text-muted">
                       {p.createdAt ? new Date(p.createdAt).toLocaleDateString() : '\u2014'}
                     </Td>
                     <Td>
@@ -249,7 +249,7 @@ export function PatientsScreen({
         title={[selected?.firstName, selected?.lastName].filter(Boolean).join(' ') || 'Patient'}
         subtitle={selected ? emailOf(selected) : undefined}
         footer={
-          <p className="text-[10.5px] leading-relaxed text-muted">
+          <p className="text-[12px] leading-relaxed text-muted">
             Platform administration sees identity and contact details only. Clinical records stay inside the
             organisation that holds them.
           </p>
@@ -262,28 +262,28 @@ export function PatientsScreen({
                 {isVerified(selected) ? 'Verified' : 'Unverified'}
               </Tag>
               {selected.createdAt && (
-                <span className="text-[10.5px] text-muted">
+                <span className="text-[12px] text-muted">
                   joined {new Date(selected.createdAt).toLocaleDateString()}
                 </span>
               )}
             </div>
 
             <section>
-              <h3 className="mb-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">Contact</h3>
+              <h3 className="mb-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Contact</h3>
               <Record label="Email" value={emailOf(selected)} />
               <Record label="Phone" value={selected.phone} />
               <Record label="Address" value={selected.address} />
             </section>
 
             <section>
-              <h3 className="mb-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">Person</h3>
+              <h3 className="mb-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Person</h3>
               <Record label="Date of birth" value={selected.dateOfBirth ? new Date(selected.dateOfBirth).toLocaleDateString() : undefined} />
               <Record label="Age" value={age(selected.dateOfBirth)} />
               <Record label="Gender" value={selected.gender} />
             </section>
 
             <section>
-              <h3 className="mb-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">Account</h3>
+              <h3 className="mb-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Account</h3>
               <Record label="Joined" value={selected.createdAt ? new Date(selected.createdAt).toLocaleDateString() : undefined} />
               <Record label="Orders" value={String(ordersOf(selected))} />
               <Record label="Status" value={isVerified(selected) ? 'Verified' : 'Unverified'} />

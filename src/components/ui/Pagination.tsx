@@ -21,14 +21,14 @@ export function Pagination({ page, pageSize, total, onChange }: PaginationProps)
       aria-label="Pagination"
       className="flex items-center justify-between gap-3 border-t border-rule px-3 py-2"
     >
-      <p className="text-[13px] tabular-nums text-muted">
+      <p className="text-[14px] tabular-nums text-muted">
         {from}–{to} of {total}
       </p>
       <div className="flex items-center gap-2">
         <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => onChange(page - 1)}>
           Previous
         </Button>
-        <span className="text-[13px] tabular-nums text-muted">
+        <span className="text-[14px] tabular-nums text-muted">
           {page} / {pages}
         </span>
         <Button size="sm" variant="secondary" disabled={page >= pages} onClick={() => onChange(page + 1)}>

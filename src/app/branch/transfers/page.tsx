@@ -14,10 +14,10 @@ type Tab  = 'outgoing' | 'incoming';
 type BackendState = 'loading' | 'unavailable' | 'ready';
 
 const STATUS_STYLES: Record<string, string> = {
-  PENDING: 'bg-accent-wash text-accent',
+  PENDING: 'bg-accent-wash text-alert',
   APPROVED: 'bg-wash  text-action',
-  REJECTED: 'bg-accent-wash  text-accent',
-  SHIPPED: 'bg-accent-wash text-accent',
+  REJECTED: 'bg-accent-wash  text-alert',
+  SHIPPED: 'bg-accent-wash text-alert',
   COMPLETED: 'bg-wash  text-action',
   CANCELLED: 'bg-canvas  text-muted',
 };
@@ -117,7 +117,7 @@ export default function BranchTransfersPage() {
   const formatDate = (d: string) =>
   new Date(d).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
 
-  const inputCls = 'min-h-[44px] w-full rounded-control border border-rule bg-tile px-3 py-2 text-[12px] text-ink outline-none focus:border-action focus:ring-2 focus:ring-action/30 sm:min-h-9';
+  const inputCls = 'min-h-[44px] w-full rounded-control border border-rule bg-tile px-3 py-2 text-[14px] text-ink outline-none focus:border-action focus:ring-2 focus:ring-action/30 sm:min-h-9';
 
   return (
   <div className="space-y-3">
@@ -151,7 +151,7 @@ export default function BranchTransfersPage() {
   <div className="flex w-fit gap-1.5" role="tablist">
   {(['outgoing', 'incoming'] as Tab[]).map(item => (
   <button key={item} role="tab" aria-selected={tab === item} onClick={() => setTab(item)}
-  className={`min-h-8 rounded-full px-3 text-[11px] font-semibold capitalize transition-colors ${
+  className={`min-h-8 rounded-full px-3 text-[12px] font-semibold capitalize transition-colors ${
   tab === item ? 'bg-wash text-action' : 'border border-rule bg-tile text-muted hover:text-ink'
   }`}>
   {item} ({item === 'outgoing' ? outgoing.length : incoming.length})
@@ -167,7 +167,7 @@ export default function BranchTransfersPage() {
   <button type="button" onClick={() => setShowForm(false)} className="text-muted hover:text-muted text-sm">Cancel</button>
   </div>
   <div>
-  <label className="mb-1 block text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Destination Branch *</label>
+  <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Destination Branch *</label>
   {branches.length > 0
   ? <select required value={form.toBranchId} onChange={e => setForm(f => ({ ...f, toBranchId: e.target.value }))} className={inputCls}>
   <option value="">Select branch...</option>
@@ -178,7 +178,7 @@ export default function BranchTransfersPage() {
   </div>
   <div>
   <div className="flex justify-between items-center mb-1">
-  <label className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Items *</label>
+  <label className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Items *</label>
   <button type="button" onClick={addItem} className="text-xs text-[var(--color-action)] hover:underline">+ Add Item</button>
   </div>
   {form.items.map((item, i) => (
@@ -191,17 +191,17 @@ export default function BranchTransfersPage() {
   : <input required value={item.medicationId} onChange={e => updateItem(i, 'medicationId', e.target.value)} placeholder="Medication ID" className={`${inputCls} flex-1`} />
   }
   <input type="number" required min="1" value={item.quantity} onChange={e => updateItem(i, 'quantity', e.target.value)} placeholder="Qty" className={`${inputCls} w-20`} />
-  {form.items.length > 1 && <button type="button" onClick={() => removeItem(i)} className="text-accent hover:text-accent px-1">✕</button>}
+  {form.items.length > 1 && <button type="button" onClick={() => removeItem(i)} className="text-alert hover:text-alert px-1">✕</button>}
   </div>
   ))}
   </div>
   <div>
-  <label className="mb-1 block text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Notes</label>
+  <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Notes</label>
   <textarea rows={2} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} className={`${inputCls} resize-none`} />
   </div>
   <div className="flex gap-3 pt-1">
-  <button type="button" onClick={() => setShowForm(false)} className="min-h-10 flex-1 rounded-control border border-rule text-[12px] font-semibold text-muted hover:bg-canvas">Cancel</button>
-  <button type="submit" disabled={submitting} className="min-h-10 flex-1 rounded-control bg-action text-[12px] font-semibold text-white hover:bg-action-press disabled:opacity-50">
+  <button type="button" onClick={() => setShowForm(false)} className="min-h-10 flex-1 rounded-control border border-rule text-[14px] font-semibold text-muted hover:bg-canvas">Cancel</button>
+  <button type="submit" disabled={submitting} className="min-h-10 flex-1 rounded-control bg-action text-[14px] font-semibold text-white hover:bg-action-press disabled:opacity-50">
   {submitting ? 'Submitting...' : 'Submit Request'}
   </button>
   </div>
@@ -225,21 +225,21 @@ export default function BranchTransfersPage() {
   <div className="flex items-start justify-between gap-4 flex-wrap">
   <div className="flex-1 space-y-1.5">
   <div className="flex items-center gap-3 flex-wrap">
-  <p className="text-[12px] font-semibold text-ink">
+  <p className="text-[14px] font-semibold text-ink">
   {tab === 'outgoing'
   ? `To: ${item.toBranch?.name ?? item.toBranchId}`
   : `From: ${item.fromBranch?.name ?? item.fromBranchId}`}
   </p>
-  <span className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold ${STATUS_STYLES[item.status] ?? 'bg-canvas text-muted'}`}>
+  <span className={`px-2 py-0.5 rounded-full text-[12px] font-semibold ${STATUS_STYLES[item.status] ?? 'bg-canvas text-muted'}`}>
   {item.status}
   </span>
   </div>
-  <p className="text-[10.5px] text-muted">Requested: {formatDate(item.createdAt)}</p>
+  <p className="text-[12px] text-muted">Requested: {formatDate(item.createdAt)}</p>
   {item.notes && <p className="text-xs text-muted italic">{item.notes}</p>}
   {item.items?.length > 0 && (
   <div className="flex flex-wrap gap-1.5 mt-1">
   {item.items.map((med: any, i: number) => (
-  <span key={i} className="rounded-full bg-wash px-2 py-0.5 text-[10.5px] text-action">
+  <span key={i} className="rounded-full bg-wash px-2 py-0.5 text-[12px] text-action">
   {med.medication?.name ?? med.medicationId} x{med.quantity}
   </span>
   ))}
@@ -256,7 +256,7 @@ export default function BranchTransfersPage() {
   type="button"
   onClick={() => handleUpdateStatus(item.id, 'APPROVED')}
   disabled={updatingId === item.id}
-  className="min-h-8 px-3 bg-action hover:bg-action-press text-white text-[11px] font-semibold rounded-control disabled:opacity-50 transition"
+  className="min-h-8 px-3 bg-action hover:bg-action-press text-white text-[12px] font-semibold rounded-control disabled:opacity-50 transition"
   >
   Approve
   </button>
@@ -264,7 +264,7 @@ export default function BranchTransfersPage() {
   type="button"
   onClick={() => handleUpdateStatus(item.id, 'REJECTED')}
   disabled={updatingId === item.id}
-  className="min-h-8 px-3 bg-accent hover:bg-alert text-white text-[11px] font-semibold rounded-control disabled:opacity-50 transition"
+  className="min-h-8 px-3 bg-accent hover:bg-alert text-white text-[12px] font-semibold rounded-control disabled:opacity-50 transition"
   >
   Reject
   </button>
@@ -277,7 +277,7 @@ export default function BranchTransfersPage() {
   type="button"
   onClick={() => handleUpdateStatus(item.id, 'SHIPPED')}
   disabled={updatingId === item.id}
-  className="min-h-8 px-3 bg-accent hover:bg-alert text-white text-[11px] font-semibold rounded-control disabled:opacity-50 transition"
+  className="min-h-8 px-3 bg-accent hover:bg-alert text-white text-[12px] font-semibold rounded-control disabled:opacity-50 transition"
   >
   Ship Transfer
   </button>
@@ -289,7 +289,7 @@ export default function BranchTransfersPage() {
   type="button"
   onClick={() => handleUpdateStatus(item.id, 'COMPLETED')}
   disabled={updatingId === item.id}
-  className="min-h-8 px-3 bg-action hover:bg-action-press text-white text-[11px] font-semibold rounded-control disabled:opacity-50 transition"
+  className="min-h-8 px-3 bg-action hover:bg-action-press text-white text-[12px] font-semibold rounded-control disabled:opacity-50 transition"
   >
   Complete / Receive
   </button>
@@ -301,7 +301,7 @@ export default function BranchTransfersPage() {
   type="button"
   onClick={() => handleUpdateStatus(item.id, 'CANCELLED')}
   disabled={updatingId === item.id}
-  className="min-h-8 px-3 border border-accent/30 text-accent hover:bg-accent-wash text-[11px] font-semibold rounded-control disabled:opacity-50 transition"
+  className="min-h-8 px-3 border border-accent/30 text-alert hover:bg-accent-wash text-[12px] font-semibold rounded-control disabled:opacity-50 transition"
   >
   Cancel Request
   </button>

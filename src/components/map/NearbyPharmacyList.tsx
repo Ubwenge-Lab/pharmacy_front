@@ -136,8 +136,8 @@ export default function NearbyPharmacyList({
                     <div className="flex items-center justify-between mt-2">
                       <div className="flex items-center gap-3 text-xs text-muted">
                         {pharmacy.rating && (
-                          <span className="flex items-center gap-1 text-accent">
-                            <StarIcon className="w-3 h-3 fill-yellow-400 text-accent" />
+                          <span className="flex items-center gap-1 text-alert">
+                            <StarIcon className="w-3 h-3 fill-yellow-400 text-alert" />
                             <span className="text-ink font-medium">
                               {pharmacy.rating}
                             </span>

@@ -123,7 +123,7 @@ export default function NurseSettingsPage() {
 
       {error && (
         <Panel className="p-4 text-center">
-          <p className="text-[11.5px] text-ink">Your profile did not load.</p>
+          <p className="text-[14px] text-ink">Your profile did not load.</p>
           <button onClick={load} className={`${btnGhost} mt-2`}>Try again</button>
         </Panel>
       )}
@@ -176,7 +176,7 @@ export default function NurseSettingsPage() {
             {rows.map(([k, v]) => (
               <div key={k}>
                 <dt className={label}>{k}</dt>
-                <dd className="mt-1 text-[12px] font-semibold text-ink">{loading ? '-' : v || NOT_RECORDED}</dd>
+                <dd className="mt-1 text-[14px] font-semibold text-ink">{loading ? '-' : v || NOT_RECORDED}</dd>
               </div>
             ))}
           </dl>

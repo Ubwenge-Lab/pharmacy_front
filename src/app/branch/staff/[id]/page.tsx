@@ -24,15 +24,15 @@ const TEAL = 'var(--color-action)';
 const ROLE_COLORS: Record<string, string> = {
   PHARMACIST: 'bg-canvas text-muted',
   CASHIER: 'bg-wash text-action',
-  NURSE: 'bg-accent-wash text-accent',
+  NURSE: 'bg-accent-wash text-alert',
 };
 
 const STATUS_STYLES: Record<string, string> = {
-  PENDING: 'bg-accent-wash text-accent',
+  PENDING: 'bg-accent-wash text-alert',
   APPROVED: 'bg-wash text-action',
-  CLOCKED_OUT: 'bg-accent-wash text-accent',
+  CLOCKED_OUT: 'bg-accent-wash text-alert',
   COMPLETED: 'bg-wash text-action',
-  REJECTED: 'bg-accent-wash text-accent',
+  REJECTED: 'bg-accent-wash text-alert',
 };
 
 const PERM_GROUP_KEY: Record<string, string> = {
@@ -187,7 +187,7 @@ export default function StaffDetailPage() {
   if (!staff) return (
   <div className="space-y-4">
   <button onClick={() => router.push('/branch/staff')}
-  className="flex items-center gap-1.5 text-[11.5px] font-medium hover:underline"
+  className="flex items-center gap-1.5 text-[14px] font-medium hover:underline"
   style={{ color: NAVY }}>
   <ArrowLeftIcon className="w-4 h-4" /> {t('staffMgmt.backToStaff')}
   </button>
@@ -201,7 +201,7 @@ export default function StaffDetailPage() {
   <div className="space-y-3">
   {/* Back */}
   <button onClick={() => router.push('/branch/staff')}
-  className="flex items-center gap-1.5 text-[11.5px] font-medium hover:underline"
+  className="flex items-center gap-1.5 text-[14px] font-medium hover:underline"
   style={{ color: NAVY }}>
   <ArrowLeftIcon className="w-4 h-4" /> {t('staffMgmt.backToStaff')}
   </button>
@@ -219,7 +219,7 @@ export default function StaffDetailPage() {
   <button
   onClick={handleDeactivate}
   disabled={deactivating}
-  className="min-h-8 rounded-control border border-accent/30 px-3 text-[11px] font-semibold text-accent transition-colors hover:bg-accent-wash disabled:opacity-50"
+  className="min-h-8 rounded-control border border-accent/30 px-3 text-[12px] font-semibold text-alert transition-colors hover:bg-accent-wash disabled:opacity-50"
   >
   {deactivating ? t('staffMgmt.removing') : t('staffMgmt.removeFromBranch')}
   </button>
@@ -288,7 +288,7 @@ export default function StaffDetailPage() {
 
   {attendance.length === 0 ? (
   <div className="p-10 text-center text-muted text-sm">
-  <ClockIcon className="w-10 h-10 mx-auto mb-3 text-muted/60" />
+  <ClockIcon className="w-10 h-10 mx-auto mb-3 text-muted" />
   {t('staffMgmt.noAttendanceRecords')}
   </div>
   ) : (
@@ -339,7 +339,7 @@ export default function StaffDetailPage() {
   {record.status.replace(/_/g, ' ')}
   </span>
   {record.rejectionReason && (
-  <p className="text-xs text-accent mt-0.5">{record.rejectionReason}</p>
+  <p className="text-xs text-alert mt-0.5">{record.rejectionReason}</p>
   )}
   </td>
   </tr>

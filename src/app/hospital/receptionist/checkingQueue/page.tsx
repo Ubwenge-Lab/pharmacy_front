@@ -71,7 +71,7 @@ export default function CheckInQueuePage() {
       cell: (r) => (
         <span className="block min-w-0">
           <span className="block truncate text-ink">{r.doctor}</span>
-          <span className="block truncate text-[10px] text-muted">{r.department}</span>
+          <span className="block truncate text-[12px] text-muted">{r.department}</span>
         </span>
       ),
     },
@@ -87,7 +87,7 @@ export default function CheckInQueuePage() {
       cell: (r) => (
         <span className="block min-w-0">
           <span className="block truncate font-semibold text-ink">{r.name}</span>
-          <span className="block truncate text-[10px] text-muted">{r.doctor}</span>
+          <span className="block truncate text-[12px] text-muted">{r.doctor}</span>
         </span>
       ),
     },
@@ -121,7 +121,7 @@ export default function CheckInQueuePage() {
       />
 
       {error && (
-        <div role="alert" className="flex items-center justify-between rounded-tile border border-rule bg-tile px-4 py-3 text-[11.5px] text-ink">
+        <div role="alert" className="flex items-center justify-between rounded-tile border border-rule bg-tile px-4 py-3 text-[14px] text-ink">
           {error}
           <button onClick={load} className={btnGhost}>Try again</button>
         </div>

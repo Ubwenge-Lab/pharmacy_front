@@ -129,11 +129,11 @@ export function Hero({
         )}
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-2 border-t border-rule pt-3">
+      <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(104px,1fr))] gap-x-3 gap-y-2 border-t border-rule pt-3">
         {metrics.map((metric) => (
           <div key={metric.label} className="min-w-0">
             <p className="truncate font-display text-[16px] leading-none tabular-nums text-ink">{metric.value}</p>
-            <p className="mt-1 break-words text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">{metric.label}</p>
+            <p className="mt-1 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">{metric.label}</p>
           </div>
         ))}
       </div>
@@ -273,7 +273,7 @@ export function DarkCard({
         <>
           <p className="mt-2 font-display text-[21px] leading-tight">{title}</p>
           <p className="mt-0.5 text-[14px] text-white/75">{sub}</p>
-          <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/15 pt-3">
+          <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(104px,1fr))] gap-x-3 gap-y-2 border-t border-white/15 pt-3">
             {cells.map((cell) => (
               <div key={cell.label} className="min-w-0">
                 <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-white/75">{cell.label}</p>

@@ -92,7 +92,7 @@ export default function PendingApprovalPage() {
           <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--color-action, #1F5D4C)', marginTop: 4, flex: '0 0 auto' }} aria-hidden />
           <span style={{ flex: 1 }}>
             <b style={{ display: 'block', fontWeight: 600 }}>{t('pending.submitted', 'Submitted')}</b>
-            <span style={{ display: 'block', fontSize: 12.5, color: 'var(--color-muted, #5B6670)' }}>
+            <span style={{ display: 'block', fontSize: 14, color: 'var(--color-muted, #5B6670)' }}>
               {t('pending.submittedNote', 'Facility details received')}
             </span>
           </span>
@@ -101,7 +101,7 @@ export default function PendingApprovalPage() {
           <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--color-rule, #E6E1D6)', marginTop: 4, flex: '0 0 auto' }} aria-hidden />
           <span style={{ flex: 1 }}>
             <b style={{ display: 'block', fontWeight: 600 }}>{t('pending.decision', 'Administrator decision')}</b>
-            <span style={{ display: 'block', fontSize: 12.5, color: 'var(--color-muted, #5B6670)' }}>
+            <span style={{ display: 'block', fontSize: 14, color: 'var(--color-muted, #5B6670)' }}>
               {t('pending.decisionNote', 'Usually within 24–48 hours')}
             </span>
           </span>
@@ -114,11 +114,11 @@ export default function PendingApprovalPage() {
       </button>
 
       <div className="auth-card-foot">
-        <button type="button" onClick={handleLogout} style={{ background: 'none', border: 0, padding: 0, font: 'inherit', color: 'var(--color-action, #1F5D4C)', fontWeight: 600, cursor: 'pointer' }}>
+        <button type="button" onClick={handleLogout} style={{ background: 'none', border: 0, padding: '0 4px', minHeight: 44, font: 'inherit', color: 'var(--color-action, #1F5D4C)', fontWeight: 600, cursor: 'pointer' }}>
           {t('common.logout', 'Sign out')}
         </button>
         <span style={{ margin: '0 6px', color: 'var(--color-rule, #E6E1D6)' }}>·</span>
-        <a href={`mailto:${SUPPORT_EMAIL}`} style={{ color: 'var(--color-action, #1F5D4C)', fontWeight: 600, textDecoration: 'none' }}>
+        <a href={`mailto:${SUPPORT_EMAIL}`} style={{ color: 'var(--color-action, #1F5D4C)', fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>
           {t('pending.contact', 'Contact support')}
         </a>
       </div>

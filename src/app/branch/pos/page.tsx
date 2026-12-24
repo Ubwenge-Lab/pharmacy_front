@@ -14,6 +14,8 @@ import { useFetch } from '@/hooks/useFetch';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '@/lib/errorHandler';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
+import { Skeleton, SuccessCheck } from '@/components/ui';
+import { posMethodLabel } from '@/lib/posMethodLabel';
 import {
   MagnifyingGlassIcon,
   PlusIcon,
@@ -76,11 +78,11 @@ interface DailySummary {
 // ─── Payment labels ──────────────────────────────────────────────────────────
 
 const PM_LABELS: Record<PaymentMethod, string> = {
-  CASH: 'Cash',
-  MTN_MOMO: 'Mobile money',
-  AIRTEL_MONEY: 'Mobile money (other network)',
-  CARD: 'Card',
-  INSURANCE: 'Insurance',
+  CASH: posMethodLabel('CASH'),
+  MTN_MOMO: posMethodLabel('MTN_MOMO'),
+  AIRTEL_MONEY: posMethodLabel('AIRTEL_MONEY'),
+  CARD: posMethodLabel('CARD'),
+  INSURANCE: posMethodLabel('INSURANCE'),
 };
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -305,7 +307,7 @@ export default function POSPage() {
   return (
   <div className="max-w-lg mx-auto py-8 px-4">
   <div className="bg-wash border border-action/30 rounded-tile p-6 mb-6 flex items-center gap-3">
-  <CheckCircleIcon className="w-8 h-8 text-action shrink-0" />
+  <SuccessCheck size={36} />
   <div>
   <p className="font-semibold text-action">Sale Completed</p>
   <p className="text-action text-sm">{receipt.receiptNumber}</p>
@@ -391,9 +393,10 @@ export default function POSPage() {
   {/* Header + summary */}
   <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
   <div>
-  <h1 className="font-display text-[19px] tracking-[-0.01em] text-ink">Point of Sale</h1>
+  <p className="ev-eyebrow">Branch · counter</p>
+  <h1 className="mt-1.5 font-display text-[26px] leading-[1.15] tracking-[-0.022em] text-ink sm:text-[30px]">Point of Sale</h1>
   {summary && (
-  <p className="text-sm text-muted mt-1">
+  <p className="mt-1 text-[14px] text-muted">
   Today: <b>{summary.totalTransactions}</b> sales · <b>{summary.totalRevenue.toLocaleString()} RWF</b>
   </p>
   )}
@@ -401,18 +404,18 @@ export default function POSPage() {
   <div className="flex gap-2">
   {prescriptionId && (
   <span className="text-xs bg-wash text-action px-2.5 py-1.5 rounded-full flex items-center gap-1">
-  Rx {prescriptionId.slice(0, 8)}… <button onClick={() => setPrescriptionId(null)}><XMarkIcon className="w-3.5 h-3.5" /></button>
+  Rx {prescriptionId.slice(0, 8)}… <button onClick={() => setPrescriptionId(null)} aria-label="Remove prescription" className="flex h-12 w-12 items-center justify-center"><XMarkIcon className="w-4 h-4" /></button>
   </span>
   )}
   <button
   onClick={() => setScanModal(true)}
-  className="text-xs font-medium px-3 py-2 rounded-control border border-action text-action hover:bg-action/10 flex items-center gap-1.5"
+  className="flex min-h-12 items-center gap-1.5 rounded-control border border-action px-4 text-[14px] font-semibold text-action transition-colors hover:bg-wash"
   >
   <HashtagIcon className="w-4 h-4" /> Scan Rx
   </button>
   <button
   onClick={handleShowQr}
-  className="text-xs font-medium px-3 py-2 rounded-control border border-rule-strong text-muted hover:border-action hover:text-action flex items-center gap-1.5"
+  className="flex min-h-12 items-center gap-1.5 rounded-control border border-rule-strong px-4 text-[14px] font-semibold text-muted transition-colors hover:border-action hover:text-action"
   >
   <QrCodeIcon className="w-4 h-4" /> Branch QR
   </button>
@@ -427,22 +430,22 @@ export default function POSPage() {
   placeholder="Search medications..."
   value={search}
   onChange={e => setSearch(e.target.value)}
-  className="w-full pl-10 pr-4 py-2.5 rounded-control border border-rule bg-tile text-sm focus:outline-none focus:ring-2 focus:ring-action"
+  className="min-h-12 w-full rounded-control border border-rule-strong bg-tile pl-10 pr-4 text-[14px] focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)]"
   />
   </div>
 
   {/* Medication grid */}
   {medsLoading ? (
-  <div className="flex-1 flex items-center justify-center"><LoadingSpinner /></div>
+  <div className="grid flex-1 grid-cols-2 content-start gap-3 md:grid-cols-3 xl:grid-cols-4" role="status" aria-busy="true"><span className="sr-only">Loading medications</span>{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-[96px] rounded-control" />)}</div>
   ) : (
-  <div className="flex-1 overflow-y-auto grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 content-start">
+  <div role="region" aria-label="Medications" tabIndex={0} className="flex-1 overflow-y-auto grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 content-start focus-visible:outline-2 focus-visible:outline-action">
   {filtered.length === 0 ? (
   <div className="col-span-full text-center text-muted py-16">No medications found</div>
   ) : filtered.map(med => (
   <button
   key={med.id}
   onClick={() => addToCart(med)}
-  className="bg-tile border border-rule rounded-control p-3 text-left hover:border-action hover:shadow-sm transition-all group"
+  className="ev-card ev-card--link min-h-[96px] p-3 text-left group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
   >
   <p className="font-medium text-sm text-ink truncate group-hover:text-action">{med.name}</p>
   <p className="text-xs text-muted mt-0.5 truncate">{med.category}</p>
@@ -476,14 +479,14 @@ export default function POSPage() {
   )}
   </div>
   {cart.length > 0 && (
-  <button onClick={clearCart} className="text-xs text-alert hover:text-alert flex items-center gap-1">
+  <button onClick={clearCart} className="flex min-h-12 items-center gap-1 px-2 text-[14px] font-semibold text-alert hover:bg-accent-wash rounded-control">
   <TrashIcon className="w-4 h-4" /> Clear
   </button>
   )}
   </div>
 
   {/* Cart items */}
-  <div className="flex-1 overflow-y-auto">
+  <div role="region" aria-label="Cart items" tabIndex={0} className="flex-1 overflow-y-auto focus-visible:outline-2 focus-visible:outline-action">
   {cart.length === 0 ? (
   <div className="flex flex-col items-center justify-center h-32 text-muted">
   <ShoppingCartIcon className="w-10 h-10 mb-2" />
@@ -498,13 +501,13 @@ export default function POSPage() {
   <p className="text-xs text-muted">{med.price.toLocaleString()} RWF each</p>
   </div>
   <div className="flex items-center gap-1.5">
-  <button onClick={() => updateQty(med.id, -1)}
-  className="w-7 h-7 rounded-full bg-canvas hover:bg-rule flex items-center justify-center">
+  <button onClick={() => updateQty(med.id, -1)} aria-label={`Remove one ${med.name}`}
+  className="flex h-12 w-12 items-center justify-center rounded-full bg-canvas transition-colors hover:bg-rule">
   <MinusIcon className="w-3.5 h-3.5 text-muted" />
   </button>
   <span className="text-sm font-semibold w-6 text-center">{qty}</span>
-  <button onClick={() => updateQty(med.id, 1)}
-  className="w-7 h-7 rounded-full bg-canvas hover:bg-rule flex items-center justify-center">
+  <button onClick={() => updateQty(med.id, 1)} aria-label={`Add one ${med.name}`}
+  className="flex h-12 w-12 items-center justify-center rounded-full bg-canvas transition-colors hover:bg-rule">
   <PlusIcon className="w-3.5 h-3.5 text-muted" />
   </button>
   </div>
@@ -526,28 +529,29 @@ export default function POSPage() {
   placeholder="Customer name (opt.)"
   value={patientName}
   onChange={e => setPatientName(e.target.value)}
-  className="text-xs px-3 py-2 rounded-control border border-rule bg-canvas text-ink focus:outline-none focus:ring-1 focus:ring-action"
+  className="min-h-12 rounded-control border border-rule-strong bg-canvas px-3 text-[14px] text-ink focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)]"
   />
   <input
   placeholder="Phone (opt.)"
   value={patientPhone}
   onChange={e => setPatientPhone(e.target.value)}
-  className="text-xs px-3 py-2 rounded-control border border-rule bg-canvas text-ink focus:outline-none focus:ring-1 focus:ring-action"
+  className="min-h-12 rounded-control border border-rule-strong bg-canvas px-3 text-[14px] text-ink focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)]"
   />
   </div>
 
   {/* Discount */}
   <div className="flex items-center gap-2">
-  <label className="text-xs text-muted w-20 shrink-0">Discount</label>
+  <label htmlFor="pos-discount" className="w-16 shrink-0 text-[14px] text-muted">Discount</label>
   <input
+  id="pos-discount"
   type="number"
   min="0"
   placeholder="0"
   value={discount || ''}
   onChange={e => setDiscount(parseFloat(e.target.value) || 0)}
-  className="flex-1 text-xs px-3 py-2 rounded-control border border-rule bg-canvas text-ink focus:outline-none focus:ring-1 focus:ring-action"
+  className="min-h-12 min-w-0 flex-1 rounded-control border border-rule-strong bg-canvas px-3 text-[14px] text-ink focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)]"
   />
-  <span className="text-xs text-muted">RWF</span>
+  <span className="text-[14px] text-muted">RWF</span>
   </div>
 
   {/* Totals */}
@@ -566,12 +570,13 @@ export default function POSPage() {
   </div>
 
   {/* Payment method */}
-  <div className="grid grid-cols-3 gap-1.5">
+  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="Payment method">
   {(Object.entries(PM_LABELS) as [PaymentMethod, string][]).map(([pm, label]) => (
   <button
   key={pm}
   onClick={() => setPaymentMethod(pm)}
-  className={`text-xs py-2 rounded-control font-medium transition-colors ${
+  aria-pressed={paymentMethod === pm}
+  className={`min-h-12 rounded-control px-2 text-[14px] font-semibold transition-colors duration-150 ${
   paymentMethod === pm
   ? 'bg-action text-white'
   : 'bg-canvas text-muted hover:bg-rule'
@@ -588,10 +593,11 @@ export default function POSPage() {
   <input
   type="number"
   min="0"
+  aria-label="Amount received"
   placeholder="Amount received"
   value={amountReceived}
   onChange={e => setAmountReceived(e.target.value)}
-  className="flex-1 text-sm px-3 py-2.5 rounded-control border border-rule bg-tile text-ink focus:outline-none focus:ring-2 focus:ring-action font-semibold"
+  className="min-h-12 flex-1 rounded-control border border-rule-strong bg-tile px-3 text-[14px] font-semibold text-ink focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)]"
   />
   </div>
 
@@ -606,7 +612,7 @@ export default function POSPage() {
   <button
   onClick={handleSale}
   disabled={processing || cart.length === 0}
-  className="w-full py-3.5 rounded-control bg-action hover:bg-action/90 text-white font-semibold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+  className="ev-fill flex min-h-14 w-full items-center justify-center gap-2 rounded-control border border-transparent bg-action text-[15px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
   >
   {processing ? (
   <>
@@ -629,7 +635,7 @@ export default function POSPage() {
   <h2 className="font-semibold text-ink flex items-center gap-2">
   <HashtagIcon className="w-5 h-5 text-action" /> Scan Prescription
   </h2>
-  <button onClick={() => setScanModal(false)} className="text-muted hover:text-muted"><XMarkIcon className="w-5 h-5" /></button>
+  <button onClick={() => setScanModal(false)} aria-label="Close" className="flex h-12 w-12 items-center justify-center rounded-control text-muted hover:bg-canvas hover:text-ink"><XMarkIcon className="w-5 h-5" /></button>
   </div>
   <p className="text-xs text-muted mb-3">
   Paste the prescription ID or the scanned QR payload. Only APPROVED prescriptions can be dispensed.
@@ -644,7 +650,7 @@ export default function POSPage() {
   <button
   onClick={handleScanRx}
   disabled={scanning}
-  className="mt-4 w-full py-3 rounded-control bg-action hover:bg-action/90 text-white font-semibold text-sm disabled:opacity-50 flex items-center justify-center gap-2"
+  className="ev-fill mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-control border border-transparent bg-action text-sm font-semibold text-white disabled:opacity-50"
   >
   {scanning ? <ArrowPathIcon className="w-5 h-5 animate-spin" /> : <HashtagIcon className="w-5 h-5" />}
   Load into Cart
@@ -661,7 +667,7 @@ export default function POSPage() {
   <h2 className="font-semibold text-ink flex items-center gap-2">
   <QrCodeIcon className="w-5 h-5 text-action" /> Branch QR
   </h2>
-  <button onClick={() => setQrModal(false)} className="text-muted hover:text-muted"><XMarkIcon className="w-5 h-5" /></button>
+  <button onClick={() => setQrModal(false)} aria-label="Close" className="flex h-12 w-12 items-center justify-center rounded-control text-muted hover:bg-canvas hover:text-ink"><XMarkIcon className="w-5 h-5" /></button>
   </div>
   {qrLoading ? (
   <div className="flex justify-center py-10"><LoadingSpinner /></div>

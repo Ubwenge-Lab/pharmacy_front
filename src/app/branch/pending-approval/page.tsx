@@ -141,7 +141,7 @@ export default function BranchPendingApprovalPage() {
   <button
   type="submit"
   disabled={!file || uploading}
-  className="w-full text-white py-3 rounded-control font-semibold transition-all disabled:opacity-50 flex items-center justify-center gap-2 bg-action"
+  className="ev-fill flex min-h-12 w-full items-center justify-center gap-2 rounded-control border border-transparent bg-action py-3 font-semibold text-white disabled:opacity-50"
   >
   {uploading ? (
   <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> {t('pendingApproval.uploading')}</>
@@ -154,7 +154,7 @@ export default function BranchPendingApprovalPage() {
 
   <button
   onClick={logout}
-  className="w-full mt-4 text-sm text-muted hover:text-muted transition-colors"
+  className="mt-4 min-h-12 w-full text-[14px] font-semibold text-muted transition-colors hover:text-ink"
   >
   {t('common.logout')}
   </button>

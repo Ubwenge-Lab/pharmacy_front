@@ -116,10 +116,23 @@ function SignupInner() {
     );
   };
 
+  /** Show the inline messages and put the cursor on the first field that needs fixing. */
+  const flagInvalid = () => {
+    touch('password');
+    touch('confirm');
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('input[aria-invalid="true"]')?.focus());
+  };
+
   const submitPatient = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (patient.password !== patient.confirmPassword) return void toast.error('Passwords do not match.');
-    if (patient.password.length < 8) return void toast.error('Use at least 8 characters.');
+    if (patient.password !== patient.confirmPassword) {
+      flagInvalid();
+      return void toast.error('Passwords do not match.');
+    }
+    if (patient.password.length < 8) {
+      flagInvalid();
+      return void toast.error('Use at least 8 characters.');
+    }
     setLoading(true);
     try {
       const res = await api.post('/auth/register/patient', patient);
@@ -135,8 +148,14 @@ function SignupInner() {
 
   const submitFacility = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (org.password !== org.confirmPassword) return void toast.error('Passwords do not match.');
-    if (org.password.length < 8) return void toast.error('Use at least 8 characters.');
+    if (org.password !== org.confirmPassword) {
+      flagInvalid();
+      return void toast.error('Passwords do not match.');
+    }
+    if (org.password.length < 8) {
+      flagInvalid();
+      return void toast.error('Use at least 8 characters.');
+    }
     if (!org.rdbCertificate || !org.businessRegistration || !org.license || !org.dateOfIncorporation) {
       return void toast.error('Registration, licence, RDB certificate and incorporation date are required for review.');
     }
@@ -323,7 +342,7 @@ function SignupInner() {
           <Field label="Representative" value={org.representativeName} onChange={setOrgField('representativeName')} required />
           <div className="auth-grid2">
             <Field label="Email" type="email" autoComplete="email" value={org.email} onChange={setOrgField('email')} required />
-            <Field label="Phone" type="tel" value={org.phone} onChange={setOrgField('phone')} required />
+            <Field label="Phone" type="tel" autoComplete="tel" value={org.phone} onChange={setOrgField('phone')} required />
           </div>
           <Field label="Address" value={org.address} onChange={setOrgField('address')} required />
           <div className="auth-grid2">

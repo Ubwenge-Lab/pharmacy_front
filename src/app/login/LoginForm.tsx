@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
@@ -32,6 +32,12 @@ export default function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const errRef = useRef<HTMLParagraphElement | null>(null);
+  // After a failed submit, move focus to the message so screen-reader and keyboard users hear it.
+  useEffect(() => {
+    if (error) errRef.current?.focus();
+  }, [error]);
+
   const emailError = emailTouched && email.trim() && !EMAIL_SHAPE.test(email.trim()) ? 'Enter a valid email address.' : null;
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -59,7 +65,7 @@ export default function LoginForm() {
 
       <form onSubmit={handleSubmit} noValidate>
         {error && (
-          <p role="alert" className="auth-err">
+          <p ref={errRef} tabIndex={-1} role="alert" className="auth-err">
             {error}
           </p>
         )}

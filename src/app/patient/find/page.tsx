@@ -9,7 +9,8 @@ import { fetchDeliveryQuote, type DeliveryQuote } from '@/lib/availabilityApi';
 import MedicineSearchBox from '@/components/patient/MedicineSearchBox';
 import { rememberSearch } from '@/lib/recentMedicineSearches';
 import { PageHeading } from '@/components/patient/PatientShell';
-import { Button, Input, Panel } from '@/components/ui';
+import { Button, EmptyState, Input, Panel } from '@/components/ui';
+import { PopularSearches, ResultsSkeleton } from '@/components/find/FindBits';
 import { MagnifyingGlassIcon, MapPinIcon, TruckIcon, ShoppingBagIcon } from '@heroicons/react/24/outline';
 
 /**
@@ -177,14 +178,14 @@ export default function FindMedicinePage() {
       <Panel className="p-3">
         <form onSubmit={submit} className="flex flex-wrap gap-2">
           <MedicineSearchBox
-            className="min-w-[220px] flex-1"
+            className="min-w-[160px] flex-1"
             value={query}
             onChange={setQuery}
             onSelect={(text) => void search(text)}
             placeholder="Amoxicillin, metformin, insulin…"
             ariaLabel="Medicine name"
           />
-          <Button type="submit" disabled={loading}>
+          <Button type="submit" className="min-w-[7.5rem] shrink-0" disabled={loading}>
             {loading ? 'Searching…' : 'Search'}
           </Button>
         </form>
@@ -201,7 +202,31 @@ export default function FindMedicinePage() {
         </div>
       </Panel>
 
-      {searched && !loading && rows.length === 0 && (
+      {loading && <ResultsSkeleton />}
+
+      {!searched && !loading && (
+        <PopularSearches
+          onPick={(term) => {
+            setQuery(term);
+            void search(term);
+          }}
+        />
+      )}
+
+      {searched && !loading && rows.length === 0 && nearest.length === 0 && (
+        <EmptyState
+          title="Nothing in stock within 15 km."
+          description="No approved branch currently lists this medicine. Try another spelling, the generic name, or use your location."
+          action={
+            <Button variant="secondary" onClick={useMyLocation} disabled={locating}>
+              {locating ? 'Locating…' : 'Use my location'}
+            </Button>
+          }
+          className="rounded-tile border border-rule bg-tile py-8"
+        />
+      )}
+
+      {searched && !loading && rows.length === 0 && nearest.length > 0 && (
         <Panel className="p-4">
           <p className="text-[14px] font-semibold text-ink">Nothing in stock within 15 km.</p>
           {nearest.length > 0 ? (
@@ -222,14 +247,14 @@ export default function FindMedicinePage() {
         </Panel>
       )}
 
-      {rows.length > 0 && (
+      {!loading && rows.length > 0 && (
         <Panel className="overflow-hidden p-0">
           <div className="flex items-baseline justify-between border-b border-rule px-3 py-2">
             <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">In stock near you</span>
             <span className="text-[12px] text-muted">{rows.length} branches</span>
           </div>
 
-          <div className="divide-y divide-rule">
+          <div className="ev-stagger divide-y divide-rule">
             {rows.map((row) => (
               <div key={`${row.branchId}-${row.medicationId}`} className="px-3 py-2.5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -311,6 +336,8 @@ export default function FindMedicinePage() {
                           value={address}
                           onChange={(event) => setAddress(event.target.value)}
                           placeholder="Delivery address — house, street, landmark"
+                          aria-label="Delivery address"
+                          autoComplete="street-address"
                           className="mt-1.5 w-full rounded-control border border-rule bg-tile px-2 py-1.5 text-[12px] text-ink"
                         />
                       </>

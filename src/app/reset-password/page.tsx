@@ -123,6 +123,7 @@ function ResetPasswordForm() {
                 }}
                 type="text"
                 inputMode="numeric"
+                autoComplete={index === 0 ? 'one-time-code' : 'off'}
                 maxLength={1}
                 value={digit}
                 onChange={(event) => handleCodeChange(index, event.target.value)}

@@ -10,6 +10,10 @@ import { fetchAllPages, countLabel, AGGREGATE_MAX_PAGES } from '@/lib/paging';
 import PagingNote from '@/components/shared/PagingNote';
 import { formatCurrency } from '@/lib/currency';
 import { useFetch } from '@/hooks/useFetch';
+import { useTranslation } from 'react-i18next';
+import PageHeader from '@/components/shell/PageHeader';
+import { Button, Skeleton, Tabs, EmptyState } from '@/components/ui';
+import { paymentMethodLabel } from '@/lib/paymentLabel';
 
 /**
  * The pharmacy owner's home.
@@ -102,27 +106,21 @@ const shortRef = (o: { orderNumber?: string | null; id: string }) => {
 
 const human = (s: string) => s.toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 
-const METHOD_LABEL: Record<string, string> = {
-  MTN_MOMO: 'Mobile money',
-  AIRTEL_MONEY: 'Mobile money (other network)',
-  CARD: 'Card',
-  CASH: 'Cash',
-  INSURANCE: 'Insurance',
-  UNRECORDED: 'Not recorded',
-};
-
+// Chart colours stay in the palette: greens, brass, neutrals (terracotta is for warnings only).
 const METHOD_TONE: Record<string, string> = {
   MTN_MOMO: 'var(--color-action)',
   AIRTEL_MONEY: '#7C9B8B',
   CARD: '#B9B0A0',
-  CASH: 'var(--color-accent)',
-  INSURANCE: '#C9B37E',
+  CASH: 'var(--color-forest)',
+  INSURANCE: 'var(--color-brass)',
   UNRECORDED: '#D8D2C6',
 };
 
 export default function PharmacyDashboardPage() {
   const [period, setPeriod] = useState<'today' | '7d' | '30d'>('today');
   const [branchId, setBranchId] = useState('');
+  const { t } = useTranslation();
+  const method = (m?: string | null) => (paymentMethodLabel(m, t) || 'No method recorded');
 
   const fetchAll = useCallback(async (signal: AbortSignal) => {
     const [todayRes, queueRes, dailyRes] = await Promise.all([
@@ -202,26 +200,39 @@ export default function PharmacyDashboardPage() {
       <div className="rounded-tile border border-rule bg-tile p-6">
         <p className="text-[14px] font-semibold text-ink">The dashboard did not load.</p>
         <p className="mt-1 text-[14px] text-muted">{error}</p>
-        <button
-          onClick={refetch}
-          className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action"
-        >
-          Try again
-        </button>
+        <Button variant="secondary" className="mt-3" onClick={refetch}>Try again</Button>
       </div>
     );
   }
 
   if (loading || !today) {
+    // same grid, same heights as the loaded page, so nothing moves when the data arrives
     return (
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3" role="status" aria-busy="true" aria-live="polite">
+        <span className="sr-only">Loading the dashboard</span>
+        <div className="flex flex-col gap-2 pb-1">
+          <Skeleton className="h-3 w-28 animate-pulse" />
+          <Skeleton className="h-8 w-48" />
+        </div>
+        <Skeleton className="h-11 w-full max-w-[320px]" />
         <div className="grid grid-cols-12 gap-3">
-          <div className="col-span-12 h-[186px] animate-pulse rounded-tile bg-canvas lg:col-span-7" />
-          <div className="col-span-12 h-[186px] animate-pulse rounded-tile bg-canvas lg:col-span-5" />
+          <div className="col-span-12 flex h-[196px] flex-col gap-3 rounded-tile border border-rule bg-tile p-5 lg:col-span-7">
+            <Skeleton className="h-3 w-40" /><Skeleton className="h-8 w-52" /><Skeleton className="h-4 w-3/4" /><Skeleton className="mt-auto h-7 w-2/3" />
+          </div>
+          <div className="col-span-12 flex h-[196px] flex-col gap-3 rounded-tile border border-rule bg-tile p-5 lg:col-span-5">
+            <Skeleton className="h-3 w-32" /><Skeleton className="h-10 w-40" /><Skeleton className="mt-auto h-8 w-full" />
+          </div>
         </div>
         <div className="grid grid-cols-12 gap-3">
-          <div className="col-span-12 h-[320px] animate-pulse rounded-tile bg-canvas lg:col-span-7" />
-          <div className="col-span-12 h-[320px] animate-pulse rounded-tile bg-canvas lg:col-span-5" />
+          <div className="col-span-12 rounded-tile border border-rule bg-tile p-4 lg:col-span-7">
+            <Skeleton className="h-3 w-24" />
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div key={i} className="mt-4 flex items-center justify-between gap-3"><div className="flex-1 space-y-2"><Skeleton className="h-4 w-1/2" /><Skeleton className="h-3 w-1/3" /></div><Skeleton className="h-4 w-16" /></div>
+            ))}
+          </div>
+          <div className="col-span-12 flex flex-col gap-3 lg:col-span-5">
+            <Skeleton className="h-[210px] rounded-tile" /><Skeleton className="h-[110px] rounded-tile" />
+          </div>
         </div>
       </div>
     );
@@ -231,51 +242,45 @@ export default function PharmacyDashboardPage() {
     <div className="flex flex-col gap-3">
 
       {/* ── header ──────────────────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-[20px] tracking-[-0.02em] text-ink">Dashboard</h1>
+      <PageHeader
+        eyebrow="Pharmacy overview"
+        title="Dashboard"
+        actions={
+          <>
+            {branches.length > 1 && (
+              <label className="relative">
+                <span className="sr-only">Branch</span>
+                <select
+                  value={branchId}
+                  onChange={(e) => setBranchId(e.target.value)}
+                  className="min-h-11 rounded-control border border-rule-strong bg-tile px-3 py-2 text-[14px] text-ink focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)]"
+                >
+                  <option value="">All branches</option>
+                  {branches.map((b) => (
+                    <option key={b.id} value={b.id}>{b.name}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <Link
+              href="/pharmacy/orders"
+              className="ev-fill inline-flex min-h-11 items-center gap-1.5 rounded-control border border-transparent bg-action px-4 text-[14px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
+            >
+              Open queue <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden />
+            </Link>
+          </>
+        }
+      />
 
-        <div className="flex flex-wrap items-center gap-2">
-          {branches.length > 1 && (
-            <label className="relative">
-              <span className="sr-only">Branch</span>
-              <select
-                value={branchId}
-                onChange={(e) => setBranchId(e.target.value)}
-                className="appearance-none rounded-control border border-rule bg-tile py-1.5 pl-3 pr-7 text-[14px] text-ink"
-              >
-                <option value="">All branches</option>
-                {branches.map((b) => (
-                  <option key={b.id} value={b.id}>{b.name}</option>
-                ))}
-              </select>
-            </label>
-          )}
-          <Link
-            href="/pharmacy/orders"
-            className="flex items-center gap-1 rounded-control bg-action px-3 py-1.5 text-[14px] font-semibold text-white"
-          >
-            Open queue <ArrowRightIcon className="h-3 w-3" aria-hidden />
-          </Link>
-        </div>
-      </div>
-
-      <div className="flex gap-4 border-b border-rule">
-        {([
-          ['today', 'Today'],
-          ['7d', '7 days'],
-          ['30d', '30 days'],
-        ] as const).map(([id, label]) => (
-          <button
-            key={id}
-            onClick={() => setPeriod(id)}
-            className={`-mb-px border-b-2 pb-2 text-[14px] ${
-              period === id ? 'border-action font-semibold text-ink' : 'border-transparent text-muted'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        items={[
+          { id: 'today', label: 'Today' },
+          { id: '7d', label: '7 days' },
+          { id: '30d', label: '30 days' },
+        ]}
+        value={period}
+        onChange={(id) => setPeriod(id as 'today' | '7d' | '30d')}
+      />
 
       {/* ── row 1: greeting + hero ──────────────────────────────────────────── */}
       <div className="grid grid-cols-12 gap-3">
@@ -362,19 +367,18 @@ export default function PharmacyDashboardPage() {
                 {queueN} open · {formatCurrency(queue.reduce((s, o) => s + Number(o.total ?? 0), 0))}{more ? '+' : ''}
               </span>
             </div>
-            <Link href="/pharmacy/orders" className="flex items-center gap-1 text-[14px] font-semibold text-action">
+            <Link href="/pharmacy/orders" className="-my-2 flex min-h-11 items-center gap-1 text-[14px] font-semibold text-action">
               View all <ArrowRightIcon className="h-3 w-3" aria-hidden />
             </Link>
           </div>
 
           {queue.length === 0 ? (
-            <div className="p-8 text-center">
-              <ClipboardDocumentListIcon className="mx-auto h-7 w-7 text-muted" aria-hidden />
-              <p className="mt-2 text-[14px] font-semibold text-ink">Nothing waiting.</p>
-              <p className="mx-auto mt-1 max-w-[40ch] text-[14px] leading-relaxed text-muted">
-                Orders appear here the moment a patient checks out, and stay until they are dispensed.
-              </p>
-            </div>
+            <EmptyState
+              icon={<ClipboardDocumentListIcon className="h-5 w-5" />}
+              title="Nothing waiting."
+              description="Orders appear here the moment a patient checks out, and stay until they are dispensed."
+              action={<Link href="/pharmacy/orders" className="inline-flex min-h-11 items-center rounded-control border border-rule-strong bg-tile px-4 text-[14px] font-semibold text-action hover:border-action hover:bg-wash">See all orders</Link>}
+            />
           ) : (
             <table className="ev-ticket w-full">
               <thead>
@@ -398,7 +402,7 @@ export default function PharmacyDashboardPage() {
                       <Td>
                         <span className="block text-[14px] font-semibold text-ink">{name}</span>
                         <span className="block text-[12px] text-muted">
-                          {human(o.status)} · {o.paymentMethod ? METHOD_LABEL[o.paymentMethod] ?? human(o.paymentMethod) : 'no method'}
+                          {human(o.status)} · {o.paymentMethod ? method(o.paymentMethod) : 'no method'}
                         </span>
                       </Td>
                       <Td muted><span className="whitespace-nowrap">{age(o.createdAt)}</span></Td>
@@ -430,7 +434,7 @@ export default function PharmacyDashboardPage() {
                 </p>
                 <p className="mt-0.5 text-[14px] text-white/75">
                   #{shortRef(nextUp)} ·{' '}
-                  {nextUp.paymentMethod ? METHOD_LABEL[nextUp.paymentMethod] ?? human(nextUp.paymentMethod) : 'no method'} ·{' '}
+                  {nextUp.paymentMethod ? method(nextUp.paymentMethod) : 'no method'} ·{' '}
                   {human(nextUp.status)}
                 </p>
 
@@ -442,7 +446,7 @@ export default function PharmacyDashboardPage() {
 
                 <Link
                   href="/pharmacy/orders"
-                  className="mt-3 block rounded-control bg-tile px-3 py-2 text-center text-[14px] font-semibold text-action"
+                  className="mt-3 block min-h-11 rounded-control bg-tile px-3 py-3 text-center text-[14px] font-semibold text-action transition-colors hover:bg-wash"
                 >
                   Open order
                 </Link>
@@ -483,7 +487,7 @@ export default function PharmacyDashboardPage() {
                           className="h-2 w-2 rounded-full"
                           style={{ background: METHOD_TONE[m.method] ?? '#B9B0A0' }}
                         />
-                        {METHOD_LABEL[m.method] ?? human(m.method)}
+                        {method(m.method)}
                       </span>
                       <span className="tabular-nums text-ink">
                         <b className="font-semibold">{m.count}</b>
@@ -506,7 +510,7 @@ export default function PharmacyDashboardPage() {
             <div className="p-4">
               <div className="flex h-2 overflow-hidden rounded-full">
                 <div style={{ width: `${((stock?.healthy ?? 0) / stockTotal) * 100}%`, background: 'var(--color-action)' }} />
-                <div style={{ width: `${((stock?.low ?? 0) / stockTotal) * 100}%`, background: '#C9B37E' }} />
+                <div style={{ width: `${((stock?.low ?? 0) / stockTotal) * 100}%`, background: 'var(--color-brass)' }} />
                 <div style={{ width: `${((stock?.zero ?? 0) / stockTotal) * 100}%`, background: 'var(--color-accent)' }} />
               </div>
               <div className="mt-2 flex flex-wrap justify-between gap-2 text-[12px] text-muted">

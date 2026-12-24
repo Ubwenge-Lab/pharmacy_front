@@ -6,6 +6,9 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeftIcon, ArrowPathIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
+import { Button, SuccessCheck, Skeleton } from '@/components/ui';
+import { paymentMethodLabel } from '@/lib/paymentLabel';
 import api, { unwrapData } from '@/lib/api';
 import PageHeader from '@/components/shell/PageHeader';
 import { formatCurrency } from '@/lib/currency';
@@ -78,6 +81,14 @@ const TONE: Record<string, string> = {
   CANCELLED: 'bg-accent-wash text-alert',
 };
 
+/** Left edge of a queue row: terracotta = needs a decision now, brass = ready for the patient. */
+const EDGE: Record<string, string> = {
+  PENDING: 'before:bg-alert',
+  READY_FOR_PICKUP: 'before:bg-brass',
+  READY_FOR_CHECKOUT: 'before:bg-brass',
+  OUT_FOR_DELIVERY: 'before:bg-brass',
+};
+
 const STEPS = ['Placed', 'Accepted', 'Preparing', 'Ready'];
 
 const human = (value?: string) => (value ?? '').toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
@@ -111,6 +122,8 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
   const [tab, setTab] = useState<'open' | 'all'>('open');
   const [detail, setDetail] = useState<WorkbenchOrder | null>(null);
   const [busy, setBusy] = useState(false);
+  const [acceptedId, setAcceptedId] = useState<string | null>(null);
+  const { t } = useTranslation();
 
   // The API returns the newest 200 orders per page; "Load more" follows X-Next-Cursor.
   const list = usePagedList<WorkbenchOrder>(listEndpoint);
@@ -153,14 +166,17 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
     [params, router],
   );
 
+  // Wide screens open the first order so the record pane is never empty. On a phone the queue is the
+  // first thing you see: auto-opening a record there swapped the whole screen after load (layout shift).
   useEffect(() => {
-    if (!selectedId && visible.length > 0) select(visible[0].id);
+    if (selectedId || visible.length === 0) return;
+    if (typeof window === 'undefined' || !window.matchMedia || window.matchMedia('(min-width: 1024px)').matches) select(visible[0].id);
   }, [selectedId, visible, select]);
 
   const loadDetail = useCallback(
-    async (id: string) => {
+    async (id: string, quiet = false) => {
       const fromList = orders.find((order) => order.id === id);
-      if (fromList) setDetail(fromList);
+      if (fromList && !quiet) setDetail(fromList);
       try {
         const res = await api.get<WorkbenchOrder>(`/orders/${id}`);
         setDetail(res.data);
@@ -179,6 +195,9 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
     loadDetail(selectedId);
   }, [selectedId, loadDetail]);
 
+  // a background refresh keeps the rows on screen; skeletons are only for the very first load
+  const firstLoad = loading && orders.length === 0;
+
   const selected = detail ?? orders.find((order) => order.id === selectedId) ?? null;
 
   const advance = async () => {
@@ -187,7 +206,11 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
     try {
       await api.patch(`/orders/${selected.id}/status`, { status: 'ACCEPTED' });
       toast.success('Order accepted');
-      await loadDetail(selected.id);
+      setAcceptedId(selected.id);
+      // reflect the new state at once; the record and the queue then refresh in the background
+      setDetail((current) => (current && current.id === selected.id ? { ...current, status: 'ACCEPTED' } : current));
+      setBusy(false);
+      void loadDetail(selected.id, true);
       refetch();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err));
@@ -204,9 +227,7 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
       <div className="rounded-tile border border-rule bg-tile p-6">
         <p className="text-[14px] font-semibold text-ink">{title} did not load.</p>
         <p className="mt-1 text-[14px] text-muted">{error}</p>
-        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action">
-          Try again
-        </button>
+        <Button variant="secondary" className="mt-3" onClick={refetch}>Try again</Button>
       </div>
     );
   }
@@ -218,20 +239,21 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
         title={title}
         lede="Every order across your branches. Pick one to read it, accept it, or open the full record."
         facts={[
-          { label: 'Open', value: loading ? '-' : countLabel(orders.filter((o) => OPEN.includes(o.status)).length, hasMore) },
-          { label: 'Pending', value: loading ? '-' : countLabel(orders.filter((o) => o.status === 'PENDING').length, hasMore) },
-          { label: 'Ready', value: loading ? '-' : countLabel(orders.filter((o) => o.status === 'READY_FOR_PICKUP' || o.status === 'READY_FOR_CHECKOUT').length, hasMore) },
-          { label: 'Showing', value: loading ? '-' : `${visible.length} of ${hasMore ? total : orders.length}` },
+          { label: 'Open', value: firstLoad ? '-' : countLabel(orders.filter((o) => OPEN.includes(o.status)).length, hasMore) },
+          { label: 'Pending', value: firstLoad ? '-' : countLabel(orders.filter((o) => o.status === 'PENDING').length, hasMore) },
+          { label: 'Ready', value: firstLoad ? '-' : countLabel(orders.filter((o) => o.status === 'READY_FOR_PICKUP' || o.status === 'READY_FOR_CHECKOUT').length, hasMore) },
+          { label: 'Showing', value: firstLoad ? '-' : `${visible.length} of ${hasMore ? total : orders.length}` },
         ]}
         actions={
         <div className="flex flex-wrap items-center gap-2">
-          <label className="relative">
-            <MagnifyingGlassIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden />
+          <label className="relative block w-full sm:w-auto">
+            <span className="sr-only">Search orders</span>
+            <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search ref or patient…"
-              className="w-[220px] rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[14px] text-ink placeholder:text-muted"
+              className="min-h-11 w-full min-w-0 rounded-control border border-rule-strong bg-tile py-2 pl-9 pr-3 text-[14px] text-ink placeholder:text-muted focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)] sm:w-[240px]"
             />
           </label>
           {branches.length > 1 && (
@@ -239,7 +261,7 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
               value={branchId}
               onChange={(event) => setBranchId(event.target.value)}
               aria-label="Branch"
-              className="rounded-control border border-rule bg-tile px-2 py-1.5 text-[14px] text-ink"
+              className="min-h-11 rounded-control border border-rule-strong bg-tile px-3 py-2 text-[14px] text-ink focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)]"
             >
               <option value="">All branches</option>
               {branches.map((branch) => (
@@ -247,20 +269,27 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
               ))}
             </select>
           )}
-          <div className="flex overflow-hidden rounded-control border border-rule">
+          <div role="group" aria-label="Show" className="flex overflow-hidden rounded-control border border-rule-strong">
             {(['open', 'all'] as const).map((value) => (
               <button
                 key={value}
+                type="button"
+                aria-pressed={tab === value}
                 onClick={() => setTab(value)}
-                className={`px-2.5 py-1.5 text-[12px] transition-colors ${
-                  tab === value ? 'bg-wash font-semibold text-action' : 'text-muted hover:text-ink'
+                className={`min-h-11 min-w-14 px-3 text-[14px] transition-colors duration-150 ${
+                  tab === value ? 'bg-wash font-semibold text-action' : 'bg-tile text-muted hover:text-ink'
                 }`}
               >
                 {value === 'open' ? 'Open' : 'All'}
               </button>
             ))}
           </div>
-          <button onClick={refetch} aria-label="Refresh" className="rounded-control border border-rule p-1.5 text-muted hover:text-ink">
+          <button
+            type="button"
+            onClick={refetch}
+            aria-label="Refresh"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-control border border-rule-strong bg-tile text-muted transition-colors hover:border-action hover:text-action"
+          >
             <ArrowPathIcon className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden />
           </button>
         </div>
@@ -275,11 +304,24 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
             <span className="text-[12px] tabular-nums text-muted">{visible.length} orders</span>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
-            {loading &&
-              [0, 1, 2, 3, 4].map((i) => <div key={i} className="mx-3 my-2 h-12 animate-pulse rounded bg-canvas" />)}
+            {firstLoad &&
+              [0, 1, 2, 3, 4].map((i) => (
+                <div key={i} className="flex h-[76px] flex-col justify-center gap-2 border-b border-rule px-3">
+                  <div className="flex justify-between"><Skeleton className="h-4 w-16" /><Skeleton className="h-4 w-20" /></div>
+                  <Skeleton className="h-3 w-3/5" />
+                </div>
+              ))}
 
-            {!loading && visible.length === 0 && (
-              <p className="px-3 py-6 text-[14px] leading-relaxed text-muted">Nothing matches. Clear the search or switch to All.</p>
+            {!firstLoad && visible.length === 0 && (
+              <div className="px-4 py-8 text-center">
+                <p className="text-[14px] font-semibold text-ink">Nothing matches.</p>
+                <p className="mt-1 text-[14px] leading-relaxed text-muted">Clear the search or switch to All.</p>
+                {(search || tab === 'open') && (
+                  <Button variant="secondary" size="sm" className="mt-3" onClick={() => { setSearch(''); setTab('all'); }}>
+                    Show all orders
+                  </Button>
+                )}
+              </div>
             )}
 
             {visible.map((order) => {
@@ -288,14 +330,14 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
                 <button
                   key={order.id}
                   onClick={() => select(order.id)}
-                  className={`relative flex w-full flex-col gap-0.5 border-b border-rule py-2.5 pl-3 pr-3 text-left transition-colors ${
-                    active ? 'bg-wash' : 'hover:bg-canvas'
-                  }`}
+                  aria-current={active ? 'true' : undefined}
+                  className={`relative flex min-h-[76px] w-full flex-col justify-center gap-0.5 border-b border-rule py-2.5 pl-4 pr-3 text-left transition-colors duration-150 before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:content-[''] ${
+                    EDGE[order.status] ?? 'before:bg-transparent'
+                  } ${active ? 'bg-wash' : 'hover:bg-canvas'}`}
                 >
-                  {active && <span className="absolute inset-y-0 left-0 w-[2px] bg-action" aria-hidden />}
                   <span className="flex items-baseline justify-between gap-2">
                     <span className="font-display text-[14px] text-ink">{shortRef(order)}</span>
-                    <span className={`rounded-full px-1.5 py-0.5 text-[12px] font-semibold ${TONE[order.status] ?? 'bg-canvas text-muted'}`}>
+                    <span className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${TONE[order.status] ?? 'bg-canvas text-muted'}`}>
                       {human(order.status)}
                     </span>
                   </span>
@@ -310,12 +352,12 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
               );
             })}
           </div>
-          {!loading && hasMore && (
+          {!firstLoad && hasMore && (
             <div className="border-t border-rule">
               <LoadMore onClick={loadMore} loading={loadingMore} failed={loadMoreFailed} />
             </div>
           )}
-          {!loading && (
+          {!firstLoad && (
             <p className="border-t border-rule px-3 py-2 text-[12px] tabular-nums text-muted">
               {hasMore ? `Loaded ${orders.length} of ${total} orders (newest first)` : `End of orders - ${visible.length} of ${orders.length}`}
             </p>
@@ -330,14 +372,14 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
               <p className="mx-auto mt-1 max-w-[40ch] text-[14px] leading-relaxed text-muted">The record opens here without leaving the queue.</p>
             </div>
           ) : (
-            <div className="flex min-h-full flex-col">
+            <div key={selected.id} className="ev-fade-in flex min-h-full flex-col">
               <div className="flex items-start justify-between gap-3 px-5 pb-1 pt-4">
                 <div className="min-w-0">
                   <button
                     onClick={() => router.replace(window.location.pathname, { scroll: false })}
-                    className="mb-1 flex items-center gap-1 text-[12px] text-muted lg:hidden"
+                    className="mb-1 -ml-2 flex min-h-11 items-center gap-1.5 px-2 text-[14px] font-semibold text-action lg:hidden"
                   >
-                    <ArrowLeftIcon className="h-3 w-3" aria-hidden /> Back to queue
+                    <ArrowLeftIcon className="h-4 w-4" aria-hidden /> Back to queue
                   </button>
                   <p className="font-display text-[26px] leading-none tracking-[-0.02em] text-ink">{shortRef(selected)}</p>
                   <p className="mt-1 text-[12px] text-muted">
@@ -357,7 +399,7 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
                   {STEPS.map((label, index) => (
                     <div key={label} className="relative flex flex-col items-center gap-1.5">
                       <span
-                        className={`h-[3px] w-[46px] rounded-full ${index <= step ? 'bg-action' : 'bg-rule'}`}
+                        className={`h-[3px] w-[46px] rounded-full transition-colors duration-300 ${index <= step ? 'bg-action' : 'bg-rule'}`}
                         aria-hidden
                       />
                       <span className={`text-[12px] ${index <= step ? 'text-ink' : 'text-muted'}`}>{label}</span>
@@ -377,7 +419,7 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
                 </div>
                 <div>
                   <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Payment</p>
-                  <p className="mt-1 text-[14px] font-semibold text-ink">{selected.paymentMethod ? human(selected.paymentMethod) : 'No method'}</p>
+                  <p className="mt-1 text-[14px] font-semibold text-ink">{paymentMethodLabel(selected.paymentMethod, t) || 'No method recorded'}</p>
                   <p className="text-[12px] text-muted">{human(selected.paymentStatus ?? 'unknown')}</p>
                 </div>
               </div>
@@ -479,21 +521,26 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
               )}
 
               <div className="mt-auto flex flex-col gap-2 border-t border-rule pt-3">
+                {/* fixed-height slot: the confirmation appears without moving anything */}
+                <div className="flex min-h-6 items-center gap-2 text-[14px] font-semibold text-action-press" role="status" aria-live="polite">
+                  {acceptedId === selected.id && selected.status === 'ACCEPTED' && (
+                    <>
+                      <SuccessCheck size={18} />
+                      <span>Order accepted</span>
+                    </>
+                  )}
+                </div>
                 {fullRecordHref && (
                   <Link
                     href={fullRecordHref(selected.id)}
-                    className="rounded-control bg-action px-3 py-1.5 text-center text-[14px] font-semibold text-white"
+                    className="ev-fill inline-flex min-h-11 items-center justify-center rounded-control border border-transparent bg-action px-3 text-center text-[14px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
                   >
                     Open full record
                   </Link>
                 )}
-                <button
-                  onClick={advance}
-                  disabled={!canAccept || busy}
-                  className="rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action disabled:opacity-40"
-                >
+                <Button variant={canAccept ? 'primary' : 'secondary'} loading={busy} disabled={!canAccept || busy} onClick={advance}>
                   {busy ? 'Accepting…' : canAccept ? 'Accept order' : 'Already accepted'}
-                </button>
+                </Button>
                 <p className="text-[12px] leading-snug text-muted">
                   Status changes sync directly with the full record.
                 </p>

@@ -236,3 +236,6 @@
   .ev-pending { opacity: 1 !important; transform: none !important; }
   .ev-sweep::before, .ev-card::after { display: none; }
 }
+
+/* Page-section fade used when a record pane swaps content. */
+.ev-fade-in { animation: ev-fade var(--dur-base) var(--ease-out) both; }

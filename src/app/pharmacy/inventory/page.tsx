@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import PageHeader from '@/components/shell/PageHeader';
 import toast from 'react-hot-toast';
@@ -13,6 +13,7 @@ import { getErrorMessage } from '@/lib/errorHandler';
 import { useFetch } from '@/hooks/useFetch';
 import DataTable, { type Column } from '@/components/table/DataTable';
 import SlideOver from '@/components/overlay/SlideOver';
+import { Button, Field, Input, SuccessCheck } from '@/components/ui';
 
 /**
  * Inventory — family E1, with E3 as a mode.
@@ -64,6 +65,12 @@ export default function InventoryPage() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
+  const [savedName, setSavedName] = useState<string | null>(null);
+  useEffect(() => {
+    if (!savedName) return;
+    const timer = setTimeout(() => setSavedName(null), 3500);
+    return () => clearTimeout(timer);
+  }, [savedName]);
 
   const load = useCallback(async (signal: AbortSignal) => {
     const res = await api.get('/medications/pharmacy/my-medications', { signal });
@@ -112,6 +119,13 @@ export default function InventoryPage() {
       draft.lowStockThreshold !== String(active.lowStockThreshold) ||
       draft.price !== String(active.price));
 
+  const draftErrors: Partial<Record<keyof Draft, string>> = {};
+  if (draft) {
+    if (draft.quantity === '') draftErrors.quantity = 'Enter the units on hand (0 or more).';
+    if (draft.lowStockThreshold === '') draftErrors.lowStockThreshold = 'Enter a reorder level.';
+    if (draft.price === '' || Number.isNaN(Number(draft.price))) draftErrors.price = 'Enter a price.';
+  }
+
   const closeDrawer = () => {
     setActiveId(null);
     setDraft(null);
@@ -127,6 +141,7 @@ export default function InventoryPage() {
         price: Number(draft.price),
       });
       toast.success(`${active.name} updated`);
+      setSavedName(active.name);
       await refetch();
       closeDrawer();
     } catch (err: unknown) {
@@ -235,9 +250,7 @@ export default function InventoryPage() {
       <div className="rounded-tile border border-rule bg-tile p-6">
         <p className="text-[14px] font-semibold text-ink">Inventory did not load.</p>
         <p className="mt-1 text-[14px] text-muted">{error}</p>
-        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action">
-          Try again
-        </button>
+        <Button variant="secondary" className="mt-3" onClick={refetch}>Try again</Button>
       </div>
     );
   }
@@ -257,20 +270,18 @@ export default function InventoryPage() {
           ]}
           actions={<>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="relative">
-            <MagnifyingGlassIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden />
+          <label className="relative block w-full sm:w-auto">
+            <span className="sr-only">Search medicines</span>
+            <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search medicine…"
-              className="w-[200px] rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[14px] text-ink placeholder:text-muted"
+              className="min-h-11 w-full rounded-control border border-rule-strong bg-tile py-2 pl-9 pr-3 text-[14px] text-ink placeholder:text-muted focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)] sm:w-[220px]"
             />
           </label>
-          <span className="rounded-control border border-rule px-2.5 py-1.5 text-[12px] text-muted">All branches</span>
-          <button onClick={exportCsv} className="rounded-control border border-rule px-2.5 py-1.5 text-[12px] text-ink">
-            Export
-          </button>
-          <Link href="/pharmacy/inventory/add" className="rounded-control bg-action px-3 py-1.5 text-[14px] font-semibold text-white">
+          <Button variant="secondary" onClick={exportCsv}>Export</Button>
+          <Link href="/pharmacy/inventory/add" className="ev-fill inline-flex min-h-11 items-center rounded-control border border-transparent bg-action px-4 text-[14px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action">
             + Add medicine
           </Link>
         </div>
@@ -280,7 +291,7 @@ export default function InventoryPage() {
 
       <div className="flex min-h-0 flex-1 overflow-hidden rounded-tile border border-rule bg-tile">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <div className="flex items-center gap-1.5 border-b border-rule px-3 py-2">
+          <div className="flex items-center gap-1.5 overflow-x-auto border-b border-rule px-3 py-2" data-allow-scroll>
             {([
               ['all', `All ${counts.all}`],
               ['healthy', `Healthy ${counts.healthy}`],
@@ -290,30 +301,34 @@ export default function InventoryPage() {
               <button
                 key={key}
                 onClick={() => setFilter(key)}
-                className={`rounded-full border px-2.5 py-1 text-[12px] ${
-                  filter === key ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted'
+                aria-pressed={filter === key}
+                className={`min-h-11 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-[14px] transition-colors duration-150 ${
+                  filter === key ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted hover:border-action hover:text-ink'
                 }`}
               >
                 {label}
               </button>
             ))}
+            <span role="status" aria-live="polite" className="ml-auto flex min-h-11 shrink-0 items-center gap-2 pl-3 text-[14px] font-semibold text-action-press">
+              {savedName && (<><SuccessCheck size={18} /><span className="max-w-[200px] truncate">Stock saved: {savedName}</span></>)}
+            </span>
           </div>
 
           {selected.size > 0 && (
-            <div className="flex items-center gap-2 border-b border-rule bg-wash px-3 py-2 text-[12px] text-action">
+            <div className="flex items-center gap-2 border-b border-rule bg-wash px-3 py-1 text-[14px] text-action">
               <b>{selected.size} selected</b>
-              <button onClick={exportCsv} className="rounded border border-action/30 px-2 py-0.5">
-                Export
-              </button>
-              <button
+              <Button size="sm" variant="secondary" onClick={exportCsv}>Export</Button>
+              <Button
+                size="sm"
+                variant="quiet"
+                className="ml-auto"
                 onClick={() => {
                   setSelected(new Set());
                   setActiveId(null);
                 }}
-                className="ml-auto text-muted"
               >
                 Clear selection
-              </button>
+              </Button>
             </div>
           )}
 
@@ -356,53 +371,50 @@ export default function InventoryPage() {
             dirty={dirty}
             footer={
               <div className="flex gap-2">
-                <button onClick={closeDrawer} className="flex-1 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action">
-                  Cancel
-                </button>
-                <button
-                  onClick={save}
-                  disabled={!dirty || saving}
-                  className="flex-1 rounded-control bg-action px-3 py-1.5 text-[14px] font-semibold text-white disabled:opacity-40"
-                >
+                <Button variant="secondary" className="flex-1" onClick={closeDrawer}>Cancel</Button>
+                <Button className="flex-1" onClick={save} disabled={!dirty || saving || Object.keys(draftErrors).length > 0} loading={saving}>
                   {saving ? 'Saving…' : 'Save changes'}
-                </button>
+                </Button>
               </div>
             }
           >
             <div className="flex flex-col gap-3">
-              <div>
-                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Stock on hand</p>
-                <div className="mt-1 flex items-center gap-1.5">
-                  <input
+              <div className="flex flex-col gap-1">
+                <label htmlFor="inv-qty" className="text-sm font-semibold text-ink">Stock on hand</label>
+                <p id="inv-qty-hint" className="text-[14px] text-muted">Units on the shelf</p>
+                <div className="flex items-center gap-1.5">
+                  <Input
+                    id="inv-qty"
                     value={draft.quantity}
                     onChange={(event) => setDraft({ ...draft, quantity: event.target.value.replace(/[^0-9]/g, '') })}
                     inputMode="numeric"
-                    className="w-full rounded-control border border-rule bg-tile px-2 py-1.5 text-[14px] tabular-nums text-ink"
+                    aria-describedby={draftErrors.quantity ? 'inv-qty-hint inv-qty-error' : 'inv-qty-hint'}
+                    aria-invalid={draftErrors.quantity ? true : undefined}
+                    className="tabular-nums"
                   />
-                  <button onClick={() => step(-1)} className="rounded-control border border-rule px-2 py-1.5 text-[12px] text-muted">−1</button>
-                  <button onClick={() => step(10)} className="rounded-control border border-rule px-2 py-1.5 text-[12px] text-muted">+10</button>
+                  <Button size="sm" variant="secondary" aria-label="Remove one" onClick={() => step(-1)}>−1</Button>
+                  <Button size="sm" variant="secondary" aria-label="Add ten" onClick={() => step(10)}>+10</Button>
                 </div>
+                {draftErrors.quantity && <p id="inv-qty-error" role="alert" className="text-[14px] font-medium text-alert">{draftErrors.quantity}</p>}
               </div>
 
               <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Reorder at</p>
-                  <input
+                <Field id="inv-reorder" label="Reorder at" hint="Units" error={draftErrors.lowStockThreshold}>
+                  <Input
                     value={draft.lowStockThreshold}
                     onChange={(event) => setDraft({ ...draft, lowStockThreshold: event.target.value.replace(/[^0-9]/g, '') })}
                     inputMode="numeric"
-                    className="mt-1 w-full rounded-control border border-rule bg-tile px-2 py-1.5 text-[14px] tabular-nums text-ink"
+                    className="tabular-nums"
                   />
-                </div>
-                <div>
-                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Price (RWF)</p>
-                  <input
+                </Field>
+                <Field id="inv-price" label="Price (RWF)" hint="Per unit" error={draftErrors.price}>
+                  <Input
                     value={draft.price}
                     onChange={(event) => setDraft({ ...draft, price: event.target.value.replace(/[^0-9.]/g, '') })}
                     inputMode="decimal"
-                    className="mt-1 w-full rounded-control border border-rule bg-tile px-2 py-1.5 text-[14px] tabular-nums text-ink"
+                    className="tabular-nums"
                   />
-                </div>
+                </Field>
               </div>
 
               <div className="grid grid-cols-2 gap-2 border-t border-rule pt-3">

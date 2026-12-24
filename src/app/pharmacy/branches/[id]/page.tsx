@@ -9,7 +9,8 @@ import api, { unwrapItem } from '@/lib/api';
 import type { BranchDetail } from '@/types';
 import { getErrorMessage } from '@/lib/errorHandler';
 import { formatCurrency } from '@/lib/currency';
-import { Button, EmptyState, Kpi, Panel, Tag } from '@/components/ui';
+import { Button, EmptyState, Kpi, Panel, Skeleton, SuccessCheck, Tag } from '@/components/ui';
+import PageHeader from '@/components/shell/PageHeader';
 
 /**
  * One branch: what it earns, who works there, and whether its manager can log in.
@@ -98,13 +99,14 @@ export default function BranchDetailPage() {
 
   if (loading) {
     return (
-      <Panel className="p-6">
-        <div className="space-y-1.5">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-9 animate-pulse rounded bg-canvas" />
-          ))}
+      <div className="space-y-3" role="status" aria-busy="true" aria-live="polite">
+        <span className="sr-only">Loading branch</span>
+        <div className="space-y-2"><Skeleton className="h-3 w-32" /><Skeleton className="h-8 w-64" /></div>
+        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[92px] rounded-tile" />)}
         </div>
-      </Panel>
+        <Skeleton className="h-[240px] rounded-tile" />
+      </div>
     );
   }
 
@@ -140,25 +142,22 @@ export default function BranchDetailPage() {
     <div className="space-y-3">
       <button
         onClick={() => router.push('/pharmacy/branches')}
-        className="flex items-center gap-1.5 text-[14px] text-muted transition-colors hover:text-ink"
+        className="-ml-1 flex min-h-11 items-center gap-1.5 px-1 text-[14px] font-semibold text-action transition-colors hover:text-action-press"
       >
-        <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden />
+        <ArrowLeftIcon className="h-4 w-4" aria-hidden />
         {t('pharmacyOwner.backToBranches', 'Back to branches')}
       </button>
 
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-display text-[20px] leading-tight tracking-[-0.02em] text-ink">
-            {branch.name}
-            <Tag tone={branch.branchStatus === 'APPROVED' ? 'positive' : 'neutral'} className="ml-2 align-middle">
-              {statusLabel(branch.branchStatus)}
-            </Tag>
-          </h1>
-          <p className="mt-0.5 text-[14px] text-muted">
-            {[branch.address, branch.phone].filter(Boolean).join(' · ') || 'no address recorded'}
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Pharmacy · branch"
+        title={branch.name}
+        lede={[branch.address, branch.phone].filter(Boolean).join(' · ') || 'No address recorded'}
+        actions={
+          <Tag tone={branch.branchStatus === 'APPROVED' ? 'positive' : branch.branchStatus === 'PENDING' || branch.branchStatus === 'INVITED' ? 'caution' : 'neutral'}>
+            {statusLabel(branch.branchStatus)}
+          </Tag>
+        }
+      />
 
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         <Kpi
@@ -221,7 +220,10 @@ export default function BranchDetailPage() {
                 (actionMsg.ok ? 'bg-wash text-action-press' : 'bg-accent-wash text-alert')
               }
             >
-              {actionMsg.text}
+              <span className="flex items-center gap-2">
+                {actionMsg.ok && <SuccessCheck size={18} />}
+                {actionMsg.text}
+              </span>
             </p>
           )}
 

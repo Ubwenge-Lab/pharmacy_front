@@ -376,7 +376,7 @@ export default function PharmacyDashboardPage() {
               </p>
             </div>
           ) : (
-            <table className="w-full">
+            <table className="ev-ticket w-full">
               <thead>
                 <tr>
                   <Th w="76px">Ref</Th>

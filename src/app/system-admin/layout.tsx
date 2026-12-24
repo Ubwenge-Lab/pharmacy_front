@@ -21,7 +21,7 @@ export default function SystemAdminLayout({ children }: { children: React.ReactN
 
   if (loading) return (
   <div className="min-h-screen flex items-center justify-center bg-canvas">
-  <LoadingSpinner />
+  <LoadingSpinner variant="gate" />
   </div>
   );
 

@@ -21,7 +21,7 @@ export default function PatientLayout({ children }: { children: React.ReactNode 
   if (loading) {
     return (
       <div className="grid min-h-[60vh] place-items-center bg-canvas">
-        <LoadingSpinner />
+        <LoadingSpinner variant="gate" />
       </div>
     );
   }

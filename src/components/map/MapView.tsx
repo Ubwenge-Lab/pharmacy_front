@@ -160,7 +160,7 @@ export default function MapView({
         iconAnchor: anchor,
       });
 
-      const marker = L.marker([pharmacy.latitude, pharmacy.longitude], { icon })
+      const marker = L.marker([pharmacy.latitude, pharmacy.longitude], { icon, alt: pharmacy.name, title: pharmacy.name })
         .addTo(map)
         .on('click', () => {
           setPopupPharmacy(pharmacy);
@@ -219,6 +219,8 @@ export default function MapView({
     userMarkerRef.current = L.marker(userLocation, {
       icon: L.divIcon({ html: pulseHtml, className: '', iconSize: [20, 20], iconAnchor: [10, 10] }),
       zIndexOffset: 1000,
+      alt: 'You are here',
+      keyboard: false,
     })
       .addTo(leafletMap.current)
       .bindTooltip('📍 You are here', { permanent: false, direction: 'top', offset: [0, -12] });

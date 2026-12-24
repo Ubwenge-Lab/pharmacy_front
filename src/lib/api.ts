@@ -2,6 +2,7 @@
 
 import axios from 'axios';
 import Cookies from 'js-cookie';
+import { cookieOptions } from '@/lib/cookieOptions';
 import toast from 'react-hot-toast';
 import { setAuthTokens } from '@/lib/auth';
 import { attachColdStart } from '@/lib/coldStart';
@@ -100,9 +101,9 @@ api.interceptors.response.use(
         });
 
         const { accessToken, refreshToken: newRefreshToken } = response.data;
-        Cookies.set('accessToken', accessToken, { expires: 1/48 }); // 30 minutes
+        Cookies.set('accessToken', accessToken, cookieOptions(1 / 48)); // 30 minutes
         if (newRefreshToken) {
-          Cookies.set('refreshToken', newRefreshToken, { expires: 7 }); // 7 days
+          Cookies.set('refreshToken', newRefreshToken, cookieOptions(7)); // 7 days
         }
 
         originalRequest.headers.Authorization = `Bearer ${accessToken}`;

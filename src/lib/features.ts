@@ -1,4 +1,5 @@
 import Cookies from 'js-cookie';
+import { cookieOptions } from '@/lib/cookieOptions';
 
 /**
  * Utility to check if patient-related features should be visible.
@@ -12,6 +13,9 @@ export const isPatientEnabled = (): boolean => {
   if (envEnabled) return true;
 
 
+  // The dev_mode cookie is a development convenience only: never honoured in production builds.
+  if (process.env.NODE_ENV === 'production') return false;
+
   // Check for dev_mode cookie
   const devMode = Cookies.get('dev_mode') === 'true';
   return devMode;
@@ -22,10 +26,11 @@ export const isPatientEnabled = (): boolean => {
  */
 export const checkAndSetDevMode = () => {
   if (typeof window === 'undefined') return;
-  
+  if (process.env.NODE_ENV === 'production') return;
+
   const params = new URLSearchParams(window.location.search);
   if (params.get('dev_mode') === 'true') {
-    Cookies.set('dev_mode', 'true', { expires: 7 }); // Set for 7 days
+    Cookies.set('dev_mode', 'true', cookieOptions(7)); // Set for 7 days
     // Refresh to apply changes if needed, or just let the app react
     window.location.reload();
   } else if (params.get('dev_mode') === 'false') {

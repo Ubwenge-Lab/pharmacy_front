@@ -3,7 +3,7 @@
 import { MenuButton } from '@/components/shell/AppSidebar';
 import { countLabel } from '@/lib/paging';
 import { useState, useRef, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import {
@@ -22,6 +22,7 @@ export default function SystemAdminTopbar({ onMenuClick }: SystemAdminTopbarProp
   const { t } = useTranslation();
   const { user, logout } = useAuth();
   const router = useRouter();
+  const pathname = usePathname() ?? '';
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
@@ -43,23 +44,37 @@ export default function SystemAdminTopbar({ onMenuClick }: SystemAdminTopbarProp
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  // The sidebar carries the product name; the bar names the section.
+  const section = pathname.split('/')[2] ?? '';
+  const sectionTitle =
+    {
+      dashboard: t('sysAdmin.nav.dashboard', 'Dashboard'),
+      health: t('sysAdmin.nav.health', 'System health'),
+      'setup-check': t('sysAdmin.nav.setup', 'Setup check'),
+      usage: t('sysAdmin.nav.usage', 'Usage'),
+      errors: t('sysAdmin.nav.errors', 'Error lookup'),
+      'audit-logs': t('sysAdmin.nav.audit', 'Audit logs'),
+      users: t('sysAdmin.nav.users', 'User management'),
+      settings: t('sysAdmin.nav.settings', 'Settings'),
+    }[section] ?? t('sysAdmin.nav.portal', 'Engineer portal');
+
   const handleLogout = () => {
     logout();
     router.push('/login');
   };
 
   return (
-    <div className="bg-tile border-b border-rule px-4 lg:px-6 py-4 sticky top-0 z-40">
-    <div className="flex items-center justify-between">
-      {/* Left: Title */}
-        <div className="flex items-center gap-3">
+    <div className="sticky top-0 z-40 border-b border-rule bg-tile/95 px-4 py-2 backdrop-blur lg:px-6">
+    <div className="flex min-h-10 items-center justify-between">
+      {/* Left: section name */}
+        <div className="flex min-w-0 items-center gap-3">
         <MenuButton onClick={onMenuClick} />
-        <div>
-          <h2 className="text-base lg:text-xl font-bold text-ink">
-            E-Vuze Platform Health
+        <div className="min-w-0">
+          <h2 className="font-display truncate text-[15px] leading-tight tracking-[-0.01em] text-ink">
+            {sectionTitle}
           </h2>
-          <p className="text-xs text-muted hidden sm:block">
-            Engineer God's Eye Control
+          <p className="hidden truncate text-[12px] font-semibold uppercase tracking-[0.14em] text-muted sm:block">
+            {t('sysAdmin.nav.portal', 'Engineer portal')}
           </p>
         </div>
       </div>
@@ -73,12 +88,12 @@ export default function SystemAdminTopbar({ onMenuClick }: SystemAdminTopbarProp
           <div className="relative" ref={notifRef}>
           <button
               onClick={() => setShowNotifications(!showNotifications)}
-              className="relative p-2 text-muted hover:bg-canvas rounded-control transition-all"
+              className="relative grid h-11 w-11 place-items-center text-muted hover:bg-canvas rounded-control transition-all"
               aria-label="Notifications"
             >
             <BellIcon className="w-6 h-6" />
             {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-[12px] font-bold bg-accent-wash text-white rounded-full">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-[12px] font-bold bg-alert text-white rounded-full">
                   {countLabel(unreadCount, unreadCapped)}
                 </span>
             )}

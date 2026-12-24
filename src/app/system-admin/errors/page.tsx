@@ -3,7 +3,8 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import { REQUEST_ID_EXAMPLE, REQUEST_ID_RE, formatDateTime, normalizeLookup } from '@/lib/systemAdmin';
+import DataTable from '@/components/table/DataTable';
+import { REQUEST_ID_EXAMPLE, REQUEST_ID_RE, formatDateTime, normalizeLookup, type Lookup } from '@/lib/systemAdmin';
 import {
   Card,
   ErrorState,
@@ -144,32 +145,17 @@ function ErrorLookup() {
             {d.auditLogs.length === 0 ? (
               <p className="py-6 text-center text-sm text-muted">{t('sysAdmin.errors.auditEmpty', 'No recorded actions carry this id. The request may not have changed anything, or the id may be mistyped.')}</p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="block w-full border-collapse text-sm sm:table">
-                  <thead className="max-sm:sr-only">
-                    <tr className="text-left text-muted">
-                      {[t('sysAdmin.errors.when', 'When'), t('sysAdmin.errors.action', 'Action'), t('sysAdmin.errors.outcome', 'Outcome'), t('sysAdmin.errors.actor', 'Role'), t('sysAdmin.errors.target', 'Target')].map((h) => (
-                        <th key={h} scope="col" className="border-b border-rule px-3 py-2 font-semibold">{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="block sm:table-row-group">
-                    {d.auditLogs.map((a) => (
-                      <tr key={a.id} className="block border-b border-rule py-2 last:border-b-0 sm:table-row sm:py-0">
-                        <td data-label={t('sysAdmin.errors.when', 'When')} className="block px-3 py-1 before:mr-2 before:text-muted before:content-[attr(data-label)] sm:table-cell sm:py-3 sm:before:content-none text-ink">{formatDateTime(a.createdAt, i18n.language)}</td>
-                        <td data-label={t('sysAdmin.errors.action', 'Action')} className="block px-3 py-1 before:mr-2 before:text-muted before:content-[attr(data-label)] sm:table-cell sm:py-3 sm:before:content-none font-mono text-[14px] text-ink">{a.action ?? '—'}</td>
-                        <td data-label={t('sysAdmin.errors.outcome', 'Outcome')} className="block px-3 py-1 before:mr-2 before:text-muted before:content-[attr(data-label)] sm:table-cell sm:py-3 sm:before:content-none">
-                          {a.outcome ? <StatusChip tone={/^SUCCESS$/i.test(a.outcome) ? 'ok' : 'bad'}>{a.outcome}</StatusChip> : '—'}
-                        </td>
-                        <td data-label={t('sysAdmin.errors.actor', 'Role')} className="block px-3 py-1 before:mr-2 before:text-muted before:content-[attr(data-label)] sm:table-cell sm:py-3 sm:before:content-none text-ink">{a.actorRole ?? '—'}</td>
-                        <td data-label={t('sysAdmin.errors.target', 'Target')} className="block px-3 py-1 before:mr-2 before:text-muted before:content-[attr(data-label)] sm:table-cell sm:py-3 sm:before:content-none text-ink">
-                          {a.targetType ? `${a.targetType}${a.targetId ? ` · ${a.targetId}` : ''}` : '—'}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <DataTable
+                columns={[
+                  { key: 'when', header: t('sysAdmin.errors.when', 'When'), cell: (a: Lookup['auditLogs'][number]) => <span className="text-ink">{formatDateTime(a.createdAt, i18n.language)}</span> },
+                  { key: 'action', header: t('sysAdmin.errors.action', 'Action'), cell: (a) => <span className="font-mono text-[14px] text-ink">{a.action ?? '—'}</span> },
+                  { key: 'outcome', header: t('sysAdmin.errors.outcome', 'Outcome'), cell: (a) => (a.outcome ? <StatusChip tone={/^SUCCESS$/i.test(a.outcome) ? 'ok' : 'bad'}>{a.outcome}</StatusChip> : '—') },
+                  { key: 'actor', header: t('sysAdmin.errors.actor', 'Role'), cell: (a) => <span className="text-ink">{a.actorRole ?? '—'}</span> },
+                  { key: 'target', header: t('sysAdmin.errors.target', 'Target'), cell: (a) => <span className="break-all text-ink">{a.targetType ? `${a.targetType}${a.targetId ? ` · ${a.targetId}` : ''}` : '—'}</span> },
+                ]}
+                rows={d.auditLogs}
+                rowKey={(a) => a.id}
+              />
             )}
           </Card>
         </>

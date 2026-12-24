@@ -17,7 +17,7 @@ export default function HospitalReceptionistLayout({ children }: { children: Rea
       <AppShell
         nav={nav}
         topbar={(openMenu) => (
-          <HospitalTopbar userName={userName} roleLabel={roleLabel} hospitalName={hospitalName} onMenuClick={openMenu} />
+          <HospitalTopbar userName={userName} roleLabel={roleLabel} hospitalName={hospitalName} onMenuClick={openMenu} notificationsHref="/hospital/receptionist/notifications" />
         )}
       >
         {children}

@@ -159,9 +159,9 @@ export default function PosPage() {
   if (error) {
     return (
       <div className="rounded-tile border border-rule bg-tile p-6">
-        <p className="text-[13px] font-semibold text-ink">The till did not load.</p>
-        <p className="mt-1 text-[11.5px] text-muted">{error}</p>
-        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action">
+        <p className="text-[14px] font-semibold text-ink">The till did not load.</p>
+        <p className="mt-1 text-[14px] text-muted">{error}</p>
+        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action">
           Try again
         </button>
       </div>
@@ -173,7 +173,7 @@ export default function PosPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
         <div className="flex items-baseline gap-3">
           <h1 className="font-display text-[24px] tracking-[-0.02em] text-ink">Point of sale</h1>
-          <span className="text-[11px] text-muted">{catalogue.length} products</span>
+          <span className="text-[12px] text-muted">{catalogue.length} products</span>
         </div>
         <label className="relative">
           <MagnifyingGlassIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden />
@@ -181,7 +181,7 @@ export default function PosPage() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search medicine…"
-            className="w-[240px] rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[11.5px] text-ink placeholder:text-muted/70"
+            className="w-[240px] rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[14px] text-ink placeholder:text-muted"
           />
         </label>
       </div>
@@ -190,13 +190,13 @@ export default function PosPage() {
         {/* CATALOGUE */}
         <section className="flex min-h-0 flex-col overflow-hidden rounded-tile border border-rule bg-tile">
           <div className="flex items-baseline justify-between border-b border-rule px-3 py-2">
-            <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">Catalogue</span>
-            <span className="text-[10px] text-muted">tap to add</span>
+            <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Catalogue</span>
+            <span className="text-[12px] text-muted">tap to add</span>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
             {loading && [0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="mx-3 my-2 h-10 animate-pulse rounded bg-canvas" />)}
             {!loading && catalogue.length === 0 && (
-              <p className="px-3 py-6 text-[11.5px] text-muted">No medicine matches that search.</p>
+              <p className="px-3 py-6 text-[14px] text-muted">No medicine matches that search.</p>
             )}
             {catalogue.map((medication) => {
               const out = medication.quantity <= 0;
@@ -208,13 +208,13 @@ export default function PosPage() {
                   className="flex w-full items-center justify-between gap-3 border-b border-rule px-3 py-2.5 text-left hover:bg-canvas disabled:opacity-40"
                 >
                   <span className="min-w-0">
-                    <span className="block truncate text-[11.5px] font-semibold text-ink">{medication.name}</span>
-                    <span className="block text-[10px] text-muted">
+                    <span className="block truncate text-[14px] font-semibold text-ink">{medication.name}</span>
+                    <span className="block text-[12px] text-muted">
                       {out ? 'Out of stock' : `${medication.quantity} in stock`}
                       {medication.requiresPrescription ? ' · Rx' : ''}
                     </span>
                   </span>
-                  <span className="shrink-0 text-[11px] tabular-nums text-ink">{money(medication.price)}</span>
+                  <span className="shrink-0 text-[12px] tabular-nums text-ink">{money(medication.price)}</span>
                 </button>
               );
             })}
@@ -224,21 +224,21 @@ export default function PosPage() {
         {/* CART */}
         <section className="flex min-h-0 flex-col overflow-hidden rounded-tile border border-rule bg-tile">
           <div className="flex items-baseline justify-between border-b border-rule px-3 py-2">
-            <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">Cart</span>
-            <span className="text-[10px] tabular-nums text-muted">{cart.length} lines</span>
+            <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Cart</span>
+            <span className="text-[12px] tabular-nums text-muted">{cart.length} lines</span>
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto">
             {cart.length === 0 ? (
-              <p className="px-3 py-8 text-center text-[11.5px] leading-relaxed text-muted">
+              <p className="px-3 py-8 text-center text-[14px] leading-relaxed text-muted">
                 Nothing in the cart. Pick a medicine on the left.
               </p>
             ) : (
               cart.map((line) => (
                 <div key={line.medication.id} className="border-b border-rule px-3 py-2.5">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="min-w-0 truncate text-[11.5px] font-semibold text-ink">{line.medication.name}</p>
-                    <button onClick={() => changeQty(line.medication.id, -line.quantity)} aria-label="Remove line" className="shrink-0 text-muted hover:text-accent">
+                    <p className="min-w-0 truncate text-[14px] font-semibold text-ink">{line.medication.name}</p>
+                    <button onClick={() => changeQty(line.medication.id, -line.quantity)} aria-label="Remove line" className="shrink-0 text-muted hover:text-alert">
                       <TrashIcon className="h-3.5 w-3.5" aria-hidden />
                     </button>
                   </div>
@@ -251,7 +251,7 @@ export default function PosPage() {
                       >
                         <MinusIcon className="h-3 w-3" aria-hidden />
                       </button>
-                      <span className="w-6 text-center text-[11.5px] tabular-nums text-ink">{line.quantity}</span>
+                      <span className="w-6 text-center text-[14px] tabular-nums text-ink">{line.quantity}</span>
                       <button
                         onClick={() => changeQty(line.medication.id, 1)}
                         aria-label="Increase"
@@ -260,7 +260,7 @@ export default function PosPage() {
                         <PlusIcon className="h-3 w-3" aria-hidden />
                       </button>
                     </div>
-                    <span className="text-[11.5px] tabular-nums text-ink">
+                    <span className="text-[14px] tabular-nums text-ink">
                       {money(line.medication.price * line.quantity)}
                     </span>
                   </div>
@@ -270,7 +270,7 @@ export default function PosPage() {
           </div>
 
           <div className="border-t border-rule px-3 py-2.5">
-            <div className="flex items-baseline justify-between text-[12.5px] font-semibold text-ink">
+            <div className="flex items-baseline justify-between text-[14px] font-semibold text-ink">
               <span>Total</span>
               <span className="tabular-nums">{money(total)}</span>
             </div>
@@ -280,18 +280,18 @@ export default function PosPage() {
         {/* PAYMENT */}
         <aside className="flex min-h-0 flex-col overflow-y-auto rounded-tile border border-rule bg-tile">
           <div className="border-b border-rule px-3 py-2">
-            <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">Payment</span>
+            <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Payment</span>
           </div>
 
           <div className="flex flex-1 flex-col gap-3 p-3">
             <div>
-              <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Method</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Method</p>
               <div className="mt-1 grid grid-cols-2 gap-1">
                 {METHODS.map((option) => (
                   <button
                     key={option.id}
                     onClick={() => setMethod(option.id)}
-                    className={`rounded-control border px-2 py-1.5 text-[10.5px] ${
+                    className={`rounded-control border px-2 py-1.5 text-[12px] ${
                       method === option.id ? 'border-action bg-wash font-semibold text-action' : 'border-rule text-muted'
                     }`}
                   >
@@ -303,17 +303,17 @@ export default function PosPage() {
 
             {method === 'CASH' && (
               <div>
-                <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Received</p>
+                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Received</p>
                 <input
                   value={received}
                   onChange={(event) => setReceived(event.target.value.replace(/[^0-9.]/g, ''))}
                   inputMode="decimal"
                   placeholder="0"
-                  className="mt-1 w-full rounded-control border border-rule bg-tile px-2 py-1.5 text-[13px] tabular-nums text-ink"
+                  className="mt-1 w-full rounded-control border border-rule bg-tile px-2 py-1.5 text-[14px] tabular-nums text-ink"
                 />
-                <div className="mt-1 flex items-baseline justify-between text-[11px]">
+                <div className="mt-1 flex items-baseline justify-between text-[12px]">
                   <span className="text-muted">Change</span>
-                  <span className={`tabular-nums ${change < 0 ? 'text-accent' : 'text-ink'}`}>
+                  <span className={`tabular-nums ${change < 0 ? 'text-alert' : 'text-ink'}`}>
                     {change < 0 ? `short ${money(Math.abs(change))}` : money(change)}
                   </span>
                 </div>
@@ -321,12 +321,12 @@ export default function PosPage() {
             )}
 
             <div>
-              <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Walk-in name (optional)</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Walk-in name (optional)</p>
               <input
                 value={patientName}
                 onChange={(event) => setPatientName(event.target.value)}
                 placeholder="Not registered"
-                className="mt-1 w-full rounded-control border border-rule bg-tile px-2 py-1.5 text-[11.5px] text-ink"
+                className="mt-1 w-full rounded-control border border-rule bg-tile px-2 py-1.5 text-[14px] text-ink"
               />
             </div>
 
@@ -334,22 +334,22 @@ export default function PosPage() {
               <button
                 onClick={complete}
                 disabled={!canPay || busy}
-                className="rounded-control bg-action px-3 py-2 text-[12px] font-semibold text-white disabled:opacity-40"
+                className="rounded-control bg-action px-3 py-2 text-[14px] font-semibold text-white disabled:opacity-40"
               >
                 {busy ? 'Recording…' : `Complete sale · ${money(total)}`}
               </button>
-              <p className="text-[9.5px] leading-snug text-muted">
+              <p className="text-[12px] leading-snug text-muted">
                 Stock and totals are computed by the API; this screen only sends the lines and the payment.
               </p>
             </div>
 
             {lastSale && (
               <div className="rounded-control border border-rule bg-canvas/60 p-2">
-                <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Last sale</p>
-                <p className="mt-0.5 text-[11.5px] text-ink">
+                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Last sale</p>
+                <p className="mt-0.5 text-[14px] text-ink">
                   {money(lastSale.total)} · change {money(lastSale.change)}
                 </p>
-                <p className="text-[10px] text-muted">Ref {lastSale.id.slice(-8)}</p>
+                <p className="text-[12px] text-muted">Ref {lastSale.id.slice(-8)}</p>
               </div>
             )}
           </div>
@@ -360,8 +360,8 @@ export default function PosPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 no-print">
           <div className="w-full max-w-[340px] rounded-tile border border-rule bg-tile p-4">
             <div className="flex items-start justify-between">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">Receipt</p>
-              <button onClick={() => setReceipt(null)} className="text-[11px] text-muted" aria-label="Close receipt">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Receipt</p>
+              <button onClick={() => setReceipt(null)} className="text-[12px] text-muted" aria-label="Close receipt">
                 Close
               </button>
             </div>
@@ -373,13 +373,13 @@ export default function PosPage() {
             <div className="mt-3 flex gap-2 no-print">
               <button
                 onClick={() => window.print()}
-                className="flex-1 rounded-control bg-action px-3 py-1.5 text-[11.5px] font-semibold text-white"
+                className="flex-1 rounded-control bg-action px-3 py-1.5 text-[14px] font-semibold text-white"
               >
                 Print
               </button>
               <button
                 onClick={() => setReceipt(null)}
-                className="flex-1 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action"
+                className="flex-1 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action"
               >
                 Done
               </button>

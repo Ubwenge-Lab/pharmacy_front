@@ -192,9 +192,9 @@ export default function PatientRecordPage() {
   if (error) {
     return (
       <div className="rounded-tile border border-rule bg-tile p-6">
-        <p className="text-[13px] font-semibold text-ink">The record did not load.</p>
-        <p className="mt-1 text-[11.5px] text-muted">{error}</p>
-        <button onClick={() => router.back()} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action">
+        <p className="text-[14px] font-semibold text-ink">The record did not load.</p>
+        <p className="mt-1 text-[14px] text-muted">{error}</p>
+        <button onClick={() => router.back()} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action">
           Go back
         </button>
       </div>
@@ -204,12 +204,12 @@ export default function PatientRecordPage() {
   if (appointments.length === 0) {
     return (
       <div className="rounded-tile border border-rule bg-tile p-8 text-center">
-        <p className="text-[13px] font-semibold text-ink">No appointments with this patient.</p>
-        <p className="mx-auto mt-1 max-w-[46ch] text-[11.5px] leading-relaxed text-muted">
+        <p className="text-[14px] font-semibold text-ink">No appointments with this patient.</p>
+        <p className="mx-auto mt-1 max-w-[46ch] text-[14px] leading-relaxed text-muted">
           The record is built from your own consultations. A patient appears here once they are booked with you or you have
           seen them.
         </p>
-        <Link href="/hospital/doctor/patient" className="mt-3 inline-block rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action">
+        <Link href="/hospital/doctor/patient" className="mt-3 inline-block rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action">
           Back to patients
         </Link>
       </div>
@@ -225,13 +225,13 @@ export default function PatientRecordPage() {
             <button onClick={() => router.back()} aria-label="Back" className="rounded-control border border-rule p-2 text-muted hover:text-ink">
               <ArrowLeftIcon className="h-4 w-4" aria-hidden />
             </button>
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-wash text-[13px] font-semibold text-action">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-wash text-[14px] font-semibold text-action">
               {patient?.firstName?.charAt(0) ?? '?'}
               {patient?.lastName?.charAt(0) ?? ''}
             </span>
             <div className="min-w-0">
               <h1 className="truncate font-display text-[25px] leading-tight tracking-[-0.02em] text-ink">{name}</h1>
-              <p className="mt-0.5 text-[11px] text-muted">
+              <p className="mt-0.5 text-[12px] text-muted">
                 {mrn ?? patient?.mrn ? '' : 'Ref '}{patientRef(patientId, mrn ?? patient?.mrn)}
                 {patient?.phone ? ` · ${patient.phone}` : ''}
                 {age !== null ? ` · ${age}y` : ''}
@@ -240,10 +240,10 @@ export default function PatientRecordPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${admission ? 'bg-action text-white' : 'bg-wash text-action'}`}>
+            <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${admission ? 'bg-action text-white' : 'bg-wash text-action'}`}>
               {admission ? 'Admitted' : 'Outpatient'}
             </span>
-            <span className="rounded-control border border-rule px-2.5 py-1 text-[10px] text-muted">
+            <span className="rounded-control border border-rule px-2.5 py-1 text-[12px] text-muted">
               {latest?.hospital?.name ?? 'Hospital'}
             </span>
           </div>
@@ -262,7 +262,7 @@ export default function PatientRecordPage() {
         <section className="col-span-12 flex min-h-[420px] flex-col rounded-tile border border-rule bg-tile lg:col-span-8">
           <div className="flex flex-wrap items-center gap-2 border-b border-rule px-4 py-2.5">
             <p className="font-display text-[14.5px] text-ink">Clinical timeline</p>
-            <span className="text-[10.5px] text-muted">
+            <span className="text-[12px] text-muted">
               {appointments.length} {appointments.length === 1 ? 'consultation' : 'consultations'}
             </span>
             <div className="ml-2 flex items-center gap-1">
@@ -274,7 +274,7 @@ export default function PatientRecordPage() {
                 <button
                   key={key}
                   onClick={() => setFilter(key)}
-                  className={`rounded-full border px-2.5 py-1 text-[10px] ${
+                  className={`rounded-full border px-2.5 py-1 text-[12px] ${
                     filter === key ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted'
                   }`}
                 >
@@ -282,7 +282,7 @@ export default function PatientRecordPage() {
                 </button>
               ))}
             </div>
-            <Link href="/hospital/doctor/consultations" className="ml-auto text-[11px] font-semibold text-action">
+            <Link href="/hospital/doctor/consultations" className="ml-auto text-[12px] font-semibold text-action">
               Open consultations →
             </Link>
           </div>
@@ -290,7 +290,7 @@ export default function PatientRecordPage() {
           <div className="flex-1 overflow-y-auto px-4 py-3">
             {filter === 'prescriptions' ? (
               prescriptions.length === 0 ? (
-                <p className="py-8 text-center text-[11.5px] leading-relaxed text-muted">
+                <p className="py-8 text-center text-[14px] leading-relaxed text-muted">
                   No prescriptions recorded for this patient.
                 </p>
               ) : (
@@ -298,12 +298,12 @@ export default function PatientRecordPage() {
                   {prescriptions.map((prescription) => (
                     <div key={prescription.id} className="rounded-control border border-rule px-3 py-2">
                       <div className="flex items-baseline justify-between">
-                        <p className="text-[11.5px] font-semibold text-ink">#{prescription.id.slice(-6).toUpperCase()}</p>
-                        <span className="rounded-full bg-canvas px-2 py-0.5 text-[9px] font-semibold text-muted">
+                        <p className="text-[14px] font-semibold text-ink">#{prescription.id.slice(-6).toUpperCase()}</p>
+                        <span className="rounded-full bg-canvas px-2 py-0.5 text-[12px] font-semibold text-muted">
                           {human(prescription.status)}
                         </span>
                       </div>
-                      <p className="text-[10.5px] text-muted">{monthYear(prescription.createdAt)}</p>
+                      <p className="text-[12px] text-muted">{monthYear(prescription.createdAt)}</p>
                     </div>
                   ))}
                 </div>
@@ -314,29 +314,29 @@ export default function PatientRecordPage() {
                   <article key={appointment.id} className="rounded-control border border-rule px-3.5 py-3">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <div className="flex flex-wrap items-baseline gap-2">
-                        <span className="text-[11px] font-semibold text-ink">
+                        <span className="text-[12px] font-semibold text-ink">
                           {new Date(appointment.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                         </span>
-                        <span className="text-[10px] text-muted">{appointment.doctor?.specialization ?? 'General'}</span>
+                        <span className="text-[12px] text-muted">{appointment.doctor?.specialization ?? 'General'}</span>
                       </div>
-                      <span className="rounded-full bg-wash px-2 py-0.5 text-[9px] font-semibold text-action">
+                      <span className="rounded-full bg-wash px-2 py-0.5 text-[12px] font-semibold text-action">
                         {human(appointment.status)}
                       </span>
                     </div>
 
-                    <p className="mt-1 text-[12.5px] font-semibold text-ink">{appointment.reason ?? 'Consultation'}</p>
-                    <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
+                    <p className="mt-1 text-[14px] font-semibold text-ink">{appointment.reason ?? 'Consultation'}</p>
+                    <p className="mt-0.5 text-[12px] leading-relaxed text-muted">
                       {appointment.diagnosisSummary ??
                         'No diagnosis was recorded for this visit. The clinician\u2019s note is the source of record.'}
                       {appointment.doctorRecommendations ? ` ${appointment.doctorRecommendations}` : ''}
                     </p>
 
                     <div className="mt-2 flex items-center justify-between border-t border-rule pt-2">
-                      <span className="text-[10px] text-muted">
+                      <span className="text-[12px] text-muted">
                         Clinician: Dr. {[appointment.doctor?.firstName, appointment.doctor?.lastName].filter(Boolean).join(' ') || 'not recorded'} ·{' '}
                         {human(appointment.type ?? 'in person')}
                       </span>
-                      <Link href="/hospital/doctor/consultations" className="text-[10.5px] font-semibold text-action">
+                      <Link href="/hospital/doctor/consultations" className="text-[12px] font-semibold text-action">
                         View note
                       </Link>
                     </div>
@@ -346,7 +346,7 @@ export default function PatientRecordPage() {
             )}
           </div>
 
-          <footer className="flex items-center justify-between border-t border-rule px-4 py-2 text-[10px] text-muted">
+          <footer className="flex items-center justify-between border-t border-rule px-4 py-2 text-[12px] text-muted">
             <span>End of clinical history · new visits appear chronologically above</span>
             <span>
               {filter === 'prescriptions' ? prescriptions.length : visible.length} of{' '}
@@ -359,8 +359,8 @@ export default function PatientRecordPage() {
         <aside className="col-span-12 flex min-h-[420px] flex-col gap-3 lg:col-span-4">
           <section className="rounded-tile border border-rule bg-tile p-4">
             <div className="flex items-baseline justify-between">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">Latest vitals</p>
-              <span className="text-[10px] text-muted">{latestVitals ? monthYear(latestVitals.recordedAt) : 'None recorded'}</span>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Latest vitals</p>
+              <span className="text-[12px] text-muted">{latestVitals ? monthYear(latestVitals.recordedAt) : 'None recorded'}</span>
             </div>
 
             {latestVitals ? (
@@ -368,21 +368,21 @@ export default function PatientRecordPage() {
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   {latestVitals.cards.map((card) => (
                     <div key={card.label} className="rounded-control border border-rule px-2.5 py-1.5">
-                      <p className="text-[8px] font-semibold uppercase tracking-[0.1em] text-muted">{card.label}</p>
-                      <p className="text-[13px] font-semibold tabular-nums text-ink">{card.value}</p>
+                      <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{card.label}</p>
+                      <p className="text-[14px] font-semibold tabular-nums text-ink">{card.value}</p>
                     </div>
                   ))}
                 </div>
-                <Link href="/hospital/nurse/vitals" className="mt-2 inline-block text-[10.5px] font-semibold text-action">
+                <Link href="/hospital/nurse/vitals" className="mt-2 inline-block text-[12px] font-semibold text-action">
                   Record triage vitals →
                 </Link>
               </>
             ) : (
               <>
-                <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+                <p className="mt-1.5 text-[12px] leading-relaxed text-muted">
                   No vitals recorded yet. Readings appear here once the patient is triaged or admitted and a nurse logs them.
                 </p>
-                <Link href="/hospital/nurse/vitals" className="mt-2 inline-block text-[10.5px] font-semibold text-action">
+                <Link href="/hospital/nurse/vitals" className="mt-2 inline-block text-[12px] font-semibold text-action">
                   Record triage vitals →
                 </Link>
               </>
@@ -391,42 +391,42 @@ export default function PatientRecordPage() {
 
           <section className="rounded-tile border border-rule bg-tile p-4">
             <div className="flex items-baseline justify-between">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">Admission</p>
-              <span className={`rounded-full px-2 py-0.5 text-[9px] font-semibold ${admission ? 'bg-wash text-action' : 'bg-canvas text-muted'}`}>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Admission</p>
+              <span className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${admission ? 'bg-wash text-action' : 'bg-canvas text-muted'}`}>
                 {admission ? human(admission.status ?? 'admitted') : 'Not admitted'}
               </span>
             </div>
             {admission ? (
-              <div className="mt-1.5 flex flex-col gap-1 text-[11px]">
+              <div className="mt-1.5 flex flex-col gap-1 text-[12px]">
                 <Row label="Ward" value={admission.wardName ?? '—'} />
                 <Row label="Bed" value={admission.bedNumber ?? '—'} />
                 <Row label="Reason" value={admission.reason ?? '—'} />
                 <Row label="Since" value={monthYear(admission.admittedAt)} />
               </div>
             ) : (
-              <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+              <p className="mt-1.5 text-[12px] leading-relaxed text-muted">
                 This patient has no active inpatient admission at {latest?.hospital?.name ?? 'this hospital'}.
               </p>
             )}
           </section>
 
           <section className="rounded-tile border border-rule bg-tile p-4">
-            <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">Last consultation</p>
-            <p className="mt-1 text-[13px] font-semibold text-ink">{latest?.reason ?? 'No reason recorded'}</p>
-            <p className="mt-0.5 text-[10.5px] text-muted">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Last consultation</p>
+            <p className="mt-1 text-[14px] font-semibold text-ink">{latest?.reason ?? 'No reason recorded'}</p>
+            <p className="mt-0.5 text-[12px] text-muted">
               {monthYear(latest?.date)} · Dr. {[latest?.doctor?.firstName, latest?.doctor?.lastName].filter(Boolean).join(' ') || 'not recorded'}
             </p>
             <Link
               href="/hospital/doctor/consultations"
-              className="mt-2 block rounded-control bg-action px-3 py-1.5 text-center text-[11.5px] font-semibold text-white"
+              className="mt-2 block rounded-control bg-action px-3 py-1.5 text-center text-[14px] font-semibold text-white"
             >
               Start consultation
             </Link>
           </section>
 
           <div className="mt-auto border-t border-rule pt-3">
-            <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Care coordination</p>
-            <div className="mt-1.5 flex flex-col gap-1 text-[10.5px]">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Care coordination</p>
+            <div className="mt-1.5 flex flex-col gap-1 text-[12px]">
               <Row label="Primary unit" value={latest?.doctor?.specialization ?? 'General'} />
               <Row
                 label="Attending"
@@ -444,8 +444,8 @@ export default function PatientRecordPage() {
 function Fact({ label, value, muted }: { label: string; value: string; muted?: boolean }) {
   return (
     <div className="min-w-0">
-      <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</p>
-      <p className={`mt-0.5 truncate text-[11.5px] font-semibold ${muted ? 'text-muted' : 'text-ink'}`}>{value}</p>
+      <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</p>
+      <p className={`mt-0.5 truncate text-[14px] font-semibold ${muted ? 'text-muted' : 'text-ink'}`}>{value}</p>
     </div>
   );
 }

@@ -122,7 +122,7 @@ export default function StaffOrdersPage() {
           <button
             key={s}
             onClick={() => setFilter(s)}
-            className={`min-h-8 rounded-full px-3 text-[11px] font-semibold transition-colors ${
+            className={`min-h-8 rounded-full px-3 text-[12px] font-semibold transition-colors ${
               filter === s
                 ? 'bg-wash text-action'
                 : 'border border-rule bg-tile text-muted hover:text-ink'
@@ -136,7 +136,7 @@ export default function StaffOrdersPage() {
       {/* ── Orders list ── */}
       {filtered.length === 0 ? (
         <div className="bg-tile rounded-tile p-12 text-center border border-rule">
-          <ShoppingCartIcon className="w-12 h-12 text-muted/60 mx-auto mb-3" />
+          <ShoppingCartIcon className="w-12 h-12 text-muted mx-auto mb-3" />
           <p className="text-muted font-medium">{t('pharmacy.noOrders')}</p>
         </div>
       ) : (

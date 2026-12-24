@@ -79,8 +79,8 @@ export default function NurseSchedulePage() {
       header: 'Duty',
       cell: (i) => (
         <>
-          <span className="block text-[12px] font-semibold text-ink">{i.title || 'Untitled duty'}</span>
-          <span className="block text-[10px] text-muted">{i.description || 'No details recorded'}</span>
+          <span className="block text-[14px] font-semibold text-ink">{i.title || 'Untitled duty'}</span>
+          <span className="block text-[12px] text-muted">{i.description || 'No details recorded'}</span>
         </>
       ),
     },
@@ -124,7 +124,7 @@ export default function NurseSchedulePage() {
 
         {error ? (
           <div className="px-3 py-8 text-center">
-            <p className="text-[11.5px] text-ink">Your schedule did not load.</p>
+            <p className="text-[14px] text-ink">Your schedule did not load.</p>
             <button onClick={() => load()} className={`${btnGhost} mt-2`}>Try again</button>
           </div>
         ) : (

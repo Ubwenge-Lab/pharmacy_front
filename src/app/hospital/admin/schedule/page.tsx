@@ -75,7 +75,7 @@ function MiniCalendar({ selected, onSelect }: { selected: Date; onSelect: (d: Da
   return (
   <div>
   <div className="flex items-center justify-between mb-2">
-  <span className="text-[11.5px] font-semibold text-ink">{format(month, 'MMMM yyyy')}</span>
+  <span className="text-[14px] font-semibold text-ink">{format(month, 'MMMM yyyy')}</span>
   <div className="flex items-center gap-1">
   <button onClick={() => setMonth(subMonths(month, 1))} aria-label="Previous month" className="rounded p-1 hover:bg-canvas">
   <ChevronLeftIcon className="w-3.5 h-3.5 text-muted" />
@@ -85,10 +85,10 @@ function MiniCalendar({ selected, onSelect }: { selected: Date; onSelect: (d: Da
   </button>
   </div>
   </div>
-  <div className="grid grid-cols-7 text-center text-[10px] font-semibold text-muted mb-1">
+  <div className="grid grid-cols-7 text-center text-[12px] font-semibold text-muted mb-1">
   {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <span key={i}>{d}</span>)}
   </div>
-  <div className="grid grid-cols-7 gap-y-1 text-center text-[11px]">
+  <div className="grid grid-cols-7 gap-y-1 text-center text-[12px]">
   {days.map((day) => {
   const muted = !isSameMonth(day, month);
   const sel = isSameDay(day, selected);
@@ -100,7 +100,7 @@ function MiniCalendar({ selected, onSelect }: { selected: Date; onSelect: (d: Da
   className={`w-6 h-6 mx-auto rounded-full flex items-center justify-center transition-colors ${
   sel ? 'bg-action font-semibold text-white'
   : today ? 'font-semibold text-action'
-  : muted ? 'text-muted/60'
+  : muted ? 'text-muted'
   : 'text-muted hover:bg-canvas'
   }`}
   >
@@ -221,7 +221,7 @@ export default function HospitalAdminSchedulePage() {
               <button
                 key={m}
                 onClick={() => setViewMode(m)}
-                className={`min-h-[44px] rounded-full border px-3 text-[10px] sm:min-h-0 sm:px-2.5 sm:py-1 ${viewMode === m ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted hover:text-ink'}`}
+                className={`min-h-[44px] rounded-full border px-3 text-[12px] sm:min-h-0 sm:px-2.5 sm:py-1 ${viewMode === m ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted hover:text-ink'}`}
               >
                 {m === 'WEEK' ? 'Week' : 'Month'}
               </button>
@@ -229,7 +229,7 @@ export default function HospitalAdminSchedulePage() {
           </div>
           <div className="flex items-center gap-1.5">
             <button onClick={goPrev} aria-label="Previous period" className={`${btnGhost} !px-2.5`}><ChevronLeftIcon className="h-3.5 w-3.5" /></button>
-            <span className="min-w-[150px] text-center text-[11.5px] font-semibold tabular-nums text-ink">{periodLabel}</span>
+            <span className="min-w-[150px] text-center text-[14px] font-semibold tabular-nums text-ink">{periodLabel}</span>
             <button onClick={goNext} aria-label="Next period" className={`${btnGhost} !px-2.5`}><ChevronRightIcon className="h-3.5 w-3.5" /></button>
           </div>
         </div>
@@ -251,19 +251,19 @@ export default function HospitalAdminSchedulePage() {
               <div className="mt-2 max-h-48 space-y-1 overflow-y-auto">
                 <button
                   onClick={() => setSelectedDoctorId(null)}
-                  className={`min-h-[44px] w-full rounded-control px-2 py-1.5 text-left text-[11px] font-semibold transition-colors sm:min-h-0 ${!selectedDoctorId ? 'bg-wash text-action' : 'text-muted hover:bg-canvas'}`}
+                  className={`min-h-[44px] w-full rounded-control px-2 py-1.5 text-left text-[12px] font-semibold transition-colors sm:min-h-0 ${!selectedDoctorId ? 'bg-wash text-action' : 'text-muted hover:bg-canvas'}`}
                 >
                   All doctors
                 </button>
                 {doctorsLoading ? (
                   Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-6 animate-pulse rounded bg-canvas" />)
                 ) : filteredDoctors.length === 0 ? (
-                  <p className="px-2 text-[11px] text-muted">No doctors recorded for this hospital.</p>
+                  <p className="px-2 text-[12px] text-muted">No doctors recorded for this hospital.</p>
                 ) : filteredDoctors.map((d) => (
                   <button
                     key={d.id}
                     onClick={() => setSelectedDoctorId(d.id)}
-                    className={`flex min-h-[44px] w-full items-center gap-2 rounded-control px-2 py-1.5 text-left text-[11px] transition-colors sm:min-h-0 ${selectedDoctorId === d.id ? 'bg-wash font-semibold text-action' : 'text-muted hover:bg-canvas'}`}
+                    className={`flex min-h-[44px] w-full items-center gap-2 rounded-control px-2 py-1.5 text-left text-[12px] transition-colors sm:min-h-0 ${selectedDoctorId === d.id ? 'bg-wash font-semibold text-action' : 'text-muted hover:bg-canvas'}`}
                   >
                     <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: colorForDoctor(d.id) }} />
                     <span className="truncate">{doctorName(d)}</span>
@@ -280,13 +280,13 @@ export default function HospitalAdminSchedulePage() {
                   {slotsLoading ? (
                     <div className="h-6 animate-pulse rounded bg-canvas" />
                   ) : slotsError ? (
-                    <p className="text-[11px] text-accent">Open slots did not load.</p>
+                    <p className="text-[12px] text-alert">Open slots did not load.</p>
                   ) : openSlots.length === 0 ? (
-                    <p className="text-[11px] text-muted">No open slots this day.</p>
+                    <p className="text-[12px] text-muted">No open slots this day.</p>
                   ) : (
                     <div className="flex flex-wrap gap-1.5">
                       {openSlots.map((s) => (
-                        <span key={s} className="rounded-full bg-wash px-2 py-0.5 text-[9px] font-semibold text-action-press">{s}</span>
+                        <span key={s} className="rounded-full bg-wash px-2 py-0.5 text-[12px] font-semibold text-action-press">{s}</span>
                       ))}
                     </div>
                   )}
@@ -308,15 +308,15 @@ export default function HospitalAdminSchedulePage() {
                     const todayCol = isToday(day);
                     return (
                       <div key={day.toISOString()} className="flex items-center justify-center gap-1.5 border-l border-rule py-2 text-center">
-                        <span className={`text-[8.5px] font-semibold uppercase tracking-[0.12em] ${todayCol ? 'text-action' : 'text-muted'}`}>{format(day, 'EEE')}</span>
-                        <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-[11.5px] font-semibold ${todayCol ? 'bg-action text-white' : 'text-ink'}`}>{format(day, 'd')}</span>
+                        <span className={`text-[12px] font-semibold uppercase tracking-[0.12em] ${todayCol ? 'text-action' : 'text-muted'}`}>{format(day, 'EEE')}</span>
+                        <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-[14px] font-semibold ${todayCol ? 'bg-action text-white' : 'text-ink'}`}>{format(day, 'd')}</span>
                       </div>
                     );
                   })}
                 </div>
                 {HOURS.map((hour) => (
                   <div key={hour} className="grid border-b border-rule last:border-0" style={{ gridTemplateColumns: '52px repeat(7, 1fr)' }}>
-                    <div className="py-3 pr-2 text-right text-[9.5px] font-semibold text-muted">{hourLabel(hour)}</div>
+                    <div className="py-3 pr-2 text-right text-[12px] font-semibold text-muted">{hourLabel(hour)}</div>
                     {weekDays.map((day) => {
                       const entries = entriesAt(day, hour);
                       return (
@@ -331,9 +331,9 @@ export default function HospitalAdminSchedulePage() {
                                 className="rounded-control border p-1.5"
                                 style={{ background: `${color}14`, borderColor: `${color}55`, color }}
                               >
-                                <p className="text-[9.5px] font-semibold tabular-nums opacity-80">{format(new Date(entry.date), 'h:mm a')}</p>
-                                <p className="mt-0.5 truncate text-[11px] font-semibold leading-tight">{patientName || doctorName(entry.doctor)}</p>
-                                <p className="mt-0.5 flex items-center gap-1 text-[9.5px] opacity-80"><meta.Icon className="h-3 w-3" />{meta.label}</p>
+                                <p className="text-[12px] font-semibold tabular-nums opacity-80">{format(new Date(entry.date), 'h:mm a')}</p>
+                                <p className="mt-0.5 truncate text-[12px] font-semibold leading-tight">{patientName || doctorName(entry.doctor)}</p>
+                                <p className="mt-0.5 flex items-center gap-1 text-[12px] opacity-80"><meta.Icon className="h-3 w-3" />{meta.label}</p>
                               </div>
                             );
                           })}
@@ -347,7 +347,7 @@ export default function HospitalAdminSchedulePage() {
               <div className="min-w-[560px]">
                 <div className="grid grid-cols-7 border-b border-rule bg-canvas">
                   {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
-                    <div key={d} className="py-2 text-center text-[8.5px] font-semibold uppercase tracking-[0.12em] text-muted">{d}</div>
+                    <div key={d} className="py-2 text-center text-[12px] font-semibold uppercase tracking-[0.12em] text-muted">{d}</div>
                   ))}
                 </div>
                 <div className="grid grid-cols-7">
@@ -359,9 +359,9 @@ export default function HospitalAdminSchedulePage() {
                     const todayCell = isToday(day);
                     return (
                       <div key={day.toISOString()} className={`h-20 border-b border-r border-rule p-1.5 ${todayCell ? 'bg-wash/40' : ''}`}>
-                        <span className={`text-[11.5px] font-semibold ${todayCell ? 'text-action' : 'text-ink'}`}>{format(day, 'd')}</span>
+                        <span className={`text-[14px] font-semibold ${todayCell ? 'text-action' : 'text-ink'}`}>{format(day, 'd')}</span>
                         {entries.length > 0 && (
-                          <div className="mt-1 inline-flex items-center gap-1 rounded-full bg-wash px-2 py-0.5 text-[9px] font-semibold text-action-press">
+                          <div className="mt-1 inline-flex items-center gap-1 rounded-full bg-wash px-2 py-0.5 text-[12px] font-semibold text-action-press">
                             {entries.length} {entries.length === 1 ? 'visit' : 'visits'}
                           </div>
                         )}

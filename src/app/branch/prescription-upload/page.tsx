@@ -175,13 +175,13 @@ export default function DirectPrescriptionUploadPage() {
   <div className="rounded-tile border border-rule bg-tile p-6 text-center">
   <CheckCircleIcon className="mx-auto mb-3 h-9 w-9 text-action" />
   <h2 className="mb-2 font-display text-[19px] text-ink">Prescription submitted</h2>
-  <p className="mb-1 text-[12px] text-ink">
+  <p className="mb-1 text-[14px] text-ink">
   File: <span className="font-medium">{result.fileName}</span>
   </p>
-  <p className="mb-1 text-[12px] text-ink">
+  <p className="mb-1 text-[14px] text-ink">
   Status: <span className="font-medium">{result.status}</span>
   </p>
-  <p className="mt-2 text-[11px] text-muted">
+  <p className="mt-2 text-[12px] text-muted">
   {result.aiProcessingStatus === 'PROCESSING' || result.aiProcessingStatus === 'PENDING'
   ? 'AI is extracting medications from the prescription. A pharmacist will review shortly.'
   : 'Prescription queued for pharmacist review.'}
@@ -230,14 +230,14 @@ export default function DirectPrescriptionUploadPage() {
   placeholder="Patient name (e.g., John Mugisha)"
   value={walkInName}
   onChange={e => setWalkInName(e.target.value)}
-  className="w-full min-h-10 px-3 py-2 rounded-control border border-rule bg-tile text-[12px] text-ink focus:outline-none focus:ring-2 focus:ring-action"
+  className="w-full min-h-10 px-3 py-2 rounded-control border border-rule bg-tile text-[14px] text-ink focus:outline-none focus:ring-2 focus:ring-action"
   />
   <input
   type="tel"
   placeholder="Phone (e.g., 2567XXXXXXXX) — optional"
   value={walkInPhone}
   onChange={e => setWalkInPhone(e.target.value)}
-  className="w-full min-h-10 px-3 py-2 rounded-control border border-rule bg-tile text-[12px] text-ink focus:outline-none focus:ring-2 focus:ring-action"
+  className="w-full min-h-10 px-3 py-2 rounded-control border border-rule bg-tile text-[14px] text-ink focus:outline-none focus:ring-2 focus:ring-action"
   />
   <p className="text-xs text-muted">
   A guest patient record is created automatically — no registration needed.
@@ -308,7 +308,7 @@ export default function DirectPrescriptionUploadPage() {
   <p className="text-xs text-muted mt-0.5">{(file.size / 1024).toFixed(1)} KB · {file.type}</p>
   <button
   onClick={() => { setFile(null); setPreview(null); if (fileInputRef.current) fileInputRef.current.value = ''; }}
-  className="mt-3 text-xs text-accent hover:text-accent flex items-center gap-1"
+  className="mt-3 text-xs text-alert hover:text-alert flex items-center gap-1"
   >
   <XMarkIcon className="w-4 h-4" /> Remove
   </button>
@@ -322,8 +322,8 @@ export default function DirectPrescriptionUploadPage() {
   className="border-2 border-dashed border-rule rounded-control p-8 text-center cursor-pointer hover:border-action hover:bg-action/5 transition-colors"
   >
   <div className="flex justify-center gap-3 mb-3">
-  <ArrowUpTrayIcon className="w-8 h-8 text-muted/60" />
-  <CameraIcon className="w-8 h-8 text-muted/60" />
+  <ArrowUpTrayIcon className="w-8 h-8 text-muted" />
+  <CameraIcon className="w-8 h-8 text-muted" />
   </div>
   <p className="text-sm font-medium text-muted">
   Click to upload or drag & drop

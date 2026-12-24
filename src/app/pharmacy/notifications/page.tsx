@@ -165,16 +165,16 @@ export default function PharmacyNotificationsPage() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11.5px] text-muted">
+        <p className="text-[14px] text-muted">
           {unread > 0 ? (
             <>
-              <span className="font-semibold text-accent">{unread}</span> unread of {notifications.length}
+              <span className="font-semibold text-alert">{unread}</span> unread of {notifications.length}
             </>
           ) : (
             <>All {notifications.length} read</>
           )}
           {lastUpdated && (
-            <span className="ml-2 inline-flex items-center gap-1 text-[10.5px]">
+            <span className="ml-2 inline-flex items-center gap-1 text-[12px]">
               <ArrowPathIcon className={refreshing ? 'h-3 w-3 animate-spin' : 'h-3 w-3'} aria-hidden />
               {refreshing ? 'refreshing…' : `updated ${formatTime(lastUpdated.toISOString())}`}
             </span>
@@ -239,7 +239,7 @@ export default function PharmacyNotificationsPage() {
                   <span className="flex items-center gap-1.5">
                     <span
                       className={
-                        'truncate text-[12.5px] ' + (n.isRead ? 'text-ink' : 'font-semibold text-ink')
+                        'truncate text-[14px] ' + (n.isRead ? 'text-ink' : 'font-semibold text-ink')
                       }
                     >
                       {textOr(n.title, humanizeType(n.type))}
@@ -248,11 +248,11 @@ export default function PharmacyNotificationsPage() {
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-label="unread" />
                     )}
                   </span>
-                  <span className="mt-0.5 block text-[11.5px] leading-relaxed text-muted">{textOr(n.message)}</span>
-                  <span className="mt-0.5 block text-[10.5px] text-muted">{formatTime(n.createdAt)}</span>
+                  <span className="mt-0.5 block text-[14px] leading-relaxed text-muted">{textOr(n.message)}</span>
+                  <span className="mt-0.5 block text-[12px] text-muted">{formatTime(n.createdAt)}</span>
                 </span>
 
-                {clickable && <span className="mt-1 text-[10.5px] text-action">view</span>}
+                {clickable && <span className="mt-1 text-[12px] text-action">view</span>}
               </button>
             );
           })}

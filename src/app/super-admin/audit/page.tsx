@@ -24,7 +24,7 @@ export default function AuditPage() {
         <h1 className="font-display text-[22px] leading-tight tracking-[-0.02em] text-ink">
           {t('superAdmin.audit.pageTitle', 'Audit trail')}
         </h1>
-        <p className="mt-0.5 text-[11.5px] text-muted">
+        <p className="mt-0.5 text-[14px] text-muted">
           {t('superAdmin.audit.pageSubtitle', 'Every privileged action, who took it, and whether it worked.')}
         </p>
       </div>

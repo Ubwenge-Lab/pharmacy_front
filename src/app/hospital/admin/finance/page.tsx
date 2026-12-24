@@ -40,7 +40,7 @@ interface Invoice {
 const TONE: Record<string, string> = {
   PAID: 'bg-wash text-action',
   PARTIAL: 'bg-amber-wash text-amber',
-  UNPAID: 'bg-accent-wash text-accent',
+  UNPAID: 'bg-accent-wash text-alert',
   REFUNDED: 'bg-canvas text-muted',
 };
 
@@ -116,8 +116,8 @@ export default function FinancePage() {
       sortValue: (invoice) => invoice.id,
       cell: (invoice) => (
         <span className="block">
-          <span className="block font-display text-[11.5px] text-ink">{ref(invoice)}</span>
-          <span className="block text-[9.5px] text-muted">
+          <span className="block font-display text-[14px] text-ink">{ref(invoice)}</span>
+          <span className="block text-[12px] text-muted">
             {invoice.issuedAt ? new Date(invoice.issuedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '—'}
           </span>
         </span>
@@ -129,10 +129,10 @@ export default function FinancePage() {
       sortValue: (invoice) => [invoice.patient?.firstName, invoice.patient?.lastName].filter(Boolean).join(' '),
       cell: (invoice) => (
         <span className="block">
-          <span className="block text-[11.5px] font-semibold text-ink">
+          <span className="block text-[14px] font-semibold text-ink">
             {[invoice.patient?.firstName, invoice.patient?.lastName].filter(Boolean).join(' ') || 'Not attached'}
           </span>
-          <span className="block text-[9.5px] text-muted">{invoice.admissionId ? 'Admission' : invoice.appointmentId ? 'Appointment' : 'Walk-in'}</span>
+          <span className="block text-[12px] text-muted">{invoice.admissionId ? 'Admission' : invoice.appointmentId ? 'Appointment' : 'Walk-in'}</span>
         </span>
       ),
     },
@@ -140,7 +140,7 @@ export default function FinancePage() {
       key: 'cover',
       header: 'Cover',
       width: '84px',
-      cell: (invoice) => <span className="text-[10.5px] text-muted">{invoice.insuranceCovered ? 'Insurance' : 'Self-pay'}</span>,
+      cell: (invoice) => <span className="text-[12px] text-muted">{invoice.insuranceCovered ? 'Insurance' : 'Self-pay'}</span>,
     },
     {
       key: 'amount',
@@ -148,7 +148,7 @@ export default function FinancePage() {
       width: '112px',
       numeric: true,
       sortValue: (invoice) => Number(invoice.totalAmount ?? 0),
-      cell: (invoice) => <span className="text-[11px] tabular-nums text-ink">{formatCurrency(Number(invoice.totalAmount ?? 0))}</span>,
+      cell: (invoice) => <span className="text-[12px] tabular-nums text-ink">{formatCurrency(Number(invoice.totalAmount ?? 0))}</span>,
     },
     {
       key: 'state',
@@ -159,7 +159,7 @@ export default function FinancePage() {
       cell: (invoice) => {
         const status = (invoice.paymentStatus ?? 'UNKNOWN').toUpperCase();
         return (
-          <span className={`inline-block rounded-full px-2 py-0.5 text-[9px] font-semibold ${TONE[status] ?? 'bg-canvas text-muted'}`}>
+          <span className={`inline-block rounded-full px-2 py-0.5 text-[12px] font-semibold ${TONE[status] ?? 'bg-canvas text-muted'}`}>
             {human(status)}
           </span>
         );
@@ -193,7 +193,7 @@ export default function FinancePage() {
   if (error) {
     return (
       <div className="mx-auto max-w-6xl">
-        <div role="alert" className="flex items-center justify-between gap-3 rounded-tile border border-rule bg-tile px-4 py-3 text-[11.5px] text-ink">
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-tile border border-rule bg-tile px-4 py-3 text-[14px] text-ink">
           Finance did not load.
           <button onClick={refetch} className={btnGhost}>Try again</button>
         </div>
@@ -230,7 +230,7 @@ export default function FinancePage() {
               <button
                 key={key}
                 onClick={() => setFilter(key)}
-                className={`min-h-[44px] rounded-full border px-3 text-[10px] sm:min-h-0 sm:px-2.5 sm:py-1 ${
+                className={`min-h-[44px] rounded-full border px-3 text-[12px] sm:min-h-0 sm:px-2.5 sm:py-1 ${
                   filter === key ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted hover:text-ink'
                 }`}
               >
@@ -263,16 +263,16 @@ export default function FinancePage() {
           <div className="grid grid-cols-1 gap-4 border-t border-rule p-4 md:grid-cols-2">
             <section>
               <div className="flex items-baseline justify-between">
-                <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">By cover type</p>
-                <span className="text-[10px] text-muted">{formatCurrency(totals.billed)} total</span>
+                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">By cover type</p>
+                <span className="text-[12px] text-muted">{formatCurrency(totals.billed)} total</span>
               </div>
               <Bar label="Self-pay" value={totals.selfPay} pct={pct(totals.selfPay, totals.billed)} color="var(--color-action)" />
               <Bar label="Insurance" value={totals.insurance} pct={pct(totals.insurance, totals.billed)} color="var(--color-amber)" />
             </section>
             <section>
               <div className="flex items-baseline justify-between">
-                <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">By encounter type</p>
-                <span className="text-[10px] text-muted">{invoices.length} invoices</span>
+                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">By encounter type</p>
+                <span className="text-[12px] text-muted">{invoices.length} invoices</span>
               </div>
               <Bar label="Inpatient admissions" value={totals.admission} pct={pct(totals.admission, totals.billed)} color="var(--color-action)" />
               <Bar label="Outpatient visits" value={totals.outpatient} pct={pct(totals.outpatient, totals.billed)} color="var(--color-accent)" />
@@ -311,29 +311,29 @@ export default function FinancePage() {
             </div>
 
             <div className="border-t border-rule pt-3">
-              <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Line items</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Line items</p>
               {active.items && active.items.length > 0 ? (
                 <div className="mt-1 flex flex-col gap-1">
                   {active.items.map((item, index) => {
                     const value = Number(item.total ?? Number(item.unitPrice ?? 0) * Number(item.quantity ?? 1));
                     return (
-                      <div key={item.id ?? index} className="flex items-baseline justify-between gap-2 text-[11px]">
+                      <div key={item.id ?? index} className="flex items-baseline justify-between gap-2 text-[12px]">
                         <span className="min-w-0 truncate text-muted">{item.description ?? 'Line item'}</span>
                         <span className="shrink-0 tabular-nums text-ink">{value > 0 ? formatCurrency(value) : '—'}</span>
                       </div>
                     );
                   })}
-                  <div className="mt-1 flex items-baseline justify-between border-t border-rule pt-2 text-[12px] font-semibold text-ink">
+                  <div className="mt-1 flex items-baseline justify-between border-t border-rule pt-2 text-[14px] font-semibold text-ink">
                     <span>Total</span>
                     <span className="tabular-nums">{formatCurrency(Number(active.totalAmount ?? 0))}</span>
                   </div>
                 </div>
               ) : (
-                <p className="mt-1 text-[11px] text-muted">No line items on this invoice.</p>
+                <p className="mt-1 text-[12px] text-muted">No line items on this invoice.</p>
               )}
             </div>
 
-            <p className="border-t border-rule pt-3 text-[9.5px] leading-relaxed text-muted">
+            <p className="border-t border-rule pt-3 text-[12px] leading-relaxed text-muted">
               Read-only: there is no invoice mutation in the API, so nothing here marks an invoice paid. Print uses the browser;
               a real PDF needs a server-side document.
             </p>
@@ -347,7 +347,7 @@ export default function FinancePage() {
 function Bar({ label, value, pct, color }: { label: string; value: number; pct: number; color: string }) {
   return (
     <div className="mt-2.5">
-      <div className="flex items-baseline justify-between text-[10.5px]">
+      <div className="flex items-baseline justify-between text-[12px]">
         <span className="text-muted">{label}</span>
         <span className="tabular-nums text-ink">
           {formatCurrency(value)} · {pct}%
@@ -363,8 +363,8 @@ function Bar({ label, value, pct, color }: { label: string; value: number; pct: 
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <p className="text-[8.5px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
-      <p className="mt-0.5 truncate text-[11.5px] font-semibold text-ink">{value}</p>
+      <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
+      <p className="mt-0.5 truncate text-[14px] font-semibold text-ink">{value}</p>
     </div>
   );
 }

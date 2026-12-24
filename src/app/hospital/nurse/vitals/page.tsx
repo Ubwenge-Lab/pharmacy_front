@@ -193,15 +193,15 @@ export default function NurseVitalsPage() {
 
       {error ? (
         <Panel className="p-4 text-center">
-          <p className="text-[11.5px] text-ink">The ward did not load.</p>
+          <p className="text-[14px] text-ink">The ward did not load.</p>
           <button onClick={loadAdmissions} className={`${btnGhost} mt-2`}>Try again</button>
         </Panel>
       ) : loading ? (
         <div className="h-64 animate-pulse rounded-tile bg-canvas" />
       ) : admissions.length === 0 ? (
         <Panel className="p-8 text-center">
-          <p className="text-[12.5px] font-semibold text-ink">No admitted patients.</p>
-          <p className="mx-auto mt-1 max-w-[46ch] text-[11px] text-muted">Vitals can be recorded once a clinician admits a patient at this hospital.</p>
+          <p className="text-[14px] font-semibold text-ink">No admitted patients.</p>
+          <p className="mx-auto mt-1 max-w-[46ch] text-[12px] text-muted">Vitals can be recorded once a clinician admits a patient at this hospital.</p>
         </Panel>
       ) : (
         <div className="grid gap-3 lg:grid-cols-5">
@@ -238,7 +238,7 @@ export default function NurseVitalsPage() {
             </div>
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-3">
-              <p className="text-[10px] text-muted">{filled.length} of {FIELDS.length} readings entered</p>
+              <p className="text-[12px] text-muted">{filled.length} of {FIELDS.length} readings entered</p>
               <button onClick={save} disabled={saving || !activeId} className={btnPrimary}>{saving ? 'Saving...' : 'Save vitals'}</button>
             </div>
           </Panel>

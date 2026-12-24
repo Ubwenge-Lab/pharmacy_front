@@ -85,7 +85,7 @@ export default function WalkinRegistrationPage() {
           <p className={label}>Added to the queue</p>
           <h2 className="mt-1 font-display text-[21px] text-ink">{done.name}</h2>
           {done.ticket && <p className="mt-2 font-display text-[34px] tracking-[0.04em] text-action">{done.ticket}</p>}
-          <p className="mt-1 text-[11px] text-muted">{done.department}</p>
+          <p className="mt-1 text-[12px] text-muted">{done.department}</p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <button onClick={reset} className={btnPrimary}>Register another walk-in</button>
             <Link href="/hospital/receptionist/checkingQueue" className={btnGhost}>Open the queue</Link>
@@ -135,7 +135,7 @@ export default function WalkinRegistrationPage() {
           </div>
 
           <div className="mt-4 flex items-center justify-between gap-2 border-t border-rule pt-3">
-            <p className="text-[10px] text-muted">The patient is queued for today and the doctor is notified.</p>
+            <p className="text-[12px] text-muted">The patient is queued for today and the doctor is notified.</p>
             <button onClick={submit} disabled={!patient || submitting} className={btnPrimary}>
               {submitting ? 'Registering...' : 'Add to queue'}
             </button>

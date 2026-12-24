@@ -254,19 +254,19 @@ export default function PatientNotificationsPage() {
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
-                    <p className={'truncate text-[12.5px] ' + (n.isRead ? 'text-ink' : 'font-semibold text-ink')}>
+                    <p className={'truncate text-[14px] ' + (n.isRead ? 'text-ink' : 'font-semibold text-ink')}>
                       {isRxReady ? t('rxNotif.readyTitle', 'New prescription') : textOr(n.title, humanizeType(n.type))}
                     </p>
                     {!n.isRead && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-label="unread" />}
                   </div>
-                  <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">{isRxReady ? t('rxNotif.readyMessage', 'Your doctor sent you a prescription.') : readable(textOr(n.message))}</p>
-                  <p className="mt-0.5 text-[10.5px] text-muted">{when(n.createdAt)}</p>
+                  <p className="mt-0.5 text-[14px] leading-relaxed text-muted">{isRxReady ? t('rxNotif.readyMessage', 'Your doctor sent you a prescription.') : readable(textOr(n.message))}</p>
+                  <p className="mt-0.5 text-[12px] text-muted">{when(n.createdAt)}</p>
                 </div>
 
                 <button
                   onClick={(e) => handleDelete(e, n.id)}
                   disabled={busyId === n.id}
-                  className="mt-0.5 grid h-11 w-11 shrink-0 sm:h-8 sm:w-8 place-items-center rounded-control text-muted transition-colors hover:bg-canvas hover:text-accent disabled:opacity-50"
+                  className="mt-0.5 grid h-11 w-11 shrink-0 sm:h-8 sm:w-8 place-items-center rounded-control text-muted transition-colors hover:bg-canvas hover:text-alert disabled:opacity-50"
                   aria-label={t('notifications.delete', 'Delete notification')}
                 >
                   <TrashIcon className="h-4 w-4" aria-hidden />
@@ -274,7 +274,7 @@ export default function PatientNotificationsPage() {
               </div>
             );
           })}
-          <p className="px-3.5 py-2 text-[9.5px] tabular-nums text-muted">End of alerts - {visible.length} of {counts.all}</p>
+          <p className="px-3.5 py-2 text-[12px] tabular-nums text-muted">End of alerts - {visible.length} of {counts.all}</p>
         </Panel>
       )}
     </div>

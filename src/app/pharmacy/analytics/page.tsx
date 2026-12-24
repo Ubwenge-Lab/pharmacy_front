@@ -90,12 +90,12 @@ export default function PharmacyAnalyticsPage() {
     <div className="space-y-3">
       {/* The window is stated once, at the top, and everything below obeys it. */}
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-[11.5px] text-muted">
+        <p className="text-[14px] text-muted">
           {t('analytics.windowLabel', 'All time')}
-          <span className="text-muted/70"> · {t('analytics.windowHint', 'since your first completed order')}</span>
+          <span className="text-muted"> · {t('analytics.windowHint', 'since your first completed order')}</span>
         </p>
         {monthHasSignal && (
-          <p className="text-[11.5px] text-muted">
+          <p className="text-[14px] text-muted">
             {t('analytics.thisMonthLabel', 'This month')}:{' '}
             <span className="font-semibold text-ink">{formatCurrency(monthRevenue)}</span>
             {monthOrders != null && (
@@ -146,13 +146,13 @@ export default function PharmacyAnalyticsPage() {
 
           <div className="grid gap-2.5 lg:grid-cols-2">
             <Panel className="p-3.5">
-              <h2 className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+              <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
                 {t('analytics.revenueByBranchBase', 'Revenue by branch')} ·{' '}
                 {stats?.revenueScope?.total ?? t('analytics.allTime', 'all time')}
               </h2>
 
               {branches.length === 0 ? (
-                <p className="mt-2 text-[11.5px] text-muted">
+                <p className="mt-2 text-[14px] text-muted">
                   {t('analytics.noBranchRevenue', 'No branch has completed an order yet.')}
                 </p>
               ) : (
@@ -162,10 +162,10 @@ export default function PharmacyAnalyticsPage() {
                     return (
                       <li key={b.name}>
                         <div className="flex items-baseline justify-between gap-2">
-                          <span className="truncate text-[12px] text-ink">{b.name}</span>
-                          <span className="shrink-0 text-[12px] font-semibold tabular-nums text-ink">
+                          <span className="truncate text-[14px] text-ink">{b.name}</span>
+                          <span className="shrink-0 text-[14px] font-semibold tabular-nums text-ink">
                             {formatCurrency(b.revenue)}
-                            <span className="ml-1.5 text-[10.5px] font-normal text-muted">{share}%</span>
+                            <span className="ml-1.5 text-[12px] font-normal text-muted">{share}%</span>
                           </span>
                         </div>
                         <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-canvas">

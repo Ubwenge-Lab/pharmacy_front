@@ -404,7 +404,7 @@ export default function PharmacyPatientsPage() {
                   <div className={`p-2.5 rounded-full ${
                     order.status === 'COMPLETED' ? 'text-action bg-wash border border-action/30' :
                     order.status === 'ACCEPTED' ? 'text-action bg-wash border border-action/30' :
-                    'text-accent bg-accent-wash border border-accent/30'
+                    'text-alert bg-accent-wash border border-accent/30'
                   }`}>
                     {order.status === 'COMPLETED' ? <CheckBadgeIcon className="w-6 h-6" /> :
                      order.status === 'ACCEPTED' ? <CheckCircleIcon className="w-6 h-6" /> :
@@ -479,8 +479,8 @@ export default function PharmacyPatientsPage() {
         >
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-3 rounded-control border border-rule bg-canvas px-2.5 py-2">
-              <span className="text-[11px] text-muted">{t('patients.recordType', 'Record type')}</span>
-              <span className="text-[12px] text-ink">{viewingPrescription?.type ?? 'not recorded'}</span>
+              <span className="text-[12px] text-muted">{t('patients.recordType', 'Record type')}</span>
+              <span className="text-[14px] text-ink">{viewingPrescription?.type ?? 'not recorded'}</span>
             </div>
 
             {/* This used to render a made-up prescription: a invented clinic, two
@@ -488,7 +488,7 @@ export default function PharmacyPatientsPage() {
                 where a pharmacist decides whether to dispense. There is no scan URL
                 on the record, so the honest thing is to say so. */}
             <div className="rounded-control bg-accent-wash px-2.5 py-2">
-              <p className="text-[11.5px] leading-relaxed text-accent">
+              <p className="text-[14px] leading-relaxed text-alert">
                 {t(
                   'patients.noScanAttached',
                   'No scan is attached to this record. Only the reference and upload date are held.',
@@ -496,7 +496,7 @@ export default function PharmacyPatientsPage() {
               </p>
             </div>
 
-            <p className="text-[10.5px] leading-relaxed text-muted">
+            <p className="text-[12px] leading-relaxed text-muted">
               {t(
                 'patients.noScanHint',
                 'Ask the patient for the physical document if you need to verify what was prescribed.',
@@ -531,7 +531,7 @@ export default function PharmacyPatientsPage() {
             placeholder={t('patients.searchPlaceholder') || 'Search patients by name, email or phone...'}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full h-9 pl-10 pr-3 bg-tile border border-rule rounded-control focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30 text-[12px] font-medium"
+            className="w-full h-9 pl-10 pr-3 bg-tile border border-rule rounded-control focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30 text-[14px] font-medium"
           />
         </div>
         <div className="flex items-center gap-3 w-full sm:w-auto">
@@ -542,7 +542,7 @@ export default function PharmacyPatientsPage() {
                 setShowFilterMenu(!showFilterMenu);
                 setShowSortMenu(false);
               }}
-              className="flex items-center justify-center gap-2 px-3 h-9 border border-rule rounded-control text-ink text-[12px] font-semibold hover:bg-canvas w-full sm:w-auto transition-colors"
+              className="flex items-center justify-center gap-2 px-3 h-9 border border-rule rounded-control text-ink text-[14px] font-semibold hover:bg-canvas w-full sm:w-auto transition-colors"
             >
               <AdjustmentsHorizontalIcon className="w-5 h-5" />
               {t('patientPageUI.filter') || 'Filter'}
@@ -568,7 +568,7 @@ export default function PharmacyPatientsPage() {
                 setShowSortMenu(!showSortMenu);
                 setShowFilterMenu(false);
               }}
-              className="flex items-center justify-center gap-2 px-3 h-9 border border-rule rounded-control text-ink text-[12px] font-semibold hover:bg-canvas w-full sm:w-auto transition-colors"
+              className="flex items-center justify-center gap-2 px-3 h-9 border border-rule rounded-control text-ink text-[14px] font-semibold hover:bg-canvas w-full sm:w-auto transition-colors"
             >
               <Bars3BottomRightIcon className="w-5 h-5" />
               {getSortLabel()}
@@ -592,8 +592,8 @@ export default function PharmacyPatientsPage() {
       {/* Patients Table */}
       <div className="bg-tile rounded-tile border border-rule overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-[12px] whitespace-nowrap">
-            <thead className="bg-tile text-muted font-semibold border-b border-rule uppercase text-[11px] tracking-[0.06em]">
+          <table className="w-full text-left text-[14px] whitespace-nowrap">
+            <thead className="bg-tile text-muted font-semibold border-b border-rule uppercase text-[12px] tracking-[0.06em]">
               <tr>
                 <th className="px-3 py-2">{t('patientPageUI.patient') || 'PATIENT'}</th>
                 <th className="px-3 py-2">{t('patientPageUI.contact') || 'CONTACT'}</th>
@@ -609,25 +609,25 @@ export default function PharmacyPatientsPage() {
                   <td className="px-3 py-2.5">
                     <div className="flex items-center gap-4">
                       <div 
-                        className="w-8 h-8 rounded-full flex items-center justify-center bg-action text-white font-semibold text-[11px] shrink-0"
+                        className="w-8 h-8 rounded-full flex items-center justify-center bg-action text-white font-semibold text-[12px] shrink-0"
                         
                       >
                         {patient.firstName[0]}{patient.lastName[0]}
                       </div>
                       <div>
-                        <p className="font-semibold text-ink text-[12px]">{patient.firstName} {patient.lastName}</p>
+                        <p className="font-semibold text-ink text-[14px]">{patient.firstName} {patient.lastName}</p>
                         <div className="flex items-center gap-2 mt-1">
                           {patient.memberStatus === 'VIP' ? (
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-wash border border-rule text-action font-bold">
+                            <span className="text-[12px] px-2 py-0.5 rounded-full bg-wash border border-rule text-action font-bold">
                               {t('patientPageUI.statusVip') || 'VIP'}
                             </span>
                           ) : patient.memberStatus === 'NEW' ? (
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-wash border border-action/30 text-action font-bold">
+                            <span className="text-[12px] px-2 py-0.5 rounded-full bg-wash border border-action/30 text-action font-bold">
                               {t('patientPageUI.statusNew') || 'New'}
                             </span>
                           ) : null}
                           
-                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-wash border border-action/30 text-action-press font-bold">
+                          <span className="text-[12px] px-2 py-0.5 rounded-full bg-wash border border-action/30 text-action-press font-bold">
                             {t('patientPageUI.statusActive') || 'Active'}
                           </span>
                         </div>
@@ -635,9 +635,9 @@ export default function PharmacyPatientsPage() {
                     </div>
                   </td>
                   <td className="px-3 py-2.5 text-muted font-semibold">{patient.phone}</td>
-                  <td className="px-3 py-2.5 font-semibold text-ink text-[12px]">{patient.totalOrders}</td>
+                  <td className="px-3 py-2.5 font-semibold text-ink text-[14px]">{patient.totalOrders}</td>
                   <td className="px-3 py-2.5 text-ink font-bold">{patient.lastOrderDate ? (new Date(patient.lastOrderDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) ) : ('—')} </td>
-                  <td className="px-3 py-2.5 font-semibold text-action text-[12px]">{patient.totalSpent.toLocaleString()}</td>
+                  <td className="px-3 py-2.5 font-semibold text-action text-[14px]">{patient.totalSpent.toLocaleString()}</td>
                   <td className="px-3 py-2.5">
                     <button 
                       onClick={() => setSelectedPatient(patient)}

@@ -52,11 +52,11 @@ function Stat({
   return (
     <Panel>
       <PanelBody className="py-3">
-        <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</p>
+        <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</p>
         <p className="font-display mt-1 text-[24px] leading-none tracking-[-0.02em] tabular-nums text-ink">
           {value}
         </p>
-        {hint && <p className="mt-1 text-[10.5px] text-muted">{hint}</p>}
+        {hint && <p className="mt-1 text-[12px] text-muted">{hint}</p>}
       </PanelBody>
     </Panel>
   );
@@ -79,8 +79,8 @@ function Proportion({
   return (
     <div>
       <div className="mb-1 flex items-baseline justify-between">
-        <span className="text-[11px] text-muted">{label}</span>
-        <span className="text-[11px] tabular-nums text-ink">{pct}%</span>
+        <span className="text-[12px] text-muted">{label}</span>
+        <span className="text-[12px] tabular-nums text-ink">{pct}%</span>
       </div>
       <div
         className="h-2 w-full overflow-hidden rounded-full bg-rule"
@@ -89,7 +89,7 @@ function Proportion({
       >
         <div className="h-full rounded-full bg-action" style={{ width: `${pct}%` }} />
       </div>
-      <p className="mt-1 text-[10px] text-muted">
+      <p className="mt-1 text-[12px] text-muted">
         {done} {doneLabel} · {total - done} {restLabel}
       </p>
     </div>
@@ -121,14 +121,14 @@ export default function SuperAdminAnalyticsPage() {
   }, [load]);
 
   if (loading) {
-    return <p className="py-16 text-center text-[11.5px] text-muted">Loading analytics…</p>;
+    return <p className="py-16 text-center text-[14px] text-muted">Loading analytics…</p>;
   }
 
   if (error || !analytics) {
     return (
       <Panel>
         <PanelBody>
-          <p className="text-[12px] text-alert">{error || 'No analytics available.'}</p>
+          <p className="text-[14px] text-alert">{error || 'No analytics available.'}</p>
           <div className="mt-2">
             <Button size="sm" variant="secondary" onClick={load}>
               Try again
@@ -156,7 +156,7 @@ export default function SuperAdminAnalyticsPage() {
           <h1 className="font-display text-[22px] leading-tight tracking-[-0.02em] text-ink">
             {t('analytics.title', 'Analytics')}
           </h1>
-          <p className="mt-0.5 text-[11.5px] text-muted">
+          <p className="mt-0.5 text-[14px] text-muted">
             Platform totals across every organisation. All-time, not a period.
           </p>
         </div>
@@ -221,12 +221,12 @@ export default function SuperAdminAnalyticsPage() {
         <Panel>
           <PanelHeader title="What this page does not show" />
           <PanelBody className="pt-2">
-            <p className="text-[11.5px] leading-relaxed text-muted">
+            <p className="text-[14px] leading-relaxed text-muted">
               Growth over time. Every recorded payment currently falls on a single day, so a
               trend would be a chart of one point.
             </p>
-            <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
-              The series behind it is real now — <span className="font-mono text-[10.5px]">/super-admin/revenue</span>{' '}
+            <p className="mt-2 text-[14px] leading-relaxed text-muted">
+              The series behind it is real now — <span className="font-mono text-[12px]">/super-admin/revenue</span>{' '}
               returns a date-to-amount map. It used to return one concatenated string, because
               a Decimal was being added onto an accumulator as text; the previous version of
               this page responded by generating a six-month curve from a single total using

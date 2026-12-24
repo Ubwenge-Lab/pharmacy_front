@@ -19,7 +19,7 @@ export default function PatientTopbar({ onMenuClick }: { onMenuClick?: () => voi
       <div className="flex w-full items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <MenuButton onClick={onMenuClick} />
-          <p className="truncate text-[11px] text-muted">
+          <p className="truncate text-[12px] text-muted">
             E-Vuze healthcare<span className="mx-1.5 text-rule">/</span>
             <span className="text-ink">Patient portal</span>
           </p>
@@ -28,12 +28,12 @@ export default function PatientTopbar({ onMenuClick }: { onMenuClick?: () => voi
         <div className="flex shrink-0 items-center gap-2">
           <LanguageSwitcher />
           <div className="flex items-center gap-2 rounded-control border border-rule bg-tile px-2 py-1">
-            <span className="grid h-6 w-6 place-items-center rounded-full bg-wash text-[9px] font-semibold uppercase text-action">
+            <span className="grid h-6 w-6 place-items-center rounded-full bg-wash text-[12px] font-semibold uppercase text-action">
               {initials}
             </span>
             <span className="hidden min-w-0 sm:block">
-              <span className="block max-w-[150px] truncate text-[10.5px] font-semibold leading-tight text-ink">{name}</span>
-              <span className="block text-[8.5px] uppercase tracking-[0.1em] text-muted">Patient</span>
+              <span className="block max-w-[150px] truncate text-[12px] font-semibold leading-tight text-ink">{name}</span>
+              <span className="block text-[12px] uppercase tracking-[0.1em] text-muted">Patient</span>
             </span>
           </div>
         </div>

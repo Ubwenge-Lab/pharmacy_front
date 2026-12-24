@@ -36,7 +36,7 @@ export default function PatientRegistrationPage() {
   const detail = (text: string, value: string) => (
     <div className="min-w-0">
       <p className={label}>{text}</p>
-      <p className="mt-0.5 truncate text-[12px] text-ink">{value || 'Not recorded'}</p>
+      <p className="mt-0.5 truncate text-[14px] text-ink">{value || 'Not recorded'}</p>
     </div>
   );
 
@@ -57,7 +57,7 @@ export default function PatientRegistrationPage() {
         <PatientFinder selected={patient} onSelect={(p) => { setPatient(p); setMrn(null); }} onClear={() => { setPatient(null); setMrn(null); }} />
 
         {!patient && !mrn && (
-          <p className="mt-3 border-t border-rule pt-3 text-[10.5px] text-muted">
+          <p className="mt-3 border-t border-rule pt-3 text-[12px] text-muted">
             No record found? Use <span className="font-medium text-ink">+ New patient</span> to create one with an account and a record number.
           </p>
         )}
@@ -71,7 +71,7 @@ export default function PatientRegistrationPage() {
               {detail('Gender', patient.gender)}
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-3">
-              <p className="text-[10px] text-muted">
+              <p className="text-[12px] text-muted">
                 {mrn ? 'Registered. Record number is shown on the patient list.' : 'Registration links this patient to the hospital. It is safe to repeat.'}
               </p>
               {mrn ? (

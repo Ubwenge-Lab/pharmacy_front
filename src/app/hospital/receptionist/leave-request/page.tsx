@@ -128,8 +128,8 @@ export default function HospitalReceptionistLeaveRequestPage() {
       sortValue: (h) => h.leaveType,
       cell: (h) => (
         <>
-          <span className="block text-[12px] font-semibold text-ink">{h.leaveType}</span>
-          <span className="block max-w-[28ch] truncate text-[10px] text-muted">{h.reason || 'No reason given'}</span>
+          <span className="block text-[14px] font-semibold text-ink">{h.leaveType}</span>
+          <span className="block max-w-[28ch] truncate text-[12px] text-muted">{h.reason || 'No reason given'}</span>
         </>
       ),
     },
@@ -140,7 +140,7 @@ export default function HospitalReceptionistLeaveRequestPage() {
       cell: (h) => (
         <span className="whitespace-nowrap text-ink">
           {fmt(h.startDate)} - {fmt(h.endDate)}
-          <span className="block text-[10px] text-muted">{daysBetween(h.startDate, h.endDate)} days</span>
+          <span className="block text-[12px] text-muted">{daysBetween(h.startDate, h.endDate)} days</span>
         </span>
       ),
     },
@@ -207,7 +207,7 @@ export default function HospitalReceptionistLeaveRequestPage() {
             <textarea id="lv-reason" rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Anything your manager should know" className={`${field} resize-none`} />
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-3">
-            <p className="text-[10.5px] text-muted">{duration > 0 ? `${duration} ${duration === 1 ? 'day' : 'days'} requested` : 'Choose dates to see the length of the request.'}</p>
+            <p className="text-[12px] text-muted">{duration > 0 ? `${duration} ${duration === 1 ? 'day' : 'days'} requested` : 'Choose dates to see the length of the request.'}</p>
             <button onClick={submit} disabled={submitting} className={btnPrimary}>{submitting ? 'Submitting...' : 'Submit request'}</button>
           </div>
         </Panel>
@@ -215,7 +215,7 @@ export default function HospitalReceptionistLeaveRequestPage() {
         <Panel className="overflow-hidden p-0">
           {error ? (
             <div className="px-3 py-8 text-center">
-              <p className="text-[11.5px] text-ink">{error}</p>
+              <p className="text-[14px] text-ink">{error}</p>
               <button onClick={load} className={`${btnGhost} mt-2`}>Try again</button>
             </div>
           ) : (

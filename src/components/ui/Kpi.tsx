@@ -38,8 +38,8 @@ export function Kpi({ label, value, context, tone = 'default', className }: KpiP
     >
       <p
         className={cn(
-          'text-[9px] font-semibold uppercase tracking-[0.14em]',
-          tone === 'lead' ? 'text-on-invert/60' : 'text-muted',
+          'text-[12px] font-semibold uppercase tracking-[0.14em]',
+          tone === 'lead' ? 'text-on-invert/75' : 'text-muted',
         )}
       >
         {label}
@@ -57,8 +57,8 @@ export function Kpi({ label, value, context, tone = 'default', className }: KpiP
       {context && (
         <p
           className={cn(
-            'mt-1.5 text-[10.5px] leading-snug',
-            tone === 'lead' ? 'text-on-invert/65' : 'text-muted',
+            'mt-1.5 text-[12px] leading-snug',
+            tone === 'lead' ? 'text-on-invert/75' : 'text-muted',
           )}
         >
           {context}
@@ -96,7 +96,7 @@ export function Sparkline({
         className={cn('flex items-center rounded-control border border-dashed border-rule px-3', className)}
         style={{ height }}
       >
-        <p className="text-[11px] leading-snug text-muted">
+        <p className="text-[12px] leading-snug text-muted">
           {points.length === 0
             ? 'No revenue recorded for this period.'
             : 'Every day in this period recorded no revenue.'}
@@ -142,7 +142,7 @@ export function BarSeries({
   const peak = Math.max(...data.map((d) => d.value), 0);
   if (peak <= 0) {
     return (
-      <p className={cn('text-[11px] leading-snug text-muted', className)}>
+      <p className={cn('text-[12px] leading-snug text-muted', className)}>
         No weekly totals yet — the comparison appears once this branch records orders.
       </p>
     );
@@ -161,7 +161,7 @@ export function BarSeries({
                 title={`${d.label}: ${d.value.toLocaleString()} RWF`}
               />
             </div>
-            <span className="truncate text-center text-[8.5px] uppercase tracking-[0.06em] text-muted">
+            <span className="truncate text-center text-[12px] uppercase tracking-[0.06em] text-muted">
               {d.label}
             </span>
           </div>

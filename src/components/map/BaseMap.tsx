@@ -354,7 +354,7 @@ export default function BaseMap({
                 </div>
                 <div className="min-w-0">
                   <p className="font-bold text-sm truncate">{popupMarker.label}</p>
-                  <p className="text-white/60 text-xs">{TYPE_LABELS[popupMarker.type]}</p>
+                  <p className="text-white/75 text-xs">{TYPE_LABELS[popupMarker.type]}</p>
                 </div>
               </div>
               <button

@@ -87,7 +87,7 @@ export default function LeaveBalanceEditor({ employees, scope, year, onChanged }
             <h2 className="font-display text-[14px] leading-tight text-ink">
               {t('leave.setLeaveDays', 'Set leave days')}
             </h2>
-            <p className="mt-0.5 text-[11px] text-muted">
+            <p className="mt-0.5 text-[12px] text-muted">
               {t('leave.setLeaveDaysHint', 'Allocation for the current leave year.')}
             </p>
           </div>
@@ -151,16 +151,16 @@ export default function LeaveBalanceEditor({ employees, scope, year, onChanged }
 
       {selectedEmployee && (
         <Panel className="p-3.5">
-          <h3 className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+          <h3 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
             {selectedEmployee.name} · {t('leave.currentBalances', 'current balances')}
           </h3>
           <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
             {selectedEmployee.balances.map((b) => (
               <div key={b.leaveType} className="rounded-control border border-rule bg-canvas px-2.5 py-2">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-muted">{b.label}</p>
-                <p className="mt-0.5 text-[13px] font-semibold tabular-nums text-ink">
+                <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">{b.label}</p>
+                <p className="mt-0.5 text-[14px] font-semibold tabular-nums text-ink">
                   {b.remainingDays}
-                  <span className="text-[11px] font-normal text-muted"> / {b.allocatedDays} {t('leave.days', 'days')}</span>
+                  <span className="text-[12px] font-normal text-muted"> / {b.allocatedDays} {t('leave.days', 'days')}</span>
                 </p>
               </div>
             ))}

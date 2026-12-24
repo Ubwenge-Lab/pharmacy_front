@@ -87,7 +87,7 @@ export default function SuperAdminTopbar({ onMenuClick }: SuperAdminTopbarProps)
             <h1 className="font-display truncate text-[15px] leading-tight tracking-[-0.01em] text-ink">
               {sectionTitle}
             </h1>
-            <p className="hidden truncate text-[9px] font-semibold uppercase tracking-[0.14em] text-muted sm:block">
+            <p className="hidden truncate text-[12px] font-semibold uppercase tracking-[0.14em] text-muted sm:block">
               {t('superAdmin.topbar.subtitle')}
             </p>
           </div>
@@ -112,7 +112,7 @@ export default function SuperAdminTopbar({ onMenuClick }: SuperAdminTopbarProps)
             >
               <BellIcon className="h-[18px] w-[18px]" aria-hidden />
               {notifications.length > 0 && (
-                <span className="absolute right-1 top-1 grid h-[15px] min-w-[15px] place-items-center rounded-full bg-alert px-1 text-[8.5px] font-bold leading-none text-white">
+                <span className="absolute right-1 top-1 grid h-[15px] min-w-[15px] place-items-center rounded-full bg-alert px-1 text-[12px] font-bold leading-none text-white">
                   {notifications.length}
                 </span>
               )}
@@ -124,7 +124,7 @@ export default function SuperAdminTopbar({ onMenuClick }: SuperAdminTopbarProps)
                 className="absolute right-0 z-50 mt-1.5 w-[292px] overflow-hidden rounded-tile border border-rule bg-tile py-1 shadow-[0_10px_30px_-14px_rgba(27,33,28,0.35)]"
               >
                 <div className="border-b border-rule px-3 py-2">
-                  <h2 className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+                  <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
                     {t('common.notifications')}
                   </h2>
                 </div>
@@ -136,13 +136,13 @@ export default function SuperAdminTopbar({ onMenuClick }: SuperAdminTopbarProps)
                         role="menuitem"
                         className="block w-full border-b border-rule px-3 py-2 text-left transition-colors last:border-0 hover:bg-canvas"
                       >
-                        <p className="text-[12px] leading-snug text-ink">{notif.message}</p>
-                        <p className="mt-0.5 text-[10px] text-muted">{notif.time}</p>
+                        <p className="text-[14px] leading-snug text-ink">{notif.message}</p>
+                        <p className="mt-0.5 text-[12px] text-muted">{notif.time}</p>
                       </button>
                     ))}
                   </div>
                 ) : (
-                  <p className="px-3 py-6 text-center text-[12px] text-muted">
+                  <p className="px-3 py-6 text-center text-[14px] text-muted">
                     {t('common.noNotifications')}
                   </p>
                 )}
@@ -159,14 +159,14 @@ export default function SuperAdminTopbar({ onMenuClick }: SuperAdminTopbarProps)
               aria-haspopup="menu"
             >
               <span className="hidden text-right sm:block">
-                <span className="block text-[11.5px] font-semibold leading-tight text-ink">
+                <span className="block text-[14px] font-semibold leading-tight text-ink">
                   Super Admin
                 </span>
-                <span className="block text-[9.5px] leading-tight text-muted">
+                <span className="block text-[12px] leading-tight text-muted">
                   {t('superAdmin.role')}
                 </span>
               </span>
-              <span className="font-display grid h-7 w-7 place-items-center rounded-full bg-action text-[10px] italic text-white">
+              <span className="font-display grid h-7 w-7 place-items-center rounded-full bg-action text-[12px] italic text-white">
                 {initials}
               </span>
             </button>
@@ -177,13 +177,13 @@ export default function SuperAdminTopbar({ onMenuClick }: SuperAdminTopbarProps)
                 className="absolute right-0 z-50 mt-1.5 w-[248px] overflow-hidden rounded-tile border border-rule bg-tile py-1 shadow-[0_10px_30px_-14px_rgba(27,33,28,0.35)]"
               >
                 <div className="border-b border-rule px-3 py-2.5">
-                  <p className="text-[12px] font-semibold text-ink">Super Admin</p>
-                  <p className="truncate text-[10.5px] text-muted">{user?.email}</p>
+                  <p className="text-[14px] font-semibold text-ink">Super Admin</p>
+                  <p className="truncate text-[12px] text-muted">{user?.email}</p>
                 </div>
 
                 {/* on phones the bar has no room for the switcher */}
                 <div className="flex items-center justify-between border-b border-rule px-3 py-1.5 sm:hidden">
-                  <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+                  <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
                     Language
                   </span>
                   <div className="text-ink">
@@ -197,7 +197,7 @@ export default function SuperAdminTopbar({ onMenuClick }: SuperAdminTopbarProps)
                     router.push('/super-admin/profile');
                     setShowProfile(false);
                   }}
-                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-[12px] text-ink transition-colors hover:bg-canvas"
+                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-[14px] text-ink transition-colors hover:bg-canvas"
                 >
                   <UserCircleIcon className="h-4 w-4 text-muted" aria-hidden />
                   <span>{t('common.profile')}</span>
@@ -207,7 +207,7 @@ export default function SuperAdminTopbar({ onMenuClick }: SuperAdminTopbarProps)
                   <button
                     role="menuitem"
                     onClick={handleLogout}
-                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-[12px] text-alert transition-colors hover:bg-canvas"
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-[14px] text-alert transition-colors hover:bg-canvas"
                   >
                     <ArrowRightOnRectangleIcon className="h-4 w-4" aria-hidden />
                     <span>{t('common.logout')}</span>

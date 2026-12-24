@@ -53,7 +53,7 @@ export default function HospitalTopbar({ userName, roleLabel, hospitalName, onMe
               >
                 {lang.label}
               </button>
-              {i < SUPPORTED_LANGUAGES.length - 1 && <span className="text-muted/60 mx-1">|</span>}
+              {i < SUPPORTED_LANGUAGES.length - 1 && <span className="text-muted mx-1">|</span>}
             </span>
           ))}
         </div>

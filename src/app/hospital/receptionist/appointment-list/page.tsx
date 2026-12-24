@@ -95,8 +95,8 @@ export default function ReceptionistAppointmentsPage() {
       sortValue: (r) => r.name,
       cell: (r) => (
         <span className="block min-w-0">
-          <span className="block truncate text-[11.5px] font-semibold text-ink">{r.name}</span>
-          <span className="block truncate text-[10px] text-muted">{r.patientPhone || 'No phone recorded'}</span>
+          <span className="block truncate text-[14px] font-semibold text-ink">{r.name}</span>
+          <span className="block truncate text-[12px] text-muted">{r.patientPhone || 'No phone recorded'}</span>
         </span>
       ),
     },
@@ -107,7 +107,7 @@ export default function ReceptionistAppointmentsPage() {
       cell: (r) => (
         <span className="block min-w-0">
           <span className="block truncate text-ink">{r.doctor}</span>
-          <span className="block truncate text-[10px] text-muted">{r.department}</span>
+          <span className="block truncate text-[12px] text-muted">{r.department}</span>
         </span>
       ),
     },
@@ -156,7 +156,7 @@ export default function ReceptionistAppointmentsPage() {
                 aria-label="Show appointments for this day"
                 value={date}
                 onChange={(e) => { if (e.target.value) setDate(e.target.value); }}
-                className="min-h-[36px] rounded-control border border-rule bg-tile px-2 text-[11.5px] text-ink focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30"
+                className="min-h-[36px] rounded-control border border-rule bg-tile px-2 text-[14px] text-ink focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30"
               />
               <button
                 type="button"
@@ -178,7 +178,7 @@ export default function ReceptionistAppointmentsPage() {
       />
 
       {error && (
-        <div role="alert" className="flex items-center justify-between rounded-tile border border-rule bg-tile px-4 py-3 text-[11.5px] text-ink">
+        <div role="alert" className="flex items-center justify-between rounded-tile border border-rule bg-tile px-4 py-3 text-[14px] text-ink">
           {error}
           <button onClick={load} className={btnGhost}>Try again</button>
         </div>
@@ -190,7 +190,7 @@ export default function ReceptionistAppointmentsPage() {
             <button
               key={f}
               onClick={() => setFilter(f)}
-              className={`min-h-[44px] rounded-full border px-3 text-[10px] sm:min-h-0 sm:px-2.5 sm:py-1 ${filter === f ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted hover:text-ink'}`}
+              className={`min-h-[44px] rounded-full border px-3 text-[12px] sm:min-h-0 sm:px-2.5 sm:py-1 ${filter === f ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted hover:text-ink'}`}
             >
               {f === 'ALL' ? `All ${rows.length}` : `${f.charAt(0) + f.slice(1).toLowerCase()} ${count(f)}`}
             </button>
@@ -200,7 +200,7 @@ export default function ReceptionistAppointmentsPage() {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search patient or doctor"
             aria-label="Search appointments"
-            className="ml-auto min-h-[44px] w-full rounded-control border border-rule bg-tile px-2.5 py-1.5 text-[11.5px] text-ink placeholder:text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 sm:min-h-8 sm:w-[220px]"
+            className="ml-auto min-h-[44px] w-full rounded-control border border-rule bg-tile px-2.5 py-1.5 text-[14px] text-ink placeholder:text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 sm:min-h-8 sm:w-[220px]"
           />
         </div>
         <div className="overflow-x-auto">

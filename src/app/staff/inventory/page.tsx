@@ -51,12 +51,12 @@ const stateOf = (med: Medication) =>
 const STATE_STYLE: Record<string, string> = {
   healthy: 'bg-wash text-action',
   low: 'bg-amber-wash text-amber',
-  out: 'bg-accent-wash text-accent',
+  out: 'bg-accent-wash text-alert',
 };
 const STATE_LABEL: Record<string, string> = { healthy: 'Healthy', low: 'Low', out: 'Out' };
 
-const label = 'text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted';
-const field = 'mt-1 min-h-[44px] w-full rounded-control border border-rule bg-tile px-2 py-1.5 text-[12px] tabular-nums text-ink focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 sm:min-h-9';
+const label = 'text-[12px] font-semibold uppercase tracking-[0.14em] text-muted';
+const field = 'mt-1 min-h-[44px] w-full rounded-control border border-rule bg-tile px-2 py-1.5 text-[14px] tabular-nums text-ink focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 sm:min-h-9';
 
 export default function StaffInventoryPage() {
   const { user } = useAuth();
@@ -135,8 +135,8 @@ export default function StaffInventoryPage() {
       sortValue: (med) => med.name,
       cell: (med) => (
         <span className="block">
-          <span className="block text-[11.5px] font-semibold text-ink">{med.name}</span>
-          <span className="block text-[9.5px] text-muted">
+          <span className="block text-[14px] font-semibold text-ink">{med.name}</span>
+          <span className="block text-[12px] text-muted">
             {[med.chemicalName ?? med.category ?? 'Uncategorised', med.requiresPrescription ? 'Rx' : null].filter(Boolean).join(' - ')}
           </span>
         </span>
@@ -152,7 +152,7 @@ export default function StaffInventoryPage() {
         const pct = Math.min(100, Math.round((med.quantity / maxStock) * 100));
         return (
           <span className="block">
-            <span className="block text-[11px] font-semibold tabular-nums text-ink">{med.quantity}</span>
+            <span className="block text-[12px] font-semibold tabular-nums text-ink">{med.quantity}</span>
             <span className="mt-1 block h-1 w-[74px] overflow-hidden rounded-full bg-wash">
               <span
                 className="block h-full rounded-full"
@@ -169,7 +169,7 @@ export default function StaffInventoryPage() {
       width: '84px',
       numeric: true,
       sortValue: (med) => med.lowStockThreshold ?? 10,
-      cell: (med) => <span className="text-[11px] tabular-nums text-muted">{med.lowStockThreshold ?? 10}</span>,
+      cell: (med) => <span className="text-[12px] tabular-nums text-muted">{med.lowStockThreshold ?? 10}</span>,
     },
     {
       key: 'price',
@@ -177,7 +177,7 @@ export default function StaffInventoryPage() {
       width: '104px',
       numeric: true,
       sortValue: (med) => med.price,
-      cell: (med) => <span className="text-[11px] tabular-nums text-ink">{Number(med.price).toLocaleString()}</span>,
+      cell: (med) => <span className="text-[12px] tabular-nums text-ink">{Number(med.price).toLocaleString()}</span>,
     },
     {
       key: 'state',
@@ -187,7 +187,7 @@ export default function StaffInventoryPage() {
       sortValue: (med) => stateOf(med),
       cell: (med) => {
         const state = stateOf(med);
-        return <span className={`inline-block rounded-full px-2 py-0.5 text-[9px] font-semibold ${STATE_STYLE[state]}`}>{STATE_LABEL[state]}</span>;
+        return <span className={`inline-block rounded-full px-2 py-0.5 text-[12px] font-semibold ${STATE_STYLE[state]}`}>{STATE_LABEL[state]}</span>;
       },
     },
   ];
@@ -195,9 +195,9 @@ export default function StaffInventoryPage() {
   if (error) {
     return (
       <div className="rounded-tile border border-rule bg-tile p-6">
-        <p className="text-[13px] font-semibold text-ink">Inventory did not load.</p>
-        <p className="mt-1 text-[11.5px] text-muted">{error}</p>
-        <button onClick={refetch} className="mt-3 min-h-[44px] rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action sm:min-h-0">
+        <p className="text-[14px] font-semibold text-ink">Inventory did not load.</p>
+        <p className="mt-1 text-[14px] text-muted">{error}</p>
+        <button onClick={refetch} className="mt-3 min-h-[44px] rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action sm:min-h-0">
           Try again
         </button>
       </div>
@@ -226,11 +226,11 @@ export default function StaffInventoryPage() {
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Search medicine"
                   aria-label="Search medicine"
-                  className="min-h-[44px] w-[200px] rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[11.5px] text-ink placeholder:text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 sm:min-h-9"
+                  className="min-h-[44px] w-[200px] rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[14px] text-ink placeholder:text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 sm:min-h-9"
                 />
               </label>
               {canAdd && (
-                <Link href="/staff/inventory/add" className="inline-flex min-h-[44px] items-center rounded-control bg-action px-3 py-1.5 text-[11.5px] font-semibold text-white transition-colors duration-100 hover:bg-action-press sm:min-h-9">
+                <Link href="/staff/inventory/add" className="inline-flex min-h-[44px] items-center rounded-control bg-action px-3 py-1.5 text-[14px] font-semibold text-white transition-colors duration-100 hover:bg-action-press sm:min-h-9">
                   + Add medicine
                 </Link>
               )}
@@ -251,7 +251,7 @@ export default function StaffInventoryPage() {
               <button
                 key={key}
                 onClick={() => setFilter(key)}
-                className={`min-h-[44px] rounded-full border px-3 text-[10px] transition-colors duration-100 sm:min-h-0 sm:px-2.5 sm:py-1 ${
+                className={`min-h-[44px] rounded-full border px-3 text-[12px] transition-colors duration-100 sm:min-h-0 sm:px-2.5 sm:py-1 ${
                   filter === key ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted hover:text-ink'
                 }`}
               >
@@ -270,7 +270,7 @@ export default function StaffInventoryPage() {
             emptyTitle={filter === 'all' ? 'No medicines on this branch.' : 'Nothing in this state.'}
             emptyBody={canAdd ? 'Add a medicine, or clear the filter to see the whole catalogue.' : 'Clear the filter to see the whole catalogue.'}
             footer={
-              <div className="flex items-center justify-between text-[10px] text-muted">
+              <div className="flex items-center justify-between text-[12px] text-muted">
                 <span>{canEdit ? 'Click any row to adjust stock, reorder level and price.' : 'Click any row to see its details.'}</span>
                 <span>End of medicines - {visible.length} of {counts.all}</span>
               </div>
@@ -289,15 +289,15 @@ export default function StaffInventoryPage() {
             footer={
               canEdit ? (
                 <div className="flex gap-2">
-                  <button onClick={closeDrawer} className="min-h-[44px] flex-1 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action transition-colors duration-100 hover:bg-canvas sm:min-h-0">
+                  <button onClick={closeDrawer} className="min-h-[44px] flex-1 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action transition-colors duration-100 hover:bg-canvas sm:min-h-0">
                     Cancel
                   </button>
-                  <button onClick={save} disabled={!dirty || saving} className="min-h-[44px] flex-1 rounded-control bg-action px-3 py-1.5 text-[11.5px] font-semibold text-white transition-colors duration-100 hover:bg-action-press disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0">
+                  <button onClick={save} disabled={!dirty || saving} className="min-h-[44px] flex-1 rounded-control bg-action px-3 py-1.5 text-[14px] font-semibold text-white transition-colors duration-100 hover:bg-action-press disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0">
                     {saving ? 'Saving...' : 'Save changes'}
                   </button>
                 </div>
               ) : (
-                <button onClick={closeDrawer} className="min-h-[44px] w-full rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action transition-colors duration-100 hover:bg-canvas sm:min-h-0">
+                <button onClick={closeDrawer} className="min-h-[44px] w-full rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action transition-colors duration-100 hover:bg-canvas sm:min-h-0">
                   Close
                 </button>
               )
@@ -307,11 +307,11 @@ export default function StaffInventoryPage() {
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <p className={label}>State</p>
-                  <p className="mt-1"><span className={`inline-block rounded-full px-2 py-0.5 text-[9px] font-semibold ${STATE_STYLE[stateOf(active)]}`}>{STATE_LABEL[stateOf(active)]}</span></p>
+                  <p className="mt-1"><span className={`inline-block rounded-full px-2 py-0.5 text-[12px] font-semibold ${STATE_STYLE[stateOf(active)]}`}>{STATE_LABEL[stateOf(active)]}</span></p>
                 </div>
                 <div>
                   <p className={label}>Shelf value</p>
-                  <p className="mt-1 text-[11.5px] font-semibold tabular-nums text-ink">{formatCurrency(Number(active.price) * active.quantity)}</p>
+                  <p className="mt-1 text-[14px] font-semibold tabular-nums text-ink">{formatCurrency(Number(active.price) * active.quantity)}</p>
                 </div>
               </div>
 
@@ -331,28 +331,28 @@ export default function StaffInventoryPage() {
                       <input id="inv-price" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value.replace(/[^0-9.]/g, '') })} inputMode="decimal" className={field} />
                     </div>
                   </div>
-                  <Link href={`/staff/inventory/${active.id}`} className="inline-flex min-h-[44px] items-center text-[11px] font-semibold text-action underline-offset-2 hover:underline sm:min-h-0">
+                  <Link href={`/staff/inventory/${active.id}`} className="inline-flex min-h-[44px] items-center text-[12px] font-semibold text-action underline-offset-2 hover:underline sm:min-h-0">
                     Open the full edit form
                   </Link>
                 </>
               ) : (
                 <div className="grid grid-cols-2 gap-2">
-                  <div><p className={label}>Stock on hand</p><p className="mt-1 text-[12px] tabular-nums text-ink">{active.quantity}</p></div>
-                  <div><p className={label}>Reorder at</p><p className="mt-1 text-[12px] tabular-nums text-ink">{active.lowStockThreshold ?? 10}</p></div>
-                  <div><p className={label}>Price (RWF)</p><p className="mt-1 text-[12px] tabular-nums text-ink">{Number(active.price).toLocaleString()}</p></div>
+                  <div><p className={label}>Stock on hand</p><p className="mt-1 text-[14px] tabular-nums text-ink">{active.quantity}</p></div>
+                  <div><p className={label}>Reorder at</p><p className="mt-1 text-[14px] tabular-nums text-ink">{active.lowStockThreshold ?? 10}</p></div>
+                  <div><p className={label}>Price (RWF)</p><p className="mt-1 text-[14px] tabular-nums text-ink">{Number(active.price).toLocaleString()}</p></div>
                 </div>
               )}
 
               <div className="grid grid-cols-2 gap-2 border-t border-rule pt-3">
-                <div><p className={label}>Category</p><p className="mt-1 text-[11.5px] text-ink">{active.category ?? 'Not recorded'}</p></div>
-                <div><p className={label}>Prescription</p><p className="mt-1 text-[11.5px] text-ink">{active.requiresPrescription ? 'Required' : 'Not required'}</p></div>
-                <div><p className={label}>Batch</p><p className="mt-1 text-[11.5px] text-ink">{active.batchNumber ?? 'Not recorded'}</p></div>
+                <div><p className={label}>Category</p><p className="mt-1 text-[14px] text-ink">{active.category ?? 'Not recorded'}</p></div>
+                <div><p className={label}>Prescription</p><p className="mt-1 text-[14px] text-ink">{active.requiresPrescription ? 'Required' : 'Not required'}</p></div>
+                <div><p className={label}>Batch</p><p className="mt-1 text-[14px] text-ink">{active.batchNumber ?? 'Not recorded'}</p></div>
                 <div>
                   <p className={label}>Expires</p>
-                  <p className="mt-1 text-[11.5px] text-ink">{active.expiryDate ? new Date(active.expiryDate).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : 'Not recorded'}</p>
+                  <p className="mt-1 text-[14px] text-ink">{active.expiryDate ? new Date(active.expiryDate).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : 'Not recorded'}</p>
                 </div>
               </div>
-              {active.description && <p className="border-t border-rule pt-3 text-[11px] leading-relaxed text-muted">{active.description}</p>}
+              {active.description && <p className="border-t border-rule pt-3 text-[12px] leading-relaxed text-muted">{active.description}</p>}
             </div>
           </SlideOver>
         )}

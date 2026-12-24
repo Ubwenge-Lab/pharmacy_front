@@ -60,7 +60,7 @@ export function Greeting({
 }) {
   return (
     <section className="col-span-12 ev-card ev-rise p-5 lg:col-span-7">
-      <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{eyebrow}</p>
+      <p className="text-[14px] font-semibold uppercase tracking-[0.14em] text-muted">{eyebrow}</p>
       <h2 className="mt-2 font-display text-[29px] leading-[1.15] tracking-[-0.02em] text-ink">{title}</h2>
       <p className="mt-2 max-w-[52ch] text-[14px] leading-relaxed text-muted">{sentence}</p>
       {chips.length > 0 && (
@@ -68,7 +68,7 @@ export function Greeting({
           {chips.map((chip) => (
             <span
               key={chip.text}
-              className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${
+              className={`rounded-full px-2.5 py-1 text-[14px] font-semibold ${
                 chip.tone === 'al'
                   ? 'bg-accent-wash text-alert'
                   : chip.tone === 'wt'
@@ -103,8 +103,8 @@ export function Hero({
   return (
     <section className="col-span-12 ev-card ev-rise p-5 lg:col-span-5">
       <div className="flex items-start justify-between">
-        <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</p>
-        {badge && <span className="rounded-full bg-wash px-2 py-0.5 text-[12px] font-semibold text-action">{badge}</span>}
+        <p className="text-[14px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</p>
+        {badge && <span className="rounded-full bg-wash px-2 py-0.5 text-[14px] font-semibold text-action">{badge}</span>}
       </div>
 
       <div className="mt-2 flex items-end justify-between gap-4">
@@ -132,7 +132,7 @@ export function Hero({
         {metrics.map((metric) => (
           <div key={metric.label} className="min-w-0">
             <p className="truncate font-display text-[16px] leading-none tabular-nums text-ink">{metric.value}</p>
-            <p className="mt-1 text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{metric.label}</p>
+            <p className="mt-1 text-[14px] font-semibold uppercase tracking-[0.1em] text-muted">{metric.label}</p>
           </div>
         ))}
       </div>
@@ -174,7 +174,7 @@ export function WorkList({
     <section className="col-span-12 overflow-hidden ev-card ev-rise lg:col-span-7">
       <div className="flex items-baseline justify-between border-b border-rule px-4 py-3">
         <div className="flex flex-wrap items-baseline gap-2">
-          <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{title}</span>
+          <span className="text-[14px] font-semibold uppercase tracking-[0.14em] text-muted">{title}</span>
           <span className="text-[14px] text-muted">{meta}</span>
         </div>
         <Link href={href} className="flex items-center gap-1 text-[14px] font-semibold text-action">
@@ -191,16 +191,16 @@ export function WorkList({
         <table className="w-full">
           <thead>
             <tr>
-              <th className="w-[76px] bg-canvas px-4 py-2 text-left text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">
+              <th className="w-[76px] bg-canvas px-4 py-2 text-left text-[14px] font-semibold uppercase tracking-[0.1em] text-muted">
                 {columns[0]}
               </th>
-              <th className="bg-canvas px-4 py-2 text-left text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">
+              <th className="bg-canvas px-4 py-2 text-left text-[14px] font-semibold uppercase tracking-[0.1em] text-muted">
                 {columns[1]}
               </th>
-              <th className="w-[76px] bg-canvas px-4 py-2 text-left text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">
+              <th className="w-[76px] bg-canvas px-4 py-2 text-left text-[14px] font-semibold uppercase tracking-[0.1em] text-muted">
                 {columns[2]}
               </th>
-              <th className={`bg-canvas px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.1em] text-muted ${right ? 'text-right' : 'text-left'}`}>
+              <th className={`bg-canvas px-4 py-2 text-[14px] font-semibold uppercase tracking-[0.1em] text-muted ${right ? 'text-right' : 'text-left'}`}>
                 {columns[3]}
               </th>
             </tr>
@@ -213,13 +213,13 @@ export function WorkList({
                 </td>
                 <td className="border-t border-rule px-4 py-2.5">
                   <span className="block text-[14px] font-semibold text-ink">{row.title}</span>
-                  <span className="block text-[12px] text-muted">{row.sub}</span>
+                  <span className="block text-[14px] text-muted">{row.sub}</span>
                 </td>
                 <td className="border-t border-rule px-4 py-2.5 text-[14px] text-muted">{row.meta}</td>
                 <td className={`border-t border-rule px-4 py-2.5 ${right ? 'text-right' : ''}`}>
                   {row.state ? (
                     <span
-                      className={`inline-block rounded-full px-2 py-0.5 text-[12px] font-semibold ${
+                      className={`inline-block rounded-full px-2 py-0.5 text-[14px] font-semibold ${
                         row.state.tone === 'al'
                           ? 'bg-accent-wash text-alert'
                           : row.state.tone === 'wt'
@@ -264,8 +264,8 @@ export function DarkCard({
   return (
     <section className="rounded-tile border border-action bg-action p-4 text-white">
       <div className="flex items-center justify-between">
-        <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-white/55">{label}</p>
-        <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-white/55">{right}</p>
+        <p className="text-[14px] font-semibold uppercase tracking-[0.14em] text-white/75">{label}</p>
+        <p className="text-[14px] font-semibold uppercase tracking-[0.14em] text-white/75">{right}</p>
       </div>
       {title ? (
         <>
@@ -274,7 +274,7 @@ export function DarkCard({
           <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/15 pt-3">
             {cells.map((cell) => (
               <div key={cell.label} className="min-w-0">
-                <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-white/50">{cell.label}</p>
+                <p className="text-[14px] font-semibold uppercase tracking-[0.1em] text-white/75">{cell.label}</p>
                 <p className="mt-0.5 truncate text-[14px] font-semibold tabular-nums">{cell.value}</p>
               </div>
             ))}
@@ -306,22 +306,22 @@ export function SplitCard({
   return (
     <section className="ev-card ev-rise p-4">
       <div className="flex items-baseline justify-between">
-        <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</p>
-        {meta && <p className="text-[12px] text-muted">{meta}</p>}
+        <p className="text-[14px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</p>
+        {meta && <p className="text-[14px] text-muted">{meta}</p>}
       </div>
       <div className="mt-2.5 flex h-2 overflow-hidden rounded-full">
         {segments.map((segment, index) => (
           <i key={index} style={{ width: `${segment.width}%`, background: segment.color }} />
         ))}
       </div>
-      <div className="mt-2.5 flex flex-wrap gap-3 text-[12px] text-muted">
+      <div className="mt-2.5 flex flex-wrap gap-3 text-[14px] text-muted">
         {legend.map((item) => (
           <span key={item.label}>
             <b className="text-ink tabular-nums">{item.value}</b> {item.label}
           </span>
         ))}
       </div>
-      {footnote && <p className="mt-2 text-[12px] leading-snug text-muted">{footnote}</p>}
+      {footnote && <p className="mt-2 text-[14px] leading-snug text-muted">{footnote}</p>}
     </section>
   );
 }
@@ -338,14 +338,14 @@ export function CheckList({
   return (
     <section className="ev-card ev-rise p-4">
       <div className="flex items-center justify-between">
-        <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</p>
-        <span className="rounded-full bg-canvas px-2 py-0.5 text-[12px] font-semibold text-muted">{badge}</span>
+        <p className="text-[14px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</p>
+        <span className="rounded-full bg-canvas px-2 py-0.5 text-[14px] font-semibold text-muted">{badge}</span>
       </div>
       <div className="mt-2.5 flex flex-col gap-1.5 text-[14px]">
         {rows.map((row) => (
           <div key={row.label} className="flex items-center justify-between gap-2">
             <span className="text-muted">{row.label}</span>
-            <span className={row.done ? 'font-semibold text-action' : 'font-semibold text-accent'}>{row.value}</span>
+            <span className={row.done ? 'font-semibold text-action' : 'font-semibold text-alert'}>{row.value}</span>
           </div>
         ))}
       </div>

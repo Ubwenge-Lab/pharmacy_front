@@ -22,11 +22,11 @@ interface AttendanceRecord {
 }
 
 const STATUS_STYLES: Record<string, string> = {
-  PENDING: 'bg-accent-wash text-accent',
+  PENDING: 'bg-accent-wash text-alert',
   APPROVED: 'bg-wash  text-action',
-  CLOCKED_OUT: 'bg-accent-wash text-accent',
+  CLOCKED_OUT: 'bg-accent-wash text-alert',
   COMPLETED: 'bg-wash text-action',
-  REJECTED: 'bg-accent-wash  text-accent',
+  REJECTED: 'bg-accent-wash  text-alert',
 };
 
 export default function BranchAttendancePage() {
@@ -92,7 +92,7 @@ export default function BranchAttendancePage() {
             role="tab"
             aria-selected={filter === s}
             onClick={() => setFilter(s)}
-            className={`min-h-8 rounded-full px-3 text-[11px] font-semibold transition-colors ${
+            className={`min-h-8 rounded-full px-3 text-[12px] font-semibold transition-colors ${
               filter === s ? 'bg-wash text-action' : 'border border-rule bg-tile text-muted hover:text-ink'
             }`}
           >
@@ -119,15 +119,15 @@ export default function BranchAttendancePage() {
               {filtered.map((r) => (
                 <Tr key={r.id}>
                   <Td>
-                    <p className="text-[12px] font-semibold text-ink">{r.staff.firstName} {r.staff.lastName}</p>
-                    <p className="text-[10.5px] text-muted">{r.staff.user.role.replace(/_/g, ' ').toLowerCase()}</p>
+                    <p className="text-[14px] font-semibold text-ink">{r.staff.firstName} {r.staff.lastName}</p>
+                    <p className="text-[12px] text-muted">{r.staff.user.role.replace(/_/g, ' ').toLowerCase()}</p>
                   </Td>
-                  <Td className="text-[11.5px] text-muted">{formatDate(r.clockInTime)}</Td>
-                  <Td className="text-[11.5px] tabular-nums text-ink">{formatTime(r.clockInTime)}</Td>
-                  <Td className="text-[11.5px] tabular-nums text-ink">{formatTime(r.clockOutTime)}</Td>
-                  <Td className="text-[11.5px] tabular-nums text-ink">{r.totalHours ? `${r.totalHours.toFixed(1)}h` : '—'}</Td>
+                  <Td className="text-[14px] text-muted">{formatDate(r.clockInTime)}</Td>
+                  <Td className="text-[14px] tabular-nums text-ink">{formatTime(r.clockInTime)}</Td>
+                  <Td className="text-[14px] tabular-nums text-ink">{formatTime(r.clockOutTime)}</Td>
+                  <Td className="text-[14px] tabular-nums text-ink">{r.totalHours ? `${r.totalHours.toFixed(1)}h` : '—'}</Td>
                   <Td>
-                    <span className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${STATUS_STYLES[r.status]}`}>
+                    <span className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${STATUS_STYLES[r.status]}`}>
                       {r.status.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase())}
                     </span>
                   </Td>
@@ -148,7 +148,7 @@ export default function BranchAttendancePage() {
                           disabled={!!actionId}
                           aria-label={`Reject ${r.staff.firstName} ${r.staff.lastName}`}
                           title="Reject"
-                          className="grid h-8 w-8 place-items-center rounded-control border border-accent/30 text-accent hover:bg-accent-wash disabled:opacity-50"
+                          className="grid h-8 w-8 place-items-center rounded-control border border-accent/30 text-alert hover:bg-accent-wash disabled:opacity-50"
                         >
                           <XCircleIcon className="h-4 w-4" />
                         </button>
@@ -159,7 +159,7 @@ export default function BranchAttendancePage() {
               ))}
             </tbody>
           </Table>
-          <p className="border-t border-rule px-4 py-2 text-[10px] tabular-nums text-muted">End of records - {filtered.length} of {records.length}</p>
+          <p className="border-t border-rule px-4 py-2 text-[12px] tabular-nums text-muted">End of records - {filtered.length} of {records.length}</p>
         </Panel>
       )}
     </div>

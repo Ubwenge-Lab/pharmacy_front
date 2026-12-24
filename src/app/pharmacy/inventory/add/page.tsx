@@ -301,9 +301,9 @@ export default function AddMedicationPage() {
 
   const inputCls =
     'min-h-10 w-full rounded-control border border-rule-strong bg-tile px-3 py-2 text-sm text-ink ' +
-    'placeholder:text-muted/70 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30';
+    'placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30';
   const SKY = 'var(--color-action)';
-  const labelCls = 'block text-[11px] font-semibold text-ink mb-1';
+  const labelCls = 'block text-[12px] font-semibold text-ink mb-1';
 
   const previewHeaders = [
     '#',
@@ -328,7 +328,7 @@ export default function AddMedicationPage() {
     <div className="space-y-3">
       <button
         onClick={() => router.back()}
-        className="flex items-center gap-1.5 text-[11.5px] text-muted transition-colors hover:text-ink"
+        className="flex items-center gap-1.5 text-[14px] text-muted transition-colors hover:text-ink"
       >
         <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden /> {t('common.back', 'Back')}
       </button>
@@ -337,7 +337,7 @@ export default function AddMedicationPage() {
         <h1 className="font-display text-[20px] leading-tight tracking-[-0.02em] text-ink">
           {t('pharmacy.addMedication', 'Add medication')}
         </h1>
-        <p className="mt-0.5 text-[11.5px] text-muted">
+        <p className="mt-0.5 text-[14px] text-muted">
           {t('inventory.addMedicationSubtitle', 'One at a time, or import a list.')}
         </p>
       </div>
@@ -355,10 +355,10 @@ export default function AddMedicationPage() {
       {/* ── MANUAL FORM ────────────────────────────────────────────────── */}
       {mode === 'manual' && (
         <form onSubmit={handleSubmit} className="bg-tile rounded-tile shadow-sm p-6 space-y-5">
-          <h2 className="border-b border-rule pb-2 text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">{t('inventory.medicationInfo')}</h2>
+          <h2 className="border-b border-rule pb-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('inventory.medicationInfo')}</h2>
 
           <div>
-            <label className={labelCls}>{t('inventory.branchLabel')} <span className="text-accent">*</span></label>
+            <label className={labelCls}>{t('inventory.branchLabel')} <span className="text-alert">*</span></label>
             {branchesLoading ? <div className="h-10 bg-canvas rounded-control animate-pulse" /> : (
               <select required value={form.branchId}
                 onChange={e => setForm(f => ({ ...f, branchId: e.target.value }))}
@@ -372,7 +372,7 @@ export default function AddMedicationPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className={labelCls}>{t('inventory.medicationNameLabel')} <span className="text-accent">*</span></label>
+              <label className={labelCls}>{t('inventory.medicationNameLabel')} <span className="text-alert">*</span></label>
               <input type="text" required value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} className={inputCls} placeholder="e.g. Paracetamol 500mg" />
             </div>
             <div>
@@ -380,18 +380,18 @@ export default function AddMedicationPage() {
               <input type="text" value={form.chemicalName} onChange={e => setForm(f => ({ ...f, chemicalName: e.target.value }))} className={inputCls} placeholder="e.g. Acetaminophen" />
             </div>
             <div>
-              <label className={labelCls}>{t('pharmacy.category')} <span className="text-accent">*</span></label>
+              <label className={labelCls}>{t('pharmacy.category')} <span className="text-alert">*</span></label>
               <select required value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} className={inputCls}>
                 {FDA_CATEGORIES.map(cat => <option key={cat} value={cat}>{cat}</option>)}
               </select>
               <p className="text-xs text-muted mt-1">{t('inventory.rwandaFdaCategories')}</p>
             </div>
             <div>
-              <label className={labelCls}>{t('inventory.unitPriceRwf')} <span className="text-accent">*</span></label>
+              <label className={labelCls}>{t('inventory.unitPriceRwf')} <span className="text-alert">*</span></label>
               <input type="number" required min="0" step="0.01" value={form.price} onChange={e => setForm(f => ({ ...f, price: e.target.value }))} className={inputCls} placeholder="e.g. 500" />
             </div>
             <div>
-              <label className={labelCls}>{t('inventory.quantityInStock')} <span className="text-accent">*</span></label>
+              <label className={labelCls}>{t('inventory.quantityInStock')} <span className="text-alert">*</span></label>
               <input type="number" required min="0" value={form.quantity} onChange={e => setForm(f => ({ ...f, quantity: e.target.value }))} className={inputCls} placeholder="e.g. 100" />
             </div>
             <div>
@@ -408,7 +408,7 @@ export default function AddMedicationPage() {
 
           <div className="flex items-center gap-3 rounded-control border border-rule bg-canvas p-3">
             <input type="checkbox" id="prescription" checked={form.requiresPrescription} onChange={e => setForm(f => ({ ...f, requiresPrescription: e.target.checked }))} className="h-4 w-4 rounded" style={{ accentColor: SKY }} />
-            <label htmlFor="prescription" className="text-[12px] font-medium text-ink">
+            <label htmlFor="prescription" className="text-[14px] font-medium text-ink">
               {t('inventory.requiresPrescriptionLabel')}
             </label>
           </div>
@@ -438,13 +438,13 @@ export default function AddMedicationPage() {
                   <CheckCircleIcon className="w-4 h-4" /> {t('bulkUploadPage.updated', { count: uploadResult.updated })}
                 </span>
                 {uploadResult.errors.length > 0 && (
-                  <span className="flex items-center gap-1.5 text-accent">
+                  <span className="flex items-center gap-1.5 text-alert">
                     <ExclamationCircleIcon className="w-4 h-4" /> {t('bulkUploadPage.failed', { count: uploadResult.errors.length })}
                   </span>
                 )}
               </div>
               {uploadResult.errors.length > 0 && (
-                <ul className="mt-3 space-y-1 text-xs text-accent">
+                <ul className="mt-3 space-y-1 text-xs text-alert">
                   {uploadResult.errors.map((e, i) => <li key={i}>Row {e.row} ({e.name}): {e.error}</li>)}
                 </ul>
               )}
@@ -608,13 +608,13 @@ export default function AddMedicationPage() {
                       <span className="w-6 h-6 rounded-full bg-action-press text-white text-xs font-bold flex items-center justify-center">4</span>
                       <h2 className="font-bold text-ink">{t('bulkUploadPage.step4Title')}</h2>
                       <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-bold text-white" style={{ background: SKY }}>{validRows.length} {t('bulkUploadPage.validBadge')}</span>
-                      {invalidRows.length > 0 && <span className="rounded-full bg-accent-wash px-2 py-0.5 text-xs font-bold text-accent">{invalidRows.length} {t('bulkUploadPage.errorsBadge')}</span>}
+                      {invalidRows.length > 0 && <span className="rounded-full bg-accent-wash px-2 py-0.5 text-xs font-bold text-alert">{invalidRows.length} {t('bulkUploadPage.errorsBadge')}</span>}
                     </div>
                   </div>
 
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs">
-                      <thead className="bg-canvas text-muted uppercase text-[10px] tracking-wide">
+                      <thead className="bg-canvas text-muted uppercase text-[12px] tracking-wide">
                         <tr>
                           {previewHeaders.map(h => (
                             <th key={h} className={`px-3 py-3 ${rightAlignCols.includes(h) ? 'text-right' : h === t('bulkUploadPage.colRx') ? 'text-center' : 'text-left'}`}>{h}</th>
@@ -625,8 +625,8 @@ export default function AddMedicationPage() {
                         {parsedRows.map((row, idx) => (
                           <tr key={idx} className={row._errors.length > 0 ? 'bg-accent-wash' : 'hover:bg-canvas'}>
                             <td className="px-3 py-2.5 text-muted">{idx + 1}</td>
-                            <td className="px-3 py-2.5 font-medium text-ink max-w-[140px] truncate">{row.name || <span className="text-accent italic">—</span>}</td>
-                            <td className="px-3 py-2.5 text-muted max-w-[120px] truncate">{row.category || <span className="text-accent italic">—</span>}</td>
+                            <td className="px-3 py-2.5 font-medium text-ink max-w-[140px] truncate">{row.name || <span className="text-alert italic">—</span>}</td>
+                            <td className="px-3 py-2.5 text-muted max-w-[120px] truncate">{row.category || <span className="text-alert italic">—</span>}</td>
                             <td className="px-3 py-2.5 text-right text-ink">{row.price}</td>
                             <td className="px-3 py-2.5 text-right text-ink">{row.quantity}</td>
                             <td className="px-3 py-2.5 text-right text-muted">{row.lowStockThreshold}</td>
@@ -636,10 +636,10 @@ export default function AddMedicationPage() {
                             <td className="px-3 py-2.5">
                               {row._errors.length === 0
                                 ? <span className="inline-flex items-center gap-1 font-medium" style={{ color: SKY }}><CheckCircleIcon className="w-3.5 h-3.5" /> {t('bulkUploadPage.statusValid')}</span>
-                                : <span className="inline-flex items-center gap-1 text-accent font-medium" title={row._errors.map(e => t(e)).join(', ')}><ExclamationCircleIcon className="w-3.5 h-3.5" /> {row._errors.map(e => t(e)).join(', ')}</span>}
+                                : <span className="inline-flex items-center gap-1 text-alert font-medium" title={row._errors.map(e => t(e)).join(', ')}><ExclamationCircleIcon className="w-3.5 h-3.5" /> {row._errors.map(e => t(e)).join(', ')}</span>}
                             </td>
                             <td className="px-3 py-2.5">
-                              <button onClick={() => setParsedRows(prev => prev.filter((_, i) => i !== idx))} className="text-muted/60 hover:text-accent transition-colors">
+                              <button onClick={() => setParsedRows(prev => prev.filter((_, i) => i !== idx))} className="text-muted hover:text-alert transition-colors">
                                 <XMarkIcon className="w-4 h-4" />
                               </button>
                             </td>

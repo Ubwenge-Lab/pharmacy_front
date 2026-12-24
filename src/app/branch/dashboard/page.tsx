@@ -115,9 +115,9 @@ export default function BranchDashboardPage() {
   if (error) {
     return (
       <div className="rounded-tile border border-rule bg-tile p-6">
-        <p className="text-[13px] font-semibold text-ink">The branch view did not load.</p>
-        <p className="mt-1 text-[11.5px] text-muted">{error}</p>
-        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action">
+        <p className="text-[14px] font-semibold text-ink">The branch view did not load.</p>
+        <p className="mt-1 text-[14px] text-muted">{error}</p>
+        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action">
           Try again
         </button>
       </div>
@@ -141,7 +141,7 @@ export default function BranchDashboardPage() {
     <DashShell>
       <DashHeader title="Branch dashboard" scope={branchName} action="New sale" href="/branch/pos" />
 
-      <PagingNote kind="orders" loaded={orders.length} total={data?.total ?? orders.length} hasMore={more} className="mb-2 text-[11px] text-muted" />
+      <PagingNote kind="orders" loaded={orders.length} total={data?.total ?? orders.length} hasMore={more} className="mb-2 text-[12px] text-muted" />
 
       <DashGrid>
         <Greeting

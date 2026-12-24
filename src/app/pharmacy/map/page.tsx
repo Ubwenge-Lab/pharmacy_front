@@ -28,7 +28,7 @@ const BaseMap = dynamic(() => import('@/components/map/BaseMap'), { ssr: false }
 function statusBadge(status: string) {
   switch (status) {
     case 'APPROVED': return { cls: 'bg-wash text-action-press',   label: 'Active',           icon: CheckCircleIcon };
-    case 'INVITED':  return { cls: 'bg-accent-wash text-accent',  label: 'Pending Setup',    icon: ClockIcon };
+    case 'INVITED':  return { cls: 'bg-accent-wash text-alert',  label: 'Pending Setup',    icon: ClockIcon };
     case 'PENDING':  return { cls: 'bg-canvas text-muted',        label: 'Pending Approval', icon: ClockIcon };
     default:         return { cls: 'bg-canvas text-muted',        label: status ?? '—',      icon: ExclamationCircleIcon };
   }
@@ -52,7 +52,7 @@ function BranchCard({ branch, active, onClick }: { branch: any; active: boolean;
       <div className="flex items-start justify-between gap-2 mb-2">
         <p className="font-semibold text-ink text-sm leading-tight">{branch.name}</p>
         <span
-          className={'shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ' + st.cls}
+          className={'shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[12px] font-semibold ' + st.cls}
         >
           <StatusIcon className="w-[10px] h-[10px]" />
           {st.label}
@@ -72,7 +72,7 @@ function BranchCard({ branch, active, onClick }: { branch: any; active: boolean;
       )}
 
       {!hasCoords && (
-        <p className="mt-2 flex items-center gap-1 text-[10.5px] text-accent">
+        <p className="mt-2 flex items-center gap-1 text-[12px] text-alert">
           <ExclamationCircleIcon className="w-[11px] h-[11px]" />
           No coordinates — won&apos;t appear on map
         </p>
@@ -143,14 +143,14 @@ export default function PharmacyMapPage() {
     <div className="space-y-6">
       {/* Toolbar — the topbar already names the screen; this states the network's state */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11.5px] text-muted">
+        <p className="text-[14px] text-muted">
           <span className="font-semibold text-ink">{branches.length}</span>{' '}
           {branches.length === 1 ? 'branch' : 'branches'} ·{' '}
           <span className="font-semibold text-ink">{totalActive}</span> active
           {totalPending > 0 && (
             <>
               {' · '}
-              <span className="font-semibold text-accent">{totalPending}</span> pending setup
+              <span className="font-semibold text-alert">{totalPending}</span> pending setup
             </>
           )}
           {' · '}
@@ -165,7 +165,7 @@ export default function PharmacyMapPage() {
       {error ? (
         <div className="flex items-center justify-center h-64 rounded-tile border border-rule bg-canvas">
           <div className="text-center space-y-2">
-            <ExclamationCircleIcon className="w-7 h-7 mx-auto text-muted/60" />
+            <ExclamationCircleIcon className="w-7 h-7 mx-auto text-muted" />
             <p className="text-sm text-muted">Failed to load branches.</p>
             <button onClick={load} className="text-xs font-medium underline text-action">Try again</button>
           </div>
@@ -213,9 +213,9 @@ export default function PharmacyMapPage() {
                 className="flex flex-col items-center justify-center rounded-tile border border-dashed border-rule bg-canvas gap-3"
                 style={{ height: '520px' }}
               >
-                <MapPinIcon className="w-8 h-8 text-muted/40" />
+                <MapPinIcon className="w-8 h-8 text-muted" />
                 <p className="text-sm text-muted">No branches with coordinates to display.</p>
-                <p className="text-xs text-muted/60">Add latitude/longitude when creating branches.</p>
+                <p className="text-xs text-muted">Add latitude/longitude when creating branches.</p>
               </div>
             ) : (
               <BaseMap
@@ -287,7 +287,7 @@ export default function PharmacyMapPage() {
                   </div>
                   <div className="flex gap-2">
                     <span className="text-muted w-16 shrink-0">Coords</span>
-                    <span className="text-muted font-mono text-[11px]">
+                    <span className="text-muted font-mono text-[12px]">
                       {selectedBranch.latitude != null
                         ? `${selectedBranch.latitude.toFixed(4)}, ${selectedBranch.longitude.toFixed(4)}`
                         : 'Not set'}

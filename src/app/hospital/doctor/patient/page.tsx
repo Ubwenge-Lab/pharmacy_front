@@ -38,7 +38,7 @@ const PAGE_SIZE = 3;
 
 const STATUS_BADGE: Record<PatientStatus, string> = {
   ACTIVE: 'bg-wash text-action',
-  CRITICAL: 'bg-accent-wash  text-accent',
+  CRITICAL: 'bg-accent-wash  text-alert',
   INACTIVE: 'bg-canvas  text-muted',
 };
 
@@ -171,14 +171,14 @@ export default function HospitalDoctorPatientsPage() {
   placeholder={t('hospital.searchByIdShort')}
   value={search}
   onChange={e => applyFilter(() => setSearch(e.target.value))}
-  className="h-9 w-full rounded-control border border-rule bg-tile pl-9 pr-3 text-[12px] focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30"
+  className="h-9 w-full rounded-control border border-rule bg-tile pl-9 pr-3 text-[14px] focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30"
   />
   </div>
 
   <select
   value={statusFilter}
   onChange={e => applyFilter(() => setStatus(e.target.value as PatientStatus | 'ALL'))}
-  className="h-9 rounded-control border border-rule bg-tile px-3 text-[12px] text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30"
+  className="h-9 rounded-control border border-rule bg-tile px-3 text-[14px] text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30"
   >
   <option value="ALL">{t('hospital.allStatus')}</option>
   <option value="ACTIVE">{t('hospital.active')}</option>
@@ -189,7 +189,7 @@ export default function HospitalDoctorPatientsPage() {
   <select
   value={conditionFilter}
   onChange={e => applyFilter(() => setCondition(e.target.value))}
-  className="h-9 rounded-control border border-rule bg-tile px-3 text-[12px] text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30"
+  className="h-9 rounded-control border border-rule bg-tile px-3 text-[14px] text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30"
   >
   {conditions.map(c => (
   <option key={c} value={c}>{c === 'ALL' ? t('hospital.allConditions') : c}</option>
@@ -199,7 +199,7 @@ export default function HospitalDoctorPatientsPage() {
   <select
   value={lastVisitFilter}
   onChange={e => applyFilter(() => setLastVisit(e.target.value))}
-  className="h-9 rounded-control border border-rule bg-tile px-3 text-[12px] text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30"
+  className="h-9 rounded-control border border-rule bg-tile px-3 text-[14px] text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30"
   >
   <option value="ALL">{t('hospital.lastVisitFilter')}</option>
   <option value="7">{t('hospital.last7Days')}</option>
@@ -221,7 +221,7 @@ export default function HospitalDoctorPatientsPage() {
   <thead className="bg-canvas">
   <tr>
   {[t('hospital.thPatient'), t('hospital.thPatientId'), t('hospital.thAge'), t('hospital.thGender'), t('hospital.thLastVisit'), t('hospital.thCondition'), t('hospital.status'), ''].map((h, i) => (
-  <th key={i} className="text-left px-3 py-2 text-[11px] font-semibold text-muted uppercase tracking-[0.06em]">
+  <th key={i} className="text-left px-3 py-2 text-[12px] font-semibold text-muted uppercase tracking-[0.06em]">
   {h}
   </th>
   ))}
@@ -239,7 +239,7 @@ export default function HospitalDoctorPatientsPage() {
   ) : error ? (
   <tr>
   <td colSpan={8} className="px-3 py-12 text-center">
-  <p className="text-accent font-medium">{error}</p>
+  <p className="text-alert font-medium">{error}</p>
   </td>
   </tr>
   ) : pageItems.length === 0 ? (
@@ -256,14 +256,14 @@ export default function HospitalDoctorPatientsPage() {
   className="hover:bg-wash/40 transition-colors cursor-pointer"
   onClick={() => router.push(patientRecordHref(p.id))}
   >
-  <td className="px-3 py-2 text-[12px] font-medium text-ink">{p.name}</td>
-  <td className="px-3 py-2 text-[12px] text-muted">{p.patientId}</td>
-  <td className="px-3 py-2 text-[12px] text-muted">{p.age > 0 ? p.age : '—'}</td>
-  <td className="px-3 py-2 text-[12px] text-muted">{p.gender}</td>
-  <td className="px-3 py-2 text-[12px] text-muted">{p.lastVisit}</td>
-  <td className="px-3 py-2 text-[12px] text-muted uppercase">{p.condition}</td>
+  <td className="px-3 py-2 text-[14px] font-medium text-ink">{p.name}</td>
+  <td className="px-3 py-2 text-[14px] text-muted">{p.patientId}</td>
+  <td className="px-3 py-2 text-[14px] text-muted">{p.age > 0 ? p.age : '—'}</td>
+  <td className="px-3 py-2 text-[14px] text-muted">{p.gender}</td>
+  <td className="px-3 py-2 text-[14px] text-muted">{p.lastVisit}</td>
+  <td className="px-3 py-2 text-[14px] text-muted uppercase">{p.condition}</td>
   <td className="px-3 py-2">
-  <span className={`inline-flex px-2 py-0.5 text-[10.5px] font-semibold rounded-full ${STATUS_BADGE[p.status]}`}>
+  <span className={`inline-flex px-2 py-0.5 text-[12px] font-semibold rounded-full ${STATUS_BADGE[p.status]}`}>
   {t(`hospital.${p.status.toLowerCase()}`)}
   </span>
   </td>
@@ -281,7 +281,7 @@ export default function HospitalDoctorPatientsPage() {
 
   {/* Pagination */}
   {filtered.length > 0 && (
-  <div className="flex items-center justify-between px-3 py-2 border-t border-rule text-[11px] text-muted">
+  <div className="flex items-center justify-between px-3 py-2 border-t border-rule text-[12px] text-muted">
   <span>
   {t('hospital.showingRange', { from: Math.min((safePage - 1) * PAGE_SIZE + 1, filtered.length), to: Math.min(safePage * PAGE_SIZE, filtered.length), total: filtered.length })}
   </span>
@@ -344,7 +344,7 @@ function NavButton({ onClick, disabled, children }: { onClick: () => void; disab
   <button
   onClick={onClick}
   disabled={disabled}
-  className="w-7 h-7 flex items-center justify-center rounded transition-colors disabled:text-muted/60 disabled:cursor-default text-muted hover:bg-canvas disabled:hover:bg-transparent"
+  className="w-7 h-7 flex items-center justify-center rounded transition-colors disabled:text-muted disabled:cursor-default text-muted hover:bg-canvas disabled:hover:bg-transparent"
   >
   {children}
   </button>

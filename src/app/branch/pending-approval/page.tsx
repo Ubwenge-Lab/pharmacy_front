@@ -74,7 +74,7 @@ export default function BranchPendingApprovalPage() {
   isPending ? 'bg-accent-wash' : 'bg-wash'
   }`}>
   {isPending
-  ? <ClockIcon className="w-8 h-8 text-accent" />
+  ? <ClockIcon className="w-8 h-8 text-alert" />
   : <CloudArrowUpIcon className="w-8 h-8 text-action" />
   }
   </div>
@@ -94,10 +94,10 @@ export default function BranchPendingApprovalPage() {
   {isPending ? (
   // Waiting state
   <div className="bg-accent-wash border border-accent/30 rounded-control p-4 text-center">
-  <p className="text-accent font-medium text-sm">
+  <p className="text-alert font-medium text-sm">
   {t('pendingApproval.approvalTime')}
   </p>
-  <p className="text-accent text-xs mt-1">
+  <p className="text-alert text-xs mt-1">
   {t('pendingApproval.notifyOnApproval')}
   </p>
   </div>

@@ -18,12 +18,12 @@ export default function LoadMore({ onClick, loading, failed, className }: Props)
         type="button"
         onClick={onClick}
         disabled={loading}
-        className="rounded-control border border-rule bg-tile px-3 py-1.5 text-[11px] font-semibold text-action hover:bg-canvas disabled:opacity-60"
+        className="rounded-control border border-rule bg-tile px-3 py-1.5 text-[12px] font-semibold text-action hover:bg-canvas disabled:opacity-60"
       >
         {loading ? t('paging.loading', 'Loading…') : t('paging.loadMore', 'Load more')}
       </button>
       {failed && (
-        <p role="alert" className="text-[10.5px] text-muted">
+        <p role="alert" className="text-[12px] text-muted">
           {t('paging.loadMoreFailed', 'Could not load more. Try again.')}
         </p>
       )}

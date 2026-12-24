@@ -144,10 +144,10 @@ export default function SupportBot({ open: openProp, onOpen, onClose, showTrigge
           <div className="flex items-start gap-2 rounded-control bg-wash p-3">
             <CheckCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-action" aria-hidden />
             <div>
-              <p className="text-[12.5px] font-semibold text-ink">
+              <p className="text-[14px] font-semibold text-ink">
                 {t('supportBot.ticketCreated', 'Ticket created')} · {ticketRef}
               </p>
-              <p className="mt-0.5 text-[11.5px] text-muted">
+              <p className="mt-0.5 text-[14px] text-muted">
                 {t('supportBot.ticketNote', 'We reply to')} {form.email || SUPPORT_EMAIL}.
               </p>
             </div>
@@ -163,7 +163,7 @@ export default function SupportBot({ open: openProp, onOpen, onClose, showTrigge
           <div className="grid grid-cols-2 gap-2">
             <a
               href={`mailto:${SUPPORT_EMAIL}`}
-              className="flex items-center gap-1.5 rounded-control border border-rule px-2.5 py-2 text-[11.5px] text-ink hover:border-muted"
+              className="flex items-center gap-1.5 rounded-control border border-rule px-2.5 py-2 text-[14px] text-ink hover:border-muted"
             >
               <EnvelopeIcon className="h-3.5 w-3.5 text-muted" aria-hidden />
               {t('supportBot.email', 'Email')}
@@ -171,7 +171,7 @@ export default function SupportBot({ open: openProp, onOpen, onClose, showTrigge
             </a>
             <a
               href={`tel:${SUPPORT_PHONE}`}
-              className="flex items-center gap-1.5 rounded-control border border-rule px-2.5 py-2 text-[11.5px] text-ink hover:border-muted"
+              className="flex items-center gap-1.5 rounded-control border border-rule px-2.5 py-2 text-[14px] text-ink hover:border-muted"
             >
               <PhoneIcon className="h-3.5 w-3.5 text-muted" aria-hidden />
               {t('supportBot.call', 'Call')}
@@ -199,7 +199,7 @@ export default function SupportBot({ open: openProp, onOpen, onClose, showTrigge
               id="sb-category"
               value={form.category}
               onChange={(e) => setForm({ ...form, category: e.target.value as Category })}
-              className="w-full rounded-control border border-rule-strong bg-tile px-2.5 py-2 text-[12.5px] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30"
+              className="w-full rounded-control border border-rule-strong bg-tile px-2.5 py-2 text-[14px] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30"
             >
               <option value="">{t('supportBot.chooseOne', 'Choose one')}</option>
               {CATEGORIES.map((c) => (
@@ -223,7 +223,7 @@ export default function SupportBot({ open: openProp, onOpen, onClose, showTrigge
           </Field>
 
           {error && (
-            <p className="rounded-control bg-accent-wash px-2.5 py-2 text-[11.5px] leading-relaxed text-accent" role="alert">
+            <p className="rounded-control bg-accent-wash px-2.5 py-2 text-[14px] leading-relaxed text-alert" role="alert">
               {error}
             </p>
           )}

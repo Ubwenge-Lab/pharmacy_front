@@ -85,24 +85,24 @@ export default function NurseMessagesPage() {
             [0, 1, 2].map((k) => <div key={k} className="h-12 animate-pulse rounded-control bg-canvas" />)
           ) : error ? (
             <div className="py-8 text-center">
-              <p className="text-[11.5px] text-ink">Messages did not load.</p>
+              <p className="text-[14px] text-ink">Messages did not load.</p>
               <button onClick={() => { setLoading(true); load(); }} className={`${btnGhost} mt-2`}>Try again</button>
             </div>
           ) : messages.length === 0 ? (
             <div className="py-10 text-center">
-              <p className="text-[12.5px] font-semibold text-ink">No messages in the staff channel yet.</p>
-              <p className="mt-1 text-[11px] text-muted">Post the first message below.</p>
+              <p className="text-[14px] font-semibold text-ink">No messages in the staff channel yet.</p>
+              <p className="mt-1 text-[12px] text-muted">Post the first message below.</p>
             </div>
           ) : (
             messages.map((msg) => {
               const name = [msg.sender?.firstName, msg.sender?.lastName].filter(Boolean).join(' ') || 'Staff member';
               return (
                 <div key={msg.id} className="max-w-[85%]">
-                  <p className="text-[9.5px] text-muted">
+                  <p className="text-[12px] text-muted">
                     <span className="font-semibold text-ink">{name}</span>
                     {msg.sender?.role ? ` - ${msg.sender.role.toLowerCase().replace(/_/g, ' ')}` : ''} - {formatTime(msg.createdAt)}
                   </p>
-                  <p className="mt-0.5 whitespace-pre-wrap rounded-control border border-rule bg-canvas px-3 py-2 text-[12px] leading-relaxed text-ink">
+                  <p className="mt-0.5 whitespace-pre-wrap rounded-control border border-rule bg-canvas px-3 py-2 text-[14px] leading-relaxed text-ink">
                     {msg.content}
                   </p>
                 </div>

@@ -144,8 +144,8 @@ export default function HospitalDoctorAppointmentsPage() {
   {/* Error banner */}
   {error && (
   <div className="flex items-center justify-between bg-accent-wash border border-accent/30 rounded-tile px-5 py-4">
-  <p className="text-sm text-accent">{error}</p>
-  <button onClick={fetchAppointments} className="flex items-center gap-1.5 text-xs font-semibold text-accent hover:text-accent">
+  <p className="text-sm text-alert">{error}</p>
+  <button onClick={fetchAppointments} className="flex items-center gap-1.5 text-xs font-semibold text-alert hover:text-alert">
   <ArrowPathIcon className="w-4 h-4" /> {t('common.retry', 'Retry')}
   </button>
   </div>
@@ -177,7 +177,7 @@ export default function HospitalDoctorAppointmentsPage() {
   }`}
   >
   {tab.label}
-  <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${activeTab === tab.id ? 'bg-wash text-white' : 'bg-rule text-ink'}`}>{count}</span>
+  <span className={`text-[12px] px-1.5 py-0.5 rounded-full ${activeTab === tab.id ? 'bg-wash text-white' : 'bg-rule text-ink'}`}>{count}</span>
   </button>
   );
   })}
@@ -298,7 +298,7 @@ function AptPageButton({ label, active, onClick }: { label: number; active: bool
 
 function AptNavButton({ onClick, disabled, children }: { onClick: () => void; disabled: boolean; children: React.ReactNode }) {
   return (
-  <button onClick={onClick} disabled={disabled} className="w-7 h-7 flex items-center justify-center rounded transition-colors disabled:text-muted/60 disabled:cursor-default text-muted hover:bg-canvas disabled:hover:bg-transparent">
+  <button onClick={onClick} disabled={disabled} className="w-7 h-7 flex items-center justify-center rounded transition-colors disabled:text-muted disabled:cursor-default text-muted hover:bg-canvas disabled:hover:bg-transparent">
   {children}
   </button>
   );

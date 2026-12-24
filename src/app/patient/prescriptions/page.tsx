@@ -124,7 +124,7 @@ export default function PatientPrescriptionsPage() {
 
       {failed && (
         <Panel className="flex flex-wrap items-center justify-between gap-2 p-3" >
-          <p role="alert" className="text-[12px] text-accent">{tr('loadFailed', 'Could not load your prescriptions. Please try again.')}</p>
+          <p role="alert" className="text-[14px] text-alert">{tr('loadFailed', 'Could not load your prescriptions. Please try again.')}</p>
           <Button size="sm" variant="secondary" onClick={() => { setLoading(true); load(); }}>{tr('retry', 'Try again')}</Button>
         </Panel>
       )}
@@ -176,7 +176,7 @@ export function RxCard({ rx, tr, focused, busy, onOrder }: { rx: PrescriptionReq
         <header className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
             <h2 id={`rx-h-${rx.id}`} className="text-[14px] font-semibold text-ink break-words">{heading}</h2>
-            <p className="mt-0.5 text-[11.5px] text-muted">
+            <p className="mt-0.5 text-[14px] text-muted">
               {rx.createdAt && fmtDate(rx.createdAt) ? tr('issued', 'Issued {{date}}', { date: fmtDate(rx.createdAt) }) : ''}
               {doctor && rx.expiresAt && !rx.expired && fmtDate(rx.expiresAt) ? ` · ${tr('validUntil', 'Valid until {{date}}', { date: fmtDate(rx.expiresAt) })}` : ''}
             </p>
@@ -193,16 +193,16 @@ export function RxCard({ rx, tr, focused, busy, onOrder }: { rx: PrescriptionReq
         </header>
 
         {doctor && rx.diagnosis && (
-          <p className="text-[12px] text-ink">
+          <p className="text-[14px] text-ink">
             <span className="font-semibold">{tr('diagnosis', 'Diagnosis')}: </span>
             {rx.diagnosis}
           </p>
         )}
         {refillsShown && (
-          <p className="text-[12px] text-muted">{tr('refills', '{{remaining}} of {{total}} refills remaining', { remaining: rx.refillsRemaining, total: rx.refillsAllowed })}</p>
+          <p className="text-[14px] text-muted">{tr('refills', '{{remaining}} of {{total}} refills remaining', { remaining: rx.refillsRemaining, total: rx.refillsAllowed })}</p>
         )}
         {!doctor && status === 'REJECTED' && rx.rejectionReason && (
-          <p className="text-[12px] text-accent">{tr('rejectedReason', 'Reason: {{reason}}', { reason: rx.rejectionReason })}</p>
+          <p className="text-[14px] text-alert">{tr('rejectedReason', 'Reason: {{reason}}', { reason: rx.rejectionReason })}</p>
         )}
 
         {items.length > 0 && (
@@ -214,14 +214,14 @@ export function RxCard({ rx, tr, focused, busy, onOrder }: { rx: PrescriptionReq
               return (
                 <li key={it.id ?? i} className="flex flex-col gap-1.5 px-3 py-2.5 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0">
-                    <p className="text-[12.5px] font-semibold text-ink break-words">
+                    <p className="text-[14px] font-semibold text-ink break-words">
                       {it.medicationName || '—'}
                       {typeof it.quantity === 'number' && (
                         <span className="ml-1.5 font-normal text-muted">{tr('quantity', 'Quantity {{count}}', { count: it.quantity })}</span>
                       )}
                     </p>
                     {how && (
-                      <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted break-words">
+                      <p className="mt-0.5 text-[14px] leading-relaxed text-muted break-words">
                         <span className="sr-only">{tr('instructions', 'How to take it')}: </span>
                         {how}
                       </p>
@@ -235,13 +235,13 @@ export function RxCard({ rx, tr, focused, busy, onOrder }: { rx: PrescriptionReq
         )}
 
         {reason && NOTE[reason] && (
-          <p role="note" className={'text-[12px] leading-relaxed ' + (reason === 'expired' ? 'text-accent' : 'text-muted')}>
+          <p role="note" className={'text-[14px] leading-relaxed ' + (reason === 'expired' ? 'text-alert' : 'text-muted')}>
             {tr(NOTE[reason].key, NOTE[reason].def)}
           </p>
         )}
 
         {rx.order?.id && (
-          <Link href={`/patient/orders/${rx.order.id}`} className="inline-block text-[12px] font-semibold text-action underline-offset-2 hover:underline">
+          <Link href={`/patient/orders/${rx.order.id}`} className="inline-block text-[14px] font-semibold text-action underline-offset-2 hover:underline">
             {rx.order.orderNumber
               ? tr('viewOrder', 'View order {{number}}', { number: rx.order.orderNumber })
               : tr('viewOrderPlain', 'View order')}
@@ -253,7 +253,7 @@ export function RxCard({ rx, tr, focused, busy, onOrder }: { rx: PrescriptionReq
             <Button onClick={onOrder} disabled={busy} className="w-full sm:w-auto">
               {busy ? tr('ordering', 'Placing your order…') : tr('orderFrom', 'Order from {{name}}', { name: target.name })}
             </Button>
-            <p className="text-[11px] text-muted">{tr('orderHint', 'Pickup, pay cash at the pharmacy. Only the medicines marked Ready to order are included.')}</p>
+            <p className="text-[12px] text-muted">{tr('orderHint', 'Pickup, pay cash at the pharmacy. Only the medicines marked Ready to order are included.')}</p>
           </div>
         )}
       </article>

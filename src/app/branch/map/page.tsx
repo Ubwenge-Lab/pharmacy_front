@@ -67,7 +67,7 @@ function SisterCard({
   </div>
   {branch.distance != null && (
   <span
-  className="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full"
+  className="shrink-0 text-[12px] font-semibold px-2 py-0.5 rounded-full"
   style={{ backgroundColor: 'var(--color-wash)', color: 'var(--color-amber)' }}
   >
   {fmtKm(branch.distance)}
@@ -111,7 +111,7 @@ function CompetitorCard({
   </div>
   {branch.distance != null && (
   <span
-  className="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full"
+  className="shrink-0 text-[12px] font-semibold px-2 py-0.5 rounded-full"
   style={{ backgroundColor: 'var(--color-accent-wash)', color: 'var(--color-accent)' }}
   >
   {fmtKm(branch.distance)}
@@ -254,7 +254,7 @@ export default function BranchMapPage() {
   {error ? (
   <div className="flex items-center justify-center h-64 rounded-tile border border-rule bg-canvas">
   <div className="text-center space-y-2">
-  <AlertCircle size={28} className="mx-auto text-muted/60" />
+  <AlertCircle size={28} className="mx-auto text-muted" />
   <p className="text-sm text-muted">Failed to load map data.</p>
   <button onClick={load} className="text-xs font-medium underline" style={{ color: TEAL }}>
   Try again
@@ -300,7 +300,7 @@ export default function BranchMapPage() {
   Competitors
   {competitorsWithCoords.length > 0 && (
   <span
-  className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold"
+  className="ml-1 px-1.5 py-0.5 rounded-full text-[12px] font-semibold"
   style={{ backgroundColor: 'var(--color-accent-wash)', color: 'var(--color-accent)' }}
   >
   {competitorsWithCoords.length}
@@ -317,9 +317,9 @@ export default function BranchMapPage() {
   className="flex flex-col items-center justify-center rounded-tile border border-dashed border-rule bg-canvas gap-3"
   style={{ height: '480px' }}
   >
-  <MapPin size={32} className="text-muted/60" />
+  <MapPin size={32} className="text-muted" />
   <p className="text-sm text-muted">No location data available.</p>
-  <p className="text-xs text-muted/60 text-center max-w-xs">
+  <p className="text-xs text-muted text-center max-w-xs">
   Ask your Pharmacy Owner to add coordinates to this branch.
   </p>
   </div>
@@ -365,10 +365,10 @@ export default function BranchMapPage() {
   </div>
   <div className="flex gap-2">
   <span className="text-muted w-14 shrink-0">Coords</span>
-  <span className="font-mono text-[11px] text-muted">
+  <span className="font-mono text-[12px] text-muted">
   {managerBranch.latitude != null
   ? `${managerBranch.latitude.toFixed(4)}, ${managerBranch.longitude.toFixed(4)}`
-  : <span className="text-accent">Not set</span>
+  : <span className="text-alert">Not set</span>
   }
   </span>
   </div>
@@ -430,12 +430,12 @@ export default function BranchMapPage() {
   {sistersNoCoords.length > 0 && (
   <div className="rounded-control border border-accent/30 bg-accent-wash p-3">
   <div className="flex items-start gap-2">
-  <AlertCircle size={14} className="text-accent mt-0.5 shrink-0" />
+  <AlertCircle size={14} className="text-alert mt-0.5 shrink-0" />
   <div>
-  <p className="text-xs font-semibold text-accent">
+  <p className="text-xs font-semibold text-alert">
   {sistersNoCoords.length} branch{sistersNoCoords.length > 1 ? 'es' : ''} missing coordinates
   </p>
-  <p className="text-xs text-accent mt-0.5">
+  <p className="text-xs text-alert mt-0.5">
   {sistersNoCoords.map(b => b.displayName ?? b.name).join(', ')} — ask the pharmacy owner to update them.
   </p>
   </div>
@@ -462,7 +462,7 @@ export default function BranchMapPage() {
   )}
   <div className="flex flex-wrap gap-2">
   <span
-  className="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full"
+  className="inline-block text-[12px] font-semibold px-2 py-0.5 rounded-full"
   style={
   selectedMarker.type === 'competitor'
   ? { backgroundColor: 'var(--color-accent-wash)', color: 'var(--color-accent)' }
@@ -475,12 +475,12 @@ export default function BranchMapPage() {
   </span>
   </div>
   {selectedMarker.meta?.hours && (
-  <p className="text-[11px] text-muted">Hours: {selectedMarker.meta.hours}</p>
+  <p className="text-[12px] text-muted">Hours: {selectedMarker.meta.hours}</p>
   )}
   {selectedMarker.meta?.phone && (
-  <p className="text-[11px] text-muted">Phone: {selectedMarker.meta.phone}</p>
+  <p className="text-[12px] text-muted">Phone: {selectedMarker.meta.phone}</p>
   )}
-  <p className="text-[11px] font-mono text-muted/60">
+  <p className="text-[12px] font-mono text-muted">
   {selectedMarker.lat.toFixed(5)}, {selectedMarker.lng.toFixed(5)}
   </p>
   </div>

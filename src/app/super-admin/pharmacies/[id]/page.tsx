@@ -91,8 +91,8 @@ const ORDER_TONE: Record<string, 'neutral' | 'positive' | 'alert'> = {
 function Row({ label, value }: { label: string; value?: string | number }) {
   return (
     <div className="flex items-baseline justify-between gap-3 border-b border-rule py-1.5 last:border-0">
-      <span className="shrink-0 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</span>
-      <span className="max-w-[64%] break-words text-right text-[12px] text-ink">
+      <span className="shrink-0 text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</span>
+      <span className="max-w-[64%] break-words text-right text-[14px] text-ink">
         {value === 0 || value ? value : '\u2014'}
       </span>
     </div>
@@ -205,7 +205,7 @@ export default function SuperAdminPharmacyDetailPage() {
   };
 
   if (loading) {
-    return <p className="py-16 text-center text-[11.5px] text-muted">Loading pharmacy…</p>;
+    return <p className="py-16 text-center text-[14px] text-muted">Loading pharmacy…</p>;
   }
   if (!pharmacy) {
     return (
@@ -239,7 +239,7 @@ export default function SuperAdminPharmacyDetailPage() {
         <div className="min-w-0">
           <button
             onClick={() => router.push('/super-admin/pharmacies')}
-            className="mb-1 inline-flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted transition-colors hover:text-ink"
+            className="mb-1 inline-flex items-center gap-1 text-[12px] font-semibold uppercase tracking-[0.1em] text-muted transition-colors hover:text-ink"
           >
             <ArrowLeftIcon className="h-3 w-3" aria-hidden />
             All applications
@@ -247,7 +247,7 @@ export default function SuperAdminPharmacyDetailPage() {
           <h1 className="font-display truncate text-[26px] leading-tight tracking-[-0.02em] text-ink">
             {pharmacy.name || 'Unnamed pharmacy'}
           </h1>
-          <p className="mt-0.5 text-[11.5px] text-muted">
+          <p className="mt-0.5 text-[14px] text-muted">
             {pharmacy.user?.email || 'no email on file'}
             {pharmacy.createdAt ? ` · joined ${new Date(pharmacy.createdAt).toLocaleDateString()}` : ''}
           </p>
@@ -298,12 +298,12 @@ export default function SuperAdminPharmacyDetailPage() {
                   className="flex items-center justify-between gap-3 border-b border-rule py-2 last:border-0"
                 >
                   <div className="min-w-0">
-                    <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">{doc.label}</p>
+                    <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{doc.label}</p>
                     <p
                       className={
                         doc.value
-                          ? 'truncate font-mono text-[12px] text-ink'
-                          : 'text-[11.5px] text-muted/60'
+                          ? 'truncate font-mono text-[14px] text-ink'
+                          : 'text-[14px] text-muted'
                       }
                     >
                       {doc.value || 'Not provided'}
@@ -333,10 +333,10 @@ export default function SuperAdminPharmacyDetailPage() {
               <div className="flex items-start gap-2">
                 <MapPinIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" aria-hidden />
                 <div>
-                  <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">
                     Submitted address
                   </p>
-                  <p className="text-[12px] text-ink">{pharmacy.address || 'No address submitted'}</p>
+                  <p className="text-[14px] text-ink">{pharmacy.address || 'No address submitted'}</p>
                 </div>
               </div>
 
@@ -352,12 +352,12 @@ export default function SuperAdminPharmacyDetailPage() {
                   />
                   <div className="grid grid-cols-2 gap-2">
                     <div className="rounded-control border border-rule px-2.5 py-1.5">
-                      <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">Latitude</p>
-                      <p className="font-mono text-[12px] tabular-nums text-ink">{pharmacy.latitude}</p>
+                      <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">Latitude</p>
+                      <p className="font-mono text-[14px] tabular-nums text-ink">{pharmacy.latitude}</p>
                     </div>
                     <div className="rounded-control border border-rule px-2.5 py-1.5">
-                      <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">Longitude</p>
-                      <p className="font-mono text-[12px] tabular-nums text-ink">{pharmacy.longitude}</p>
+                      <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">Longitude</p>
+                      <p className="font-mono text-[14px] tabular-nums text-ink">{pharmacy.longitude}</p>
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -378,14 +378,14 @@ export default function SuperAdminPharmacyDetailPage() {
                       Flag as unverified
                     </Button>
                     {pharmacy.locationVerifiedAt && (
-                      <span className="text-[10.5px] text-muted">
+                      <span className="text-[12px] text-muted">
                         Last verified {new Date(pharmacy.locationVerifiedAt).toLocaleString()}
                       </span>
                     )}
                   </div>
                 </>
               ) : (
-                <p className="rounded-control border border-rule bg-canvas px-2.5 py-2 text-[11.5px] leading-relaxed text-muted">
+                <p className="rounded-control border border-rule bg-canvas px-2.5 py-2 text-[14px] leading-relaxed text-muted">
                   No GPS coordinates were submitted, so the pin cannot be checked against the address. Ask the
                   owner to resubmit before approving.
                 </p>
@@ -398,7 +398,7 @@ export default function SuperAdminPharmacyDetailPage() {
             <PanelHeader
               title="Recent orders"
               action={
-                <span className="text-[10.5px] tabular-nums text-muted">
+                <span className="text-[12px] tabular-nums text-muted">
                   {pharmacy._count?.orders ?? 0} total
                 </span>
               }
@@ -422,15 +422,15 @@ export default function SuperAdminPharmacyDetailPage() {
                 <tbody>
                   {orders.slice(0, 5).map((order) => (
                     <Tr key={order.id}>
-                      <Td className="text-[12px] text-ink">
+                      <Td className="text-[14px] text-ink">
                         {order.patient
                           ? `${order.patient.firstName ?? ''} ${order.patient.lastName ?? ''}`.trim()
                           : 'Patient'}
                       </Td>
-                      <Td className="whitespace-nowrap text-[11px] tabular-nums text-muted">
+                      <Td className="whitespace-nowrap text-[12px] tabular-nums text-muted">
                         {order.createdAt ? new Date(order.createdAt).toLocaleDateString() : '\u2014'}
                       </Td>
-                      <Td className="whitespace-nowrap text-right text-[12px] tabular-nums text-ink">
+                      <Td className="whitespace-nowrap text-right text-[14px] tabular-nums text-ink">
                         {formatCurrency(order.total ?? 0)}
                       </Td>
                       <Td>
@@ -468,22 +468,22 @@ export default function SuperAdminPharmacyDetailPage() {
             <PanelHeader
               title="Stock"
               action={
-                <span className="text-[10.5px] tabular-nums text-muted">
+                <span className="text-[12px] tabular-nums text-muted">
                   {pharmacy._count?.medications ?? 0} items
                 </span>
               }
             />
             <PanelBody className="pt-1">
               {medications.length === 0 ? (
-                <p className="py-2 text-[11.5px] text-muted">No medicines on file.</p>
+                <p className="py-2 text-[14px] text-muted">No medicines on file.</p>
               ) : (
                 medications.slice(0, 6).map((med) => (
                   <div
                     key={med.id}
                     className="flex items-baseline justify-between gap-3 border-b border-rule py-1.5 last:border-0"
                   >
-                    <span className="truncate text-[12px] text-ink">{med.name || 'Unnamed'}</span>
-                    <span className="shrink-0 text-[11px] tabular-nums text-muted">
+                    <span className="truncate text-[14px] text-ink">{med.name || 'Unnamed'}</span>
+                    <span className="shrink-0 text-[12px] tabular-nums text-muted">
                       {med.quantity ?? 0}
                       {med.price ? ` · ${formatCurrency(med.price)}` : ''}
                     </span>
@@ -521,7 +521,7 @@ export default function SuperAdminPharmacyDetailPage() {
           </>
         }
       >
-        <label htmlFor="reject-reason-detail" className="block text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">
+        <label htmlFor="reject-reason-detail" className="block text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">
           Reason
         </label>
         <textarea
@@ -530,7 +530,7 @@ export default function SuperAdminPharmacyDetailPage() {
           onChange={(e) => setRejectReason(e.target.value)}
           rows={4}
           placeholder="e.g. The licence number does not match the RDB certificate."
-          className="mt-1 w-full resize-none rounded-control border border-rule bg-canvas px-2.5 py-2 text-[12px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
+          className="mt-1 w-full resize-none rounded-control border border-rule bg-canvas px-2.5 py-2 text-[14px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
         />
       </Dialog>
     </div>

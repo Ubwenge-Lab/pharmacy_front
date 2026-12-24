@@ -118,7 +118,7 @@ export default function HospitalAdminAppointmentsPage() {
       sortValue: (a) => `${a.patient?.firstName ?? ''} ${a.patient?.lastName ?? ''}`,
       cell: (a) => {
         const n = `${a.patient?.firstName ?? ''} ${a.patient?.lastName ?? ''}`.trim();
-        return <span className="block truncate text-[11.5px] font-semibold text-ink">{n || 'Not recorded'}</span>;
+        return <span className="block truncate text-[14px] font-semibold text-ink">{n || 'Not recorded'}</span>;
       },
     },
     {
@@ -128,7 +128,7 @@ export default function HospitalAdminAppointmentsPage() {
       cell: (a) => (
         <span className="block min-w-0">
           <span className="block truncate text-ink">{doctorName(a.doctor)}</span>
-          <span className="block truncate text-[10px] text-muted">{a.doctor?.specialization || 'No department recorded'}</span>
+          <span className="block truncate text-[12px] text-muted">{a.doctor?.specialization || 'No department recorded'}</span>
         </span>
       ),
     },
@@ -149,14 +149,14 @@ export default function HospitalAdminAppointmentsPage() {
       width: '150px',
       cell: (a) =>
         TERMINAL.includes(a.status) ? (
-          <span className="text-[10px] text-muted">No actions</span>
+          <span className="text-[12px] text-muted">No actions</span>
         ) : (
           <select
             aria-label="Change appointment status"
             disabled={updatingId === a.id}
             value=""
             onChange={(e) => e.target.value && handleStatusChange(a.id, e.target.value as AppointmentStatus)}
-            className="min-h-[44px] rounded-control border border-rule bg-tile px-2 text-[11px] text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 disabled:opacity-50 sm:min-h-8"
+            className="min-h-[44px] rounded-control border border-rule bg-tile px-2 text-[12px] text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 disabled:opacity-50 sm:min-h-8"
           >
             <option value="">{updatingId === a.id ? 'Updating...' : 'Change to...'}</option>
             {ALL_STATUSES.filter((s) => s !== a.status).map((s) => (
@@ -184,7 +184,7 @@ export default function HospitalAdminAppointmentsPage() {
       />
 
       {error && (
-        <div role="alert" className="flex items-center justify-between gap-3 rounded-tile border border-rule bg-tile px-4 py-3 text-[11.5px] text-ink">
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-tile border border-rule bg-tile px-4 py-3 text-[14px] text-ink">
           Appointments did not load.
           <button onClick={() => { setError(false); setLoading(true); setReloadKey((k) => k + 1); }} className={btnGhost}>Try again</button>
         </div>

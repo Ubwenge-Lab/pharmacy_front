@@ -159,8 +159,8 @@ export default function CheckoutPage() {
       <Panel>
         <div className="p-6 text-center">
           <DocumentTextIcon className="mx-auto mb-2 h-8 w-8 text-muted" aria-hidden />
-          <p className="text-[13px] font-semibold text-ink">{t('checkout2.cartEmpty', 'Your cart is empty')}</p>
-          <p className="mt-1 text-[11.5px] text-muted">
+          <p className="text-[14px] font-semibold text-ink">{t('checkout2.cartEmpty', 'Your cart is empty')}</p>
+          <p className="mt-1 text-[14px] text-muted">
             {t('checkout2.cartEmptyHint', 'There is nothing to check out yet.')}
           </p>
           <Link href="/patient/search" className="mt-3 inline-block">
@@ -175,7 +175,7 @@ export default function CheckoutPage() {
     <div className="space-y-3">
       <button
         onClick={() => router.push('/patient/cart')}
-        className="flex items-center gap-1.5 text-[11.5px] text-muted transition-colors hover:text-ink"
+        className="flex items-center gap-1.5 text-[14px] text-muted transition-colors hover:text-ink"
       >
         <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden />
         {t('checkout2.backToCart', 'Back to cart')}
@@ -199,7 +199,7 @@ export default function CheckoutPage() {
         <div className="space-y-2.5">
           {/* Collection or delivery */}
           <Panel className="p-3.5">
-            <h2 className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+            <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
               {t('checkout2.fulfillmentMethod', 'How you get it')}
             </h2>
             <div className="mt-2 grid grid-cols-2 gap-2">
@@ -215,10 +215,10 @@ export default function CheckoutPage() {
                       (active ? 'border-action bg-wash' : 'border-rule bg-tile hover:border-muted')
                     }
                   >
-                    <span className={'block text-[12.5px] font-semibold ' + (active ? 'text-action' : 'text-ink')}>
+                    <span className={'block text-[14px] font-semibold ' + (active ? 'text-action' : 'text-ink')}>
                       {type === 'PICKUP' ? t('checkout.pickup', 'Collect') : t('checkout.delivery', 'Delivery')}
                     </span>
-                    <span className="mt-0.5 block text-[10.5px] text-muted">
+                    <span className="mt-0.5 block text-[12px] text-muted">
                       {type === 'PICKUP'
                         ? t('checkout2.free', 'No delivery fee')
                         : `${formatCurrency(quotedFee)} ${t('checkout2.estimated', 'estimated')}`}
@@ -239,7 +239,7 @@ export default function CheckoutPage() {
                       onChange={(e) => setDeliveryAddress(e.target.value)}
                       rows={2}
                       placeholder={t('checkout2.deliveryAddressPlaceholder', 'Street, sector, district, and a landmark')}
-                      className="w-full resize-none rounded-control border border-rule-strong bg-tile py-2 pl-8 pr-2.5 text-sm text-ink placeholder:text-muted/70 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30"
+                      className="w-full resize-none rounded-control border border-rule-strong bg-tile py-2 pl-8 pr-2.5 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30"
                     />
                   </div>
                 </Field>
@@ -251,12 +251,12 @@ export default function CheckoutPage() {
           {hasPrescription && (
             <Panel className="p-3.5">
               <div className="flex items-center gap-1.5">
-                <DocumentTextIcon className="h-3.5 w-3.5 text-accent" aria-hidden />
-                <h2 className="text-[9px] font-semibold uppercase tracking-[0.14em] text-accent">
+                <DocumentTextIcon className="h-3.5 w-3.5 text-alert" aria-hidden />
+                <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-alert">
                   {t('medications.prescriptionRequired', 'Prescription required')}
                 </h2>
               </div>
-              <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
+              <p className="mt-1.5 text-[14px] leading-relaxed text-muted">
                 {t('checkout2.prescriptionRequiredDesc', 'One item in your cart needs a prescription before it can be dispensed.')}
               </p>
 
@@ -266,9 +266,9 @@ export default function CheckoutPage() {
                     type="file"
                     accept="image/*,.pdf"
                     onChange={(e) => setPrescriptionFile(e.target.files?.[0] || null)}
-                    className="w-full rounded-control border border-rule-strong bg-tile p-2 text-[12px] text-ink file:mr-2 file:rounded-control file:border-0 file:bg-canvas file:px-2 file:py-1 file:text-[11px] file:text-ink"
+                    className="w-full rounded-control border border-rule-strong bg-tile p-2 text-[14px] text-ink file:mr-2 file:rounded-control file:border-0 file:bg-canvas file:px-2 file:py-1 file:text-[12px] file:text-ink"
                   />
-                  {prescriptionFile && <p className="text-[10.5px] text-muted">{prescriptionFile.name}</p>}
+                  {prescriptionFile && <p className="text-[12px] text-muted">{prescriptionFile.name}</p>}
                   <Button
                     size="sm"
                     onClick={handleUploadPrescription}
@@ -284,10 +284,10 @@ export default function CheckoutPage() {
                 <div className="mt-2 flex items-center gap-2 rounded-control bg-wash px-2.5 py-2">
                   <CheckCircleIcon className="h-4 w-4 shrink-0 text-action" aria-hidden />
                   <div className="min-w-0">
-                    <p className="text-[11.5px] font-semibold text-action-press">
+                    <p className="text-[14px] font-semibold text-action-press">
                       {t('checkout2.prescriptionUploaded', 'Prescription uploaded')}
                     </p>
-                    <p className="truncate text-[10.5px] text-muted">{prescriptionFile?.name}</p>
+                    <p className="truncate text-[12px] text-muted">{prescriptionFile?.name}</p>
                   </div>
                   <button
                     onClick={() => {
@@ -295,7 +295,7 @@ export default function CheckoutPage() {
                       setPrescriptionId(null);
                       setPrescriptionFile(null);
                     }}
-                    className="ml-auto shrink-0 text-[10.5px] text-muted underline underline-offset-2 hover:text-ink"
+                    className="ml-auto shrink-0 text-[12px] text-muted underline underline-offset-2 hover:text-ink"
                   >
                     {t('checkout2.changePrescription', 'Change')}
                   </button>
@@ -306,7 +306,7 @@ export default function CheckoutPage() {
 
           {/* Payment */}
           <Panel className="p-3.5">
-            <h2 className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+            <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
               {t('checkout2.paymentMethod', 'Payment')}
             </h2>
             <div className="mt-2 space-y-1.5">
@@ -321,7 +321,7 @@ export default function CheckoutPage() {
                   <label
                     key={opt.value}
                     className={
-                      'flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-control border px-2.5 text-[12.5px] transition-colors ' +
+                      'flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-control border px-2.5 text-[14px] transition-colors ' +
                       (active ? 'border-action bg-wash font-semibold text-action' : 'border-rule bg-tile text-ink hover:border-muted')
                     }
                   >
@@ -343,22 +343,22 @@ export default function CheckoutPage() {
 
         {/* Summary */}
         <Panel className="p-3.5 lg:sticky lg:top-3">
-          <h2 className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+          <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
             {t('checkout2.orderSummary', 'Order')}
           </h2>
 
-          <ul className="mt-2 max-h-44 space-y-1 overflow-y-auto text-[12px]">
+          <ul className="mt-2 max-h-44 space-y-1 overflow-y-auto text-[14px]">
             {items.map((item) => (
               <li key={item.medicationId} className="flex justify-between gap-2">
                 <span className="min-w-0 truncate text-muted">
-                  {item.name} <span className="text-muted/70">×{item.quantity}</span>
+                  {item.name} <span className="text-muted">×{item.quantity}</span>
                 </span>
                 <span className="shrink-0 tabular-nums text-ink">{formatCurrency(item.price * item.quantity)}</span>
               </li>
             ))}
           </ul>
 
-          <div className="mt-2 space-y-1 border-t border-rule pt-2 text-[12px]">
+          <div className="mt-2 space-y-1 border-t border-rule pt-2 text-[14px]">
             <div className="flex justify-between text-muted">
               <span>{t('cart.subtotal', 'Subtotal')}</span>
               <span className="tabular-nums text-ink">{formatCurrency(subtotal)}</span>
@@ -369,14 +369,14 @@ export default function CheckoutPage() {
                 {deliveryFee > 0 ? `${formatCurrency(deliveryFee)} ${t('checkout2.estimated', 'est.')}` : t('checkout2.free', 'free')}
               </span>
             </div>
-            <div className="flex justify-between border-t border-rule pt-1.5 text-[13px] font-semibold text-ink">
+            <div className="flex justify-between border-t border-rule pt-1.5 text-[14px] font-semibold text-ink">
               <span>{t('cart.total', 'Total')}</span>
               <span className="tabular-nums">{formatCurrency(total)}</span>
             </div>
           </div>
 
           {deliveryFee > 0 && (
-            <p className="mt-1.5 text-[10.5px] leading-relaxed text-muted">
+            <p className="mt-1.5 text-[12px] leading-relaxed text-muted">
               {t(
                 'checkout2.feeEstimateNote',
                 'Delivery is an estimate. The pharmacy confirms the final amount when it accepts the order.',

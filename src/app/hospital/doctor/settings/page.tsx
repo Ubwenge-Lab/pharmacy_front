@@ -103,8 +103,8 @@ export default function HospitalDoctorSettingsPage() {
   {/* Error banner */}
   {error && (
   <div className="flex items-center justify-between bg-accent-wash border border-accent/30 rounded-tile px-5 py-4">
-  <p className="text-sm text-accent">{error}</p>
-  <button onClick={fetchProfile} className="flex items-center gap-1.5 text-xs font-semibold text-accent">
+  <p className="text-sm text-alert">{error}</p>
+  <button onClick={fetchProfile} className="flex items-center gap-1.5 text-xs font-semibold text-alert">
   <ArrowPathIcon className="w-4 h-4" /> Retry
   </button>
   </div>
@@ -176,8 +176,8 @@ export default function HospitalDoctorSettingsPage() {
   </div>
 
   <div className="flex items-start gap-2 bg-accent-wash border border-accent/30 rounded-control px-4 py-3 mb-6">
-  <InformationCircleIcon className="w-4 h-4 text-accent shrink-0 mt-0.5" />
-  <p className="text-xs text-accent">
+  <InformationCircleIcon className="w-4 h-4 text-alert shrink-0 mt-0.5" />
+  <p className="text-xs text-alert">
   <span className="font-semibold">Read-only.</span> Your hospital administrator updates these details. Ask them to change anything that is wrong.
   </p>
   </div>

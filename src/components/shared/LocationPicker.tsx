@@ -247,7 +247,7 @@ export default function LocationPicker({
       <div className="flex items-center justify-between">
         <label className="block text-xs font-semibold text-ink">
           {label}
-          {required && <span className="text-accent ml-0.5">*</span>}
+          {required && <span className="text-alert ml-0.5">*</span>}
         </label>
         {!readOnly && (
           <button
@@ -302,14 +302,14 @@ export default function LocationPicker({
         </div>
       ) : (
         <div className="flex items-center gap-2 px-3 py-2 bg-accent-wash border border-accent/30 rounded-control">
-          <MapPinIcon className="w-4 h-4 text-accent shrink-0" />
-          <span className="text-xs text-accent">No location pinned yet — click the map above</span>
+          <MapPinIcon className="w-4 h-4 text-alert shrink-0" />
+          <span className="text-xs text-alert">No location pinned yet — click the map above</span>
         </div>
       )}
 
       {/* GPS error */}
       {gpsError && (
-        <p className="text-xs text-accent">{gpsError}</p>
+        <p className="text-xs text-alert">{gpsError}</p>
       )}
     </div>
   );

@@ -58,7 +58,7 @@ export default function PasswordChangeForm({
   };
 
   const err = (id: string, text?: string) =>
-    text ? <p id={id} role="alert" className="mt-1 text-[10px] text-accent">{text}</p> : null;
+    text ? <p id={id} role="alert" className="mt-1 text-[12px] text-alert">{text}</p> : null;
 
   return (
     <form onSubmit={submit} noValidate>
@@ -104,7 +104,7 @@ export default function PasswordChangeForm({
         {err('pc-new-err', errors.newPassword)}
         <ul id="pc-rules" className="mt-1.5 space-y-0.5">
           {checks.map((c) => (
-            <li key={c.key} className={`flex items-center gap-1.5 text-[10px] ${c.ok ? 'text-action' : 'text-muted'}`}>
+            <li key={c.key} className={`flex items-center gap-1.5 text-[12px] ${c.ok ? 'text-action' : 'text-muted'}`}>
               <span className={`grid h-3 w-3 place-items-center rounded-full border ${c.ok ? 'border-action bg-action text-white' : 'border-rule'}`} aria-hidden>
                 {c.ok && <CheckIcon className="h-2 w-2" strokeWidth={3} />}
               </span>

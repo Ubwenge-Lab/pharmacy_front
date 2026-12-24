@@ -46,14 +46,14 @@ const getSeverity = (type: string): Severity => {
 // one place where severity becomes colour, instead of four hex tables
 const SEVERITY_TEXT: Record<Severity, string> = {
   critical: 'text-alert',
-  warning: 'text-accent',
+  warning: 'text-alert',
   success: 'text-action',
   info: 'text-muted',
 };
 
 const SEVERITY_CHIP: Record<Severity, string> = {
   critical: 'bg-accent-wash text-alert',
-  warning: 'bg-accent-wash text-accent',
+  warning: 'bg-accent-wash text-alert',
   success: 'bg-wash text-action',
   info: 'bg-canvas text-muted',
 };
@@ -169,7 +169,7 @@ export default function SuperAdminNotificationsPage() {
           <h1 className="font-display text-[22px] leading-tight tracking-[-0.02em] text-ink">
             {t('common.notifications', 'Notifications')}
           </h1>
-          <p className="mt-0.5 text-[11.5px] text-muted">
+          <p className="mt-0.5 text-[14px] text-muted">
             {unreadCount > 0 ? `${unreadCount} unread` : 'Nothing unread'} · refreshed every{' '}
             {Math.round(POLLING_INTERVAL_MS / 1000)}s
           </p>
@@ -188,7 +188,7 @@ export default function SuperAdminNotificationsPage() {
 
       <Panel className="overflow-hidden">
         {loading ? (
-          <div className="py-16 text-center text-[11.5px] text-muted">Loading notifications…</div>
+          <div className="py-16 text-center text-[14px] text-muted">Loading notifications…</div>
         ) : visible.length === 0 ? (
           <EmptyState
             icon={<InboxIcon className="h-7 w-7" aria-hidden />}
@@ -233,7 +233,7 @@ export default function SuperAdminNotificationsPage() {
                       <div className="flex items-baseline gap-2">
                         <p
                           className={cn(
-                            'truncate text-[12.5px] text-ink',
+                            'truncate text-[14px] text-ink',
                             n.isRead ? 'font-medium' : 'font-semibold',
                           )}
                         >
@@ -246,8 +246,8 @@ export default function SuperAdminNotificationsPage() {
                           />
                         )}
                       </div>
-                      <p className="mt-0.5 line-clamp-2 text-[11.5px] leading-relaxed text-muted">{textOr(n.message)}</p>
-                      <p className="mt-1 text-[10px] text-muted/80">
+                      <p className="mt-0.5 line-clamp-2 text-[14px] leading-relaxed text-muted">{textOr(n.message)}</p>
+                      <p className="mt-1 text-[12px] text-muted">
                         {(severity === 'critical' || severity === 'warning') && (
                           <>
                             <span className={SEVERITY_TEXT[severity]}>{severity}</span>
@@ -263,7 +263,7 @@ export default function SuperAdminNotificationsPage() {
                     <button
                       onClick={() => handleDelete(n.id)}
                       aria-label={`Delete notification: ${textOr(n.title, humanizeType(n.type))}`}
-                      className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-control text-muted/60 opacity-0 transition-all hover:bg-accent-wash hover:text-alert focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action group-hover:opacity-100"
+                      className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-control text-muted opacity-0 transition-all hover:bg-accent-wash hover:text-alert focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action group-hover:opacity-100"
                     >
                       <TrashIcon className="h-3.5 w-3.5" aria-hidden />
                     </button>

@@ -11,9 +11,9 @@ import { LeaveRequest } from '@/types/leave';
 import { useState } from 'react';
 
 const STATUS_STYLES: Record<string, string> = {
-  PENDING: 'bg-accent-wash text-accent',
+  PENDING: 'bg-accent-wash text-alert',
   APPROVED: 'bg-wash text-action',
-  REJECTED: 'bg-accent-wash text-accent',
+  REJECTED: 'bg-accent-wash text-alert',
   CANCELLED: 'bg-canvas text-muted',
 };
 
@@ -46,7 +46,7 @@ export default function LeaveHistoryList({ requests, onChanged }: LeaveHistoryLi
   if (requests.length === 0) {
     return (
       <div className="bg-tile rounded-tile p-10 text-center border border-rule">
-        <ClockIcon className="w-10 h-10 text-muted/60 mx-auto mb-2" />
+        <ClockIcon className="w-10 h-10 text-muted mx-auto mb-2" />
         <p className="text-muted text-sm">{t('leave.noRequests')}</p>
       </div>
     );
@@ -80,7 +80,7 @@ export default function LeaveHistoryList({ requests, onChanged }: LeaveHistoryLi
                 </a>
               )}
               {req.status === 'REJECTED' && req.rejectionReason && (
-                <p className="text-xs text-accent mt-1">{t('leave.rejectionReason')}: {req.rejectionReason}</p>
+                <p className="text-xs text-alert mt-1">{t('leave.rejectionReason')}: {req.rejectionReason}</p>
               )}
             </div>
             {req.status === 'PENDING' && (

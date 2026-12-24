@@ -91,7 +91,7 @@ export default function PrescriptionScanPanel({
   };
 
   return (
-    <div className="space-y-1.5 text-[11.5px]">
+    <div className="space-y-1.5 text-[14px]">
       {scans === null ? (
         <span className="text-muted">Loading scan...</span>
       ) : scans.length === 0 ? (

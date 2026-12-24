@@ -192,8 +192,8 @@ function OrderDetailDialog({ order, onClose }: { order: any; onClose: () => void
           {order.status === 'CANCELLED' && order.cancellationReason && (
             <div className="px-6 py-4">
               <div className="bg-accent-wash  border border-accent/30  rounded-tile p-4">
-                <p className="text-xs font-bold text-accent  uppercase tracking-wide mb-1">{t('orders.cancellationReason')}</p>
-                <p className="text-sm text-accent ">{order.cancellationReason}</p>
+                <p className="text-xs font-bold text-alert  uppercase tracking-wide mb-1">{t('orders.cancellationReason')}</p>
+                <p className="text-sm text-alert ">{order.cancellationReason}</p>
               </div>
             </div>
           )}
@@ -459,14 +459,14 @@ export default function OrdersPage() {
             <button
               key={key}
               onClick={() => setFilter(key)}
-              className={`rounded-full border px-2.5 py-1 text-[10px] ${
+              className={`rounded-full border px-2.5 py-1 text-[12px] ${
                 filter === key ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted'
               }`}
             >
               {label}
             </button>
           ))}
-          <span className="ml-auto text-[10px] text-muted">
+          <span className="ml-auto text-[12px] text-muted">
             {hasMore ? `${orders.length} of ${allCountN}` : orders.length} orders · newest first
           </span>
         </div>
@@ -545,7 +545,7 @@ export default function OrdersPage() {
                                 when the count is unknown asserts something false about the order. */}
                             {(order.orderItems?.length ?? 0) > 0 && (
                               <>
-                                <span className="text-xs text-muted/60">•</span>
+                                <span className="text-xs text-muted">•</span>
                                 <p className="text-xs font-semibold text-muted">
                                   {order.orderItems.length} item{order.orderItems.length !== 1 ? 's' : ''}
                                 </p>
@@ -581,7 +581,7 @@ export default function OrdersPage() {
             >
               {loadingMore ? t('common.loading', 'Loading…') : t('orders2.loadMore', 'Load more orders')}
             </button>
-            {loadMoreFailed && <p role="alert" className="text-[11px] text-muted">{t('orders2.loadMoreFailed', 'Could not load more orders. Try again.')}</p>}
+            {loadMoreFailed && <p role="alert" className="text-[12px] text-muted">{t('orders2.loadMoreFailed', 'Could not load more orders. Try again.')}</p>}
           </div>
         )}
       </div>

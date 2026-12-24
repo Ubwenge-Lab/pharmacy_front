@@ -34,17 +34,17 @@ function ChartBlock({
 }) {
   return (
     <section className="min-w-0 p-4">
-      <h2 className="font-display text-[13.5px] text-ink">{title}</h2>
+      <h2 className="font-display text-[14px] text-ink">{title}</h2>
       <div className="mt-2 h-60">
         {loading ? (
           <div className="h-full animate-pulse rounded-control bg-canvas" />
         ) : error ? (
-          <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-[11.5px] text-ink">
+          <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-[14px] text-ink">
             This report did not load.
             <button onClick={onRetry} className={btnGhost}>Try again</button>
           </div>
         ) : empty ? (
-          <div className="flex h-full items-center justify-center px-4 text-center text-[11.5px] text-muted">{emptyText}</div>
+          <div className="flex h-full items-center justify-center px-4 text-center text-[14px] text-muted">{emptyText}</div>
         ) : (
           children
         )}
@@ -168,10 +168,10 @@ export default function HospitalAdminReportsPage() {
         </div>
 
         <div className="border-t border-rule p-4">
-          <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Not recorded</p>
+          <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Not recorded</p>
           <ul className="mt-1.5 space-y-1">
             {MISSING.map((m) => (
-              <li key={m.name} className="text-[11.5px] text-muted">
+              <li key={m.name} className="text-[14px] text-muted">
                 <span className="font-semibold text-ink">{m.name}.</span> {m.why}
               </li>
             ))}

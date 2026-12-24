@@ -118,11 +118,11 @@ export default function BookAppointmentDrawer({ open, onClose, onBooked }: { ope
         <div>
           <p className={label}>Open slots (30 min)</p>
           {!doctorId ? (
-            <p className="mt-1 text-[11px] text-muted">Choose a doctor to see their slots.</p>
+            <p className="mt-1 text-[12px] text-muted">Choose a doctor to see their slots.</p>
           ) : slotsLoading ? (
-            <p className="mt-1 text-[11px] text-muted">Loading slots...</p>
+            <p className="mt-1 text-[12px] text-muted">Loading slots...</p>
           ) : visibleSlots.length === 0 ? (
-            <p className="mt-1 text-[11px] text-muted">No open slots that day. Try another date.</p>
+            <p className="mt-1 text-[12px] text-muted">No open slots that day. Try another date.</p>
           ) : (
             <div className="mt-1 flex flex-wrap gap-1.5">
               {visibleSlots.map((s) => (
@@ -130,7 +130,7 @@ export default function BookAppointmentDrawer({ open, onClose, onBooked }: { ope
                   key={s}
                   onClick={() => setSlot(s)}
                   aria-pressed={slot === s}
-                  className={`min-h-[44px] rounded-full border px-3 text-[11px] tabular-nums sm:min-h-0 sm:py-1 ${slot === s ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted hover:text-ink'}`}
+                  className={`min-h-[44px] rounded-full border px-3 text-[12px] tabular-nums sm:min-h-0 sm:py-1 ${slot === s ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted hover:text-ink'}`}
                 >
                   {s}
                 </button>

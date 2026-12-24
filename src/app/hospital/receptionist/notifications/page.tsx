@@ -130,13 +130,13 @@ export default function ReceptionistNotificationsPage() {
           </div>
         ) : error ? (
           <div className="px-3 py-8 text-center">
-            <p className="text-[11.5px] text-ink">{error}</p>
+            <p className="text-[14px] text-ink">{error}</p>
             <button onClick={load} className={`${btnGhost} mt-2`}>Try again</button>
           </div>
         ) : filtered.length === 0 ? (
           <div className="px-3 py-10 text-center">
-            <p className="text-[12.5px] font-semibold text-ink">{items.length === 0 ? 'No notifications yet.' : 'No notifications match.'}</p>
-            <p className="mx-auto mt-1 max-w-[42ch] text-[11px] text-muted">
+            <p className="text-[14px] font-semibold text-ink">{items.length === 0 ? 'No notifications yet.' : 'No notifications match.'}</p>
+            <p className="mx-auto mt-1 max-w-[42ch] text-[12px] text-muted">
               {items.length === 0 ? 'New bookings and registrations appear here as they happen.' : 'Switch tab or clear the search.'}
             </p>
           </div>
@@ -153,12 +153,12 @@ export default function ReceptionistNotificationsPage() {
                     <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.isRead ? 'bg-transparent' : 'bg-action'}`} aria-label={n.isRead ? 'Read' : 'Unread'} />
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2">
-                        <span className="text-[12px] font-semibold text-ink">{n.title}</span>
+                        <span className="text-[14px] font-semibold text-ink">{n.title}</span>
                         <Pill tone={cfg.tone}>{cfg.text}</Pill>
                       </span>
-                      <span className="mt-0.5 block text-[11px] leading-relaxed text-muted">{n.message}</span>
+                      <span className="mt-0.5 block text-[12px] leading-relaxed text-muted">{n.message}</span>
                     </span>
-                    <span className="shrink-0 whitespace-nowrap text-[10px] text-muted">{n.time}</span>
+                    <span className="shrink-0 whitespace-nowrap text-[12px] text-muted">{n.time}</span>
                   </button>
                 </li>
               );

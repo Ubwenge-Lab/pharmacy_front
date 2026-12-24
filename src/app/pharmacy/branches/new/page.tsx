@@ -85,7 +85,7 @@ export default function NewBranchPage() {
         title="Add a branch"
         lede="We email the branch manager an invitation with a temporary password."
         actions={
-          <Link href="/pharmacy/branches" className="inline-flex min-h-[44px] items-center text-[11.5px] font-semibold text-action hover:underline sm:min-h-8">
+          <Link href="/pharmacy/branches" className="inline-flex min-h-[44px] items-center text-[14px] font-semibold text-action hover:underline sm:min-h-8">
             Back to branches
           </Link>
         }

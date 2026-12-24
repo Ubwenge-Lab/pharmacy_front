@@ -96,7 +96,7 @@ export default function BranchAnalyticsPage() {
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
-            <p className="mt-2 text-[10px] tabular-nums text-muted">End of statuses - {countLabel(orders.length, more)} orders counted</p>
+            <p className="mt-2 text-[12px] tabular-nums text-muted">End of statuses - {countLabel(orders.length, more)} orders counted</p>
           </div>
         )}
       </Panel>

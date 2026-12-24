@@ -52,7 +52,7 @@ const stateOf = (med: Medication) =>
 const STATE_STYLE: Record<string, string> = {
   healthy: 'bg-wash text-action',
   low: 'bg-amber-wash text-amber',
-  out: 'bg-accent-wash text-accent',
+  out: 'bg-accent-wash text-alert',
 };
 
 const STATE_LABEL: Record<string, string> = { healthy: 'Healthy', low: 'Low', out: 'Out' };
@@ -168,8 +168,8 @@ export default function InventoryPage() {
       sortValue: (med) => med.name,
       cell: (med) => (
         <span className="block">
-          <span className="block text-[11.5px] font-semibold text-ink">{med.name}</span>
-          <span className="block text-[9.5px] text-muted">
+          <span className="block text-[14px] font-semibold text-ink">{med.name}</span>
+          <span className="block text-[12px] text-muted">
             {[med.chemicalName ?? med.category ?? 'Uncategorised', med.requiresPrescription ? 'Rx' : null]
               .filter(Boolean)
               .join(' · ')}
@@ -187,7 +187,7 @@ export default function InventoryPage() {
         const pct = Math.min(100, Math.round((med.quantity / maxStock) * 100));
         return (
           <span className="block">
-            <span className="block text-[11px] font-semibold tabular-nums text-ink">{med.quantity}</span>
+            <span className="block text-[12px] font-semibold tabular-nums text-ink">{med.quantity}</span>
             <span className="mt-1 block h-1 w-[74px] overflow-hidden rounded-full bg-wash">
               <span
                 className="block h-full rounded-full"
@@ -207,7 +207,7 @@ export default function InventoryPage() {
       width: '84px',
       numeric: true,
       sortValue: (med) => med.lowStockThreshold,
-      cell: (med) => <span className="text-[11px] tabular-nums text-muted">{med.lowStockThreshold}</span>,
+      cell: (med) => <span className="text-[12px] tabular-nums text-muted">{med.lowStockThreshold}</span>,
     },
     {
       key: 'price',
@@ -215,7 +215,7 @@ export default function InventoryPage() {
       width: '104px',
       numeric: true,
       sortValue: (med) => med.price,
-      cell: (med) => <span className="text-[11px] tabular-nums text-ink">{Number(med.price).toLocaleString()}</span>,
+      cell: (med) => <span className="text-[12px] tabular-nums text-ink">{Number(med.price).toLocaleString()}</span>,
     },
     {
       key: 'state',
@@ -225,7 +225,7 @@ export default function InventoryPage() {
       sortValue: (med) => stateOf(med),
       cell: (med) => {
         const state = stateOf(med);
-        return <span className={`inline-block rounded-full px-2 py-0.5 text-[9px] font-semibold ${STATE_STYLE[state]}`}>{STATE_LABEL[state]}</span>;
+        return <span className={`inline-block rounded-full px-2 py-0.5 text-[12px] font-semibold ${STATE_STYLE[state]}`}>{STATE_LABEL[state]}</span>;
       },
     },
   ];
@@ -233,9 +233,9 @@ export default function InventoryPage() {
   if (error) {
     return (
       <div className="rounded-tile border border-rule bg-tile p-6">
-        <p className="text-[13px] font-semibold text-ink">Inventory did not load.</p>
-        <p className="mt-1 text-[11.5px] text-muted">{error}</p>
-        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action">
+        <p className="text-[14px] font-semibold text-ink">Inventory did not load.</p>
+        <p className="mt-1 text-[14px] text-muted">{error}</p>
+        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action">
           Try again
         </button>
       </div>
@@ -263,14 +263,14 @@ export default function InventoryPage() {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search medicine…"
-              className="w-[200px] rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[11.5px] text-ink placeholder:text-muted/70"
+              className="w-[200px] rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[14px] text-ink placeholder:text-muted"
             />
           </label>
-          <span className="rounded-control border border-rule px-2.5 py-1.5 text-[11px] text-muted">All branches</span>
-          <button onClick={exportCsv} className="rounded-control border border-rule px-2.5 py-1.5 text-[11px] text-ink">
+          <span className="rounded-control border border-rule px-2.5 py-1.5 text-[12px] text-muted">All branches</span>
+          <button onClick={exportCsv} className="rounded-control border border-rule px-2.5 py-1.5 text-[12px] text-ink">
             Export
           </button>
-          <Link href="/pharmacy/inventory/add" className="rounded-control bg-action px-3 py-1.5 text-[11.5px] font-semibold text-white">
+          <Link href="/pharmacy/inventory/add" className="rounded-control bg-action px-3 py-1.5 text-[14px] font-semibold text-white">
             + Add medicine
           </Link>
         </div>
@@ -290,7 +290,7 @@ export default function InventoryPage() {
               <button
                 key={key}
                 onClick={() => setFilter(key)}
-                className={`rounded-full border px-2.5 py-1 text-[10px] ${
+                className={`rounded-full border px-2.5 py-1 text-[12px] ${
                   filter === key ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted'
                 }`}
               >
@@ -300,7 +300,7 @@ export default function InventoryPage() {
           </div>
 
           {selected.size > 0 && (
-            <div className="flex items-center gap-2 border-b border-rule bg-wash px-3 py-2 text-[10.5px] text-action">
+            <div className="flex items-center gap-2 border-b border-rule bg-wash px-3 py-2 text-[12px] text-action">
               <b>{selected.size} selected</b>
               <button onClick={exportCsv} className="rounded border border-action/30 px-2 py-0.5">
                 Export
@@ -336,7 +336,7 @@ export default function InventoryPage() {
             emptyTitle={filter === 'all' ? 'No medicines on this branch.' : 'Nothing in this state.'}
             emptyBody="Add a medicine, or clear the filter to see the whole catalogue."
             footer={
-              <div className="flex items-center justify-between text-[10px] text-muted">
+              <div className="flex items-center justify-between text-[12px] text-muted">
                 <span>Click any row to edit stock and batch details; tick checkboxes for bulk actions.</span>
                 <span>
                   Showing {visible.length} of {medications.length}
@@ -356,13 +356,13 @@ export default function InventoryPage() {
             dirty={dirty}
             footer={
               <div className="flex gap-2">
-                <button onClick={closeDrawer} className="flex-1 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action">
+                <button onClick={closeDrawer} className="flex-1 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action">
                   Cancel
                 </button>
                 <button
                   onClick={save}
                   disabled={!dirty || saving}
-                  className="flex-1 rounded-control bg-action px-3 py-1.5 text-[11.5px] font-semibold text-white disabled:opacity-40"
+                  className="flex-1 rounded-control bg-action px-3 py-1.5 text-[14px] font-semibold text-white disabled:opacity-40"
                 >
                   {saving ? 'Saving…' : 'Save changes'}
                 </button>
@@ -371,59 +371,59 @@ export default function InventoryPage() {
           >
             <div className="flex flex-col gap-3">
               <div>
-                <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Stock on hand</p>
+                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Stock on hand</p>
                 <div className="mt-1 flex items-center gap-1.5">
                   <input
                     value={draft.quantity}
                     onChange={(event) => setDraft({ ...draft, quantity: event.target.value.replace(/[^0-9]/g, '') })}
                     inputMode="numeric"
-                    className="w-full rounded-control border border-rule bg-tile px-2 py-1.5 text-[12.5px] tabular-nums text-ink"
+                    className="w-full rounded-control border border-rule bg-tile px-2 py-1.5 text-[14px] tabular-nums text-ink"
                   />
-                  <button onClick={() => step(-1)} className="rounded-control border border-rule px-2 py-1.5 text-[10.5px] text-muted">−1</button>
-                  <button onClick={() => step(10)} className="rounded-control border border-rule px-2 py-1.5 text-[10.5px] text-muted">+10</button>
+                  <button onClick={() => step(-1)} className="rounded-control border border-rule px-2 py-1.5 text-[12px] text-muted">−1</button>
+                  <button onClick={() => step(10)} className="rounded-control border border-rule px-2 py-1.5 text-[12px] text-muted">+10</button>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Reorder at</p>
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Reorder at</p>
                   <input
                     value={draft.lowStockThreshold}
                     onChange={(event) => setDraft({ ...draft, lowStockThreshold: event.target.value.replace(/[^0-9]/g, '') })}
                     inputMode="numeric"
-                    className="mt-1 w-full rounded-control border border-rule bg-tile px-2 py-1.5 text-[12px] tabular-nums text-ink"
+                    className="mt-1 w-full rounded-control border border-rule bg-tile px-2 py-1.5 text-[14px] tabular-nums text-ink"
                   />
                 </div>
                 <div>
-                  <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Price (RWF)</p>
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Price (RWF)</p>
                   <input
                     value={draft.price}
                     onChange={(event) => setDraft({ ...draft, price: event.target.value.replace(/[^0-9.]/g, '') })}
                     inputMode="decimal"
-                    className="mt-1 w-full rounded-control border border-rule bg-tile px-2 py-1.5 text-[12px] tabular-nums text-ink"
+                    className="mt-1 w-full rounded-control border border-rule bg-tile px-2 py-1.5 text-[14px] tabular-nums text-ink"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2 border-t border-rule pt-3">
                 <div>
-                  <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Batch</p>
-                  <p className="mt-1 text-[11.5px] text-ink">{active.batchNumber ?? 'Not recorded'}</p>
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Batch</p>
+                  <p className="mt-1 text-[14px] text-ink">{active.batchNumber ?? 'Not recorded'}</p>
                 </div>
                 <div>
-                  <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Expires</p>
-                  <p className="mt-1 text-[11.5px] text-ink">
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Expires</p>
+                  <p className="mt-1 text-[14px] text-ink">
                     {active.expiryDate ? new Date(active.expiryDate).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : 'Not recorded'}
                   </p>
                 </div>
               </div>
 
-              <p className="border-t border-rule pt-3 text-[9.5px] leading-relaxed text-muted">
+              <p className="border-t border-rule pt-3 text-[12px] leading-relaxed text-muted">
                 Batch and expiry are read-only here: the update endpoint does not accept them yet. Stock, reorder level and
                 price save straight to the branch.
               </p>
 
-              <p className="text-[10px] text-muted">
+              <p className="text-[12px] text-muted">
                 Current value on the shelf:{' '}
                 <b className="text-ink">{formatCurrency(Number(active.price) * active.quantity)}</b>
               </p>

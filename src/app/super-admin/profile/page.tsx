@@ -95,7 +95,7 @@ export default function SuperAdminProfilePage() {
         <h1 className="font-display text-[22px] leading-tight tracking-[-0.02em] text-ink">
           {t('common.profile', 'Account')}
         </h1>
-        <p className="mt-0.5 text-[11.5px] text-muted">
+        <p className="mt-0.5 text-[14px] text-muted">
           The account you are signed in with, and how to change its password.
         </p>
       </div>
@@ -104,14 +104,14 @@ export default function SuperAdminProfilePage() {
         <PanelHeader title="Account" />
         <PanelBody className="pt-2">
           <div className="flex items-center gap-3">
-            <span className="font-display grid h-10 w-10 place-items-center rounded-full bg-action text-[13px] italic text-white">
+            <span className="font-display grid h-10 w-10 place-items-center rounded-full bg-action text-[14px] italic text-white">
               {initials}
             </span>
             <div className="min-w-0">
-              <p className="truncate text-[13px] font-semibold text-ink">{email || 'Signed in'}</p>
+              <p className="truncate text-[14px] font-semibold text-ink">{email || 'Signed in'}</p>
               <div className="mt-1 flex items-center gap-2">
                 <Tag tone="positive">{t('roles.superAdministrator', 'Super administrator')}</Tag>
-                <span className="text-[10.5px] text-muted">full platform access</span>
+                <span className="text-[12px] text-muted">full platform access</span>
               </div>
             </div>
           </div>
@@ -171,7 +171,7 @@ export default function SuperAdminProfilePage() {
               </Button>
             </div>
 
-            <p className="text-[10.5px] leading-relaxed text-muted">
+            <p className="text-[12px] leading-relaxed text-muted">
               Changing the password ends every session, including this one, because a password
               change is usually a response to suspecting one. You will be asked to sign in again.
             </p>

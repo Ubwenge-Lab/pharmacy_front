@@ -154,14 +154,14 @@ export default function OrderDetailsPage() {
     return statusSteps.indexOf(order.status);
   };
 
-  const inputCls = 'min-h-[44px] w-full rounded-control border border-rule bg-tile px-3 py-2 text-[12px] text-ink placeholder:text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 sm:min-h-9';
+  const inputCls = 'min-h-[44px] w-full rounded-control border border-rule bg-tile px-3 py-2 text-[14px] text-ink placeholder:text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 sm:min-h-9';
   const itemCount = (order.orderItems ?? []).reduce((n: number, i: any) => n + Number(i.quantity ?? 0), 0);
   const paid = order.paymentStatus === 'COMPLETED' || order.paymentStatus === 'PAID';
-  const sectionLabel = 'text-[9px] font-semibold uppercase tracking-[0.14em] text-muted';
+  const sectionLabel = 'text-[12px] font-semibold uppercase tracking-[0.14em] text-muted';
 
   return (
     <div className="space-y-3">
-      <button onClick={() => router.back()} className="flex min-h-[44px] items-center gap-1.5 text-[11.5px] text-muted transition-colors duration-100 hover:text-ink sm:min-h-0">
+      <button onClick={() => router.back()} className="flex min-h-[44px] items-center gap-1.5 text-[14px] text-muted transition-colors duration-100 hover:text-ink sm:min-h-0">
         <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden /> {t('common.back', 'Back')}
       </button>
 
@@ -187,10 +187,10 @@ export default function OrderDetailsPage() {
               const isCurrent = order.status === status || (order.status === 'COMPLETED' && index === statusSteps.length - 1);
               return (
                 <li key={status} className="flex flex-1 flex-col items-center gap-1.5 text-center" aria-current={isCurrent ? 'step' : undefined}>
-                  <span className={`grid h-7 w-7 place-items-center rounded-full border text-[11px] font-semibold ${isComplete ? 'border-action bg-action text-white' : 'border-rule bg-canvas text-muted'} ${isCurrent ? 'ring-2 ring-action/30' : ''}`}>
+                  <span className={`grid h-7 w-7 place-items-center rounded-full border text-[12px] font-semibold ${isComplete ? 'border-action bg-action text-white' : 'border-rule bg-canvas text-muted'} ${isCurrent ? 'ring-2 ring-action/30' : ''}`}>
                     {isComplete ? '\u2713' : index + 1}
                   </span>
-                  <span className={`text-[9.5px] leading-tight ${isComplete ? 'font-semibold text-ink' : 'text-muted'}`}>{t(STATUS_LABEL_KEYS[status] ?? status)}</span>
+                  <span className={`text-[12px] leading-tight ${isComplete ? 'font-semibold text-ink' : 'text-muted'}`}>{t(STATUS_LABEL_KEYS[status] ?? status)}</span>
                 </li>
               );
             })}
@@ -199,8 +199,8 @@ export default function OrderDetailsPage() {
       ) : (
         order.cancellationReason && (
           <Panel className="border-accent/30 bg-accent-wash p-3.5">
-            <p className="text-[11.5px] font-semibold text-accent">{t('orders2.cancellationReason', 'Cancellation reason')}</p>
-            <p className="mt-0.5 text-[11.5px] text-ink">{order.cancellationReason}</p>
+            <p className="text-[14px] font-semibold text-alert">{t('orders2.cancellationReason', 'Cancellation reason')}</p>
+            <p className="mt-0.5 text-[14px] text-ink">{order.cancellationReason}</p>
           </Panel>
         )
       )}
@@ -213,27 +213,27 @@ export default function OrderDetailsPage() {
               {order.orderItems?.map((item: any) => (
                 <div key={item.id} className="flex items-baseline justify-between gap-3 px-4 py-2.5">
                   <div className="min-w-0">
-                    <p className="truncate text-[12.5px] font-semibold text-ink">{item.medication.name}</p>
-                    <p className="text-[10.5px] text-muted">{t('orders.quantity', 'Qty')}: {item.quantity} x {formatCurrency(Number(item.price ?? 0))}</p>
+                    <p className="truncate text-[14px] font-semibold text-ink">{item.medication.name}</p>
+                    <p className="text-[12px] text-muted">{t('orders.quantity', 'Qty')}: {item.quantity} x {formatCurrency(Number(item.price ?? 0))}</p>
                   </div>
-                  <p className="shrink-0 text-[12.5px] font-semibold tabular-nums text-ink">{formatCurrency(Number(item.price ?? 0) * Number(item.quantity ?? 0))}</p>
+                  <p className="shrink-0 text-[14px] font-semibold tabular-nums text-ink">{formatCurrency(Number(item.price ?? 0) * Number(item.quantity ?? 0))}</p>
                 </div>
               ))}
             </div>
-            <p className="border-t border-rule px-4 py-2 text-[9.5px] tabular-nums text-muted">End of items - {order.orderItems?.length ?? 0} of {order.orderItems?.length ?? 0}</p>
+            <p className="border-t border-rule px-4 py-2 text-[12px] tabular-nums text-muted">End of items - {order.orderItems?.length ?? 0} of {order.orderItems?.length ?? 0}</p>
           </Panel>
 
           <Panel className="p-4">
             <h2 className={sectionLabel}>{t('orders.pharmacyInfo', 'Pharmacy')}</h2>
-            <p className="mt-1.5 text-[12.5px] font-semibold text-ink">{order.pharmacy?.name}</p>
-            <p className="mt-1 flex items-start gap-2 text-[11.5px] text-muted"><MapPinIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden /> {order.pharmacy?.address}</p>
-            <p className="mt-1 flex items-center gap-2 text-[11.5px] text-muted"><PhoneIcon className="h-3.5 w-3.5 shrink-0" aria-hidden /> {order.pharmacy?.phone}</p>
+            <p className="mt-1.5 text-[14px] font-semibold text-ink">{order.pharmacy?.name}</p>
+            <p className="mt-1 flex items-start gap-2 text-[14px] text-muted"><MapPinIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden /> {order.pharmacy?.address}</p>
+            <p className="mt-1 flex items-center gap-2 text-[14px] text-muted"><PhoneIcon className="h-3.5 w-3.5 shrink-0" aria-hidden /> {order.pharmacy?.phone}</p>
           </Panel>
 
           {order.type === 'DELIVERY' && (
             <Panel className="p-4">
               <h2 className={sectionLabel}>{t('orders.deliveryInfo', 'Delivery')}</h2>
-              <dl className="mt-1.5 space-y-1 text-[11.5px] text-ink">
+              <dl className="mt-1.5 space-y-1 text-[14px] text-ink">
                 <div className="flex gap-2"><dt className="text-muted">{t('orders.address', 'Address')}:</dt><dd>{order.deliveryAddress}</dd></div>
                 {order.deliveryZone && <div className="flex gap-2"><dt className="text-muted">{t('orders.zone', 'Zone')}:</dt><dd>{order.deliveryZone}</dd></div>}
                 <div className="flex gap-2"><dt className="text-muted">{t('orders.fee', 'Fee')}:</dt><dd>{formatCurrency(Number(order.deliveryFee ?? 0))}</dd></div>
@@ -244,7 +244,7 @@ export default function OrderDetailsPage() {
           {order.prescription && (
             <Panel className="p-4">
               <h2 className={sectionLabel}>{t('orders2.prescriptionInfo', 'Prescription')}</h2>
-              <div className="mt-1.5 flex items-center gap-2 text-[11.5px] text-ink">
+              <div className="mt-1.5 flex items-center gap-2 text-[14px] text-ink">
                 <StatusBadge status={order.prescription.status} />
               </div>
               <div className="mt-2">
@@ -261,7 +261,7 @@ export default function OrderDetailsPage() {
                 onChange={(e) => setCancellationReason(e.target.value)}
                 placeholder={t('orders2.cancellationReason', 'Reason for cancelling')}
                 aria-label={t('orders2.cancellationReason', 'Reason for cancelling')}
-                className="w-full resize-none rounded-control border border-rule bg-tile px-3 py-2 text-[12px] text-ink placeholder:text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30"
+                className="w-full resize-none rounded-control border border-rule bg-tile px-3 py-2 text-[14px] text-ink placeholder:text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30"
                 rows={3}
               />
               <Button variant="danger" onClick={handleCancelOrder} disabled={cancelling || !cancellationReason.trim()} className="w-full">
@@ -273,7 +273,7 @@ export default function OrderDetailsPage() {
 
         <Panel className="space-y-2 p-4">
           <h2 className={sectionLabel}>{t('orders.paymentSummary', 'Payment')}</h2>
-          <div className="space-y-1.5 text-[12px] text-ink">
+          <div className="space-y-1.5 text-[14px] text-ink">
             <div className="flex justify-between"><span className="text-muted">{t('orders.subtotal', 'Subtotal')}</span><span className="tabular-nums">{formatCurrency(Number(order.subtotal ?? 0))}</span></div>
             {(order.deliveryFee ?? 0) > 0 && (
               <div className="flex justify-between"><span className="text-muted">{t('orders.deliveryFee', 'Delivery')}</span><span className="tabular-nums">{formatCurrency(Number(order.deliveryFee ?? 0))}</span></div>
@@ -281,22 +281,22 @@ export default function OrderDetailsPage() {
             {(order.insuranceCoverage ?? 0) > 0 && (
               <div className="flex justify-between text-action"><span>{t('orders.insuranceCoverage', 'Insurance')}</span><span className="tabular-nums">-{formatCurrency(Number(order.insuranceCoverage ?? 0))}</span></div>
             )}
-            <div className="flex justify-between border-t border-rule pt-2 text-[13px] font-semibold">
+            <div className="flex justify-between border-t border-rule pt-2 text-[14px] font-semibold">
               <span>{t('orders.total', 'Total')}</span>
               <span className="font-display text-[19px] tabular-nums text-action">{formatCurrency(Number(order.total ?? 0))}</span>
             </div>
           </div>
-          <p className="text-[11px] text-muted">{t('orders.paymentMethod', 'Method')}: {t(PAYMENT_METHOD_KEYS[order.paymentMethod] ?? order.paymentMethod)}</p>
-          <p className="text-[11px] text-muted">{t('orders2.paymentStatus', 'Status')}: <span className={`font-semibold ${paid ? 'text-action' : 'text-accent'}`}>{t(PAYMENT_STATUS_KEYS[order.paymentStatus ?? ''] ?? order.paymentStatus ?? '')}</span></p>
+          <p className="text-[12px] text-muted">{t('orders.paymentMethod', 'Method')}: {t(PAYMENT_METHOD_KEYS[order.paymentMethod] ?? order.paymentMethod)}</p>
+          <p className="text-[12px] text-muted">{t('orders2.paymentStatus', 'Status')}: <span className={`font-semibold ${paid ? 'text-action' : 'text-alert'}`}>{t(PAYMENT_STATUS_KEYS[order.paymentStatus ?? ''] ?? order.paymentStatus ?? '')}</span></p>
 
           {order.paymentStatus === 'PENDING' && order.status !== 'CANCELLED' && (
             <div className="space-y-2.5 border-t border-rule pt-3">
-              <h3 className="text-[12px] font-semibold text-ink">{t('orders2.completeYourPayment', 'Complete your payment')}</h3>
+              <h3 className="text-[14px] font-semibold text-ink">{t('orders2.completeYourPayment', 'Complete your payment')}</h3>
               {!showOtpInput ? (
                 <>
                   {['MTN_MOMO', 'AIRTEL_MONEY'].includes(order.paymentMethod) && (
                     <div>
-                      <label htmlFor="momo" className="mb-1 block text-[10.5px] font-semibold text-ink">{t('orders2.mobileMoneyNumber', 'Mobile money number')}</label>
+                      <label htmlFor="momo" className="mb-1 block text-[12px] font-semibold text-ink">{t('orders2.mobileMoneyNumber', 'Mobile money number')}</label>
                       <input id="momo" type="text" inputMode="tel" placeholder="078XXXXXXX" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} className={inputCls} />
                     </div>
                   )}
@@ -307,7 +307,7 @@ export default function OrderDetailsPage() {
               ) : (
                 <>
                   <div>
-                    <label htmlFor="otp" className="mb-1 block text-[10.5px] font-semibold text-ink">{t('orders2.enterOtp', 'Enter the code')}</label>
+                    <label htmlFor="otp" className="mb-1 block text-[12px] font-semibold text-ink">{t('orders2.enterOtp', 'Enter the code')}</label>
                     <input id="otp" type="text" inputMode="numeric" placeholder="123456" value={otp} onChange={(e) => setOtp(e.target.value)} className={inputCls} />
                   </div>
                   <Button onClick={handleVerifyOtp} disabled={processingPayment || !otp} className="w-full">

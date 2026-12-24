@@ -73,7 +73,7 @@ export default function UserManagementPage() {
   {u.isActive ? (
   <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-wash text-action">Active</span>
   ) : (
-  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-accent-wash text-accent">Inactive</span>
+  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-accent-wash text-alert">Inactive</span>
   )}
   </td>
   <td className="p-4 text-sm text-muted">

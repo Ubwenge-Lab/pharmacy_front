@@ -26,7 +26,7 @@ export default function BranchTopbar({ pharmacyName = 'E-Vuze Pharmacy', onMenuC
     <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-rule bg-canvas/90 px-4 backdrop-blur-sm lg:px-6">
       <div className="flex min-w-0 items-center gap-2">
         <MenuButton onClick={onMenuClick} />
-        <p className="truncate text-[11px] text-muted">
+        <p className="truncate text-[12px] text-muted">
           <span className="hidden sm:inline">{pharmacyName}</span>
           <span className="mx-1.5 hidden text-rule sm:inline">/</span>
           <span className="text-ink">{isStaff ? t('branch.counter') : t('branch.portal')}</span>
@@ -47,8 +47,8 @@ export default function BranchTopbar({ pharmacyName = 'E-Vuze Pharmacy', onMenuC
         </Link>
 
         <div className="flex items-center gap-2 rounded-control border border-rule bg-tile px-1.5 py-1 sm:px-2">
-          <span className="grid h-6 w-6 place-items-center rounded-full bg-wash text-[9px] font-semibold text-action">{identity.initials}</span>
-          <span className="hidden max-w-[160px] truncate text-[11px] font-semibold text-ink sm:block">{identity.name}</span>
+          <span className="grid h-6 w-6 place-items-center rounded-full bg-wash text-[12px] font-semibold text-action">{identity.initials}</span>
+          <span className="hidden max-w-[160px] truncate text-[12px] font-semibold text-ink sm:block">{identity.name}</span>
         </div>
       </div>
     </header>

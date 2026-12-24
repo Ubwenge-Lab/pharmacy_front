@@ -122,8 +122,8 @@ export default function NursingNotesPage() {
       sortValue: (n) => n.patientName.toLowerCase(),
       cell: (n) => (
         <>
-          <span className="block text-[12px] font-semibold text-ink">{n.patientName}</span>
-          <span className="block text-[10px] text-muted">{n.nurseName}</span>
+          <span className="block text-[14px] font-semibold text-ink">{n.patientName}</span>
+          <span className="block text-[12px] text-muted">{n.nurseName}</span>
         </>
       ),
     },
@@ -172,7 +172,7 @@ export default function NursingNotesPage() {
 
           {error ? (
             <div className="px-3 py-8 text-center">
-              <p className="text-[11.5px] text-ink">Nursing notes did not load.</p>
+              <p className="text-[14px] text-ink">Nursing notes did not load.</p>
               <button onClick={loadNotes} className={`${btnGhost} mt-2`}>Try again</button>
             </div>
           ) : (
@@ -214,8 +214,8 @@ export default function NursingNotesPage() {
                 <option value="">{patientsLoading ? 'Loading patients...' : 'Select a patient'}</option>
                 {patients.filter((p) => p.patientUuid).map((p) => <option key={p.id} value={p.patientUuid}>{p.name}</option>)}
               </select>
-              {!patientsLoading && patientsError && <p className="mt-1 text-[10px] text-accent">Admitted patients did not load. Close this panel and reopen it to try again.</p>}
-              {!patientsLoading && !patientsError && patients.length === 0 && <p className="mt-1 text-[10px] text-muted">No admitted patients to document for.</p>}
+              {!patientsLoading && patientsError && <p className="mt-1 text-[12px] text-alert">Admitted patients did not load. Close this panel and reopen it to try again.</p>}
+              {!patientsLoading && !patientsError && patients.length === 0 && <p className="mt-1 text-[12px] text-muted">No admitted patients to document for.</p>}
             </div>
             <div>
               <label htmlFor="nn-obs" className={label}>Observation notes</label>
@@ -249,7 +249,7 @@ export default function NursingNotesPage() {
               ].map(([k, v]) => (
                 <div key={k}>
                   <p className={label}>{k}</p>
-                  <p className="mt-1 whitespace-pre-wrap text-[11.5px] leading-relaxed text-ink">{v || NOT_RECORDED}</p>
+                  <p className="mt-1 whitespace-pre-wrap text-[14px] leading-relaxed text-ink">{v || NOT_RECORDED}</p>
                 </div>
               ))}
             </div>

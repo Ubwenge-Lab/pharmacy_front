@@ -48,15 +48,15 @@ interface BackendNotification {
 const WAITING = ['PENDING', 'CONFIRMED', 'SCHEDULED', 'READY_FOR_DOCTOR', 'IN_PROGRESS'];
 
 const STATE_PILL: Record<string, string> = {
-  WAITING: 'bg-accent-wash text-accent',
-  PENDING: 'bg-accent-wash text-accent',
+  WAITING: 'bg-accent-wash text-alert',
+  PENDING: 'bg-accent-wash text-alert',
   CONFIRMED: 'bg-wash text-action',
   SCHEDULED: 'bg-wash text-action',
   READY_FOR_DOCTOR: 'bg-action text-white',
   IN_PROGRESS: 'bg-action text-white',
   COMPLETED: 'bg-canvas text-muted',
-  CANCELLED: 'bg-accent-wash text-accent',
-  NO_SHOW: 'bg-accent-wash text-accent',
+  CANCELLED: 'bg-accent-wash text-alert',
+  NO_SHOW: 'bg-accent-wash text-alert',
 };
 
 const human = (s: string) => s.toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
@@ -164,10 +164,10 @@ export default function HospitalDoctorDashboardPage() {
 
       {statsError && (
         <div className="flex items-center justify-between gap-3 rounded-control border border-accent/30 bg-accent-wash px-3 py-2">
-          <p className="text-[12px] text-accent">{t('hospital.statsFailed', 'The hospital figures did not load.')}</p>
+          <p className="text-[14px] text-alert">{t('hospital.statsFailed', 'The hospital figures did not load.')}</p>
           <button
             onClick={() => { fetchAppointments(); fetchNotifications(); }}
-            className="shrink-0 rounded-control border border-accent/40 px-2.5 py-1 text-[11.5px] font-semibold text-accent"
+            className="shrink-0 rounded-control border border-accent/40 px-2.5 py-1 text-[14px] font-semibold text-alert"
           >
             {t('common.retry', 'Retry')}
           </button>
@@ -178,13 +178,13 @@ export default function HospitalDoctorDashboardPage() {
       <div className="grid grid-cols-12 gap-3">
 
         <section className="col-span-12 rounded-tile border border-rule bg-tile p-5 lg:col-span-7">
-          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
             {shift()} · {t('hospital.clinic', 'Clinic')}
           </p>
           <h1 className="mt-2 font-display text-[30px] leading-[1.15] tracking-[-0.02em] text-ink">
             {greeting()}, <span className="italic">{displayName}.</span>
           </h1>
-          <p className="mt-2 max-w-[52ch] text-[12.5px] leading-relaxed text-muted">
+          <p className="mt-2 max-w-[52ch] text-[14px] leading-relaxed text-muted">
             {loadingAppts
               ? t('hospital.loadingDay', 'Reading your day…')
               : counts.waiting > 0
@@ -201,10 +201,10 @@ export default function HospitalDoctorDashboardPage() {
 
         <section className="col-span-12 rounded-tile border border-rule bg-tile p-5 lg:col-span-5">
           <div className="flex items-start justify-between">
-            <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
               {t('hospital.todaysClinic', "Today's clinic")}
             </p>
-            <span className="rounded-full bg-wash px-2 py-0.5 text-[10px] font-semibold text-action">
+            <span className="rounded-full bg-wash px-2 py-0.5 text-[12px] font-semibold text-action">
               {t('hospital.live', 'live')}
             </span>
           </div>
@@ -214,7 +214,7 @@ export default function HospitalDoctorDashboardPage() {
               <p className="font-display text-[40px] leading-none tracking-[-0.02em] tabular-nums text-ink">
                 {loadingAppts ? '—' : counts.total}
               </p>
-              <p className="mt-1 text-[11px] text-muted">{t('hospital.totalBookings', 'total bookings')}</p>
+              <p className="mt-1 text-[12px] text-muted">{t('hospital.totalBookings', 'total bookings')}</p>
             </div>
             <div className="flex h-14 flex-1 items-end justify-end gap-1.5">
               {week.map((d, i) => (
@@ -245,15 +245,15 @@ export default function HospitalDoctorDashboardPage() {
         <section className="col-span-12 overflow-hidden rounded-tile border border-rule bg-tile lg:col-span-7">
           <div className="flex items-baseline justify-between border-b border-rule px-4 py-3">
             <div className="flex items-baseline gap-2">
-              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
                 {t('hospital.toBeSeen', 'To be seen')}
               </p>
-              <span className="text-[11px] text-muted">
+              <span className="text-[12px] text-muted">
                 {counts.total} {t('hospital.booked', 'booked')} · {counts.waiting} {t('hospital.waiting', 'waiting')} ·{' '}
                 {t('hospital.yourList', 'your list')}
               </span>
             </div>
-            <Link href="/hospital/doctor/appointments" className="flex items-center gap-1 text-[11.5px] font-semibold text-action">
+            <Link href="/hospital/doctor/appointments" className="flex items-center gap-1 text-[14px] font-semibold text-action">
               {t('hospital.viewAll', 'View all')} <ArrowRightIcon className="h-3 w-3" aria-hidden />
             </Link>
           </div>
@@ -262,9 +262,9 @@ export default function HospitalDoctorDashboardPage() {
             <div className="space-y-2 p-4">{[0, 1, 2, 3].map((i) => <div key={i} className="h-9 animate-pulse rounded bg-canvas" />)}</div>
           ) : appointments.length === 0 ? (
             <div className="p-8 text-center">
-              <CalendarIcon className="mx-auto h-7 w-7 text-muted/60" aria-hidden />
-              <p className="mt-2 text-[13px] font-semibold text-ink">{t('hospital.noAppointmentsYet', 'No appointments on your list yet.')}</p>
-              <p className="mx-auto mt-1 max-w-[38ch] text-[11.5px] leading-relaxed text-muted">
+              <CalendarIcon className="mx-auto h-7 w-7 text-muted" aria-hidden />
+              <p className="mt-2 text-[14px] font-semibold text-ink">{t('hospital.noAppointmentsYet', 'No appointments on your list yet.')}</p>
+              <p className="mx-auto mt-1 max-w-[38ch] text-[14px] leading-relaxed text-muted">
                 {t('hospital.noAppointmentsHint', 'Booked patients appear here as soon as reception sends them.')}
               </p>
             </div>
@@ -285,17 +285,17 @@ export default function HospitalDoctorDashboardPage() {
                   return (
                     <tr key={a.id} className={isWaiting ? 'bg-wash/40' : ''}>
                       <Td>
-                        <span className="font-display text-[12px] text-muted">
+                        <span className="font-display text-[14px] text-muted">
                           #{a.id.slice(-4).toUpperCase()}
                         </span>
                       </Td>
                       <Td>
-                        <span className="block text-[12px] font-semibold text-ink">{name}</span>
-                        <span className="block text-[10.5px] text-muted">{a.reason || a.type || '—'}</span>
+                        <span className="block text-[14px] font-semibold text-ink">{name}</span>
+                        <span className="block text-[12px] text-muted">{a.reason || a.type || '—'}</span>
                       </Td>
                       <Td muted>{timeOf(a.scheduledAt || a.date)}</Td>
                       <Td right>
-                        <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${STATE_PILL[a.status] ?? 'bg-canvas text-muted'}`}>
+                        <span className={`inline-block rounded-full px-2 py-0.5 text-[12px] font-semibold ${STATE_PILL[a.status] ?? 'bg-canvas text-muted'}`}>
                           {human(a.status)}
                         </span>
                       </Td>
@@ -311,10 +311,10 @@ export default function HospitalDoctorDashboardPage() {
           {/* dark next-up card */}
           <section className="rounded-tile border border-action bg-action p-4 text-white">
             <div className="flex items-center justify-between">
-              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-white/75">
                 {t('hospital.nextUp', 'Next up')}
               </p>
-              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-white/75">
                 {counts.waiting} {t('hospital.pending', 'pending')}
               </p>
             </div>
@@ -324,7 +324,7 @@ export default function HospitalDoctorDashboardPage() {
                 <p className="mt-2 font-display text-[22px] leading-tight">
                   {[nextUp.patient?.firstName, nextUp.patient?.lastName].filter(Boolean).join(' ') || '—'}
                 </p>
-                <p className="mt-0.5 text-[11.5px] text-white/75">
+                <p className="mt-0.5 text-[14px] text-white/75">
                   {timeOf(nextUp.scheduledAt || nextUp.date)} · {nextUp.reason || nextUp.type || t('hospital.noReason', 'No reason recorded')}
                 </p>
 
@@ -336,13 +336,13 @@ export default function HospitalDoctorDashboardPage() {
 
                 <Link
                   href="/hospital/doctor/appointments"
-                  className="mt-3 block rounded-control bg-tile px-3 py-2 text-center text-[12px] font-semibold text-action"
+                  className="mt-3 block rounded-control bg-tile px-3 py-2 text-center text-[14px] font-semibold text-action"
                 >
                   {t('hospital.openRecord', 'Open record')}
                 </Link>
               </>
             ) : (
-              <p className="mt-3 text-[12.5px] leading-relaxed text-white/80">
+              <p className="mt-3 text-[14px] leading-relaxed text-white/80">
                 {t('hospital.nothingWaiting', 'Nothing waiting. The next booking will appear here.')}
               </p>
             )}
@@ -350,7 +350,7 @@ export default function HospitalDoctorDashboardPage() {
 
           {/* status split */}
           <section className="rounded-tile border border-rule bg-tile p-4">
-            <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
               {t('hospital.byStatus', 'By status')} · {t('hospital.hospitalWide', 'hospital-wide')}
             </p>
             <div className="mt-2.5 flex h-2 overflow-hidden rounded-full">
@@ -358,7 +358,7 @@ export default function HospitalDoctorDashboardPage() {
                 <div key={s.label} style={{ width: `${(s.value / splitTotal) * 100}%`, background: s.tone }} />
               ))}
             </div>
-            <div className="mt-2.5 flex flex-wrap justify-between gap-2 text-[11px]">
+            <div className="mt-2.5 flex flex-wrap justify-between gap-2 text-[12px]">
               {statusSplit.map((s) => (
                 <span key={s.label} className="flex items-center gap-1.5 text-muted">
                   <span className="h-2 w-2 rounded-full" style={{ background: s.tone }} />
@@ -367,7 +367,7 @@ export default function HospitalDoctorDashboardPage() {
               ))}
             </div>
 
-            <p className="mt-2 text-[10px] leading-snug text-muted">
+            <p className="mt-2 text-[12px] leading-snug text-muted">
               {t('hospital.splitScope', 'Counts every appointment in the hospital, not only yours.')}
             </p>
             <div className="mt-3 grid grid-cols-2 gap-3 border-t border-rule pt-3">
@@ -378,23 +378,23 @@ export default function HospitalDoctorDashboardPage() {
 
           {/* alerts */}
           <section className="overflow-hidden rounded-tile border border-rule bg-tile">
-            <p className="border-b border-rule px-4 py-2.5 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">
+            <p className="border-b border-rule px-4 py-2.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
               {t('hospital.alerts', 'Alerts')}
             </p>
             {loadingNotes ? (
               <div className="space-y-2 p-3">{[0, 1].map((i) => <div key={i} className="h-5 animate-pulse rounded bg-canvas" />)}</div>
             ) : notifications.length === 0 ? (
-              <p className="px-4 py-4 text-[11.5px] text-muted">{t('hospital.noAlerts', 'Nothing new.')}</p>
+              <p className="px-4 py-4 text-[14px] text-muted">{t('hospital.noAlerts', 'Nothing new.')}</p>
             ) : (
               <ul className="divide-y divide-rule">
                 {notifications.slice(0, 4).map((n) => (
                   <li key={n.id} className="flex items-start gap-2 px-4 py-2.5">
                     {n.isRead
-                      ? <CheckCircleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted/50" aria-hidden />
-                      : <ExclamationTriangleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />}
+                      ? <CheckCircleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" aria-hidden />
+                      : <ExclamationTriangleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-alert" aria-hidden />}
                     <div className="min-w-0">
-                      <p className={n.isRead ? 'truncate text-[11.5px] text-muted' : 'truncate text-[11.5px] font-semibold text-ink'}>{n.title}</p>
-                      <p className="text-[10px] text-muted">{dateOf(n.createdAt)}</p>
+                      <p className={n.isRead ? 'truncate text-[14px] text-muted' : 'truncate text-[14px] font-semibold text-ink'}>{n.title}</p>
+                      <p className="text-[12px] text-muted">{dateOf(n.createdAt)}</p>
                     </div>
                   </li>
                 ))}
@@ -404,7 +404,7 @@ export default function HospitalDoctorDashboardPage() {
         </div>
       </div>
 
-      <p className="text-[10px] text-muted">
+      <p className="text-[12px] text-muted">
         {t(
           'hospital.missingFields',
           'Average wait and room are not returned by the API; the card shows status and date instead.',
@@ -415,15 +415,15 @@ export default function HospitalDoctorDashboardPage() {
 }
 
 function Chip({ children, tone }: { children: React.ReactNode; tone: 'ok' | 'al' | 'wt' }) {
-  const map = { ok: 'bg-wash text-action', al: 'bg-accent-wash text-accent', wt: 'bg-canvas text-muted' };
-  return <span className={`rounded-full px-2.5 py-1 text-[10.5px] font-semibold ${map[tone]}`}>{children}</span>;
+  const map = { ok: 'bg-wash text-action', al: 'bg-accent-wash text-alert', wt: 'bg-canvas text-muted' };
+  return <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${map[tone]}`}>{children}</span>;
 }
 
 function Metric({ label, value }: { label: string; value: number }) {
   return (
     <div>
       <p className="font-display text-[17px] leading-none tabular-nums text-ink">{value}</p>
-      <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
+      <p className="mt-1 text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
     </div>
   );
 }
@@ -431,8 +431,8 @@ function Metric({ label, value }: { label: string; value: number }) {
 function Cell({ label, value }: { label: string; value: string | number }) {
   return (
     <div>
-      <p className="text-[9px] font-semibold uppercase tracking-[0.1em] opacity-60">{label}</p>
-      <p className="mt-0.5 text-[12px] font-semibold tabular-nums">{value}</p>
+      <p className="text-[12px] font-semibold uppercase tracking-[0.1em] opacity-60">{label}</p>
+      <p className="mt-0.5 text-[14px] font-semibold tabular-nums">{value}</p>
     </div>
   );
 }
@@ -441,7 +441,7 @@ function Th({ children, right, w }: { children: React.ReactNode; right?: boolean
   return (
     <th
       style={{ width: w }}
-      className={`bg-[#FAF6EE] px-4 py-2 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted ${right ? 'text-right' : 'text-left'}`}
+      className={`bg-[#FAF6EE] px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.1em] text-muted ${right ? 'text-right' : 'text-left'}`}
     >
       {children}
     </th>
@@ -450,7 +450,7 @@ function Th({ children, right, w }: { children: React.ReactNode; right?: boolean
 
 function Td({ children, right, muted }: { children: React.ReactNode; right?: boolean; muted?: boolean }) {
   return (
-    <td className={`border-t border-[#F3EEE3] px-4 py-2.5 ${right ? 'text-right' : ''} ${muted ? 'text-[12px] text-muted' : ''}`}>
+    <td className={`border-t border-[#F3EEE3] px-4 py-2.5 ${right ? 'text-right' : ''} ${muted ? 'text-[14px] text-muted' : ''}`}>
       {children}
     </td>
   );

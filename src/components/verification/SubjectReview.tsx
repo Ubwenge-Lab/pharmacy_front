@@ -167,7 +167,7 @@ export default function SubjectReview({ type, id }: { type: SubjectType; id: str
           <header className="rounded-tile border border-rule bg-tile p-4 sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[13px] text-muted">{t(`verification.subject.${data.subjectType}`, data.subjectType)}</p>
+                <p className="text-[14px] text-muted">{t(`verification.subject.${data.subjectType}`, data.subjectType)}</p>
                 <h1 className="font-display text-[26px] leading-tight tracking-[-0.02em] text-ink">{data.subjectName}</h1>
                 <p className="mt-1 text-sm text-muted">
                   {t('verification.operating', 'Account status')}: <span className="font-semibold text-ink">{data.operatingStatus}</span>
@@ -299,7 +299,7 @@ export default function SubjectReview({ type, id }: { type: SubjectType; id: str
               value={reason}
               onChange={(e) => setReason(e.target.value)}
             />
-            <span id={`${uid}-count`} className="text-[13px] font-normal text-muted tabular-nums">
+            <span id={`${uid}-count`} className="text-[14px] font-normal text-muted tabular-nums">
               {reason.length}/{MAX}
             </span>
           </label>

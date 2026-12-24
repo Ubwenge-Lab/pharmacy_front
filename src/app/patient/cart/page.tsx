@@ -85,18 +85,18 @@ export default function CartPage() {
             <div key={item.medicationId} className="p-3.5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[13px] font-semibold text-ink">{item.name}</p>
-                  <p className="mt-0.5 text-[11px] text-muted">
+                  <p className="text-[14px] font-semibold text-ink">{item.name}</p>
+                  <p className="mt-0.5 text-[12px] text-muted">
                     {formatCurrency(item.price)} {t('cart.each', 'each')}
                   </p>
                   {item.requiresPrescription && (
-                    <p className="mt-1 inline-block rounded-full bg-wash px-2 py-0.5 text-[10px] font-semibold text-action">
+                    <p className="mt-1 inline-block rounded-full bg-wash px-2 py-0.5 text-[12px] font-semibold text-action">
                       {t('medications.prescriptionRequired', 'Prescription required')}
                     </p>
                   )}
                 </div>
 
-                <p className="shrink-0 text-[13px] font-semibold tabular-nums text-ink">
+                <p className="shrink-0 text-[14px] font-semibold tabular-nums text-ink">
                   {formatCurrency(item.price * item.quantity)}
                 </p>
               </div>
@@ -110,7 +110,7 @@ export default function CartPage() {
                   >
                     <MinusIcon className="h-4 w-4" aria-hidden />
                   </button>
-                  <span className="min-w-[2.5rem] text-center text-[13px] font-semibold tabular-nums text-ink">
+                  <span className="min-w-[2.5rem] text-center text-[14px] font-semibold tabular-nums text-ink">
                     {item.quantity}
                   </span>
                   <button
@@ -137,11 +137,11 @@ export default function CartPage() {
         </Panel>
 
         <Panel className="p-3.5 lg:sticky lg:top-3">
-          <h2 className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+          <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
             {t('orders.paymentSummary', 'Summary')}
           </h2>
 
-          <div className="mt-2 space-y-1.5 text-[12px]">
+          <div className="mt-2 space-y-1.5 text-[14px]">
             <div className="flex justify-between text-muted">
               <span>{t('cart.subtotal', 'Subtotal')}</span>
               <span className="tabular-nums text-ink">{formatCurrency(subtotal)}</span>
@@ -150,13 +150,13 @@ export default function CartPage() {
               <span>{t('cart.delivery', 'Delivery')}</span>
               <span>{t('cart.deliveryAtCheckout', 'priced at checkout')}</span>
             </div>
-            <div className="flex justify-between border-t border-rule pt-1.5 text-[13px] font-semibold text-ink">
+            <div className="flex justify-between border-t border-rule pt-1.5 text-[14px] font-semibold text-ink">
               <span>{t('cart.total', 'Total')}</span>
               <span className="tabular-nums">{formatCurrency(subtotal)}</span>
             </div>
           </div>
 
-          <p className="mt-2 text-[10.5px] leading-relaxed text-muted">
+          <p className="mt-2 text-[12px] leading-relaxed text-muted">
             {t(
               'cart.deliveryNote',
               'Delivery depends on your address, so it is added on the next screen. Collecting is free.',

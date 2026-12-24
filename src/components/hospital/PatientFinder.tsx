@@ -48,12 +48,12 @@ export default function PatientFinder({
     return (
       <div className="flex items-center justify-between gap-3 rounded-control border border-action/30 bg-wash px-3 py-2">
         <div className="min-w-0">
-          <p className="truncate text-[12px] font-semibold text-ink">{selected.name}</p>
-          <p className="truncate text-[10.5px] text-muted">
+          <p className="truncate text-[14px] font-semibold text-ink">{selected.name}</p>
+          <p className="truncate text-[12px] text-muted">
             {[selected.phone, selected.nationalId && `ID ${selected.nationalId}`, selected.gender].filter(Boolean).join(' - ')}
           </p>
         </div>
-        <button onClick={() => { onClear(); setQuery(''); setMissed(false); }} className="min-h-[44px] shrink-0 text-[11px] font-semibold text-action hover:underline sm:min-h-0">
+        <button onClick={() => { onClear(); setQuery(''); setMissed(false); }} className="min-h-[44px] shrink-0 text-[12px] font-semibold text-action hover:underline sm:min-h-0">
           Change
         </button>
       </div>
@@ -77,7 +77,7 @@ export default function PatientFinder({
         </button>
       </div>
       {missed && (
-        <p role="status" className="mt-2 text-[11px] text-muted">
+        <p role="status" className="mt-2 text-[12px] text-muted">
           No patient matches that identifier. Patients create their own record in the patient app; once they have, search again.
         </p>
       )}

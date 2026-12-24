@@ -56,10 +56,10 @@ const money = (v: number) => `${nf.format(v)} RWF`;
 function Stat({ label, value, tone }: { label: string; value: string; tone?: 'alert' }) {
   return (
     <div>
-      <div className={cn('text-[9px] font-semibold uppercase tracking-[0.06em] text-muted')}>
+      <div className={cn('text-[12px] font-semibold uppercase tracking-[0.06em] text-muted')}>
         {label}
       </div>
-      <div className={cn('mt-0.5 text-[13px] font-semibold tabular-nums', tone === 'alert' ? 'text-alert' : 'text-ink')}>
+      <div className={cn('mt-0.5 text-[14px] font-semibold tabular-nums', tone === 'alert' ? 'text-alert' : 'text-ink')}>
         {value}
       </div>
     </div>
@@ -87,13 +87,13 @@ export function OverviewBento({
       <Panel className="lg:col-span-8">
         <PanelBody className="flex h-full flex-col justify-between">
           <div>
-            <p className="text-[9.5px] font-semibold uppercase tracking-[0.15em] text-muted">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.15em] text-muted">
               Platform overview · all organisations
             </p>
             <h2 className="font-display mt-1.5 text-[26px] leading-[1.1] tracking-[-0.02em] text-ink">
               Good evening, <em className="not-italic text-action">{userName}</em>.
             </h2>
-            <p className="mt-1.5 max-w-[52ch] text-[12.5px] text-muted">
+            <p className="mt-1.5 max-w-[52ch] text-[14px] text-muted">
               {pendingTotal > 0
                 ? `${pendingTotal} organisation${pendingTotal === 1 ? '' : 's'} are waiting for approval.`
                 : 'Nothing is waiting for approval.'}
@@ -113,16 +113,16 @@ export function OverviewBento({
       {/* 2 · the money, as the hero */}
       <Panel className="lg:col-span-4 lg:row-span-2">
         <PanelBody className="flex h-full flex-col">
-          <p className="text-[9.5px] font-semibold uppercase tracking-[0.15em] text-muted">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.15em] text-muted">
             Value processed
           </p>
           <div className="font-display mt-2 text-[38px] leading-none tracking-[-0.025em] tabular-nums text-ink">
             {nf.format(analytics.totalRevenue)}
-            <span className="ml-1.5 align-[5px] font-sans text-[11px] font-semibold tracking-[0.04em] text-muted">
+            <span className="ml-1.5 align-[5px] font-sans text-[12px] font-semibold tracking-[0.04em] text-muted">
               RWF
             </span>
           </div>
-          <p className="mt-1 text-[9.5px] font-semibold uppercase tracking-[0.06em] text-muted">
+          <p className="mt-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">
             Across {analytics.totalPharmacies} organisations · {nf.format(analytics.totalOrders)} orders
           </p>
 
@@ -141,20 +141,20 @@ export function OverviewBento({
         <PanelBody className="pt-2">
           <div className="grid grid-cols-1 gap-2">
             <div className="flex items-baseline justify-between border-b border-rule pb-1.5">
-              <span className="text-[12.5px] text-muted">Approved</span>
-              <span className="text-[13px] font-semibold tabular-nums text-ink">
+              <span className="text-[14px] text-muted">Approved</span>
+              <span className="text-[14px] font-semibold tabular-nums text-ink">
                 {nf.format(analytics.approvedPharmacies)}
               </span>
             </div>
             <div className="flex items-baseline justify-between border-b border-rule pb-1.5">
-              <span className="text-[12.5px] text-muted">Pharmacies pending</span>
-              <span className="text-[13px] font-semibold tabular-nums text-alert">
+              <span className="text-[14px] text-muted">Pharmacies pending</span>
+              <span className="text-[14px] font-semibold tabular-nums text-alert">
                 {nf.format(analytics.pendingPharmacies)}
               </span>
             </div>
             <div className="flex items-baseline justify-between">
-              <span className="text-[12.5px] text-muted">Branches pending</span>
-              <span className="text-[13px] font-semibold tabular-nums text-alert">
+              <span className="text-[14px] text-muted">Branches pending</span>
+              <span className="text-[14px] font-semibold tabular-nums text-alert">
                 {nf.format(analytics.pendingBranches)}
               </span>
             </div>
@@ -177,8 +177,8 @@ export function OverviewBento({
             </h2>
             <span
               className={cn(
-                'text-[9.5px] font-semibold uppercase tracking-[0.15em]',
-                pendingTotal > 0 ? 'text-on-invert/55' : 'text-muted',
+                'text-[12px] font-semibold uppercase tracking-[0.15em]',
+                pendingTotal > 0 ? 'text-on-invert/75' : 'text-muted',
               )}
             >
               {pendingTotal}
@@ -188,7 +188,7 @@ export function OverviewBento({
           {pendingTotal === 0 ? (
             <p
               className={cn(
-                'mt-3 text-[12px] leading-relaxed',
+                'mt-3 text-[14px] leading-relaxed',
                 pendingTotal > 0 ? 'text-on-invert/70' : 'text-muted',
               )}
             >
@@ -199,9 +199,9 @@ export function OverviewBento({
               {[...pendingPharmacies, ...pendingBranches].slice(0, 5).map((item) => (
                 <div key={item.id} className="flex items-center justify-between gap-3 py-2">
                   <div className="min-w-0">
-                    <div className="truncate text-[12px] font-semibold text-on-invert">{item.name}</div>
+                    <div className="truncate text-[14px] font-semibold text-on-invert">{item.name}</div>
                     {item.subtitle && (
-                      <div className="truncate text-[10.5px] text-on-invert/70">{item.subtitle}</div>
+                      <div className="truncate text-[12px] text-on-invert/70">{item.subtitle}</div>
                     )}
                   </div>
                   <Button
@@ -221,13 +221,13 @@ export function OverviewBento({
           )}
 
           <div className="mt-auto flex items-center justify-between gap-3 pt-3">
-            <span className={cn('text-[10.5px]', pendingTotal > 0 ? 'text-on-invert/55' : 'text-muted')}>
+            <span className={cn('text-[12px]', pendingTotal > 0 ? 'text-on-invert/75' : 'text-muted')}>
               {pendingTotal > 5 ? `${pendingTotal - 5} more` : 'Nothing older than today'}
             </span>
             <Link
               href="/super-admin/pharmacies"
               className={cn(
-                'text-[11px] font-semibold underline underline-offset-2',
+                'text-[12px] font-semibold underline underline-offset-2',
                 pendingTotal > 0 ? 'text-on-invert' : 'text-action',
               )}
             >
@@ -254,7 +254,7 @@ export function OverviewBento({
           <div className="font-display text-[30px] leading-none tracking-[-0.02em] tabular-nums text-ink">
             {nf.format(analytics.totalPatients)}
           </div>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+          <p className="mt-1.5 text-[12px] leading-relaxed text-muted">
             Registered across all organisations. This role never sees clinical records.
           </p>
         </PanelBody>

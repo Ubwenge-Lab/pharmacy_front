@@ -134,7 +134,7 @@ export function JobsTable({ jobs }: { jobs: JobRow[] }) {
             <tbody className="block sm:table-row-group">
               {jobs.map((j) => (
                 <tr key={j.jobName} className="block border-b border-rule py-2 align-top last:border-b-0 sm:table-row sm:py-0">
-                  <td data-label={t('sysAdmin.jobs.job', 'Job')} className="block px-3 py-1 before:mr-2 before:text-muted before:content-[attr(data-label)] sm:table-cell sm:py-3 sm:before:content-none font-mono text-[13px] text-ink">{j.jobName}</td>
+                  <td data-label={t('sysAdmin.jobs.job', 'Job')} className="block px-3 py-1 before:mr-2 before:text-muted before:content-[attr(data-label)] sm:table-cell sm:py-3 sm:before:content-none font-mono text-[14px] text-ink">{j.jobName}</td>
                   <td data-label={t('sysAdmin.jobs.lastRun', 'Last run')} className="block px-3 py-1 before:mr-2 before:text-muted before:content-[attr(data-label)] sm:table-cell sm:py-3 sm:before:content-none text-ink">{formatDateTime(j.lastRun?.startedAt ?? null, i18n.language)}</td>
                   <td data-label={t('sysAdmin.jobs.duration', 'Duration')} className="block px-3 py-1 before:mr-2 before:text-muted before:content-[attr(data-label)] sm:table-cell sm:py-3 sm:before:content-none tabular-nums text-ink">{formatDuration(durationMs(j.lastRun))}</td>
                   <td data-label={t('sysAdmin.jobs.result', 'Result')} className="block px-3 py-1 before:mr-2 before:text-muted before:content-[attr(data-label)] sm:table-cell sm:py-3 sm:before:content-none">

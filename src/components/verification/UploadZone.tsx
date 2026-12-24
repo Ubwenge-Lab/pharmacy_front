@@ -114,7 +114,7 @@ export default function UploadZone({ checklist, docType, disabled, onUploaded, o
           <p className="mt-2 text-sm text-ink">
             {t('verification.dropHere', 'Drag a file here, or choose one.')}
           </p>
-          <p className="mt-1 text-[13px] text-muted">
+          <p className="mt-1 text-[14px] text-muted">
             {t('verification.fileRules', 'PDF, JPEG, PNG or WebP, up to {{max}} MB.', { max })}
           </p>
           <div className="mt-3 flex flex-wrap justify-center gap-2">
@@ -172,7 +172,7 @@ export default function UploadZone({ checklist, docType, disabled, onUploaded, o
             <DocumentIcon className="h-6 w-6 shrink-0 text-action" aria-hidden />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-ink">{file.name}</p>
-              <p className="text-[13px] text-muted tabular-nums">{formatBytes(file.size)}</p>
+              <p className="text-[14px] text-muted tabular-nums">{formatBytes(file.size)}</p>
             </div>
             {!busy && (
               <button
@@ -240,7 +240,7 @@ export default function UploadZone({ checklist, docType, disabled, onUploaded, o
               >
                 <div className="vf-bar h-full rounded-full bg-action" style={{ width: `${progress ?? 0}%` }} />
               </div>
-              <p className="mt-1 text-[13px] text-muted tabular-nums" aria-live="polite">
+              <p className="mt-1 text-[14px] text-muted tabular-nums" aria-live="polite">
                 {t('verification.uploadingPct', 'Uploading… {{pct}}%', { pct: progress ?? 0 })}
               </p>
             </div>

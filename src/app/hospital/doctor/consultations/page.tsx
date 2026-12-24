@@ -40,8 +40,8 @@ const initials = (appointment: Appointment) =>
 const STATUS_TONE: Record<string, string> = {
   completed: 'bg-wash text-action',
   scheduled: 'bg-canvas text-ink',
-  cancelled: 'bg-accent-wash text-accent',
-  'no show': 'bg-accent-wash text-accent',
+  cancelled: 'bg-accent-wash text-alert',
+  'no show': 'bg-accent-wash text-alert',
 };
 
 export default function ConsultationsPage() {
@@ -83,9 +83,9 @@ export default function ConsultationsPage() {
   if (error) {
     return (
       <div className="rounded-tile border border-rule bg-tile p-6">
-        <p className="text-[13px] font-semibold text-ink">Consultations did not load.</p>
-        <p className="mt-1 text-[11.5px] text-muted">{error}</p>
-        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action">
+        <p className="text-[14px] font-semibold text-ink">Consultations did not load.</p>
+        <p className="mt-1 text-[14px] text-muted">{error}</p>
+        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action">
           Try again
         </button>
       </div>
@@ -97,7 +97,7 @@ export default function ConsultationsPage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-baseline gap-3">
           <h1 className="font-display text-[24px] tracking-[-0.02em] text-ink">Consultations</h1>
-          <span className="text-[11px] text-muted">
+          <span className="text-[12px] text-muted">
             {appointments.length} records · {appointments.filter((a) => human(a.status) === 'scheduled').length} scheduled
           </span>
         </div>
@@ -106,7 +106,7 @@ export default function ConsultationsPage() {
             <button
               key={key}
               onClick={() => setStatus(key)}
-              className={`rounded-full border px-2.5 py-1 text-[10px] capitalize ${
+              className={`rounded-full border px-2.5 py-1 text-[12px] capitalize ${
                 status === key ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted'
               }`}
             >
@@ -119,7 +119,7 @@ export default function ConsultationsPage() {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search patient…"
-              className="w-full rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[11.5px] text-ink placeholder:text-muted/70 sm:w-[180px]"
+              className="w-full rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[14px] text-ink placeholder:text-muted sm:w-[180px]"
             />
           </label>
         </div>
@@ -129,8 +129,8 @@ export default function ConsultationsPage() {
         {/* list */}
         <section className="col-span-12 flex flex-col rounded-tile border border-rule bg-tile lg:col-span-4">
           <div className="flex items-baseline justify-between border-b border-rule px-3 py-2.5">
-            <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">Visit list</p>
-            <span className="text-[10px] text-muted">{visible.length}</span>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Visit list</p>
+            <span className="text-[12px] text-muted">{visible.length}</span>
           </div>
 
           <div className="flex-1 overflow-y-auto">
@@ -141,7 +141,7 @@ export default function ConsultationsPage() {
                 ))}
               </div>
             ) : visible.length === 0 ? (
-              <p className="p-4 text-[11px] leading-relaxed text-muted">No consultations match this filter.</p>
+              <p className="p-4 text-[12px] leading-relaxed text-muted">No consultations match this filter.</p>
             ) : (
               visible.map((appointment) => {
                 const isActive = active?.id === appointment.id;
@@ -153,17 +153,17 @@ export default function ConsultationsPage() {
                       isActive ? 'bg-wash' : 'hover:bg-canvas'
                     }`}
                   >
-                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-tile text-[8.5px] font-semibold text-action ring-1 ring-rule">
+                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-tile text-[12px] font-semibold text-action ring-1 ring-rule">
                       {initials(appointment)}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[11.5px] font-semibold text-ink">{nameOf(appointment)}</span>
-                      <span className="block truncate text-[9.5px] text-muted">
+                      <span className="block truncate text-[14px] font-semibold text-ink">{nameOf(appointment)}</span>
+                      <span className="block truncate text-[12px] text-muted">
                         {new Date(appointment.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} ·{' '}
                         {appointment.reason ?? 'Consultation'}
                       </span>
                     </span>
-                    <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[8.5px] font-semibold ${STATUS_TONE[human(appointment.status)] ?? 'bg-canvas text-muted'}`}>
+                    <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[12px] font-semibold ${STATUS_TONE[human(appointment.status)] ?? 'bg-canvas text-muted'}`}>
                       {human(appointment.status)}
                     </span>
                   </button>
@@ -172,7 +172,7 @@ export default function ConsultationsPage() {
             )}
           </div>
 
-          <footer className="flex items-center justify-between border-t border-rule px-3 py-2 text-[10px] text-muted">
+          <footer className="flex items-center justify-between border-t border-rule px-3 py-2 text-[12px] text-muted">
             <span>All visits, newest first</span>
             <span>{visible.length} of {appointments.length}</span>
           </footer>
@@ -184,12 +184,12 @@ export default function ConsultationsPage() {
             <>
               <div className="flex flex-wrap items-start justify-between gap-2 border-b border-rule px-4 py-3">
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-wash text-[11px] font-semibold text-action">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-wash text-[12px] font-semibold text-action">
                     {initials(active)}
                   </span>
                   <div className="min-w-0">
                     <p className="truncate font-display text-[17px] leading-tight text-ink">{nameOf(active)}</p>
-                    <p className="text-[10.5px] text-muted">
+                    <p className="text-[12px] text-muted">
                       {[
                         active.patient?.mrn ? `MRN ${active.patient.mrn}` : `Ref ${active.id.slice(-6).toUpperCase()}`,
                         active.patient?.phone ?? null,
@@ -201,18 +201,18 @@ export default function ConsultationsPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className={`rounded-full px-2 py-0.5 text-[9px] font-semibold ${STATUS_TONE[human(active.status)] ?? 'bg-canvas text-muted'}`}>
+                  <span className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${STATUS_TONE[human(active.status)] ?? 'bg-canvas text-muted'}`}>
                     {human(active.status)}
                   </span>
                   {!['completed', 'cancelled'].includes(human(active.status)) && (
                     <Link
                       href={`/hospital/consultation/${active.id}`}
-                      className="inline-flex min-h-8 items-center rounded-control bg-action px-3 text-[11px] font-semibold text-white hover:bg-action-press"
+                      className="inline-flex min-h-8 items-center rounded-control bg-action px-3 text-[12px] font-semibold text-white hover:bg-action-press"
                     >
                       Open room and complete
                     </Link>
                   )}
-                  <Link href={`/hospital/doctor/patient/${active.patientId}`} className="text-[10.5px] font-semibold text-action">
+                  <Link href={`/hospital/doctor/patient/${active.patientId}`} className="text-[12px] font-semibold text-action">
                     Open patient record →
                   </Link>
                 </div>
@@ -242,11 +242,11 @@ export default function ConsultationsPage() {
 
                   <div className="border-t border-rule pt-3">
                     <div className="flex items-baseline justify-between">
-                      <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">Other visits with this patient</p>
-                      <span className="text-[10px] text-muted">{others.length}</span>
+                      <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Other visits with this patient</p>
+                      <span className="text-[12px] text-muted">{others.length}</span>
                     </div>
                     {others.length === 0 ? (
-                      <p className="mt-1 text-[11px] text-muted">This is the only visit on record with this patient.</p>
+                      <p className="mt-1 text-[12px] text-muted">This is the only visit on record with this patient.</p>
                     ) : (
                       <div className="mt-1.5 flex flex-col">
                         {others.map((visit) => (
@@ -256,12 +256,12 @@ export default function ConsultationsPage() {
                             className="flex items-baseline justify-between gap-2 border-b border-rule py-1.5 text-left last:border-b-0"
                           >
                             <span className="min-w-0">
-                              <span className="block truncate text-[11px] text-ink">{visit.reason ?? 'Consultation'}</span>
-                              <span className="block text-[9.5px] text-muted">
+                              <span className="block truncate text-[12px] text-ink">{visit.reason ?? 'Consultation'}</span>
+                              <span className="block text-[12px] text-muted">
                                 {new Date(visit.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                               </span>
                             </span>
-                            <span className="shrink-0 text-[9px] text-muted">{human(visit.status)}</span>
+                            <span className="shrink-0 text-[12px] text-muted">{human(visit.status)}</span>
                           </button>
                         ))}
                       </div>
@@ -270,14 +270,14 @@ export default function ConsultationsPage() {
                 </div>
               </div>
 
-              <footer className="flex items-center justify-between border-t border-rule px-4 py-2 text-[10px] text-muted">
+              <footer className="flex items-center justify-between border-t border-rule px-4 py-2 text-[12px] text-muted">
                 <span>Recorded by Dr. {[active.doctor?.firstName, active.doctor?.lastName].filter(Boolean).join(' ') || 'not recorded'}</span>
                 <span>Ref {active.id.slice(-8).toUpperCase()}</span>
               </footer>
             </>
           ) : (
             <div className="grid flex-1 place-items-center p-8">
-              <p className="max-w-[46ch] text-center text-[11.5px] leading-relaxed text-muted">
+              <p className="max-w-[46ch] text-center text-[14px] leading-relaxed text-muted">
                 Select a visit on the left to read its reason, diagnosis and plan. Consultations are written by the clinician who
                 closes them.
               </p>
@@ -292,8 +292,8 @@ export default function ConsultationsPage() {
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</p>
-      <p className="mt-0.5 truncate text-[11.5px] font-semibold text-ink">{value}</p>
+      <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</p>
+      <p className="mt-0.5 truncate text-[14px] font-semibold text-ink">{value}</p>
     </div>
   );
 }
@@ -301,8 +301,8 @@ function Fact({ label, value }: { label: string; value: string }) {
 function Block({ label, value, fallback }: { label: string; value?: string | null; fallback: string }) {
   return (
     <section>
-      <p className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</p>
-      <p className={`mt-1 text-[11.5px] leading-relaxed ${value ? 'text-ink' : 'text-muted italic'}`}>{value ?? fallback}</p>
+      <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</p>
+      <p className={`mt-1 text-[14px] leading-relaxed ${value ? 'text-ink' : 'text-muted italic'}`}>{value ?? fallback}</p>
     </section>
   );
 }

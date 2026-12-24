@@ -140,7 +140,7 @@ export default function AppSidebar({
   };
   const hideTip = () => setTip(null);
 
-  const rowBase = `relative flex min-h-[44px] w-full items-center gap-3 rounded-control px-3 text-[13px] transition-colors duration-[120ms] lg:min-h-[40px] ${ring}`;
+  const rowBase = `relative flex min-h-[44px] w-full items-center gap-3 rounded-control px-3 text-[14px] transition-colors duration-[120ms] lg:min-h-[40px] ${ring}`;
   const rowRail = collapsed ? 'lg:justify-center lg:px-0' : '';
   const hideWhenRail = collapsed ? 'lg:hidden' : '';
 
@@ -177,7 +177,7 @@ export default function AppSidebar({
             <BrandMark plate className="h-8 w-8 shrink-0 rounded-[8px]" />
             <span className={`min-w-0 leading-none ${hideWhenRail}`}>
               <span className="block truncate font-display text-[17px] tracking-[-0.01em] text-ink">E-Vuze</span>
-              <span className="mt-1 block truncate text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">
+              <span className="mt-1 block truncate text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
                 {portalLabel}
               </span>
             </span>
@@ -198,7 +198,7 @@ export default function AppSidebar({
             <div key={group.title ?? gi} className={gi === 0 ? '' : 'mt-4'}>
               {group.title && (
                 <p
-                  className={`px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted ${hideWhenRail}`}
+                  className={`px-3 pb-1.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted ${hideWhenRail}`}
                 >
                   {group.title}
                 </p>
@@ -226,7 +226,7 @@ export default function AppSidebar({
                         <span className={`min-w-0 flex-1 truncate ${hideWhenRail}`}>{label}</span>
                         {badge !== undefined && badge !== '' && (
                           <span
-                            className={`ml-auto shrink-0 rounded-full bg-accent-wash px-1.5 text-[12px] font-semibold leading-[18px] text-alert ${hideWhenRail}`}
+                            className={`ml-auto shrink-0 rounded-full bg-accent-wash px-1.5 text-[14px] font-semibold leading-[18px] text-alert ${hideWhenRail}`}
                           >
                             {badge}
                           </span>
@@ -266,14 +266,14 @@ export default function AppSidebar({
 
           <div className={`flex items-center gap-2.5 px-1.5 py-1.5 ${collapsed ? 'lg:flex-col lg:px-0' : ''}`}>
             <span
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-wash text-[11px] font-semibold text-action"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-wash text-[12px] font-semibold text-action"
               aria-hidden
             >
               {initialsOf(identity.name, identity.initials)}
             </span>
             <div className={`min-w-0 flex-1 ${hideWhenRail}`}>
-              <p className="truncate text-[12.5px] font-semibold leading-tight text-ink">{identity.name}</p>
-              {identity.subtitle && <p className="truncate text-[11px] leading-tight text-muted">{identity.subtitle}</p>}
+              <p className="truncate text-[14px] font-semibold leading-tight text-ink">{identity.name}</p>
+              {identity.subtitle && <p className="truncate text-[12px] leading-tight text-muted">{identity.subtitle}</p>}
             </div>
             <button
               type="button"
@@ -296,7 +296,7 @@ export default function AppSidebar({
         <span
           role="tooltip"
           style={{ top: tip.top }}
-          className="pointer-events-none fixed left-[72px] z-[60] hidden -translate-y-1/2 whitespace-nowrap rounded-control bg-ink px-2.5 py-1.5 text-[12px] text-canvas shadow-lg lg:block"
+          className="pointer-events-none fixed left-[72px] z-[60] hidden -translate-y-1/2 whitespace-nowrap rounded-control bg-ink px-2.5 py-1.5 text-[14px] text-canvas shadow-lg lg:block"
         >
           {tip.label}
         </span>

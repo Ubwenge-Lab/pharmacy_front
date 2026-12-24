@@ -97,9 +97,9 @@ interface EditableItem {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  PENDING: 'bg-accent-wash text-accent',
+  PENDING: 'bg-accent-wash text-alert',
   APPROVED: 'bg-wash text-action',
-  REJECTED: 'bg-accent-wash text-accent',
+  REJECTED: 'bg-accent-wash text-alert',
   DISPENSED: 'bg-wash text-action',
 };
 
@@ -107,7 +107,7 @@ const AI_COLORS: Record<string, string> = {
   PENDING: 'bg-canvas text-muted',
   PROCESSING: 'bg-wash text-action',
   COMPLETED: 'bg-wash text-action',
-  FAILED: 'bg-accent-wash text-accent',
+  FAILED: 'bg-accent-wash text-alert',
 };
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -271,14 +271,14 @@ export default function PrescriptionQueuePage() {
   </span>
   </div>
   {selected.aiProcessingError && (
-  <p className="text-xs text-accent mt-2">AI error: {selected.aiProcessingError}</p>
+  <p className="text-xs text-alert mt-2">AI error: {selected.aiProcessingError}</p>
   )}
   {selected.notes && (
   <p className="text-sm text-muted mt-2 italic">"{selected.notes}"</p>
   )}
   {selected.status === 'REJECTED' && (
   <div className="mt-3 rounded-control border border-rule bg-accent-wash p-3" data-testid="rejection-banner">
-  <p className="text-xs font-semibold text-accent">{t('rxReview.rejectedReason')}</p>
+  <p className="text-xs font-semibold text-alert">{t('rxReview.rejectedReason')}</p>
   <p className="mt-1 text-sm text-ink">{selected.rejectionReason?.trim() || t('rxReview.noReason')}</p>
   {selected.reviewedAt && (
   <p className="mt-1 text-xs text-muted">{t('rxReview.rejectedOn', { date: new Date(selected.reviewedAt).toLocaleString() })}</p>
@@ -303,7 +303,7 @@ export default function PrescriptionQueuePage() {
   <div className="bg-tile rounded-tile border border-rule p-5">
   <div className="flex items-center justify-between mb-3">
   <h2 className="font-semibold text-ink">
-  Medications {selected.aiProcessingStatus === 'FAILED' && <span className="text-xs text-accent font-normal">(AI failed — enter manually)</span>}
+  Medications {selected.aiProcessingStatus === 'FAILED' && <span className="text-xs text-alert font-normal">(AI failed — enter manually)</span>}
   </h2>
   <button onClick={addRow} className="text-xs font-medium text-action flex items-center gap-1">
   <PlusIcon className="w-4 h-4" /> Add line
@@ -344,7 +344,7 @@ export default function PrescriptionQueuePage() {
   onChange={(e) => updateEditable(idx, { quantity: Math.max(1, parseInt(e.target.value) || 1) })}
   className="col-span-1 px-2 py-2 rounded-control border border-rule bg-canvas text-sm text-center"
   />
-  <button onClick={() => removeRow(idx)} className="col-span-1 text-accent hover:text-accent p-1">
+  <button onClick={() => removeRow(idx)} className="col-span-1 text-alert hover:text-alert p-1">
   <TrashIcon className="w-4 h-4" />
   </button>
   </div>
@@ -382,7 +382,7 @@ export default function PrescriptionQueuePage() {
   <button
   onClick={startReject}
   disabled={saving}
-  className="min-h-10 rounded-control border border-accent px-4 text-sm font-semibold text-accent hover:bg-accent-wash disabled:opacity-50"
+  className="min-h-10 rounded-control border border-accent px-4 text-sm font-semibold text-alert hover:bg-accent-wash disabled:opacity-50"
   >
   {t('rxReview.reject')}
   </button>
@@ -405,8 +405,8 @@ export default function PrescriptionQueuePage() {
   <span>{t('rxReview.reasonHint')}</span>
   <span>{reason.length}/{REASON_MAX}</span>
   </div>
-  {reasonError && <p role="alert" className="text-xs text-accent">{reasonError}</p>}
-  {rejectError && <p role="alert" className="text-sm text-accent">{rejectError}</p>}
+  {reasonError && <p role="alert" className="text-xs text-alert">{reasonError}</p>}
+  {rejectError && <p role="alert" className="text-sm text-alert">{rejectError}</p>}
   <div className="flex gap-2 pt-1">
   <button onClick={continueReject} className="min-h-10 rounded-control bg-accent px-4 text-sm font-semibold text-white hover:opacity-90">
   {t('rxReview.continue')}
@@ -458,7 +458,7 @@ export default function PrescriptionQueuePage() {
   role="tab"
   aria-selected={statusFilter === s}
   onClick={() => setStatusFilter(s)}
-  className={`min-h-8 rounded-full px-3 text-[11px] font-semibold transition-colors ${statusFilter === s ? 'bg-wash text-action' : 'border border-rule bg-tile text-muted hover:text-ink'}`}
+  className={`min-h-8 rounded-full px-3 text-[12px] font-semibold transition-colors ${statusFilter === s ? 'bg-wash text-action' : 'border border-rule bg-tile text-muted hover:text-ink'}`}
   >
   {s === 'REJECTED' ? t('rxReview.filterRejected') : s ? s.charAt(0) + s.slice(1).toLowerCase() : 'All'}
   </button>
@@ -472,7 +472,7 @@ export default function PrescriptionQueuePage() {
   ) : items.length === 0 ? (
   <div className="rounded-tile border border-rule bg-tile py-12 text-center text-muted">
   <XCircleIcon className="mx-auto mb-2 h-7 w-7" />
-  <p className="text-[12px]">No prescriptions in the queue.</p>
+  <p className="text-[14px]">No prescriptions in the queue.</p>
   <Link href="/branch/prescription-upload" className="text-action text-sm hover:underline inline-block mt-2">
   Upload a prescription →
   </Link>
@@ -504,10 +504,10 @@ export default function PrescriptionQueuePage() {
   </span>
   </div>
   <div className="mt-2 flex items-center gap-2">
-  <DocumentTextIcon className="w-4 h-4 text-muted/60" />
+  <DocumentTextIcon className="w-4 h-4 text-muted" />
   <span className="text-xs text-muted truncate">{item.fileName}</span>
   {item.status === 'REJECTED' && item.rejectionReason && (
-  <span className="text-xs text-accent truncate">{item.rejectionReason}</span>
+  <span className="text-xs text-alert truncate">{item.rejectionReason}</span>
   )}
   {item.prescriptionMedications.length > 0 && (
   <span className="text-xs text-action ml-auto">

@@ -107,7 +107,7 @@ export default function ReceptionistProfilePage() {
       <Panel className="p-4">
         {error ? (
           <div className="py-6 text-center">
-            <p className="text-[11.5px] text-ink">{error}</p>
+            <p className="text-[14px] text-ink">{error}</p>
             <button onClick={load} className={`${btnGhost} mt-2`}>Try again</button>
           </div>
         ) : loading ? (
@@ -136,7 +136,7 @@ export default function ReceptionistProfilePage() {
               <div className="sm:col-span-2">
                 <label htmlFor="rp-email" className={label}>Email address</label>
                 <input id="rp-email" value={profile.email ?? ''} disabled placeholder={NOT_RECORDED} className={`${field} disabled:cursor-not-allowed disabled:bg-canvas`} />
-                <p className="mt-1 text-[10px] text-muted">Your sign-in email cannot be changed here.</p>
+                <p className="mt-1 text-[12px] text-muted">Your sign-in email cannot be changed here.</p>
               </div>
             </div>
             {editing && (

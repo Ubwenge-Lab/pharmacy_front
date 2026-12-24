@@ -86,7 +86,7 @@ export default function SystemAdminDashboard() {
 
   const stats = [
   { name: 'System Uptime', value: systemStats ? formatUptime(systemStats.systemUptime) : '...', icon: ServerStackIcon, color: 'text-action', bg: 'bg-wash' },
-  { name: 'Active Errors (Sentry)', value: systemStats?.activeErrors ?? '...', icon: CodeBracketSquareIcon, color: 'text-accent', bg: 'bg-accent-wash' },
+  { name: 'Active Errors (Sentry)', value: systemStats?.activeErrors ?? '...', icon: CodeBracketSquareIcon, color: 'text-alert', bg: 'bg-accent-wash' },
   { name: 'Audit Logs Today', value: systemStats?.auditLogsToday ?? '...', icon: ShieldCheckIcon, color: 'text-action', bg: 'bg-wash' },
   ];
 

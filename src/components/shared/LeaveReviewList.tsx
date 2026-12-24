@@ -84,8 +84,8 @@ export default function LeaveReviewList({ requests, onChanged, showBranch }: Lea
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[12.5px] font-semibold text-ink">{requesterDisplayName(req)}</span>
-                  <span className="text-[10.5px] text-muted">{req.requesterRole.replace(/_/g, ' ').toLowerCase()}</span>
+                  <span className="text-[14px] font-semibold text-ink">{requesterDisplayName(req)}</span>
+                  <span className="text-[12px] text-muted">{req.requesterRole.replace(/_/g, ' ').toLowerCase()}</span>
                   {showBranch && req.branch && <Tag>{req.branch.name}</Tag>}
                   <Tag
                     tone={
@@ -102,7 +102,7 @@ export default function LeaveReviewList({ requests, onChanged, showBranch }: Lea
                   </Tag>
                 </div>
 
-                <p className="text-[11.5px] text-muted">
+                <p className="text-[14px] text-muted">
                   {req.leaveType.replace(/_/g, ' ').toLowerCase()} · {formatDate(req.startDate)} →{' '}
                   {formatDate(req.endDate)} ·{' '}
                   <span className="font-semibold text-ink">
@@ -110,10 +110,10 @@ export default function LeaveReviewList({ requests, onChanged, showBranch }: Lea
                   </span>
                 </p>
 
-                {req.reason && <p className="text-[12px] leading-relaxed text-ink/90">{req.reason}</p>}
+                {req.reason && <p className="text-[14px] leading-relaxed text-ink/90">{req.reason}</p>}
 
                 {req.status === 'REJECTED' && req.rejectionReason && (
-                  <p className="text-[11px] text-accent">
+                  <p className="text-[12px] text-alert">
                     {t('leave.rejectionReason', 'Reason given')}: {req.rejectionReason}
                   </p>
                 )}
@@ -143,7 +143,7 @@ export default function LeaveReviewList({ requests, onChanged, showBranch }: Lea
 
             {rejectingId === req.id && (
               <div className="mt-2.5 border-t border-rule pt-2.5">
-                <label htmlFor={`reject-${req.id}`} className="text-[11px] font-semibold text-ink">
+                <label htmlFor={`reject-${req.id}`} className="text-[12px] font-semibold text-ink">
                   {t('leave.rejectionReason', 'Reason for rejection')}
                 </label>
                 <textarea
@@ -152,7 +152,7 @@ export default function LeaveReviewList({ requests, onChanged, showBranch }: Lea
                   onChange={(e) => setRejectReason(e.target.value)}
                   rows={2}
                   placeholder={t('checkout2.rejectReasonPlaceholder', 'Explain why, so the requester understands.')}
-                  className="mt-1 w-full resize-none rounded-control border border-rule-strong bg-tile px-2.5 py-2 text-[12px] text-ink placeholder:text-muted/70 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
+                  className="mt-1 w-full resize-none rounded-control border border-rule-strong bg-tile px-2.5 py-2 text-[14px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
                 />
                 <div className="mt-1.5 flex justify-end gap-1.5">
                   <Button

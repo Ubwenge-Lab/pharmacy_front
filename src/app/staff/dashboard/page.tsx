@@ -157,9 +157,9 @@ export default function StaffDashboardPage() {
   if (error) {
     return (
       <div className="rounded-tile border border-rule bg-tile p-6">
-        <p className="text-[13px] font-semibold text-ink">The counter view did not load.</p>
-        <p className="mt-1 text-[11.5px] text-muted">{error}</p>
-        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action">
+        <p className="text-[14px] font-semibold text-ink">The counter view did not load.</p>
+        <p className="mt-1 text-[14px] text-muted">{error}</p>
+        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action">
           Try again
         </button>
       </div>
@@ -191,10 +191,10 @@ export default function StaffDashboardPage() {
       <PagingNote kind="orders" loaded={data?.orders.length ?? 0} total={data?.total ?? 0} hasMore={more} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <span className="rounded-control border border-rule px-2.5 py-1.5 text-[11px] text-muted">{branchName}</span>
+          <span className="rounded-control border border-rule px-2.5 py-1.5 text-[12px] text-muted">{branchName}</span>
           <Link
             href="/staff/orders"
-            className="flex items-center gap-1 rounded-control bg-action px-3 py-1.5 text-[11.5px] font-semibold text-white"
+            className="flex items-center gap-1 rounded-control bg-action px-3 py-1.5 text-[14px] font-semibold text-white"
           >
             Open queue <ArrowRightIcon className="h-3 w-3" aria-hidden />
           </Link>
@@ -203,7 +203,7 @@ export default function StaffDashboardPage() {
 
       <div className="grid grid-cols-12 gap-3">
         <section className="col-span-12 rounded-tile border border-rule bg-tile p-5 lg:col-span-7">
-          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
             {pharmacyName && !branchName.toLowerCase().includes(pharmacyName.toLowerCase())
               ? `${pharmacyName} · ${branchName}`
               : branchName}
@@ -211,7 +211,7 @@ export default function StaffDashboardPage() {
           <h2 className="mt-2 font-display text-[30px] leading-[1.15] tracking-[-0.02em] text-ink">
             Good {partOfDay}, <span className="italic">{firstName}.</span>
           </h2>
-          <p className="mt-2 max-w-[52ch] text-[12.5px] leading-relaxed text-muted">
+          <p className="mt-2 max-w-[52ch] text-[14px] leading-relaxed text-muted">
             {queue.length > 0
               ? `${queueN} ${queue.length === 1 && !more ? 'order is' : 'orders are'} waiting at the counter${
                   oldest ? `, the oldest for ${ageLabel(oldestMinutes)}` : ''
@@ -228,19 +228,19 @@ export default function StaffDashboardPage() {
 
         <section className="col-span-12 rounded-tile border border-rule bg-tile p-5 lg:col-span-5">
           <div className="flex items-start justify-between">
-            <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">Handled today</p>
-            <span className="rounded-full bg-wash px-2 py-0.5 text-[10px] font-semibold text-action">{queueN} open</span>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Handled today</p>
+            <span className="rounded-full bg-wash px-2 py-0.5 text-[12px] font-semibold text-action">{queueN} open</span>
           </div>
           <div className="mt-2 flex items-end justify-between gap-4">
             <div>
               <p className="font-display text-[36px] leading-none tracking-[-0.02em] tabular-nums text-ink">{countLabel(handledToday, more)}</p>
-              <p className="mt-1 text-[11px] text-muted">orders settled today</p>
+              <p className="mt-1 text-[12px] text-muted">orders settled today</p>
             </div>
             <div className="text-right">
               <p className="font-display text-[22px] leading-none tabular-nums text-ink">
                 {oldest ? ageLabel(oldestMinutes) : '—'}
               </p>
-              <p className="mt-1 text-[10px] text-muted">oldest waiting</p>
+              <p className="mt-1 text-[12px] text-muted">oldest waiting</p>
             </div>
           </div>
           <div className="mt-4 grid grid-cols-3 gap-2 border-t border-rule pt-3">
@@ -255,21 +255,21 @@ export default function StaffDashboardPage() {
         <section className="col-span-12 overflow-hidden rounded-tile border border-rule bg-tile lg:col-span-7">
           <div className="flex items-baseline justify-between border-b border-rule px-4 py-3">
             <div className="flex flex-wrap items-baseline gap-2">
-              <span className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">To dispense</span>
-              <span className="text-[11px] text-muted">
+              <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">To dispense</span>
+              <span className="text-[12px] text-muted">
                 {queueN} open · {formatCurrency(queue.reduce((s, o) => s + Number(o.total ?? 0), 0))}{more ? '+' : ''}
               </span>
             </div>
-            <Link href="/staff/orders" className="flex items-center gap-1 text-[11.5px] font-semibold text-action">
+            <Link href="/staff/orders" className="flex items-center gap-1 text-[14px] font-semibold text-action">
               View all <ArrowRightIcon className="h-3 w-3" aria-hidden />
             </Link>
           </div>
 
           {queue.length === 0 ? (
             <div className="p-8 text-center">
-              <ClipboardDocumentListIcon className="mx-auto h-7 w-7 text-muted/60" aria-hidden />
-              <p className="mt-2 text-[13px] font-semibold text-ink">Nothing waiting at the counter.</p>
-              <p className="mx-auto mt-1 max-w-[40ch] text-[11.5px] leading-relaxed text-muted">
+              <ClipboardDocumentListIcon className="mx-auto h-7 w-7 text-muted" aria-hidden />
+              <p className="mt-2 text-[14px] font-semibold text-ink">Nothing waiting at the counter.</p>
+              <p className="mx-auto mt-1 max-w-[40ch] text-[14px] leading-relaxed text-muted">
                 Orders appear here as soon as a patient checks out, and stay until they are dispensed.
               </p>
             </div>
@@ -287,13 +287,13 @@ export default function StaffDashboardPage() {
                 {queue.slice(0, 8).map((o) => (
                   <tr key={o.id}>
                     <Td>
-                      <span className="whitespace-nowrap font-display text-[12px] text-muted">#{shortRef(o)}</span>
+                      <span className="whitespace-nowrap font-display text-[14px] text-muted">#{shortRef(o)}</span>
                     </Td>
                     <Td>
-                      <span className="block text-[12px] font-semibold text-ink">
+                      <span className="block text-[14px] font-semibold text-ink">
                         {[o.patient?.firstName, o.patient?.lastName].filter(Boolean).join(' ') || 'Patient not attached'}
                       </span>
-                      <span className="block text-[10.5px] text-muted">
+                      <span className="block text-[12px] text-muted">
                         {human(o.status)} ·{' '}
                         {o.paymentMethod ? METHOD_LABEL[o.paymentMethod] ?? human(o.paymentMethod) : 'no method'}
                       </span>
@@ -314,15 +314,15 @@ export default function StaffDashboardPage() {
         <div className="col-span-12 flex flex-col gap-3 lg:col-span-5">
           <section className="rounded-tile border border-action bg-action p-4 text-white">
             <div className="flex items-center justify-between">
-              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55">Next to dispense</p>
-              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55">{queueN} open</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-white/75">Next to dispense</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-white/75">{queueN} open</p>
             </div>
             {oldest ? (
               <>
                 <p className="mt-2 font-display text-[22px] leading-tight">
                   {[oldest.patient?.firstName, oldest.patient?.lastName].filter(Boolean).join(' ') || 'Patient not attached'}
                 </p>
-                <p className="mt-0.5 text-[11.5px] text-white/75">
+                <p className="mt-0.5 text-[14px] text-white/75">
                   #{shortRef(oldest)} ·{' '}
                   {oldest.paymentMethod ? METHOD_LABEL[oldest.paymentMethod] ?? human(oldest.paymentMethod) : 'no method'} ·{' '}
                   {human(oldest.status)}
@@ -334,13 +334,13 @@ export default function StaffDashboardPage() {
                 </div>
                 <Link
                   href="/staff/orders"
-                  className="mt-3 block rounded-control bg-tile px-3 py-2 text-center text-[12px] font-semibold text-action"
+                  className="mt-3 block rounded-control bg-tile px-3 py-2 text-center text-[14px] font-semibold text-action"
                 >
                   Open order
                 </Link>
               </>
             ) : (
-              <p className="mt-3 text-[12.5px] leading-relaxed text-white/80">
+              <p className="mt-3 text-[14px] leading-relaxed text-white/80">
                 Nothing waiting. The next order will appear here.
               </p>
             )}
@@ -348,15 +348,15 @@ export default function StaffDashboardPage() {
 
           <section className="rounded-tile border border-rule bg-tile p-4">
             <div className="flex items-baseline justify-between">
-              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">Queue by state</p>
-              <p className="text-[10.5px] text-muted">{data?.total ?? data?.orders?.length ?? 0} orders</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Queue by state</p>
+              <p className="text-[12px] text-muted">{data?.total ?? data?.orders?.length ?? 0} orders</p>
             </div>
             {statusSplit.length === 0 ? (
-              <p className="mt-2 text-[11.5px] text-muted">No orders recorded.</p>
+              <p className="mt-2 text-[14px] text-muted">No orders recorded.</p>
             ) : (
               <div className="mt-2.5 flex flex-col gap-1.5">
                 {statusSplit.map(([status, count]) => (
-                  <div key={status} className="flex items-center justify-between text-[11px]">
+                  <div key={status} className="flex items-center justify-between text-[12px]">
                     <span className="text-muted">{human(status)}</span>
                     <span className="tabular-nums text-ink">
                       <b className="font-semibold">{countLabel(count, more)}</b>
@@ -369,9 +369,9 @@ export default function StaffDashboardPage() {
 
           <section className="rounded-tile border border-rule bg-tile p-4">
             <div className="flex items-center justify-between">
-              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">My shift</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">My shift</p>
               <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${
                   onShift ? 'bg-wash text-action' : 'bg-canvas text-muted'
                 }`}
               >
@@ -380,7 +380,7 @@ export default function StaffDashboardPage() {
             </div>
 
             {attendance ? (
-              <div className="mt-2.5 flex items-start gap-2 text-[11.5px] text-muted">
+              <div className="mt-2.5 flex items-start gap-2 text-[14px] text-muted">
                 <ClockIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
                 <p>
                   Clocked in at <b className="font-semibold text-ink">{clockedInAt ?? '—'}</b>
@@ -394,7 +394,7 @@ export default function StaffDashboardPage() {
                 </p>
               </div>
             ) : (
-              <p className="mt-2.5 text-[11.5px] leading-relaxed text-muted">
+              <p className="mt-2.5 text-[14px] leading-relaxed text-muted">
                 No attendance record today. Clock in to start the shift.
               </p>
             )}
@@ -403,14 +403,14 @@ export default function StaffDashboardPage() {
               <button
                 onClick={() => act('in')}
                 disabled={actionLoading || onShift}
-                className="flex-1 rounded-control bg-action px-3 py-1.5 text-[11.5px] font-semibold text-white disabled:opacity-40"
+                className="flex-1 rounded-control bg-action px-3 py-1.5 text-[14px] font-semibold text-white disabled:opacity-40"
               >
                 {t('staff.clockIn')}
               </button>
               <button
                 onClick={() => act('out')}
                 disabled={actionLoading || !canClockOut}
-                className="flex-1 rounded-control border border-rule px-3 py-1.5 text-[11.5px] font-semibold text-action disabled:opacity-40"
+                className="flex-1 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action disabled:opacity-40"
               >
                 {t('staff.clockOut')}
               </button>
@@ -419,7 +419,7 @@ export default function StaffDashboardPage() {
         </div>
       </div>
 
-      <p className="text-[10px] text-muted">
+      <p className="text-[12px] text-muted">
         Handled today counts orders that reached a settled state today; it is not a target, and no target is assumed.
       </p>
     </div>
@@ -427,15 +427,15 @@ export default function StaffDashboardPage() {
 }
 
 function Chip({ children, tone }: { children: React.ReactNode; tone: 'ok' | 'al' | 'wt' }) {
-  const map = { ok: 'bg-wash text-action', al: 'bg-accent-wash text-accent', wt: 'bg-canvas text-muted' };
-  return <span className={`rounded-full px-2.5 py-1 text-[10.5px] font-semibold ${map[tone]}`}>{children}</span>;
+  const map = { ok: 'bg-wash text-action', al: 'bg-accent-wash text-alert', wt: 'bg-canvas text-muted' };
+  return <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${map[tone]}`}>{children}</span>;
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
       <p className="truncate font-display text-[16px] leading-none tabular-nums text-ink">{value}</p>
-      <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
+      <p className="mt-1 text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
     </div>
   );
 }
@@ -443,8 +443,8 @@ function Metric({ label, value }: { label: string; value: string }) {
 function Cell({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-white/50">{label}</p>
-      <p className="mt-0.5 truncate text-[12px] font-semibold tabular-nums">{value}</p>
+      <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-white/75">{label}</p>
+      <p className="mt-0.5 truncate text-[14px] font-semibold tabular-nums">{value}</p>
     </div>
   );
 }
@@ -453,7 +453,7 @@ function Th({ children, right, w }: { children: React.ReactNode; right?: boolean
   return (
     <th
       style={{ width: w }}
-      className={`bg-[#FAF6EE] px-4 py-2 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted ${
+      className={`bg-[#FAF6EE] px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.1em] text-muted ${
         right ? 'text-right' : 'text-left'
       }`}
     >
@@ -465,7 +465,7 @@ function Th({ children, right, w }: { children: React.ReactNode; right?: boolean
 function Td({ children, right, muted }: { children: React.ReactNode; right?: boolean; muted?: boolean }) {
   return (
     <td
-      className={`border-t border-[#F3EEE3] px-4 py-2.5 ${right ? 'text-right' : ''} ${muted ? 'text-[12px] text-muted' : ''}`}
+      className={`border-t border-[#F3EEE3] px-4 py-2.5 ${right ? 'text-right' : ''} ${muted ? 'text-[14px] text-muted' : ''}`}
     >
       {children}
     </td>

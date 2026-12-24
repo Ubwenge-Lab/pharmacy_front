@@ -77,8 +77,8 @@ export default function StaffAttendancePage() {
       {records.length === 0 ? (
         <Panel className="p-8 text-center">
           <ClockIcon className="mx-auto mb-3 h-8 w-8 text-muted" aria-hidden />
-          <p className="text-[12.5px] font-semibold text-ink">{t('attendance.noRecordsYet', 'No attendance records yet')}</p>
-          <p className="mt-1 text-[11px] text-muted">{t('attendance.firstShiftMessage', 'Your records will appear here after your first shift.')}</p>
+          <p className="text-[14px] font-semibold text-ink">{t('attendance.noRecordsYet', 'No attendance records yet')}</p>
+          <p className="mt-1 text-[12px] text-muted">{t('attendance.firstShiftMessage', 'Your records will appear here after your first shift.')}</p>
         </Panel>
       ) : (
         <Panel className="overflow-hidden p-0">
@@ -86,31 +86,31 @@ export default function StaffAttendancePage() {
             {records.map((record) => (
               <div key={record.id} className="px-4 py-3">
                 <div className="mb-1.5 flex flex-wrap items-center gap-2">
-                  <p className="text-[12.5px] font-semibold text-ink">{formatDate(record.clockInTime)}</p>
+                  <p className="text-[14px] font-semibold text-ink">{formatDate(record.clockInTime)}</p>
                   <StatusBadge status={record.status} label={t(STATUS_KEYS[record.status] || 'attendance.statusPending')} />
                 </div>
-                <div className="flex flex-wrap gap-x-6 gap-y-1 text-[11.5px] text-muted">
+                <div className="flex flex-wrap gap-x-6 gap-y-1 text-[14px] text-muted">
                   <div>
-                    <span className="text-[9.5px] uppercase tracking-[0.1em]">{t('attendance.in', 'In')}</span>{' '}
+                    <span className="text-[12px] uppercase tracking-[0.1em]">{t('attendance.in', 'In')}</span>{' '}
                     <span className="tabular-nums text-ink">{formatTime(record.clockInTime)}</span>
-                    {record.clockInApprover && <span className="ml-1 text-[10px] text-action">{record.clockInApprover.firstName}</span>}
+                    {record.clockInApprover && <span className="ml-1 text-[12px] text-action">{record.clockInApprover.firstName}</span>}
                   </div>
                   {record.clockOutTime && (
                     <div>
-                      <span className="text-[9.5px] uppercase tracking-[0.1em]">{t('attendance.out', 'Out')}</span>{' '}
+                      <span className="text-[12px] uppercase tracking-[0.1em]">{t('attendance.out', 'Out')}</span>{' '}
                       <span className="tabular-nums text-ink">{formatTime(record.clockOutTime)}</span>
-                      {record.clockOutApprover && <span className="ml-1 text-[10px] text-action">{record.clockOutApprover.firstName}</span>}
+                      {record.clockOutApprover && <span className="ml-1 text-[12px] text-action">{record.clockOutApprover.firstName}</span>}
                     </div>
                   )}
                   {record.totalHours ? <div className="font-semibold tabular-nums text-ink">{record.totalHours.toFixed(1)}h</div> : null}
                 </div>
                 {record.rejectionReason && (
-                  <p className="mt-1 text-[10.5px] text-accent">{t('attendance.rejectionLabel', 'Reason:')} {record.rejectionReason}</p>
+                  <p className="mt-1 text-[12px] text-alert">{t('attendance.rejectionLabel', 'Reason:')} {record.rejectionReason}</p>
                 )}
               </div>
             ))}
           </div>
-          <p className="border-t border-rule px-4 py-2 text-[9.5px] tabular-nums text-muted">End of records - {records.length} of {records.length}</p>
+          <p className="border-t border-rule px-4 py-2 text-[12px] tabular-nums text-muted">End of records - {records.length} of {records.length}</p>
         </Panel>
       )}
     </div>

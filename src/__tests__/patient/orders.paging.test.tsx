@@ -67,7 +67,8 @@ describe('patient dashboard counters', () => {
       .mockResolvedValueOnce({ data: orders(0, 200, 'PENDING'), headers: { 'x-total-count': '260', 'x-next-cursor': 'c1' } })
       .mockResolvedValueOnce({ data: orders(200, 60, 'DELIVERED'), headers: { 'x-total-count': '260' } });
     render(<PatientDashboard />);
-    await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(2));
+    // 2 order pages, then the next-appointment lookup
+    await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(3));
     await waitFor(() => expect(screen.getByText('200 orders are moving', { exact: false })).toBeInTheDocument());
     expect(mockGet.mock.calls[1]).toEqual(['/orders/my-orders', { params: { limit: 200, cursor: 'c1' } }]);
     expect(screen.getByText('60')).toBeInTheDocument(); // Completed fact
@@ -79,6 +80,6 @@ describe('patient dashboard counters', () => {
     mockGet.mockImplementation(async () => ({ data: orders(n * 200, 200, 'DELIVERED'), headers: { 'x-total-count': '9000', 'x-next-cursor': `more${++n}` } }));
     render(<PatientDashboard />);
     await waitFor(() => expect(screen.getByText('2000+')).toBeInTheDocument());
-    expect(mockGet).toHaveBeenCalledTimes(10);
+    expect(mockGet.mock.calls.filter((c) => c[0] === '/orders/my-orders')).toHaveLength(10);
   });
 });

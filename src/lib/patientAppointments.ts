@@ -172,3 +172,24 @@ export function unwrapList<T = unknown>(payload: unknown): T[] {
   }
   return [];
 }
+
+export type BookingStep = 1 | 2 | 3 | 4 | 5;
+
+/**
+ * Which of the four booking steps the person is on: 1 hospital, 2 doctor, 3 a time,
+ * 4 the reason. 5 means every step is filled in and the form is ready to send.
+ */
+export function bookingStep(v: { hospitalId: string; doctorId: string; slot: string; reason: string }): BookingStep {
+  if (!v.hospitalId) return 1;
+  if (!v.doctorId) return 2;
+  if (!v.slot) return 3;
+  if (!v.reason.trim()) return 4;
+  return 5;
+}
+
+/** Long human date for the booked confirmation, e.g. "Thu 14 Jan, 09:30". */
+export function bookedWhen(date: string, slot: string): string {
+  const d = new Date(`${date}T${slot}:00`);
+  if (Number.isNaN(d.getTime())) return `${date} ${slot}`;
+  return `${d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}, ${slot}`;
+}

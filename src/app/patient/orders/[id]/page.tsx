@@ -16,7 +16,7 @@ import toast from 'react-hot-toast';
 import { ArrowLeftIcon, MapPinIcon, PhoneIcon } from '@heroicons/react/24/outline';
 import PageHeader from '@/components/shell/PageHeader';
 import { paymentMethodLabel } from '@/lib/paymentLabel';
-import { Button, Panel, SuccessCheck } from '@/components/ui';
+import { Button, Panel, SuccessCheck, Tag } from '@/components/ui';
 
 const STATUS_LABEL_KEYS: Record<string, string> = {
   PENDING: 'orders2.statusPending',
@@ -158,7 +158,7 @@ export default function OrderDetailsPage() {
     return statusSteps.indexOf(order.status);
   };
 
-  const inputCls = 'min-h-[44px] w-full rounded-control border border-rule bg-tile px-3 py-2 text-[14px] text-ink placeholder:text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 sm:min-h-9';
+  const inputCls = 'min-h-[44px] w-full rounded-control border border-rule bg-tile px-3 py-2 text-[14px] text-ink placeholder:text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 ';
   const itemCount = (order.orderItems ?? []).reduce((n: number, i: any) => n + Number(i.quantity ?? 0), 0);
   const paid = order.paymentStatus === 'COMPLETED' || order.paymentStatus === 'PAID';
   const sectionLabel = 'text-[12px] font-semibold uppercase tracking-[0.14em] text-muted';
@@ -300,8 +300,21 @@ export default function OrderDetailsPage() {
               <span className="font-display text-[19px] tabular-nums text-action">{formatCurrency(Number(order.total ?? 0))}</span>
             </div>
           </div>
-          <p className="text-[12px] text-muted">{t('orders.paymentMethod', 'Method')}: {paymentMethodLabel(order.paymentMethod, t)}</p>
-          <p className="text-[12px] text-muted">{t('orders2.paymentStatus', 'Status')}: <span className={`font-semibold ${paid ? 'text-action' : 'text-alert'}`}>{t(PAYMENT_STATUS_KEYS[order.paymentStatus ?? ''] ?? order.paymentStatus ?? '')}</span></p>
+          <dl className="space-y-1.5 text-[14px]">
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-muted">{t('orders.paymentMethod', 'Method')}</dt>
+              <dd className="text-ink">{paymentMethodLabel(order.paymentMethod, t)}</dd>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-muted">{t('orders2.paymentStatus', 'Status')}</dt>
+              <dd>
+                <Tag tone={paid ? 'positive' : order.paymentStatus === 'FAILED' ? 'alert' : 'caution'}>
+                  <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${paid ? 'bg-action' : order.paymentStatus === 'FAILED' ? 'bg-alert' : 'bg-amber'}`} />
+                  {t(PAYMENT_STATUS_KEYS[order.paymentStatus ?? ''] ?? order.paymentStatus ?? 'orders2.paymentStatusPending')}
+                </Tag>
+              </dd>
+            </div>
+          </dl>
 
           {order.paymentStatus === 'PENDING' && order.status !== 'CANCELLED' && (
             <div className="space-y-2.5 border-t border-rule pt-3">
@@ -310,7 +323,7 @@ export default function OrderDetailsPage() {
                 <>
                   {['MTN_MOMO', 'AIRTEL_MONEY'].includes(order.paymentMethod) && (
                     <div>
-                      <label htmlFor="momo" className="mb-1 block text-[12px] font-semibold text-ink">{t('orders2.mobileMoneyNumber', 'Mobile money number')}</label>
+                      <label htmlFor="momo" className="mb-1 block text-[14px] font-semibold text-ink">{t('orders2.mobileMoneyNumber', 'Mobile money number')}</label>
                       <input id="momo" type="text" inputMode="tel" placeholder="078XXXXXXX" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} className={inputCls} />
                     </div>
                   )}
@@ -321,7 +334,7 @@ export default function OrderDetailsPage() {
               ) : (
                 <>
                   <div>
-                    <label htmlFor="otp" className="mb-1 block text-[12px] font-semibold text-ink">{t('orders2.enterOtp', 'Enter the code')}</label>
+                    <label htmlFor="otp" className="mb-1 block text-[14px] font-semibold text-ink">{t('orders2.enterOtp', 'Enter the code')}</label>
                     <input id="otp" type="text" inputMode="numeric" placeholder="123456" value={otp} onChange={(e) => setOtp(e.target.value)} className={inputCls} />
                   </div>
                   <Button onClick={handleVerifyOtp} disabled={processingPayment || !otp} className="w-full">

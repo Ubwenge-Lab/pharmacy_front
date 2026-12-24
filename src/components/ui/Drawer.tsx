@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { createPortal } from 'react-dom';
 import { cn } from './cn';
 import { isTopOverlay, popOverlay, pushOverlay } from './overlayStack';
 
@@ -44,11 +45,13 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, class
     };
   }, [open, onClose, overlayId]);
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
-  return (
+  // Portalled to <body>: a page block that is animating (transform) becomes the containing
+  // block for position:fixed, which pushed the panel under the sticky top bar on phones.
+  return createPortal(
     <div className="fixed inset-0 z-40 flex justify-end">
-      <div className="absolute inset-0 bg-[#0B1310]/40" onClick={onClose} aria-hidden />
+      <div className="ev-fade absolute inset-0 bg-[#0B1310]/40" onClick={onClose} aria-hidden />
       <aside
         ref={panel}
         role="dialog"
@@ -56,7 +59,7 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, class
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cn(
-          'relative flex h-full w-full max-w-[420px] flex-col border-l border-rule bg-tile outline-none',
+          'ev-slide-in relative flex h-full w-full max-w-[420px] flex-col border-l border-rule bg-tile outline-none',
           'shadow-[-24px_0_60px_-30px_rgba(11,19,16,0.45)]',
           className,
         )}
@@ -66,12 +69,12 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, class
             <h2 id={titleId} className="font-display truncate text-[16px] leading-tight text-ink">
               {title}
             </h2>
-            {subtitle && <p className="mt-0.5 truncate text-[12px] text-muted">{subtitle}</p>}
+            {subtitle && <p className="mt-0.5 text-[14px] text-muted">{subtitle}</p>}
           </div>
           <button
             onClick={onClose}
             aria-label="Close"
-            className="grid h-7 w-7 shrink-0 place-items-center rounded-control text-muted transition-colors hover:bg-canvas hover:text-ink"
+            className="-mr-2 -mt-1 grid h-11 w-11 shrink-0 place-items-center rounded-control text-muted transition-colors hover:bg-canvas hover:text-ink"
           >
             <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
               <path d="M5 5l10 10M15 5L5 15" strokeLinecap="round" />
@@ -81,6 +84,7 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, class
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">{children}</div>
         {footer && <footer className="border-t border-rule px-4 py-3">{footer}</footer>}
       </aside>
-    </div>
+    </div>,
+    document.body,
   );
 }

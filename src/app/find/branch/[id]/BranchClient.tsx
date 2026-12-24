@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeftIcon, MapPinIcon, PhoneIcon } from '@heroicons/react/24/outline';
 import GuestShell from '@/components/find/GuestShell';
-import { Button, Panel, Tag } from '@/components/ui';
+import { Button, EmptyState, Panel, Skeleton, Tag } from '@/components/ui';
 import { withNext } from '@/lib/safeNext';
 import { FindError, fetchPublicBranches, isAbort, mapsLink, type PublicBranch } from '@/lib/publicFind';
 
@@ -61,7 +61,17 @@ export default function BranchClient({ id }: { id: string }) {
         {t('find.back')}
       </Link>
 
-      {state === 'loading' && <p className="mt-4 text-base text-muted">{t('find.branchLoading')}</p>}
+      {state === 'loading' && (
+        <div role="status" aria-label={t('find.branchLoading')} className="mt-4">
+          <Skeleton className="h-9 w-2/3" />
+          <div className="mt-3 flex gap-2"><Skeleton className="h-7 w-24 rounded-full" /><Skeleton className="h-7 w-40" /></div>
+          <Panel className="mt-5 divide-y divide-rule">
+            <div className="flex gap-3 p-4"><Skeleton className="h-5 w-5 shrink-0" /><div className="flex-1 space-y-2"><Skeleton className="h-3 w-16" /><Skeleton className="h-5 w-3/4" /></div></div>
+            <div className="flex gap-3 p-4"><Skeleton className="h-5 w-5 shrink-0" /><div className="flex-1 space-y-2"><Skeleton className="h-3 w-16" /><Skeleton className="h-5 w-1/2" /></div></div>
+          </Panel>
+          <Skeleton className="mt-4 h-11 w-44" />
+        </div>
+      )}
 
       {state === 'error' && (
         <div role="alert" className="mt-4 rounded-tile border border-rule bg-accent-wash p-3 text-sm text-ink">
@@ -74,10 +84,21 @@ export default function BranchClient({ id }: { id: string }) {
         </div>
       )}
 
-      {state === 'missing' && <p className="mt-4 text-base text-ink">{t('find.branchNotFound')}</p>}
+      {state === 'missing' && (
+        <Panel className="mt-4">
+          <EmptyState
+            title={t('find.branchNotFound')}
+            action={
+              <Link href="/find" className="inline-flex min-h-11 items-center rounded-control border border-rule-strong bg-tile px-4 text-sm font-semibold text-action hover:border-action hover:bg-wash">
+                {t('find.back')}
+              </Link>
+            }
+          />
+        </Panel>
+      )}
 
       {state === 'ready' && branch && (
-        <>
+        <div className="ev-rise">
           <h1 className="mt-2 font-display text-3xl leading-tight tracking-tight text-ink">{branch.name}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Tag className="text-xs" tone={branch.status === 'OPEN' ? 'positive' : 'neutral'}>
@@ -88,7 +109,7 @@ export default function BranchClient({ id }: { id: string }) {
             </span>
           </div>
 
-          <Panel className="mt-5 divide-y divide-rule">
+          <Panel interactive className="mt-5 divide-y divide-rule">
             <div className="flex items-start gap-3 p-4">
               <MapPinIcon className="mt-0.5 h-5 w-5 shrink-0 text-action" aria-hidden />
               <div>
@@ -122,7 +143,7 @@ export default function BranchClient({ id }: { id: string }) {
             <MapPinIcon className="h-4 w-4" aria-hidden />
             {t('find.openInMaps')}
           </a>
-        </>
+        </div>
       )}
 
       <Panel className="mt-8 bg-wash p-4">

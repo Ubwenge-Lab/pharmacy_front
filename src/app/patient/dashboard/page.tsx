@@ -11,6 +11,8 @@ import { fetchPharmacyLocations } from '@/services/pharmacies';
 import { PharmacyLocation, DEFAULT_CENTER, DEFAULT_ZOOM } from '@/features/map/pharmacyData';
 import { MapSkeleton } from '@/components/map/MapStates';
 import PageHeader from '@/components/shell/PageHeader';
+import { Panel, Skeleton } from '@/components/ui';
+import { doctorDisplayName, formatAppointmentWhen, splitAppointments, unwrapList, type PatientAppointment } from '@/lib/patientAppointments';
 import { fetchAllPages, countLabel } from '@/lib/paging';
 
 const MapView = dynamic(() => import('@/components/map/MapView'), {
@@ -61,6 +63,7 @@ export default function PatientDashboard() {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [ordersFailed, setOrdersFailed] = useState(false);
   const [ordersMore, setOrdersMore] = useState(false);
+  const [nextAppt, setNextAppt] = useState<PatientAppointment | null | undefined>(undefined);
   const [pharmacies, setPharmacies] = useState<PharmacyLocation[]>([]);
   const [mapLoading, setMapLoading] = useState(true);
 
@@ -81,6 +84,13 @@ export default function PatientDashboard() {
           setOrders([]);
           setOrdersFailed(true);
         }
+      }
+      try {
+        const res = await api.get('/appointments');
+        const list = unwrapList<PatientAppointment>(res.data);
+        if (!cancelled) setNextAppt(splitAppointments(list).upcoming.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())[0] ?? null);
+      } catch {
+        if (!cancelled) setNextAppt(null);
       }
       try {
         const data = await fetchPharmacyLocations();
@@ -122,20 +132,68 @@ export default function PatientDashboard() {
           { label: 'Completed', value: countLabel(completed, ordersMore) },
           { label: 'Pharmacies', value: String(pharmacies.length) },
         ]}
-        actions={
-          <Link href="/patient/find" className="rounded-control bg-action px-3 py-1.5 text-[14px] font-semibold text-white">
-            Find medicine
-          </Link>
-        }
       />
+
+      {/* quick actions: the one thing most visits are for is filled; the rest are quiet */}
+      <nav aria-label="Quick actions" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Link href="/patient/find" className="ev-fill flex min-h-11 items-center justify-center rounded-control bg-action px-3 py-2.5 text-center text-[14px] font-semibold text-white">
+          Find medicine
+        </Link>
+        {[
+          { href: '/patient/appointments', label: 'Appointments' },
+          { href: '/patient/prescriptions', label: 'Prescriptions' },
+          { href: '/patient/messages', label: 'Messages' },
+        ].map((q) => (
+          <Link key={q.href} href={q.href} className="flex min-h-11 items-center justify-center rounded-control border border-rule-strong bg-tile px-3 py-2.5 text-center text-[14px] font-semibold text-action transition-[background-color,border-color] duration-150 hover:border-action hover:bg-wash">
+            {q.label}
+          </Link>
+        ))}
+      </nav>
 
       <div className="grid grid-cols-12 items-start gap-3">
         <div className="col-span-12 flex flex-col gap-3 lg:col-span-8">
+          {/* next appointment */}
+          <Panel interactive className="overflow-hidden">
+            <div className="flex items-baseline justify-between border-b border-rule px-4 py-2.5">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Next appointment</p>
+              <Link href="/patient/appointments" className="inline-flex min-h-11 items-center text-[14px] font-semibold text-action">
+                All appointments →
+              </Link>
+            </div>
+            {nextAppt === undefined ? (
+              <div className="flex items-center gap-4 p-4">
+                <Skeleton className="h-14 w-14 shrink-0" />
+                <div className="flex-1 space-y-2"><Skeleton className="h-4 w-2/3" /><Skeleton className="h-4 w-1/2" /></div>
+              </div>
+            ) : nextAppt ? (
+              <Link href="/patient/appointments" className="flex items-center gap-4 p-4">
+                <span className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-control bg-wash text-action-press">
+                  <span className="text-[12px] font-semibold uppercase leading-none tracking-wide">{new Date(nextAppt.date).toLocaleDateString('en-GB', { month: 'short' })}</span>
+                  <span className="font-display text-[22px] leading-none">{new Date(nextAppt.date).getDate()}</span>
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-semibold text-ink">{doctorDisplayName(nextAppt)}</span>
+                  <span className="block truncate text-[14px] tabular-nums text-muted">
+                    {formatAppointmentWhen(nextAppt.date).weekday}, {formatAppointmentWhen(nextAppt.date).time}
+                    {nextAppt.hospital?.name ? ` · ${nextAppt.hospital.name}` : ''}
+                  </span>
+                </span>
+              </Link>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
+                <p className="text-[14px] text-muted">No visit booked. Pick a doctor and an open time.</p>
+                <Link href="/patient/appointments" className="inline-flex min-h-11 items-center rounded-control border border-rule-strong bg-tile px-4 text-[14px] font-semibold text-action hover:border-action hover:bg-wash">
+                  Book an appointment
+                </Link>
+              </div>
+            )}
+          </Panel>
+
           {/* live orders */}
           <section className="overflow-hidden rounded-tile border border-rule bg-tile">
             <div className="flex items-baseline justify-between border-b border-rule px-4 py-2.5">
               <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Live orders</p>
-              <Link href="/patient/orders" className="text-[12px] font-semibold text-action">
+              <Link href="/patient/orders" className="inline-flex min-h-11 items-center text-[14px] font-semibold text-action">
                 All orders →
               </Link>
             </div>
@@ -143,7 +201,7 @@ export default function PatientDashboard() {
             {orders === null ? (
               <div className="flex flex-col gap-2 p-4">
                 {[0, 1, 2].map((key) => (
-                  <div key={key} className="h-12 animate-pulse rounded-control bg-canvas" />
+                  <Skeleton key={key} className="h-12 w-full" />
                 ))}
               </div>
             ) : live.length === 0 ? (
@@ -163,7 +221,7 @@ export default function PatientDashboard() {
                     <button
                       key={order.id}
                       onClick={() => router.push('/patient/orders')}
-                      className="flex w-full items-center gap-3 border-b border-rule px-4 py-2.5 text-left last:border-b-0 hover:bg-canvas"
+                      className="flex min-h-11 w-full items-center gap-3 border-b border-rule px-4 py-2.5 text-left transition-colors last:border-b-0 hover:bg-canvas"
                     >
                       <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-wash text-[12px] font-semibold text-action">
                         {(order.pharmacy?.name ?? 'P').charAt(0)}
@@ -247,7 +305,7 @@ export default function PatientDashboard() {
             </div>
             <div className="flex items-center justify-between px-4 py-2">
               <span className="text-[12px] text-muted">OpenStreetMap</span>
-              <Link href="/patient/search" className="text-[12px] font-semibold text-action">
+              <Link href="/patient/search" className="inline-flex min-h-11 items-center text-[14px] font-semibold text-action">
                 Open map →
               </Link>
             </div>
@@ -260,10 +318,10 @@ export default function PatientDashboard() {
               you.
             </p>
             <div className="mt-2 flex items-center gap-3">
-              <Link href="/patient/profile" className="text-[12px] font-semibold text-action">
+              <Link href="/patient/profile" className="inline-flex min-h-11 items-center text-[14px] font-semibold text-action">
                 Profile →
               </Link>
-              <Link href="/patient/notifications" className="text-[12px] font-semibold text-action">
+              <Link href="/patient/notifications" className="inline-flex min-h-11 items-center text-[14px] font-semibold text-action">
                 Notifications →
               </Link>
             </div>

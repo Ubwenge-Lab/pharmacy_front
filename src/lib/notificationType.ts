@@ -1,3 +1,4 @@
+import { formatCurrency } from '@/lib/currency';
 /**
  * Shared, defensive helpers for notification `type`. The server can add a type at
  * any time (PRESCRIPTION_REQUEST_RECEIVED is the latest), so every screen must
@@ -53,3 +54,27 @@ export const patientNotificationHref = (n: {
   if (n.orderId) return `/patient/orders/${n.orderId}`;
   return null;
 };
+
+/**
+ * Notification bodies come from the API with raw database ids and unformatted amounts
+ * ("Invoice #bd100d5d-fa22-... is ready", "RWF 45000"). Shorten ids to their last six
+ * characters and format the money so a notification reads like a message, not a log line.
+ */
+export const readableMessage = (message: string): string =>
+  message
+    .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, (id) => '#' + id.slice(-6).toUpperCase())
+    .replace(/RWF\s*(\d[\d,]*)/g, (_, n: string) => formatCurrency(Number(n.replace(/,/g, ''))));
+
+/** "just now", "5 min ago", "3 h ago", "2 d ago", else a short date. */
+export function timeAgo(iso: string, now: number = Date.now()): string {
+  const t = new Date(iso).getTime();
+  if (Number.isNaN(t)) return '';
+  const mins = Math.floor((now - t) / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days} d ago`;
+  return new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}

@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import api, { unwrapData } from '@/lib/api';
 import toast from 'react-hot-toast';
-import { normType, textOr, humanizeType, patientNotificationHref, NOTIFICATION_TYPES } from '@/lib/notificationType';
+import { normType, textOr, humanizeType, patientNotificationHref, readableMessage, NOTIFICATION_TYPES } from '@/lib/notificationType';
 import {
   BellIcon,
   CheckCircleIcon,
@@ -56,18 +56,7 @@ const categoryOf = (rawType: string): Exclude<Category, 'all'> => {
   return 'alerts';
 };
 
-/**
- * Notification bodies are written by the API and carry database identifiers and
- * unformatted amounts: "Invoice #bd100d5d-fa22-… is ready" and "RWF 45000".
- * Shorten the identifier to its last six characters and format the money, so the
- * feed reads like a message rather than a log line.
- */
-const readable = (message: string) =>
-  message
-    .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, (id) =>
-      '#' + id.slice(-6).toUpperCase(),
-    )
-    .replace(/RWF\s*(\d[\d,]*)/g, (_, n: string) => formatCurrency(Number(n.replace(/,/g, ''))));
+const readable = readableMessage;
 
 const iconOf = (rawType: string) => {
   const type = normType(rawType);

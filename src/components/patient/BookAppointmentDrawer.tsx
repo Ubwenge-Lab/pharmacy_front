@@ -1,10 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import api from '@/lib/api';
 import { notifySuccess } from '@/lib/notify';
-import { Drawer, Field, Button, Textarea, inputClasses } from '@/components/ui';
+import { Drawer, Field, Button, Textarea, Progress, Skeleton, SuccessCheck, inputClasses } from '@/components/ui';
 import {
+  bookedWhen,
+  bookingStep,
   buildPatientBookingPayload,
   dayValue,
   nextDays,
@@ -45,6 +48,8 @@ export default function BookAppointmentDrawer({
   onClose: () => void;
   onBooked: () => void;
 }) {
+  const { t } = useTranslation();
+  const [booked, setBooked] = useState<{ doctor: string; hospital: string; when: string } | null>(null);
   const [hospitals, setHospitals] = useState<HospitalOption[]>([]);
   const [hospitalId, setHospitalId] = useState('');
   const [doctors, setDoctors] = useState<DoctorOption[]>([]);
@@ -105,6 +110,7 @@ export default function BookAppointmentDrawer({
     setReason('');
     setFee(null);
     setError(null);
+    setBooked(null);
   }
 
   function close() {
@@ -151,15 +157,44 @@ export default function BookAppointmentDrawer({
     try {
       await api.post('/appointments/book', buildPatientBookingPayload({ doctorId, date, slot, reason }));
       notifySuccess('Appointment booked');
-      reset();
+      // Keep the drawer open on a quiet confirmation; the list behind it refreshes now.
+      setBooked({
+        doctor: doctors.find((d) => d.id === doctorId)?.name ?? '',
+        hospital: hospitals.find((h) => h.id === hospitalId)?.name ?? '',
+        when: bookedWhen(date, slot),
+      });
       onBooked();
-      onClose();
     } catch (err) {
       setError(errorText(err));
       if (errorStatus(err) === 409) loadSlots(doctorId, date);
     } finally {
       setSaving(false);
     }
+  }
+
+  const step = bookingStep({ hospitalId, doctorId, slot, reason });
+  const stepNames = [t('booking.stepHospital', 'Hospital'), t('booking.stepDoctor', 'Doctor'), t('booking.stepTime', 'Time'), t('booking.stepReason', 'Reason')];
+
+  if (booked) {
+    return (
+      <Drawer
+        open={open}
+        onClose={close}
+        title={t('booking.bookedTitle', 'Appointment booked')}
+        footer={<Button className="w-full" onClick={close}>{t('booking.done', 'Done')}</Button>}
+      >
+        <div role="status" className="flex flex-col items-center px-2 py-10 text-center">
+          <SuccessCheck size={56} />
+          <h3 className="mt-4 font-display text-[22px] leading-tight text-ink">{t('booking.bookedHeadline', 'You are booked in')}</h3>
+          <p className="mt-2 text-[15px] font-semibold text-ink">{booked.doctor}</p>
+          <p className="text-[14px] tabular-nums text-muted">{booked.when}</p>
+          {booked.hospital && <p className="text-[14px] text-muted">{booked.hospital}</p>}
+          <p className="mt-4 max-w-[34ch] rounded-control border border-rule bg-canvas px-3 py-2 text-[14px] text-muted">
+            {t('booking.cashNote', 'Consultation fees are paid in cash at the hospital.')}
+          </p>
+        </div>
+      </Drawer>
+    );
   }
 
   return (
@@ -183,6 +218,17 @@ export default function BookAppointmentDrawer({
       }
     >
       <div className="flex flex-col gap-4">
+        <div>
+          <div className="mb-1.5 flex items-baseline justify-between text-[14px]">
+            <p className="font-semibold text-ink" aria-live="polite">
+              {step === 5
+                ? t('booking.ready', 'Ready to book')
+                : t('booking.stepOf', { defaultValue: 'Step {{n}} of {{total}}: {{name}}', n: step, total: 4, name: stepNames[step - 1] })}
+            </p>
+          </div>
+          <Progress value={Math.min(step - 1, 4)} max={4} label={t('booking.progress', 'Booking progress')} />
+        </div>
+
         <Field id="pa-hospital" label="Hospital">
           <select
             className={inputClasses}
@@ -218,7 +264,7 @@ export default function BookAppointmentDrawer({
         </Field>
 
         <div>
-          <p className="mb-1.5 text-[12px] font-medium text-muted">Day</p>
+          <p className="mb-1.5 text-[14px] font-semibold text-ink">Day</p>
           <div className="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="Choose a day">
             {days.map((d) => {
               const active = date === d.value;
@@ -242,13 +288,15 @@ export default function BookAppointmentDrawer({
         </div>
 
         <div>
-          <p className="mb-1.5 text-[12px] font-medium text-muted">Open times (30 min)</p>
+          <p className="mb-1.5 text-[14px] font-semibold text-ink">Open times (30 min)</p>
           {!doctorId ? (
-            <p className="text-[12px] text-muted">Choose a doctor to see their open times.</p>
+            <p className="text-[14px] text-muted">Choose a doctor to see their open times.</p>
           ) : loadingSlots ? (
-            <p className="text-[12px] text-muted">Loading times...</p>
+            <div role="status" aria-label="Loading times" className="grid grid-cols-4 gap-1.5">
+              {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-11 rounded-full sm:h-9" />)}
+            </div>
           ) : visibleSlots.length === 0 ? (
-            <p className="text-[12px] text-muted">No open times that day. Try another day.</p>
+            <p className="text-[14px] text-muted">No open times that day. Try another day.</p>
           ) : (
             <div className="flex flex-wrap gap-1.5">
               {visibleSlots.map((s) => (
@@ -257,8 +305,8 @@ export default function BookAppointmentDrawer({
                   type="button"
                   onClick={() => { setSlot(s); setError(null); }}
                   aria-pressed={slot === s}
-                  className={`min-h-11 rounded-full border px-3 text-xs tabular-nums transition-colors sm:min-h-9 ${
-                    slot === s ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted hover:text-ink'
+                  className={`min-h-11 rounded-full border px-3 text-[14px] tabular-nums transition-colors sm:min-h-9 ${
+                    slot === s ? 'border-brass bg-wash font-semibold text-action-press' : 'border-rule text-muted hover:border-rule-strong hover:text-ink'
                   }`}
                 >
                   {s}
@@ -279,7 +327,7 @@ export default function BookAppointmentDrawer({
         </Field>
 
         {fee !== null && (
-          <p className="rounded-control border border-rule bg-canvas px-3 py-2 text-[12px] text-muted">
+          <p className="rounded-control border border-rule bg-canvas px-3 py-2 text-[14px] text-muted">
             Consultation fee: <span className="font-semibold text-ink tabular-nums">{fee.toLocaleString('en-US')} RWF</span> {'\u00b7'} paid in cash at the hospital.
           </p>
         )}

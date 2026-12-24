@@ -331,7 +331,7 @@ function PageButton({ label, active, onClick }: { label: number; active: boolean
   return (
   <button
   onClick={onClick}
-  className={`w-7 h-7 text-xs rounded flex items-center justify-center transition-colors ${active ? 'bg-wash text-white' : 'text-muted hover:bg-canvas'
+  className={`w-7 h-7 text-xs rounded flex items-center justify-center transition-colors ${active ? 'bg-action text-white' : 'text-muted hover:bg-canvas'
   }`}
   >
   {label}

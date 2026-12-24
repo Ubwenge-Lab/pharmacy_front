@@ -25,6 +25,11 @@
     border-radius: inherit;
   }
   :where(.on-dark) :focus-visible { outline-color: var(--color-brass); }
+  /* Press feedback for every button, no per-screen work. */
+  @media (prefers-reduced-motion: no-preference) {
+    :where(button, [role='button']):not(:disabled):active { transform: scale(0.98); }
+  }
+  :where(a, button, input, select, textarea, label, summary, [role='button'], [role='tab']) { touch-action: manipulation; }
   ::selection { background: var(--color-wash); color: var(--color-ink); }
   html { -webkit-tap-highlight-color: transparent; }
   @media (prefers-reduced-motion: no-preference) {
@@ -192,7 +197,9 @@
   .ev-pending.is-in { opacity: 1; transform: none; transition: opacity var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out); transition-delay: calc(var(--i, 0) * 45ms); }
 
   /* Route change: the page body eases in. The shell (sidebar, top bar) never moves. */
-  .ev-page { animation: ev-rise var(--dur-base) var(--ease-out) both; }
+  .ev-page > * { animation: ev-rise var(--dur-slow) var(--ease-out) both; animation-delay: calc(var(--pi, 0) * 45ms); }
+  .ev-page > *:nth-child(2) { --pi: 1; } .ev-page > *:nth-child(3) { --pi: 2; } .ev-page > *:nth-child(4) { --pi: 3; }
+  .ev-page > *:nth-child(5) { --pi: 4; } .ev-page > *:nth-child(n + 6) { --pi: 5; }
 
   .ev-eyebrow::before { animation: ev-hairline 420ms var(--ease-out) 120ms both; }
   .ev-skel::after { animation: ev-shimmer 1.4s linear infinite; }

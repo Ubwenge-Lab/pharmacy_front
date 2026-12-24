@@ -90,6 +90,7 @@ export default function AuditLogsPage() {
   Live
   </span>
   <select
+  aria-label="Filter by outcome"
   value={outcomeFilter}
   onChange={(e) => setOutcomeFilter(e.target.value)}
   className="px-3 py-2 rounded-control border border-rule bg-tile text-sm text-ink focus:outline-none focus:ring-2 focus:ring-action"
@@ -99,6 +100,7 @@ export default function AuditLogsPage() {
   <option value="FAILURE">Failure</option>
   </select>
   <select
+  aria-label="Rows per page"
   value={limit}
   onChange={(e) => setLimit(parseInt(e.target.value))}
   className="px-3 py-2 rounded-control border border-rule bg-tile text-sm text-ink focus:outline-none focus:ring-2 focus:ring-action"
@@ -125,7 +127,7 @@ export default function AuditLogsPage() {
 
   <div className="bg-tile rounded-tile shadow-sm border border-rule overflow-hidden">
   <div className="overflow-x-auto">
-  <table className="w-full text-left border-collapse">
+  <table className="ev-table w-full text-left border-collapse">
   <thead>
   <tr className="bg-canvas border-b border-rule">
   <th className="px-6 py-4 text-xs font-semibold text-muted uppercase tracking-wider">Timestamp</th>
@@ -151,10 +153,10 @@ export default function AuditLogsPage() {
   ) : (
   logs.map((log) => (
   <tr key={log.id} className="hover:bg-canvas transition-colors">
-  <td className="px-6 py-4 text-sm text-muted whitespace-nowrap">
+  <td data-label="Timestamp" className="px-6 py-4 text-sm text-muted whitespace-nowrap">
   {new Date(log.createdAt).toLocaleString()}
   </td>
-  <td className="px-6 py-4 text-sm">
+  <td data-label="Action" className="px-6 py-4 text-sm">
   <div className="flex flex-col gap-1">
   <span className={`px-2.5 py-1 rounded-md text-xs font-medium w-fit ${actionColor(log.action)}`}>
   {log.action}
@@ -166,16 +168,16 @@ export default function AuditLogsPage() {
   )}
   </div>
   </td>
-  <td className="px-6 py-4 text-sm text-ink font-medium">
+  <td data-label="Entity" className="px-6 py-4 text-sm text-ink font-medium">
   {log.targetType} <span className="text-muted text-xs">({(log.targetId ?? '-').slice(0, 12)})</span>
   </td>
-  <td className="px-6 py-4 text-sm text-muted">
+  <td data-label="Actor" className="px-6 py-4 text-sm text-muted">
   <div className="flex flex-col">
   <span>{log.actorEmail ?? log.actorId ?? '-'}</span>
   {log.actorRole && <span className="text-xs text-muted">{log.actorRole}</span>}
   </div>
   </td>
-  <td className="px-6 py-4 text-sm text-muted max-w-xs">
+  <td data-label="Details" className="px-6 py-4 text-sm text-muted max-w-xs">
   <p className="truncate font-mono text-xs" title={prettyMetadata(log.metadata)}>
   {prettyMetadata(log.metadata)}
   </p>

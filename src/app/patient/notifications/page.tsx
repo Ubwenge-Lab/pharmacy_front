@@ -256,7 +256,7 @@ export default function PatientNotificationsPage() {
                     <p className={'truncate text-[14px] ' + (n.isRead ? 'text-ink' : 'font-semibold text-ink')}>
                       {isRxReady ? t('rxNotif.readyTitle', 'New prescription') : textOr(n.title, humanizeType(n.type))}
                     </p>
-                    {!n.isRead && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-label="unread" />}
+                    {!n.isRead && <span role="img" className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-label="unread" />}
                   </div>
                   <p className="mt-0.5 text-[14px] leading-relaxed text-muted">{isRxReady ? t('rxNotif.readyMessage', 'Your doctor sent you a prescription.') : readable(textOr(n.message))}</p>
                   <p className="mt-0.5 text-[12px] text-muted">{when(n.createdAt)}</p>

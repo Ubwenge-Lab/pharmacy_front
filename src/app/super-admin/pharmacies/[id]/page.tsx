@@ -8,6 +8,9 @@ import toast from 'react-hot-toast';
 import { getErrorMessage } from '@/lib/errorHandler';
 import { formatCurrency } from '@/lib/currency';
 import LocationPicker from '@/components/shared/LocationPicker';
+import Link from 'next/link';
+import { StatusChip } from '@/components/verification/parts';
+import type { VerificationStatus } from '@/lib/verification';
 import {
   Button,
   Dialog,
@@ -50,6 +53,7 @@ interface PharmacyDetail {
   id: string;
   name?: string;
   status?: string;
+  verificationStatus?: VerificationStatus;
   address?: string;
   phone?: string;
   representativeName?: string;
@@ -251,6 +255,14 @@ export default function SuperAdminPharmacyDetailPage() {
 
         <div className="flex items-center gap-2">
           <Tag tone={STATUS_TONE[pharmacy.status ?? ''] ?? 'neutral'}>{pharmacy.status}</Tag>
+          {pharmacy.verificationStatus && (
+            <Link
+              href={`/super-admin/verification/PHARMACY/${pharmacy.id}`}
+              className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
+            >
+              <StatusChip status={pharmacy.verificationStatus} />
+            </Link>
+          )}
           {pharmacy.status === 'PENDING' && (
             <>
               <Button

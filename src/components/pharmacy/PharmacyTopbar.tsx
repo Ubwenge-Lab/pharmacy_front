@@ -60,6 +60,7 @@ export default function PharmacyTopbar({ onMenuClick, onSupport }: PharmacyTopba
       notifications: t('pharmacyOwner.notifications', 'Notifications'),
       profile: t('pharmacyOwner.profile', 'Profile'),
       map: t('pharmacyOwner.branchMap', 'Branch map'),
+      verification: t('verification.nav', 'Verification'),
     };
     return map[section] ?? t('pharmacyOwner.portal', 'Pharmacy portal');
   }, [pathname, t]);

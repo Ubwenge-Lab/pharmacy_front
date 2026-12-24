@@ -12,7 +12,9 @@ import {
   ClipboardDocumentListIcon,
   ClockIcon,
 } from '@heroicons/react/24/outline';
-import api, { unwrapData } from '@/lib/api';
+import api from '@/lib/api';
+import { fetchAllPages, countLabel, AGGREGATE_MAX_PAGES } from '@/lib/paging';
+import PagingNote from '@/components/shared/PagingNote';
 import { formatCurrency } from '@/lib/currency';
 import { getErrorMessage } from '@/lib/errorHandler';
 import { useFetch } from '@/hooks/useFetch';
@@ -86,12 +88,15 @@ export default function StaffDashboardPage() {
   const load = useCallback(async (signal: AbortSignal) => {
     const [att, orders, prof] = await Promise.all([
       api.get('/attendance/my-current', { signal }).catch(() => ({ data: null })),
-      api.get('/orders/pharmacy-orders', { signal }),
+      // newest first, 200 per page; follow X-Next-Cursor (up to 2000 orders) so the queue is not cut at the first page
+      fetchAllPages<OrderRow>(api, '/orders/pharmacy-orders', { maxPages: AGGREGATE_MAX_PAGES, signal }),
       fetchStaffProfile<StaffProfile>().catch(() => null),
     ]);
     return {
       attendance: (att.data ?? null) as Attendance | null,
-      orders: unwrapData<OrderRow>(orders.data),
+      orders: orders.items,
+      more: orders.hasMore,
+      total: orders.total,
       profile: prof,
     };
   }, []);
@@ -116,6 +121,8 @@ export default function StaffDashboardPage() {
     return Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 4);
   }, [data?.orders]);
 
+  const more = data?.more ?? false;
+  const queueN = countLabel(queue.length, more);
   const oldest = queue[0];
   const oldestMinutes = minutesSince(oldest?.createdAt);
 
@@ -181,6 +188,7 @@ export default function StaffDashboardPage() {
         title="Today at the counter"
         lede="What is waiting on you, and what has already moved."
       />
+      <PagingNote kind="orders" loaded={data?.orders.length ?? 0} total={data?.total ?? 0} hasMore={more} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <span className="rounded-control border border-rule px-2.5 py-1.5 text-[11px] text-muted">{branchName}</span>
@@ -205,15 +213,15 @@ export default function StaffDashboardPage() {
           </h2>
           <p className="mt-2 max-w-[52ch] text-[12.5px] leading-relaxed text-muted">
             {queue.length > 0
-              ? `${queue.length} ${queue.length === 1 ? 'order is' : 'orders are'} waiting at the counter${
+              ? `${queueN} ${queue.length === 1 && !more ? 'order is' : 'orders are'} waiting at the counter${
                   oldest ? `, the oldest for ${ageLabel(oldestMinutes)}` : ''
                 }.`
               : 'Nothing is waiting. The queue is clear.'}
           </p>
           <div className="mt-4 flex flex-wrap gap-2 border-t border-rule pt-3">
-            <Chip tone="ok">{queue.length} to dispense</Chip>
+            <Chip tone="ok">{queueN} to dispense</Chip>
             <Chip tone={onShift ? 'ok' : 'wt'}>{onShift ? 'On shift' : 'Not clocked in'}</Chip>
-            <Chip tone="wt">{handledToday} handled today</Chip>
+            <Chip tone="wt">{countLabel(handledToday, more)} handled today</Chip>
             {oldestMinutes >= 30 && <Chip tone="al">oldest {ageLabel(oldestMinutes)}</Chip>}
           </div>
         </section>
@@ -221,11 +229,11 @@ export default function StaffDashboardPage() {
         <section className="col-span-12 rounded-tile border border-rule bg-tile p-5 lg:col-span-5">
           <div className="flex items-start justify-between">
             <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">Handled today</p>
-            <span className="rounded-full bg-wash px-2 py-0.5 text-[10px] font-semibold text-action">{queue.length} open</span>
+            <span className="rounded-full bg-wash px-2 py-0.5 text-[10px] font-semibold text-action">{queueN} open</span>
           </div>
           <div className="mt-2 flex items-end justify-between gap-4">
             <div>
-              <p className="font-display text-[36px] leading-none tracking-[-0.02em] tabular-nums text-ink">{handledToday}</p>
+              <p className="font-display text-[36px] leading-none tracking-[-0.02em] tabular-nums text-ink">{countLabel(handledToday, more)}</p>
               <p className="mt-1 text-[11px] text-muted">orders settled today</p>
             </div>
             <div className="text-right">
@@ -236,8 +244,8 @@ export default function StaffDashboardPage() {
             </div>
           </div>
           <div className="mt-4 grid grid-cols-3 gap-2 border-t border-rule pt-3">
-            <Metric label="Open" value={String(queue.length)} />
-            <Metric label="Settled" value={String(handledToday)} />
+            <Metric label="Open" value={queueN} />
+            <Metric label="Settled" value={countLabel(handledToday, more)} />
             <Metric label="Since" value={onShift && clockedInAt ? clockedInAt : '—'} />
           </div>
         </section>
@@ -249,7 +257,7 @@ export default function StaffDashboardPage() {
             <div className="flex flex-wrap items-baseline gap-2">
               <span className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">To dispense</span>
               <span className="text-[11px] text-muted">
-                {queue.length} open · {formatCurrency(queue.reduce((s, o) => s + Number(o.total ?? 0), 0))}
+                {queueN} open · {formatCurrency(queue.reduce((s, o) => s + Number(o.total ?? 0), 0))}{more ? '+' : ''}
               </span>
             </div>
             <Link href="/staff/orders" className="flex items-center gap-1 text-[11.5px] font-semibold text-action">
@@ -307,7 +315,7 @@ export default function StaffDashboardPage() {
           <section className="rounded-tile border border-action bg-action p-4 text-white">
             <div className="flex items-center justify-between">
               <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55">Next to dispense</p>
-              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55">{queue.length} open</p>
+              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55">{queueN} open</p>
             </div>
             {oldest ? (
               <>
@@ -341,7 +349,7 @@ export default function StaffDashboardPage() {
           <section className="rounded-tile border border-rule bg-tile p-4">
             <div className="flex items-baseline justify-between">
               <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">Queue by state</p>
-              <p className="text-[10.5px] text-muted">{data?.orders?.length ?? 0} orders</p>
+              <p className="text-[10.5px] text-muted">{data?.total ?? data?.orders?.length ?? 0} orders</p>
             </div>
             {statusSplit.length === 0 ? (
               <p className="mt-2 text-[11.5px] text-muted">No orders recorded.</p>
@@ -351,7 +359,7 @@ export default function StaffDashboardPage() {
                   <div key={status} className="flex items-center justify-between text-[11px]">
                     <span className="text-muted">{human(status)}</span>
                     <span className="tabular-nums text-ink">
-                      <b className="font-semibold">{count}</b>
+                      <b className="font-semibold">{countLabel(count, more)}</b>
                     </span>
                   </div>
                 ))}

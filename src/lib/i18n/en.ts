@@ -2724,4 +2724,13 @@ export const en = {
     readyMessage: 'Your doctor sent you a prescription.',
     open: 'Open prescription',
   },
+  paging: {
+    loadMore: 'Load more',
+    loading: 'Loading…',
+    loadMoreFailed: 'Could not load more. Try again.',
+    ordersCapped: 'Showing the newest {{loaded}} of {{total}} orders. Counts on this page cover only these.',
+    ordersCappedUnknown: 'Showing the newest {{loaded}}+ orders. Counts on this page cover only these.',
+    rxCapped: 'Showing the newest {{loaded}} of {{total}} prescriptions. Counts on this page cover only these.',
+    rxCappedUnknown: 'Showing the newest {{loaded}}+ prescriptions. Counts on this page cover only these.',
+  },
 };

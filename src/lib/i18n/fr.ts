@@ -2701,4 +2701,13 @@ export const fr = {
     readyMessage: 'Votre médecin vous a envoyé une ordonnance.',
     open: 'Ouvrir l’ordonnance',
   },
+  paging: {
+    loadMore: 'Charger plus',
+    loading: 'Chargement…',
+    loadMoreFailed: 'Impossible de charger la suite. Réessayez.',
+    ordersCapped: 'Affichage des {{loaded}} commandes les plus récentes sur {{total}}. Les chiffres de cette page ne couvrent que celles-ci.',
+    ordersCappedUnknown: 'Affichage des {{loaded}}+ commandes les plus récentes. Les chiffres de cette page ne couvrent que celles-ci.',
+    rxCapped: 'Affichage des {{loaded}} ordonnances les plus récentes sur {{total}}. Les chiffres de cette page ne couvrent que celles-ci.',
+    rxCappedUnknown: 'Affichage des {{loaded}}+ ordonnances les plus récentes. Les chiffres de cette page ne couvrent que celles-ci.',
+  },
 };

@@ -3,7 +3,9 @@
 import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import api, { unwrapData } from '@/lib/api';
+import api from '@/lib/api';
+import { fetchAllPages, countLabel, AGGREGATE_MAX_PAGES } from '@/lib/paging';
+import PagingNote from '@/components/shared/PagingNote';
 import { useFetch } from '@/hooks/useFetch';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import PageHeader from '@/components/shell/PageHeader';
@@ -35,11 +37,13 @@ export default function BranchAnalyticsPage() {
   const { t } = useTranslation();
 
   const fetchOrders = useCallback(async (signal: AbortSignal) => {
-    const res = await api.get('/orders/pharmacy-orders', { signal });
-    return unwrapData<BranchOrder>(res.data);
+    // newest first, 200 per page; follow X-Next-Cursor (up to 2000 orders) so the figures do not stop at the first page
+    return fetchAllPages<BranchOrder>(api, '/orders/pharmacy-orders', { maxPages: AGGREGATE_MAX_PAGES, signal });
   }, []);
 
-  const { data, loading, error } = useFetch<BranchOrder[]>(fetchOrders, []);
+  const { data: all, loading, error } = useFetch(fetchOrders, []);
+  const data = all?.items ?? null;
+  const more = all?.hasMore ?? false;
   useEffect(() => {
     if (error) toast.error(t('errors.failedToLoadAnalytics'));
   }, [error, t]);
@@ -65,12 +69,13 @@ export default function BranchAnalyticsPage() {
         title={t('analytics.branchAnalytics', 'Branch analytics')}
         lede="Counted from this branch's orders. Revenue includes completed orders only."
         facts={[
-          { label: t('analytics.totalOrders', 'Orders'), value: String(orders.length) },
-          { label: t('analytics.completedOrders', 'Completed'), value: completionRate === null ? 'None yet' : `${completed.length} (${completionRate}%)` },
-          { label: t('analytics.totalRevenue', 'Revenue'), value: formatCurrency(revenue) },
+          { label: t('analytics.totalOrders', 'Orders'), value: String(all?.total ?? orders.length) },
+          { label: t('analytics.completedOrders', 'Completed'), value: completionRate === null ? 'None yet' : `${countLabel(completed.length, more)} (${completionRate}%)` },
+          { label: t('analytics.totalRevenue', 'Revenue'), value: more ? `${formatCurrency(revenue)}+` : formatCurrency(revenue) },
           { label: t('analytics.avgOrderValue2', 'Average order'), value: completed.length > 0 ? formatCurrency(Math.round(average)) : 'Not recorded' },
         ]}
       />
+      <PagingNote kind="orders" loaded={orders.length} total={all?.total ?? orders.length} hasMore={more} />
 
       <Panel>
         <PanelHeader title="Orders by status" />
@@ -91,7 +96,7 @@ export default function BranchAnalyticsPage() {
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
-            <p className="mt-2 text-[10px] tabular-nums text-muted">End of statuses - {orders.length} orders counted</p>
+            <p className="mt-2 text-[10px] tabular-nums text-muted">End of statuses - {countLabel(orders.length, more)} orders counted</p>
           </div>
         )}
       </Panel>

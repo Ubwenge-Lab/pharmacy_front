@@ -81,3 +81,17 @@ test('countLabel', () => {
   expect(countLabel(12, false)).toBe('12');
   expect(countLabel(12, true)).toBe('12+');
 });
+
+describe('fetchAllPages with params and signal', () => {
+  test('forwards extra params and the abort signal on every page', async () => {
+    const get = jest
+      .fn()
+      .mockResolvedValueOnce(reply(rows(0, 2), { 'x-total-count': '3', 'x-next-cursor': 'k1' }))
+      .mockResolvedValueOnce(reply(rows(2, 1), { 'x-total-count': '3' }));
+    const ctl = new AbortController();
+    const all = await fetchAllPages({ get } as never, '/prescriptions/branch', { params: { status: 'PENDING' }, signal: ctl.signal });
+    expect(all.items).toHaveLength(3);
+    expect(get.mock.calls[0]).toEqual(['/prescriptions/branch', { params: { status: 'PENDING', limit: 200 }, signal: ctl.signal }]);
+    expect(get.mock.calls[1][1]).toMatchObject({ params: { status: 'PENDING', limit: 200, cursor: 'k1' }, signal: ctl.signal });
+  });
+});

@@ -5,7 +5,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRightIcon, ClipboardDocumentListIcon } from '@heroicons/react/24/outline';
-import api, { unwrapData } from '@/lib/api';
+import api from '@/lib/api';
+import { fetchAllPages, countLabel, AGGREGATE_MAX_PAGES } from '@/lib/paging';
+import PagingNote from '@/components/shared/PagingNote';
 import { formatCurrency } from '@/lib/currency';
 import { useFetch } from '@/hooks/useFetch';
 
@@ -125,12 +127,15 @@ export default function PharmacyDashboardPage() {
   const fetchAll = useCallback(async (signal: AbortSignal) => {
     const [todayRes, queueRes, dailyRes] = await Promise.all([
       api.get('/pharmacies/dashboard/today', { signal }),
-      api.get('/orders/pharmacy-orders', { signal }),
+      // newest first, 200 per page; follow X-Next-Cursor (up to 2000 orders) so the queue is not cut at the first page
+      fetchAllPages<QueueOrder>(api, '/orders/pharmacy-orders', { maxPages: AGGREGATE_MAX_PAGES, signal }),
       api.get('/pharmacies/dashboard/daily-revenue', { signal }),
     ]);
     return {
       today: todayRes.data as TodayPayload,
-      queue: unwrapData<QueueOrder>(queueRes.data),
+      queue: queueRes.items,
+      queueMore: queueRes.hasMore,
+      queueTotal: queueRes.total,
       daily: dailyRes.data as DailyRevenue,
     };
   }, []);
@@ -179,6 +184,8 @@ export default function PharmacyDashboardPage() {
     return slice.map((p) => ({ ...p, height: Math.max(6, Math.round((p.value / max) * 100)) }));
   }, [series]);
 
+  const more = data?.queueMore ?? false;
+  const queueN = countLabel(queue.length, more);
   const nextUp = queue[0];
   const mix = today?.paymentMix ?? [];
   const mixTotal = mix.reduce((sum, m) => sum + m.amount, 0) || 1;
@@ -186,7 +193,7 @@ export default function PharmacyDashboardPage() {
   const stock = today?.stock;
   const stockTotal = stock ? Math.max(stock.lines, 1) : 1;
 
-  const waitingCount = branchId ? queue.length : (today?.orders.waiting ?? queue.length);
+  const waitingCount = branchId ? queueN : String(today?.orders.waiting ?? queueN);
   const settledCount = today?.orders.settled ?? 0;
   const cancelledCount = today?.orders.cancelled ?? 0;
 
@@ -281,12 +288,12 @@ export default function PharmacyDashboardPage() {
           </h2>
           <p className="mt-2 max-w-[52ch] text-[12.5px] leading-relaxed text-muted">
             {queue.length > 0
-              ? `${queue.length} ${queue.length === 1 ? 'order is' : 'orders are'} waiting to be dispensed`
+              ? `${queueN} ${queue.length === 1 && !more ? 'order is' : 'orders are'} waiting to be dispensed`
               : 'Nothing is waiting to be dispensed'}
             {stock && stock.zero > 0 ? `, and ${stock.zero} ${stock.zero === 1 ? 'medicine is' : 'medicines are'} at zero.` : '.'}
           </p>
           <div className="mt-4 flex flex-wrap gap-2 border-t border-rule pt-3">
-            <Chip tone="ok">{queue.length} to dispense</Chip>
+            <Chip tone="ok">{queueN} to dispense</Chip>
             {stock && stock.zero > 0 && <Chip tone="al">{stock.zero} at zero</Chip>}
             {stock && stock.low > 0 && <Chip tone="wt">{stock.low} low</Chip>}
             <Chip tone="wt">{settledCount} settled today</Chip>
@@ -340,7 +347,7 @@ export default function PharmacyDashboardPage() {
           <div className="mt-4 grid grid-cols-3 gap-2 border-t border-rule pt-3">
             <Metric label="Settled" value={String(settledCount)} />
             <Metric label="Avg basket" value={formatCurrency(today.orders.averageBasket).replace(' RWF', '')} />
-            <Metric label="Waiting" value={String(waitingCount)} />
+            <Metric label="Waiting" value={waitingCount} />
           </div>
         </section>
       </div>
@@ -352,7 +359,7 @@ export default function PharmacyDashboardPage() {
             <div className="flex flex-wrap items-baseline gap-2">
               <span className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">To dispense</span>
               <span className="text-[11px] text-muted">
-                {queue.length} open · {formatCurrency(queue.reduce((s, o) => s + Number(o.total ?? 0), 0))}
+                {queueN} open · {formatCurrency(queue.reduce((s, o) => s + Number(o.total ?? 0), 0))}{more ? '+' : ''}
               </span>
             </div>
             <Link href="/pharmacy/orders" className="flex items-center gap-1 text-[11.5px] font-semibold text-action">
@@ -412,7 +419,7 @@ export default function PharmacyDashboardPage() {
             <div className="flex items-center justify-between">
               <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55">Next to dispense</p>
               <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55">
-                {queue.length} open
+                {queueN} open
               </p>
             </div>
 
@@ -527,6 +534,7 @@ export default function PharmacyDashboardPage() {
         </div>
       </div>
 
+      <PagingNote kind="orders" loaded={data?.queue.length ?? 0} total={data?.queueTotal ?? 0} hasMore={more} className="text-[10.5px] text-muted" />
       <p className="text-[10px] text-muted">
         Today is read from this pharmacy&apos;s orders; the queue is every open order regardless of when it was placed.
       </p>

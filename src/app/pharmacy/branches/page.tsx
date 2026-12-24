@@ -6,6 +6,8 @@ import { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import api, { unwrapData } from '@/lib/api';
+import { fetchAllPages, countLabel, AGGREGATE_MAX_PAGES } from '@/lib/paging';
+import PagingNote from '@/components/shared/PagingNote';
 import { formatCurrency } from '@/lib/currency';
 import { useFetch } from '@/hooks/useFetch';
 import SlideOver from '@/components/overlay/SlideOver';
@@ -71,7 +73,8 @@ export default function BranchManagementPage() {
   const load = useCallback(async (signal: AbortSignal) => {
     const [branchesRes, ordersRes, medsRes] = await Promise.all([
       api.get('/branches/my-branches', { signal }),
-      api.get('/orders/pharmacy-orders', { signal }),
+      // newest first, 200 per page; follow X-Next-Cursor (up to 2000 orders) so waiting counts are not cut at the first page
+      fetchAllPages<Order>(api, '/orders/pharmacy-orders', { maxPages: AGGREGATE_MAX_PAGES, signal }),
       api.get('/medications/pharmacy/my-medications', { signal }),
     ]);
     const branches = unwrapData<Branch>(branchesRes.data);
@@ -80,7 +83,9 @@ export default function BranchManagementPage() {
     );
     return {
       branches: branches.map((branch, index) => ({ ...branch, ...(details[index] ?? {}) })) as BranchDetail[],
-      orders: unwrapData<Order>(ordersRes.data),
+      orders: ordersRes.items,
+      ordersMore: ordersRes.hasMore,
+      ordersTotal: ordersRes.total,
       medications: unwrapData<Medication>(medsRes.data),
     };
   }, []);
@@ -89,6 +94,7 @@ export default function BranchManagementPage() {
 
   const branches = data?.branches ?? [];
   const orders = data?.orders ?? [];
+  const more = data?.ordersMore ?? false;
   const medications = data?.medications ?? [];
 
   const today = new Date().toISOString().slice(0, 10);
@@ -241,7 +247,7 @@ export default function BranchManagementPage() {
                     </div>
                     <div>
                       <p className="text-[8px] font-semibold uppercase tracking-[0.1em] text-muted">Orders</p>
-                      <p className="text-[11.5px] font-semibold tabular-nums text-ink">{row?.waiting ?? 0}</p>
+                      <p className="text-[11.5px] font-semibold tabular-nums text-ink">{countLabel(row?.waiting ?? 0, more)}</p>
                       <p className="text-[9px] text-muted">waiting</p>
                     </div>
                     <div>
@@ -285,7 +291,7 @@ export default function BranchManagementPage() {
                   ['Today\'s takings', (row?: { takings: number }) => formatCurrency(row?.takings ?? 0)],
                   ['Orders placed today', (row?: { orders: number }) => String(row?.orders ?? 0)],
                   ['Dispensed', (row?: { dispensed: number }) => String(row?.dispensed ?? 0)],
-                  ['Waiting to dispense', (row?: { waiting: number }) => String(row?.waiting ?? 0)],
+                  ['Waiting to dispense', (row?: { waiting: number }) => countLabel(row?.waiting ?? 0, more)],
                   ['Low or out of stock', (row?: { low: number; out: number }) => String((row?.low ?? 0) + (row?.out ?? 0))],
                   ['Staff on record', (_row: unknown, branch: BranchDetail) => String(branch.staff?.length ?? 0)],
                 ].map(([label, read]) => (
@@ -344,8 +350,9 @@ export default function BranchManagementPage() {
           </section>
         </div>
 
+        <PagingNote kind="orders" loaded={orders.length} total={data?.ordersTotal ?? orders.length} hasMore={more} className="text-[10.5px] text-muted" />
         <p className="text-[10px] text-muted">
-          {formatCurrency(totals.takings)} taken today · {totals.waiting} orders waiting · {totals.low} stock lines low or out.
+          {formatCurrency(totals.takings)} taken today · {countLabel(totals.waiting, more)} orders waiting · {totals.low} stock lines low or out.
         </p>
       </div>
 

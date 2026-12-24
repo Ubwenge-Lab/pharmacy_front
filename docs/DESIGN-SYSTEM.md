@@ -34,10 +34,12 @@ Display: **Fraunces** (400/500). Everything else: **Inter**.
 | Dashboard title | 24 | 500 | serif greeting |
 | Auth card title | 21 | 500 | |
 | Card title | 19 | 500 | |
-| Body | 11–12 | 400 | line-height 1.6–1.75 |
-| Micro / meta | 9.5–10.5 | 400 | |
-| Label | 8.5 | 600 | uppercase, tracking 0.12–0.16em |
-| Table header | 8.5 | 600 | uppercase, tracking 0.12em |
+| Body | 14 | 400 | line-height 1.6–1.75 |
+| Micro / meta | 12 | 400 | nothing smaller than 12 |
+| Label | 12 | 600 | uppercase, tracking 0.08–0.12em |
+| Table header | 12 | 600 | uppercase, tracking 0.08–0.12em |
+
+> Owner-confirmed scale: body 14 px, labels and table headers 12 px, touch targets 44 px. The older, smaller sizes in this file are retired. `docs/UI-SYSTEM.md` is the source of truth for type, targets and motion.
 
 Never `font-extrabold`, never `text-4xl font-bold`.
 
@@ -47,7 +49,7 @@ Never `font-extrabold`, never `text-4xl font-bold`.
 - Card padding: **16** (compact rows 12)
 - Grid gutters: **12–14**
 - Radii: control **8**, tile/card **9–12**, pill **999**
-- Controls: input **35–37**, button **36–40**, sidebar row **32**, table row **~36**
+- Controls: input **44**, button **36** (44 on touch), sidebar row **44**, table row **44** (see `docs/UI-SYSTEM.md`)
 - Shell: sidebar **236** labelled / **64** rail; content `flex-1`
 
 ## 4. Components — inventory and rules

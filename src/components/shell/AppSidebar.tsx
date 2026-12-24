@@ -12,6 +12,8 @@ import {
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 import { BrandMark } from '@/components/brand/BrandMark';
+import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
+import { useTranslation } from 'react-i18next';
 
 /**
  * The one sidebar every portal uses.
@@ -82,6 +84,7 @@ export default function AppSidebar({
   collapsed = false,
   onToggleCollapse,
 }: AppSidebarProps) {
+  const { t } = useTranslation();
   const pathname = usePathname() ?? '';
   const asideRef = useRef<HTMLElement>(null);
   const [tip, setTip] = useState<{ label: string; top: number } | null>(null);
@@ -263,6 +266,16 @@ export default function AppSidebar({
               )}
             </button>
           )}
+
+          {/* On phones the top bar has no room for the switcher, so it lives in the menu (one tap away). */}
+          <div className="flex items-center justify-between px-1.5 sm:hidden">
+            <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">
+              {t('common.language', 'Language')}
+            </span>
+            <div className="text-ink">
+              <LanguageSwitcher touch />
+            </div>
+          </div>
 
           <div className={`flex items-center gap-2.5 px-1.5 py-1.5 ${collapsed ? 'lg:flex-col lg:px-0' : ''}`}>
             <span

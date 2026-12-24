@@ -8,6 +8,7 @@ export const fr = {
     insurance: 'Assurance',
   },
   common: {
+    language: 'Langue',
     waking: 'Réveil du serveur, cela peut prendre jusqu’à une minute la première fois.',
     loading: 'Chargement...',
     search: 'Rechercher',

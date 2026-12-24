@@ -27,14 +27,14 @@ export default function StaffTopbar({ onMenuClick }: StaffTopbarProps) {
         <div className="flex min-w-0 items-center gap-2">
           <MenuButton onClick={onMenuClick} />
           <p className="truncate text-[12px] text-muted">
-            {t('topbar.eVuzeHealthcare', 'E-Vuze healthcare')}
-            <span className="mx-1.5 text-rule">/</span>
+            <span className="hidden sm:inline">{t('topbar.eVuzeHealthcare', 'E-Vuze healthcare')}</span>
+            <span className="mx-1.5 hidden text-rule sm:inline">/</span>
             <span className="text-ink">{t('topbar.staffPortal', 'Staff portal')}</span>
           </p>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          <LanguageSwitcher />
+          <div className="hidden sm:block"><LanguageSwitcher /></div>
           <div className="flex items-center gap-2 rounded-control border border-rule bg-tile px-2 py-1">
             <span className="grid h-6 w-6 place-items-center rounded-full bg-wash text-[12px] font-semibold text-action">
               {initials}

@@ -1,10 +1,3 @@
-import PatientNotificationsPage from "@/app/patient/notifications/page";
-import { noConflict, videoOverlay } from "leaflet";
-import { printCustomRoutes } from "next/dist/build/utils";
-import { warnOptionHasBeenDeprecated } from "next/dist/server/config";
-import { Assistant, Condiment, Poor_Story } from "next/font/google";
-import { userAgent } from "next/server";
-import { requestFormReset } from "react-dom";
 
 // src/lib/i18n/en.ts
 export const en = {
@@ -16,6 +9,7 @@ export const en = {
     insurance: 'Insurance',
   },
   common: {
+    language: 'Language',
     waking: 'Waking up the server, this can take up to a minute the first time.',
     loading: 'Loading...',
     search: 'Search',

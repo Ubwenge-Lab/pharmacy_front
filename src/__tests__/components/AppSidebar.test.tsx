@@ -52,6 +52,13 @@ describe('AppSidebar', () => {
     expect(nav.onSignOut).toHaveBeenCalled();
   });
 
+  it('offers the language switcher in the menu for phones, as 44px type=button controls', () => {
+    render(<AppSidebar {...nav} />);
+    const rw = screen.getByRole('button', { name: 'RW' });
+    expect(rw).toHaveAttribute('type', 'button');
+    expect(rw.className).toMatch(/min-h-\[48px\]/);
+  });
+
   it('marks only the current route active, including nested routes', () => {
     mockPath = '/patient/notifications/42';
     render(<AppSidebar {...nav} />);

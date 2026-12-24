@@ -82,7 +82,7 @@ export default function SystemAdminTopbar({ onMenuClick }: SystemAdminTopbarProp
       {/* Right: Actions */}
         <div className="flex items-center gap-4">
         {/* Language Switcher */}
-          <LanguageSwitcher />
+          <div className="hidden sm:block"><LanguageSwitcher /></div>
 
         {/* Notifications */}
           <div className="relative" ref={notifRef}>

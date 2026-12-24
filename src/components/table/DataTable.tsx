@@ -18,6 +18,8 @@ export interface Column<T> {
   numeric?: boolean;
   /** width hint, e.g. '88px' */
   width?: string;
+  /** Drop this column on mid-width screens (tablet / small laptop) where the table would otherwise scroll sideways. */
+  hideMdToXl?: boolean;
   sortValue?: (row: T) => string | number;
   cell: (row: T) => React.ReactNode;
 }
@@ -115,7 +117,7 @@ export default function DataTable<T>({
                   style={{ width: column.width }}
                   className={`sticky top-0 z-10 bg-canvas px-3 py-2.5 text-[14px] font-semibold uppercase tracking-[0.08em] text-muted ${
                     column.numeric ? 'text-right' : 'text-left'
-                  }`}
+                  } ${column.hideMdToXl ? 'md:max-xl:hidden' : ''}`}
                 >
                   {column.sortValue ? (
                     <button
@@ -198,7 +200,7 @@ export default function DataTable<T>({
                         data-label={column.header}
                         className={`border-b border-rule px-3 py-2.5 text-[14px] ${
                           column.numeric ? 'text-right tabular-nums' : 'text-left'
-                        }`}
+                        } ${column.hideMdToXl ? 'md:max-xl:hidden' : ''}`}
                       >
                         {column.cell(row)}
                       </td>

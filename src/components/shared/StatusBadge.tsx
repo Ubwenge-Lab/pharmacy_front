@@ -14,28 +14,27 @@ interface StatusStyle {
 }
 
 const STATUS_STYLES: Record<string, StatusStyle> = {
-  PENDING:          { classes: 'bg-accent-wash text-accent border-accent/30',       dot: 'bg-accent-wash'   },
-  ACCEPTED:         { classes: 'bg-wash text-action border-action/30',          dot: 'bg-wash'    },
-  PREPARING:        { classes: 'bg-canvas text-muted border-rule',    dot: 'bg-canvas'  },
-  OUT_FOR_DELIVERY: { classes: 'bg-wash text-action border-action/30',          dot: 'bg-wash'    },
-  READY_FOR_PICKUP: { classes: 'bg-wash text-action border-action/30', dot: 'bg-wash' },
-  DELIVERED:        { classes: 'bg-wash text-action border-action/30', dot: 'bg-wash' },
-  COMPLETED:        { classes: 'bg-wash text-action border-action/30', dot: 'bg-wash' },
-  CANCELLED:        { classes: 'bg-accent-wash text-accent border-accent/30',             dot: 'bg-accent-wash'     },
-  REJECTED:         { classes: 'bg-accent-wash text-accent border-accent/30',             dot: 'bg-accent-wash'     },
-  APPROVED:         { classes: 'bg-wash text-action border-action/30', dot: 'bg-wash' },
-  CLOCKED_OUT:      { classes: 'bg-wash text-action border-action/30',          dot: 'bg-wash'    },
-  ACTIVE:           { classes: 'bg-wash text-action border-action/30', dot: 'bg-wash' },
-  INACTIVE:         { classes: 'bg-canvas text-muted border-rule',         dot: 'bg-muted'    },
-  IN_STOCK:         { classes: 'bg-wash text-action border-action/30', dot: 'bg-wash' },
-  LOW_STOCK:        { classes: 'bg-accent-wash text-accent border-accent/30',       dot: 'bg-accent-wash'   },
-  OUT_OF_STOCK:     { classes: 'bg-accent-wash text-accent border-accent/30',             dot: 'bg-accent-wash'     },
-  OPEN:             { classes: 'bg-wash text-action border-action/30', dot: 'bg-wash' },
-  CLOSED:           { classes: 'bg-accent-wash text-accent border-accent/30',             dot: 'bg-accent-wash'     },
-  // Finance / Invoice statuses
-  PAID:              { classes: 'bg-wash text-action border-action/30', dot: 'bg-wash' },
-  UNPAID:            { classes: 'bg-accent-wash text-accent border-accent/30',             dot: 'bg-accent-wash'     },
-  INSURANCE_PENDING: { classes: 'bg-wash text-action border-action/30',          dot: 'bg-wash'    },
+  PENDING: { classes: 'bg-amber-wash text-amber border-amber/30', dot: 'bg-amber' },
+  ACCEPTED: { classes: 'bg-wash text-action-press border-action/30', dot: 'bg-action' },
+  PREPARING: { classes: 'bg-amber-wash text-amber border-amber/30', dot: 'bg-amber' },
+  OUT_FOR_DELIVERY: { classes: 'bg-wash text-action-press border-action/30', dot: 'bg-action' },
+  READY_FOR_PICKUP: { classes: 'bg-wash text-action-press border-action/30', dot: 'bg-action' },
+  DELIVERED: { classes: 'bg-wash text-action-press border-action/30', dot: 'bg-action' },
+  COMPLETED: { classes: 'bg-wash text-action-press border-action/30', dot: 'bg-action' },
+  CANCELLED: { classes: 'bg-accent-wash text-alert border-alert/30', dot: 'bg-alert' },
+  REJECTED: { classes: 'bg-accent-wash text-alert border-alert/30', dot: 'bg-alert' },
+  APPROVED: { classes: 'bg-wash text-action-press border-action/30', dot: 'bg-action' },
+  CLOCKED_OUT: { classes: 'bg-canvas text-muted border-rule', dot: 'bg-muted' },
+  ACTIVE: { classes: 'bg-wash text-action-press border-action/30', dot: 'bg-action' },
+  INACTIVE: { classes: 'bg-canvas text-muted border-rule', dot: 'bg-muted' },
+  IN_STOCK: { classes: 'bg-wash text-action-press border-action/30', dot: 'bg-action' },
+  LOW_STOCK: { classes: 'bg-amber-wash text-amber border-amber/30', dot: 'bg-amber' },
+  OUT_OF_STOCK: { classes: 'bg-accent-wash text-alert border-alert/30', dot: 'bg-alert' },
+  OPEN: { classes: 'bg-wash text-action-press border-action/30', dot: 'bg-action' },
+  CLOSED: { classes: 'bg-canvas text-muted border-rule', dot: 'bg-muted' },
+  PAID: { classes: 'bg-wash text-action-press border-action/30', dot: 'bg-action' },
+  UNPAID: { classes: 'bg-accent-wash text-alert border-alert/30', dot: 'bg-alert' },
+  INSURANCE_PENDING: { classes: 'bg-amber-wash text-amber border-amber/30', dot: 'bg-amber' },
 };
 
 const DEFAULT_STYLE: StatusStyle = {
@@ -64,7 +63,7 @@ export default function StatusBadge({
   className = '',
 }: StatusBadgeProps) {
   const style = STATUS_STYLES[status] ?? DEFAULT_STYLE;
-  const sizeClasses = size === 'md' ? 'px-3 py-1 text-sm' : 'px-2 py-0.5 text-xs';
+  const sizeClasses = size === 'md' ? 'px-3 py-1 text-[14px]' : 'px-2.5 py-0.5 text-[12px]';
   const displayLabel = label ?? String(status).replace(/_/g, ' ').toLowerCase();
 
   return (

@@ -7,8 +7,8 @@ export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger' | 'inve
 export type ButtonSize = 'sm' | 'md';
 
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: 'border-transparent bg-action text-white enabled:hover:bg-action-press',
-  secondary: 'border-rule-strong bg-tile text-action enabled:hover:bg-canvas',
+  primary: 'ev-fill border-transparent bg-action text-white',
+  secondary: 'border-rule-strong bg-tile text-action enabled:hover:border-action enabled:hover:bg-wash',
   quiet: 'border-transparent bg-transparent text-muted enabled:hover:bg-canvas enabled:hover:text-ink',
   danger: 'border-alert/50 bg-tile text-alert enabled:hover:bg-accent-wash',
   // for buttons that sit on an inverted (action-press) surface
@@ -16,8 +16,8 @@ const VARIANT: Record<ButtonVariant, string> = {
 };
 
 const SIZE: Record<ButtonSize, string> = {
-  sm: 'min-h-8 px-3 text-xs',
-  md: 'min-h-10 px-4 text-sm',
+  sm: 'min-h-9 px-3 text-[13px] pointer-coarse:min-h-11',
+  md: 'min-h-11 px-4 text-sm',
 };
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -45,8 +45,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
         onClick?.(event);
       }}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-control border font-semibold transition-[background-color,color,transform] duration-[120ms]',
-        'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30 enabled:active:scale-[0.98] motion-reduce:active:scale-100',
+        'inline-flex items-center justify-center gap-2 rounded-control border font-semibold transition-[background-color,border-color,color,transform] duration-[150ms]',
+        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action enabled:active:scale-[0.98] motion-reduce:active:scale-100',
         'disabled:cursor-not-allowed disabled:opacity-50',
         loading && 'cursor-progress',
         VARIANT[variant],

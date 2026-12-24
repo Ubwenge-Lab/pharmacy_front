@@ -12,7 +12,9 @@
     "lint": "eslint",
     "test": "jest",
     "test:cov": "jest --coverage",
-    "api:types": "openapi-typescript docs/openapi.json -o src/types/api.generated.ts"
+    "api:types": "openapi-typescript docs/openapi.json -o src/types/api.generated.ts",
+    "audit:colors": "node scripts/audit-colors.mjs",
+    "audit:contrast": "node scripts/check-contrast.mjs"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",

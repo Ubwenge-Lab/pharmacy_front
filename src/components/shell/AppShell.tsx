@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed';
 import AppSidebar from './AppSidebar';
@@ -28,6 +29,7 @@ interface AppShellProps {
 export default function AppShell({ nav, topbar, children, contentClassName = '', extra }: AppShellProps) {
   const [open, setOpen] = useState(false);
   const { collapsed, toggle } = useSidebarCollapsed();
+  const pathname = usePathname();
   const close = useCallback(() => setOpen(false), []);
 
   return (
@@ -36,7 +38,8 @@ export default function AppShell({ nav, topbar, children, contentClassName = '',
       <div className={`app-main flex min-h-screen min-w-0 flex-col ${collapsed ? 'is-collapsed' : ''}`}>
         {topbar(() => setOpen(true))}
         <main className="min-w-0 flex-1 px-4 py-4 lg:px-6 lg:py-5">
-          <div className={contentClassName}>{children}</div>
+          {/* keyed by route so only the page body eases in; the shell never remounts */}
+          <div key={pathname} className={`ev-page ${contentClassName}`}>{children}</div>
         </main>
       </div>
       {extra}

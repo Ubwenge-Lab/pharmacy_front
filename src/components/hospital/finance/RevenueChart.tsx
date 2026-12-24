@@ -83,7 +83,7 @@ export default function RevenueChart({
         <ResponsiveContainer width="100%" height="100%">
           {variant === 'bar' ? (
             <BarChart data={data} barCategoryGap="35%">
-              <CartesianGrid vertical={false} stroke="#f1f5f9" />
+              <CartesianGrid vertical={false} stroke="var(--color-rule)" />
               <XAxis
                 dataKey="label"
                 axisLine={false}
@@ -104,12 +104,12 @@ export default function RevenueChart({
               {showExpenses && <Legend />}
               <Bar dataKey="revenue" fill="var(--color-action)" radius={[4, 4, 0, 0]} name="Revenue" />
               {showExpenses && (
-                <Bar dataKey="expenses" fill="#93c5fd" radius={[4, 4, 0, 0]} name="Expenses" />
+                <Bar dataKey="expenses" fill="#B08A3E" radius={[4, 4, 0, 0]} name="Expenses" />
               )}
             </BarChart>
           ) : (
             <LineChart data={data}>
-              <CartesianGrid vertical={false} stroke="#f1f5f9" />
+              <CartesianGrid vertical={false} stroke="var(--color-rule)" />
               <XAxis
                 dataKey="label"
                 axisLine={false}
@@ -140,9 +140,9 @@ export default function RevenueChart({
                 <Line
                   type="monotone"
                   dataKey="expenses"
-                  stroke="#93c5fd"
+                  stroke="#B08A3E"
                   strokeWidth={2.5}
-                  dot={{ r: 3, fill: '#93c5fd' }}
+                  dot={{ r: 3, fill: '#B08A3E' }}
                   name="Expenses"
                 />
               )}

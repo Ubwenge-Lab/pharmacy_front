@@ -218,7 +218,7 @@ export default function AppSidebar({
                         onMouseLeave={hideTip}
                         onFocus={(e) => showTip(label, e.currentTarget)}
                         onBlur={hideTip}
-                        className={`${rowBase} ${rowRail} ${
+                        className={`ev-navlink ${rowBase} ${rowRail} ${
                           active ? 'bg-wash font-semibold text-action' : 'text-muted hover:bg-canvas hover:text-ink'
                         }`}
                       >
@@ -226,7 +226,7 @@ export default function AppSidebar({
                         <span className={`min-w-0 flex-1 truncate ${hideWhenRail}`}>{label}</span>
                         {badge !== undefined && badge !== '' && (
                           <span
-                            className={`ml-auto shrink-0 rounded-full bg-accent-wash px-1.5 text-[10px] font-semibold leading-[18px] text-accent ${hideWhenRail}`}
+                            className={`ml-auto shrink-0 rounded-full bg-accent-wash px-1.5 text-[12px] font-semibold leading-[18px] text-alert ${hideWhenRail}`}
                           >
                             {badge}
                           </span>

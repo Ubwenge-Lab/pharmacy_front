@@ -8,14 +8,14 @@ describe('Button interaction spec', () => {
     const btn = screen.getByRole('button', { name: 'Save' });
     fireEvent.click(btn);
     expect(onClick).not.toHaveBeenCalled();
-    expect(btn.className).toContain('focus-visible:outline-action/30');
+    expect(btn.className).toContain('focus-visible:outline-action');
   });
 
   it('only hovers or presses when enabled, and dims at 50% when disabled', () => {
     render(<Button disabled>Go</Button>);
     const btn = screen.getByRole('button', { name: 'Go' });
     expect(btn).toBeDisabled();
-    expect(btn.className).toContain('enabled:hover:bg-action-press');
+    expect(btn.className).toContain('ev-fill');
     expect(btn.className).toContain('enabled:active:scale-[0.98]');
     expect(btn.className).toContain('disabled:opacity-50');
   });

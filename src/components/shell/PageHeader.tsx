@@ -24,27 +24,27 @@ export default function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="flex flex-col gap-3">
+    <header className="ev-rise flex flex-col gap-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           {eyebrow && (
-            <p className="text-[8.5px] font-semibold uppercase tracking-[0.16em] text-muted">{eyebrow}</p>
+            <p className="ev-eyebrow">{eyebrow}</p>
           )}
-          <h1 className="mt-1 font-display text-[26px] leading-[1.15] tracking-[-0.022em] text-ink">{title}</h1>
-          {lede && <p className="mt-1 max-w-[62ch] text-[11.5px] leading-relaxed text-muted">{lede}</p>}
+          <h1 className="mt-1.5 font-display text-[26px] leading-[1.15] tracking-[-0.022em] text-ink sm:text-[30px]">{title}</h1>
+          {lede && <p className="mt-1.5 max-w-[62ch] text-[14px] leading-relaxed text-muted">{lede}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
 
       {facts && facts.length > 0 && (
         <div
-          className="grid gap-3 border-t border-rule pt-2.5"
-          style={{ gridTemplateColumns: `repeat(${Math.min(facts.length, 4)}, minmax(0, 1fr))` }}
+          className="grid grid-cols-2 gap-3 border-t border-rule pt-3 sm:[grid-template-columns:var(--facts)]"
+          style={{ ["--facts" as string]: `repeat(${Math.min(facts.length, 4)}, minmax(0, 1fr))` }}
         >
           {facts.map((fact) => (
             <div key={fact.label} className="min-w-0">
-              <p className="text-[8px] font-semibold uppercase tracking-[0.14em] text-muted">{fact.label}</p>
-              <p className="mt-0.5 truncate text-[12px] font-semibold tabular-nums text-ink">{fact.value}</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{fact.label}</p>
+              <p className="mt-0.5 truncate text-[14px] font-semibold tabular-nums text-ink">{fact.value}</p>
             </div>
           ))}
         </div>

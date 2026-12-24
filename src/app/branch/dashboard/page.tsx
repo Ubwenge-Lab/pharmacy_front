@@ -3,7 +3,9 @@
 'use client';
 
 import { useCallback, useMemo } from 'react';
-import api, { unwrapData } from '@/lib/api';
+import api from '@/lib/api';
+import { fetchAllPages, countLabel, AGGREGATE_MAX_PAGES } from '@/lib/paging';
+import PagingNote from '@/components/shared/PagingNote';
 import { formatCurrency } from '@/lib/currency';
 import { useFetch } from '@/hooks/useFetch';
 import { useAuth } from '@/context/AuthContext';
@@ -68,14 +70,16 @@ export default function BranchDashboardPage() {
   const load = useCallback(async (signal: AbortSignal) => {
     const [stats, orders] = await Promise.all([
       api.get<BranchStats>('/pharmacies/dashboard/branch-stats', { signal }),
-      api.get('/orders/pharmacy-orders', { signal }),
+      // newest first, 200 per page; follow X-Next-Cursor (up to 2000 orders) so the queue is not cut at the first page
+      fetchAllPages<OrderRow>(api, '/orders/pharmacy-orders', { maxPages: AGGREGATE_MAX_PAGES, signal }),
     ]);
-    return { stats: stats.data, orders: unwrapData<OrderRow>(orders.data) };
+    return { stats: stats.data, orders: orders.items, more: orders.hasMore, total: orders.total };
   }, []);
 
   const { data, loading, error, refetch } = useFetch(load, []);
 
   const orders = data?.orders ?? [];
+  const more = data?.more ?? false;
   const stats = data?.stats ?? {};
 
   const queue = useMemo(
@@ -101,6 +105,7 @@ export default function BranchDashboardPage() {
     highlight: queue[0]?.id === order.id,
   }));
 
+  const queueN = countLabel(queue.length, more);
   const oldest = queue[0];
   const oldestMinutes = oldest ? Math.max(0, Math.round((Date.now() - new Date(oldest.createdAt ?? Date.now()).getTime()) / 60000)) : 0;
 
@@ -136,6 +141,8 @@ export default function BranchDashboardPage() {
     <DashShell>
       <DashHeader title="Branch dashboard" scope={branchName} action="New sale" href="/branch/pos" />
 
+      <PagingNote kind="orders" loaded={orders.length} total={data?.total ?? orders.length} hasMore={more} className="mb-2 text-[11px] text-muted" />
+
       <DashGrid>
         <Greeting
           eyebrow={`${shift} · ${branchName}`}
@@ -147,12 +154,12 @@ export default function BranchDashboardPage() {
           }
           sentence={
             queue.length > 0
-              ? `${queue.length} ${queue.length === 1 ? 'order is' : 'orders are'} open at the counter${oldest ? `, the oldest for ${ageLabel(oldestMinutes)}` : ''}.`
+              ? `${queueN} ${queue.length === 1 && !more ? 'order is' : 'orders are'} open at the counter${oldest ? `, the oldest for ${ageLabel(oldestMinutes)}` : ''}.`
               : 'Nothing is waiting. The counter is clear.'
           }
           chips={[
             { text: `${stats.attendanceCount ?? 0} on shift` },
-            { text: `${queue.length} open` },
+            { text: `${queueN} open` },
             { text: `${stats.lowStockCount ?? 0} low stock`, tone: (stats.lowStockCount ?? 0) > 0 ? 'al' : 'wt' },
             { text: `${stats.staffCount ?? 0} staff`, tone: 'wt' },
           ]}
@@ -165,14 +172,14 @@ export default function BranchDashboardPage() {
           caption="RWF settled this month"
           metrics={[
             { label: 'Today', value: formatCurrency(todayRevenue).replace(' RWF', '') },
-            { label: 'Open', value: String(queue.length) },
+            { label: 'Open', value: queueN },
             { label: 'Low stock', value: String(stats.lowStockCount ?? 0) },
           ]}
         />
 
         <WorkList
           title="Open orders"
-          meta={`${queue.length} waiting · ${formatCurrency(queue.reduce((s, o) => s + Number(o.total ?? 0), 0))}`}
+          meta={`${queueN} waiting · ${formatCurrency(queue.reduce((s, o) => s + Number(o.total ?? 0), 0))}${more ? '+' : ''}`}
           action="View all"
           href="/branch/orders"
           columns={['Ref', 'Customer', 'Amount', 'State']}
@@ -185,7 +192,7 @@ export default function BranchDashboardPage() {
         <RightColumn>
           <DarkCard
             label="Oldest waiting"
-            right={`${queue.length} open`}
+            right={`${queueN} open`}
             title={oldest ? [oldest.patient?.firstName, oldest.patient?.lastName].filter(Boolean).join(' ') || 'Patient not attached' : ''}
             sub={oldest ? `${ref(oldest)} · ${human(oldest.status)} · waiting ${ageLabel(oldestMinutes)}` : ''}
             cells={[
@@ -217,7 +224,7 @@ export default function BranchDashboardPage() {
             rows={[
               { label: 'Staff clocked in', value: `${stats.attendanceCount ?? 0}`, done: (stats.attendanceCount ?? 0) > 0 },
               { label: 'Low stock lines', value: String(stats.lowStockCount ?? 0), done: (stats.lowStockCount ?? 0) === 0 },
-              { label: 'Open orders', value: String(queue.length), done: queue.length === 0 },
+              { label: 'Open orders', value: queueN, done: queue.length === 0 && !more },
             ]}
           />
         </RightColumn>

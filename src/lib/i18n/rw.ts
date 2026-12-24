@@ -2702,4 +2702,13 @@ export const rw = {
     readyMessage: 'Muganga wawe yaguhaye icyangombwa.',
     open: 'Fungura icyangombwa',
   },
+  paging: {
+    loadMore: 'Erekana ibindi',
+    loading: 'Birategerezwa…',
+    loadMoreFailed: 'Ntibyabashije kwerekana ibindi. Ongera ugerageze.',
+    ordersCapped: 'Herekanywe ibyatumijwe {{loaded}} bya vuba muri {{total}}. Imibare iri kuri uru rupapuro ireba ibi gusa.',
+    ordersCappedUnknown: 'Herekanywe ibyatumijwe {{loaded}}+ bya vuba. Imibare iri kuri uru rupapuro ireba ibi gusa.',
+    rxCapped: 'Herekanywe inzandiko z\'abaganga {{loaded}} za vuba muri {{total}}. Imibare iri kuri uru rupapuro ireba izi gusa.',
+    rxCappedUnknown: 'Herekanywe inzandiko z\'abaganga {{loaded}}+ za vuba. Imibare iri kuri uru rupapuro ireba izi gusa.',
+  },
 };

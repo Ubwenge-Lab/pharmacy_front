@@ -1,4 +1,5 @@
-// Helpers for the back-end's bounded lists (GET /orders/my-orders, GET /notifications).
+// Helpers for the back-end's bounded lists (GET /orders/my-orders, /orders/pharmacy-orders,
+// /prescriptions/branch, GET /notifications).
 //
 // Contract: the body is still a plain array (newest first), capped at 100 rows by default
 // (`limit` up to 200). Paging info travels in response headers, both exposed via CORS:
@@ -11,6 +12,8 @@ import type { AxiosInstance } from 'axios';
 
 export const PAGE_LIMIT = 200;
 export const DEFAULT_MAX_PAGES = 5;
+/** Cap for dashboards/analytics that aggregate over every row: 10 pages of 200 = 2000 rows. */
+export const AGGREGATE_MAX_PAGES = 10;
 
 export interface PageInfo {
   total: number | null;
@@ -52,12 +55,12 @@ type Getter = Pick<AxiosInstance, 'get'>;
 export async function fetchPage<T>(
   client: Getter,
   url: string,
-  opts: { cursor?: string | null; limit?: number } = {},
+  opts: { cursor?: string | null; limit?: number; params?: Record<string, string | number>; signal?: AbortSignal } = {},
 ): Promise<Page<T>> {
-  const params: Record<string, string | number> = {};
+  const params: Record<string, string | number> = { ...(opts.params ?? {}) };
   if (opts.limit) params.limit = opts.limit;
   if (opts.cursor) params.cursor = opts.cursor;
-  const res = await client.get(url, { params });
+  const res = await client.get(url, opts.signal ? { params, signal: opts.signal } : { params });
   const body = (res.data as { data?: unknown } | unknown[] | null | undefined);
   const raw = Array.isArray(body) ? body : (body as { data?: unknown } | null | undefined)?.data;
   return { items: Array.isArray(raw) ? (raw as T[]) : [], ...readPageInfo(res.headers as HeaderBag) };
@@ -76,19 +79,20 @@ export interface AllPages<T> {
 export async function fetchAllPages<T>(
   client: Getter,
   url: string,
-  opts: { limit?: number; maxPages?: number } = {},
+  opts: { limit?: number; maxPages?: number; params?: Record<string, string | number>; signal?: AbortSignal } = {},
 ): Promise<AllPages<T>> {
   const limit = opts.limit ?? PAGE_LIMIT;
   const maxPages = opts.maxPages ?? DEFAULT_MAX_PAGES;
-  const first = await fetchPage<T>(client, url, { limit });
+  const first = await fetchPage<T>(client, url, { limit, params: opts.params, signal: opts.signal });
   const items = [...first.items];
   let total = first.total;
   let cursor = first.nextCursor;
   for (let i = 1; cursor && i < maxPages; i += 1) {
     let page: Page<T>;
     try {
-      page = await fetchPage<T>(client, url, { limit, cursor });
+      page = await fetchPage<T>(client, url, { limit, cursor, params: opts.params, signal: opts.signal });
     } catch {
+      if (opts.signal?.aborted) throw new Error('aborted');
       break;
     }
     items.push(...page.items);

@@ -7,6 +7,7 @@
 
 export const NOTIFICATION_TYPES = {
   PRESCRIPTION_REQUEST_RECEIVED: 'PRESCRIPTION_REQUEST_RECEIVED',
+  PRESCRIPTION_READY: 'PRESCRIPTION_READY',
 } as const;
 
 /** Upper-cased type, '' when the server sent none. */
@@ -32,5 +33,23 @@ export const staffNotificationHref = (
 ): string | null => {
   if (normType(n.type) === NOTIFICATION_TYPES.PRESCRIPTION_REQUEST_RECEIVED) return '/branch/prescriptions';
   if (n.orderId) return orderHref(n.orderId);
+  return null;
+};
+
+/**
+ * Where a patient notification opens. PRESCRIPTION_READY goes to the prescription
+ * (its id is not a UUID, e.g. EVUZE-PRESC-2026-123456), or the list when the id is
+ * missing; order notifications go to the order. null = not clickable.
+ */
+export const patientNotificationHref = (n: {
+  type?: unknown;
+  orderId?: string | null;
+  prescriptionId?: string | null;
+}): string | null => {
+  if (normType(n.type) === NOTIFICATION_TYPES.PRESCRIPTION_READY) {
+    const id = typeof n.prescriptionId === 'string' ? n.prescriptionId.trim() : '';
+    return id ? `/patient/prescriptions?id=${encodeURIComponent(id)}` : '/patient/prescriptions';
+  }
+  if (n.orderId) return `/patient/orders/${n.orderId}`;
   return null;
 };

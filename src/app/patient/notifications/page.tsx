@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import api, { unwrapData } from '@/lib/api';
 import toast from 'react-hot-toast';
-import { normType, textOr, humanizeType } from '@/lib/notificationType';
+import { normType, textOr, humanizeType, patientNotificationHref, NOTIFICATION_TYPES } from '@/lib/notificationType';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import {
   BellIcon,
@@ -45,8 +45,8 @@ interface Notification {
   title: string;
   message: string;
   isRead: boolean;
-  orderId?: string;
-  prescriptionId?: string;
+  orderId?: string | null;
+  prescriptionId?: string | null;
   createdAt: string;
 }
 
@@ -127,7 +127,8 @@ export default function PatientNotificationsPage() {
 
   const handleOpen = async (n: Notification) => {
     await markAsRead(n);
-    if (n.orderId) router.push(`/patient/orders/${n.orderId}`);
+    const href = patientNotificationHref(n);
+    if (href) router.push(href);
   };
 
   const handleMarkAll = async () => {
@@ -228,10 +229,14 @@ export default function PatientNotificationsPage() {
         <Panel className="divide-y divide-rule overflow-hidden">
           {visible.map((n) => {
             const Icon = iconOf(n.type);
-            const clickable = Boolean(n.orderId);
+            const clickable = Boolean(patientNotificationHref(n));
+            const isRxReady = normType(n.type) === NOTIFICATION_TYPES.PRESCRIPTION_READY;
             return (
               <div
                 key={n.id}
+                role={clickable ? 'link' : undefined}
+                tabIndex={clickable ? 0 : undefined}
+                onKeyDown={(e) => { if (clickable && e.key === 'Enter') handleOpen(n); }}
                 onClick={() => handleOpen(n)}
                 className={
                   'flex items-start gap-2.5 px-3.5 py-2.5 ' +
@@ -250,11 +255,11 @@ export default function PatientNotificationsPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
                     <p className={'truncate text-[12.5px] ' + (n.isRead ? 'text-ink' : 'font-semibold text-ink')}>
-                      {textOr(n.title, humanizeType(n.type))}
+                      {isRxReady ? t('rxNotif.readyTitle', 'New prescription') : textOr(n.title, humanizeType(n.type))}
                     </p>
                     {!n.isRead && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-label="unread" />}
                   </div>
-                  <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">{readable(textOr(n.message))}</p>
+                  <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">{isRxReady ? t('rxNotif.readyMessage', 'Your doctor sent you a prescription.') : readable(textOr(n.message))}</p>
                   <p className="mt-0.5 text-[10.5px] text-muted">{when(n.createdAt)}</p>
                 </div>
 

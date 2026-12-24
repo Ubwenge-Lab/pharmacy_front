@@ -210,6 +210,6 @@ describe('strings exist in en, fr and rw', () => {
   });
   test('no payment provider is named', () => {
     const all = JSON.stringify([en.rxPatient, fr.rxPatient, rw.rxPatient]).toLowerCase();
-    expect(all).not.toMatch(/momo|mtn|airtel|visa|stripe/);
+    expect(all).not.toMatch(/momo|mtn|airtel|mobile.?money|visa|stripe/);
   });
 });

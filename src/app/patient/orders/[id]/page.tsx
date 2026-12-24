@@ -323,7 +323,7 @@ export default function OrderDetailsPage() {
                 <>
                   {['MTN_MOMO', 'AIRTEL_MONEY'].includes(order.paymentMethod) && (
                     <div>
-                      <label htmlFor="pay-phone" className="mb-1 block text-[14px] font-semibold text-ink">{t('orders2.mobileMoneyNumber', 'Phone number for the payment')}</label>
+                      <label htmlFor="pay-phone" className="mb-1 block text-[14px] font-semibold text-ink">{t('orders2.paymentPhone', 'Phone number for the payment')}</label>
                       <input id="pay-phone" type="tel" autoComplete="tel" inputMode="tel" placeholder="078XXXXXXX" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} className={inputCls} />
                     </div>
                   )}

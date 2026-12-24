@@ -16,7 +16,7 @@ interface InvoiceTableProps {
 
 const ALL_STATUSES: InvoiceStatus[] = ['PAID', 'UNPAID', 'INSURANCE_PENDING'];
 
-const METHOD_OPTIONS = ['All Methods', 'Mobile Money', 'Cash', 'Card', 'Insurance'];
+const METHOD_OPTIONS = ['All Methods', 'Online payment', 'Cash', 'Card', 'Insurance'];
 
 function fmtRWF(n: number) {
   return `RWF ${n.toLocaleString()}`;
@@ -32,7 +32,7 @@ export default function InvoiceTable({ invoices, onExport, loading, error, isEnd
 
   const METHOD_LABELS: Record<string, string> = {
     'All Methods': t('hospital.allMethods'),
-    'Mobile Money': t('hospital.mobileMoney'),
+    'Online payment': t('hospital.onlinePayment'),
     'Cash': t('hospital.cash'),
     'Card': t('hospital.card'),
     'Insurance': t('hospital.insurance')
@@ -184,7 +184,7 @@ export default function InvoiceTable({ invoices, onExport, loading, error, isEnd
                     {fmtRWF(inv.totalAmount)}
                   </td>
                   <td className="px-5 py-3.5 text-muted whitespace-nowrap">
-                    {t('hospital.mobileMoney')}
+                    {t('hospital.onlinePayment')}
                   </td>
                   <td className="px-5 py-3.5">
                     <StatusBadge

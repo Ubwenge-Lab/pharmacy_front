@@ -120,9 +120,9 @@ export default function CashierPOSModal({
       }
       setVerifyStatus('confirmed');
       setReceipt({
-        receiptNumber: `FLW-${order.id.slice(0, 8).toUpperCase()}`,
+        receiptNumber: `ONL-${order.id.slice(0, 8).toUpperCase()}`,
         amount: totalDue,
-        method: t('cashier.flutterwaveOnline'),
+        method: t('cashier.onlinePayment'),
         timestamp: new Date().toLocaleString(),
         reference: order.id,
       });
@@ -375,7 +375,7 @@ export default function CashierPOSModal({
                   <div className="flex items-center justify-between rounded-control border border-rule p-4">
                     <div>
                       <p className="text-sm font-medium">{t('cashier.onlinePaymentStatus')}</p>
-                      <p className="text-xs text-muted">{t('cashier.flutterwaveTransaction')}</p>
+                      <p className="text-xs text-muted">{t('cashier.onlineTransaction')}</p>
                     </div>
                     <span
                       className={`px-2.5 py-1 rounded-full text-xs font-medium ${
@@ -426,8 +426,8 @@ export default function CashierPOSModal({
                     >
                       <option value="cash">{t('cashier.method_cash')}</option>
                       <option value="card">{t('cashier.method_card')}</option>
-                      <option value="mtn_momo">{t('cashier.method_mtn_momo')}</option>
-                      <option value="airtel_money">{t('cashier.method_airtel_money')}</option>
+                      <option value="mtn_momo">{t('cashier.method_online')}</option>
+                      <option value="airtel_money">{t('cashier.method_other_online')}</option>
                       <option value="insurance">{t('cashier.method_insurance')}</option>
                     </select>
                   </div>

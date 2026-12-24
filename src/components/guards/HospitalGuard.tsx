@@ -95,7 +95,7 @@ export default function HospitalGuard({ children, allowedRole }: HospitalGuardPr
     if (loading) {
         return (
             <div className="min-h-screen flex items-center justify-center">
-                <LoadingSpinner />
+                <LoadingSpinner variant="gate" />
             </div>
         );
     }

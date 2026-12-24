@@ -197,7 +197,7 @@ export default function BaseMap({
           iconAnchor: [16, 32],
         });
 
-        const leafletMarker = L.marker([m.lat, m.lng], { icon })
+        const leafletMarker = L.marker([m.lat, m.lng], { icon, alt: m.label, title: m.label })
           .addTo(map)
           .on('click', () => {
             setPopupMarker(m);

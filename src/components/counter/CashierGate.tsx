@@ -19,7 +19,7 @@ export default function CashierGate({ children }: { children: React.ReactNode })
   if (loading || !gate || gate.kind !== 'allow') {
     return (
       <div className="flex min-h-screen items-center justify-center bg-canvas">
-        <LoadingSpinner />
+        <LoadingSpinner variant="gate" />
       </div>
     );
   }

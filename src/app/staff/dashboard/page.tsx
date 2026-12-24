@@ -274,7 +274,7 @@ export default function StaffDashboardPage() {
               </p>
             </div>
           ) : (
-            <table className="w-full">
+            <table className="ev-ticket w-full">
               <thead>
                 <tr>
                   <Th w="76px">Ref</Th>

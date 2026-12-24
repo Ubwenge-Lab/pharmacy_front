@@ -23,7 +23,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
 
   if (loading) return (
     <div className="min-h-screen flex items-center justify-center bg-canvas">
-      <LoadingSpinner />
+      <LoadingSpinner variant="gate" />
     </div>
   );
 

@@ -269,7 +269,7 @@ export default function HospitalDoctorDashboardPage() {
               </p>
             </div>
           ) : (
-            <table className="w-full">
+            <table className="ev-ticket w-full">
               <thead>
                 <tr>
                   <Th w="78px">{t('hospital.ref', 'Ref')}</Th>
@@ -431,7 +431,7 @@ function Metric({ label, value }: { label: string; value: number }) {
 function Cell({ label, value }: { label: string; value: string | number }) {
   return (
     <div>
-      <p className="text-[12px] font-semibold uppercase tracking-[0.1em] opacity-60">{label}</p>
+      <p className="text-[12px] font-semibold uppercase tracking-[0.1em] opacity-80">{label}</p>
       <p className="mt-0.5 text-[14px] font-semibold tabular-nums">{value}</p>
     </div>
   );

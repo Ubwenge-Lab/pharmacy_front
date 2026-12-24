@@ -32,7 +32,7 @@ export default function PharmacyLayout({ children }: { children: React.ReactNode
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-canvas">
-        <LoadingSpinner />
+        <LoadingSpinner variant="gate" />
       </div>
     );
   }

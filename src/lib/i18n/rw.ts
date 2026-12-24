@@ -1873,6 +1873,9 @@ export const rw = {
 
   //  Hopsital kinyarwanda translations
   hospital: {
+    rxNeedDiagnosis: 'Andika uburwayi bwagaragaye.',
+    rxNeedField: 'Birakenewe.',
+    rxFixFields: 'Banza ukosore imirima yagaragajwe.',
     doctorPortal: 'Urubuga rw\'Umuganga',
     adminPortal: 'Urubuga rw\'Ubutegetsi',
     nursePortal: 'Urubuga rw\'Umuforomo',

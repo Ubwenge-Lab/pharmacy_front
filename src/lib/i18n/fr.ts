@@ -1871,6 +1871,9 @@ export const fr = {
   },
   // Traductions pour l'hôpital en français
   hospital: {
+    rxNeedDiagnosis: 'Saisissez un diagnostic.',
+    rxNeedField: 'Obligatoire.',
+    rxFixFields: 'Corrigez d\'abord les champs signalés.',
     doctorPortal: 'Portail Médecin',
     adminPortal: 'Portail Administrateur',
     nursePortal: 'Portail Infirmier',

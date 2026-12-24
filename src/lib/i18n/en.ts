@@ -1878,6 +1878,9 @@ export const en = {
   },
   // This section is for any text related to the hospital/clinic side of the platform, which may be added in the future. For now, it can also serve as a placeholder for any shared terminology or concepts that may be used across both pharmacy and hospital interfaces.
   hospital: {
+    rxNeedDiagnosis: 'Enter a diagnosis.',
+    rxNeedField: 'Required.',
+    rxFixFields: 'Fix the highlighted fields first.',
     doctorPortal: 'Doctor Portal',
     adminPortal: 'Admin Portal',
     nursePortal: 'Nurse Portal',

@@ -7,9 +7,7 @@ import { api, unwrapData } from '@/lib/api';
 import { ArrowPathIcon } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
 import PageHeader from '@/components/shell/PageHeader';
-
-const NAVY = 'var(--color-action-press)';
-const TEAL = 'var(--color-action)';
+import { Button, Field, Input, Textarea, StickyActions, SuccessCheck, SkeletonRows, EmptyState } from '@/components/ui';
 
 interface PatientSummary {
   /** Encounter the prescription is issued against (the backend derives patient/hospital from it). */
@@ -78,6 +76,8 @@ function uniquePatients(appointments: BackendAppointment[]): PatientSummary[] {
 
 const INSTRUCTIONS_MAX = 500; // matches the API limit (hospital-issue)
 
+interface RxErrors { diagnosis?: string; meds: Record<number, Partial<Record<'name' | 'dosage' | 'frequency' | 'duration', string>>> }
+
 let _key = 0;
 function newMed(): MedicationItem {
   return { key: ++_key, name: '', dosage: '', frequency: '', duration: '', instructions: '', quantity: 1 };
@@ -95,6 +95,8 @@ export default function HospitalDoctorPrescriptionPage() {
   const [diagnosis,  setDiagnosis]  = useState('');
   const [medications, setMedications] = useState<MedicationItem[]>([newMed()]);
   const [submitting,  setSubmitting]  = useState(false);
+  const [errors, setErrors] = useState<RxErrors>({ meds: {} });
+  const [issued, setIssued] = useState<string | null>(null);
 
   const [drugStock,  setDrugStock]  = useState<DrugStockItem[]>([]);
   const [hospitalIdForDrugs, setHospitalIdForDrugs] = useState<string | null>(null);
@@ -142,12 +144,30 @@ export default function HospitalDoctorPrescriptionPage() {
   setMedications(prev => prev.map(m => m.key === key ? { ...m, [field]: value } : m));
   }
 
+  /** Inline validation: one message per empty required field, keyed so focus can jump to the first one. */
+  function validate(): { errs: RxErrors; firstId: string | null } {
+    const errs: RxErrors = { meds: {} };
+    let firstId: string | null = null;
+    if (!diagnosis.trim()) { errs.diagnosis = t('hospital.rxNeedDiagnosis', 'Enter a diagnosis.'); firstId = 'rx-diagnosis'; }
+    for (const m of medications) {
+      const e: RxErrors['meds'][number] = {};
+      (['name', 'dosage', 'frequency', 'duration'] as const).forEach(f => {
+        if (!m[f].trim()) { e[f] = t('hospital.rxNeedField', 'Required.'); firstId = firstId ?? `rx-${f}-${m.key}`; }
+      });
+      if (Object.keys(e).length) errs.meds[m.key] = e;
+    }
+    return { errs, firstId };
+  }
+
   async function handleSubmit(e: React.FormEvent) {
   e.preventDefault();
   if (!selected) return;
-  if (!diagnosis.trim()) { toast.error('Please enter a diagnosis.'); return; }
-  if (medications.some(m => !m.name.trim() || !m.dosage.trim() || !m.frequency.trim() || !m.duration.trim())) {
-  toast.error('Please fill in all medication fields.'); return;
+  const { errs, firstId } = validate();
+  setErrors(errs);
+  if (firstId) {
+    toast.error(t('hospital.rxFixFields', 'Fix the highlighted fields first.'));
+    document.getElementById(firstId)?.focus();
+    return;
   }
   setSubmitting(true);
   try {
@@ -164,8 +184,10 @@ export default function HospitalDoctorPrescriptionPage() {
   })),
   });
   toast.success('Prescription issued successfully.');
+  setIssued(`${selected.firstName} ${selected.lastName}`.trim());
   setDiagnosis('');
   setMedications([newMed()]);
+  setErrors({ meds: {} });
   } catch (err: any) {
   toast.error(err?.response?.data?.message ?? 'Failed to issue prescription.');
   } finally {
@@ -173,250 +195,217 @@ export default function HospitalDoctorPrescriptionPage() {
   }
   }
 
+  const clearMedError = (key: number, field: 'name' | 'dosage' | 'frequency' | 'duration') =>
+    setErrors(prev => (prev.meds[key]?.[field] ? { ...prev, meds: { ...prev.meds, [key]: { ...prev.meds[key], [field]: undefined } } } : prev));
+
   return (
-  <div className="space-y-4 p-4 lg:p-6">
-  <PageHeader
-  eyebrow={t('hospital.prescriptionEyebrow', 'Doctor - Prescriptions')}
-  title={t('hospital.prescriptionTitle', 'Issue a prescription')}
-  lede={t('hospital.prescriptionLede', 'Choose a patient you have seen, then write the diagnosis and medications.')}
-  facts={[
-  { label: t('hospital.patientsTitle', 'Patients'), value: loadingPts ? '-' : String(patients.length) },
-  { label: t('hospital.selectedPatient', 'Selected'), value: selected ? `${selected.firstName} ${selected.lastName}`.trim() : 'None' },
-  ]}
-  />
-  <div className="flex flex-col gap-4 lg:h-[calc(100vh-260px)] lg:min-h-[480px] lg:flex-row">
+    <div className="mx-auto max-w-6xl space-y-4 p-4 lg:p-6">
+      <PageHeader
+        eyebrow={t('hospital.prescriptionEyebrow', 'Doctor - Prescriptions')}
+        title={t('hospital.prescriptionTitle', 'Issue a prescription')}
+        lede={t('hospital.prescriptionLede', 'Choose a patient you have seen, then write the diagnosis and medications.')}
+        facts={[
+          { label: t('hospital.patientsTitle', 'Patients'), value: loadingPts ? '-' : String(patients.length) },
+          { label: t('hospital.selectedPatient', 'Selected'), value: selected ? `${selected.firstName} ${selected.lastName}`.trim() : 'None' },
+        ]}
+      />
+      <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
 
-  {/* Patient list */}
-  <div className="max-h-[260px] w-full shrink-0 bg-tile lg:max-h-none lg:w-52 rounded-tile border border-rule flex flex-col overflow-hidden">
-  <div className="px-4 pt-4 pb-2">
-  <h2 className="text-sm font-bold mb-3" style={{ color: NAVY }}>{t('hospital.patientsTitle', 'Patients')}</h2>
-  <input
-  type="text"
-  placeholder={t('common.search', 'Search')}
-  value={search}
-  onChange={e => setSearch(e.target.value)}
-  className="w-full px-3 py-1.5 text-xs border border-rule rounded-control bg-canvas focus:outline-none"
-  />
-  </div>
+        {/* Patient list */}
+        <div className="ev-rise flex max-h-[300px] flex-col overflow-hidden rounded-tile border border-rule bg-tile lg:sticky lg:top-4 lg:max-h-[calc(100vh-140px)]">
+          <div className="space-y-2 border-b border-rule p-3">
+            <h2 className="font-display text-[16px] text-ink">{t('hospital.patientsTitle', 'Patients')}</h2>
+            <Input
+              type="search"
+              aria-label={t('common.search', 'Search')}
+              placeholder={t('common.search', 'Search')}
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
+          </div>
 
-  <div className="flex-1 overflow-y-auto px-2 pb-2 space-y-1">
-  {loadingPts ? (
-  Array.from({ length: 5 }).map((_, i) => (
-  <div key={i} className="animate-pulse px-3 py-2.5 rounded-control">
-  <div className="h-3 w-28 bg-rule rounded mb-1" />
-  <div className="h-2.5 w-20 bg-rule rounded" />
-  </div>
-  ))
-  ) : errorPts ? (
-  <div className="px-3 py-4 text-center space-y-2">
-  <p className="text-xs text-muted">{errorPts}</p>
-  <button onClick={fetchPatients} className="text-xs text-action flex items-center gap-1 mx-auto">
-  <ArrowPathIcon className="w-3 h-3" /> Retry
-  </button>
-  </div>
-  ) : filtered.length === 0 ? (
-  <p className="text-xs text-muted text-center py-4">{t('hospital.noPatientsFound', 'No patients found.')}</p>
-  ) : (
-  filtered.map(p => {
-  const isActive = p.patientId === selectedId;
-  return (
-  <button
-  key={p.patientId}
-  onClick={() => { setSelectedId(p.patientId); setDiagnosis(''); setMedications([newMed()]); }}
-  className="w-full text-left px-3 py-2.5 rounded-control transition-all flex items-center gap-2.5"
-  style={isActive ? { background: 'var(--color-wash)', color: 'var(--color-action)', boxShadow: 'inset 2px 0 0 var(--color-action)' } : { color: NAVY }}
-  >
-  <span className="w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-[12px] font-bold"
-  style={{ background: isActive ? 'var(--color-tile)' : 'var(--color-rule)', color: isActive ? 'var(--color-action)' : NAVY }}>
-  {p.firstName[0]}{p.lastName[0]}
-  </span>
-  <div className="min-w-0">
-  <p className="text-xs font-semibold leading-tight truncate">{p.firstName} {p.lastName}</p>
-  {p.lastReason && (
-  <p className="text-xs mt-0.5 leading-tight truncate" style={{ color: 'var(--color-muted)' }}>
-  {p.lastReason}
-  </p>
-  )}
-  </div>
-  </button>
-  );
-  })
-  )}
-  </div>
-  </div>
+          <div className="flex-1 space-y-1 overflow-y-auto p-2">
+            {loadingPts ? (
+              <SkeletonRows rows={5} />
+            ) : errorPts ? (
+              <div className="space-y-2 px-3 py-4 text-center">
+                <p className="text-[14px] text-muted">{errorPts}</p>
+                <Button variant="secondary" size="sm" onClick={fetchPatients}>
+                  <ArrowPathIcon className="h-4 w-4" /> Retry
+                </Button>
+              </div>
+            ) : filtered.length === 0 ? (
+              <p className="px-3 py-6 text-center text-[14px] text-muted">{t('hospital.noPatientsFound', 'No patients found.')}</p>
+            ) : (
+              filtered.map(p => {
+                const isActive = p.patientId === selectedId;
+                return (
+                  <button
+                    key={p.patientId}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => { setSelectedId(p.patientId); setDiagnosis(''); setMedications([newMed()]); setErrors({ meds: {} }); setIssued(null); }}
+                    className={`flex min-h-11 w-full items-center gap-2.5 rounded-control px-3 py-2 text-left transition-colors duration-150 ${isActive ? 'bg-wash text-action-press shadow-[inset_2px_0_0_var(--color-brass)]' : 'text-ink hover:bg-canvas'}`}
+                  >
+                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[12px] font-bold ${isActive ? 'bg-tile text-action' : 'bg-rule text-ink'}`}>
+                      {p.firstName[0]}{p.lastName[0]}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-[14px] font-semibold leading-tight">{p.firstName} {p.lastName}</span>
+                      {p.lastReason && <span className="mt-0.5 block truncate text-[12px] leading-tight text-muted">{p.lastReason}</span>}
+                    </span>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
 
-  {/* Right panel */}
-  <div className="flex-1 min-w-0 bg-tile rounded-tile border border-rule shadow-sm flex flex-col overflow-hidden">
-  {!selected ? (
-  <div className="flex-1 flex items-center justify-center text-sm text-muted">
-  {loadingPts ? 'Loading patients…' : 'Select a patient to write a prescription.'}
-  </div>
-  ) : (
-  <>
-  {/* Patient header */}
-  <div className="flex items-center gap-4 px-6 py-4 border-b border-rule">
-  <div className="w-14 h-14 rounded-full flex items-center justify-center text-lg font-semibold shrink-0" style={{ background: 'var(--color-wash)', color: 'var(--color-action)' }}>
-  {selected.firstName[0]}{selected.lastName[0]}
-  </div>
-  <div>
-  <h2 className="text-lg font-bold" style={{ color: NAVY }}>{selected.firstName} {selected.lastName}</h2>
-  {selected.phone && (
-  <p className="text-xs text-muted flex items-center gap-1 mt-0.5">
-  <Phone size={11} /> {selected.phone}
-  </p>
-  )}
-  </div>
-  </div>
+        {/* Right panel */}
+        <div className="ev-rise min-w-0 overflow-hidden rounded-tile border border-rule bg-tile">
+          {!selected ? (
+            loadingPts ? (
+              <div className="p-6"><SkeletonRows rows={4} /></div>
+            ) : (
+              <EmptyState title="Select a patient" description="Pick someone from the list to write a prescription for their latest visit." />
+            )
+          ) : issued && issued === `${selected.firstName} ${selected.lastName}`.trim() ? (
+            <div role="status" className="flex flex-col items-center px-6 py-14 text-center">
+              <SuccessCheck size={52} />
+              <h2 className="mt-4 font-display text-[22px] leading-tight text-ink">Prescription issued</h2>
+              <p className="mt-1 max-w-[44ch] text-[14px] leading-relaxed text-muted">
+                {issued} will see it in their records and can take it to a pharmacy.
+              </p>
+              <Button className="mt-5" variant="secondary" onClick={() => setIssued(null)}>Write another for {selected.firstName}</Button>
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center gap-4 border-b border-rule px-5 py-4 sm:px-6">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-wash text-[17px] font-semibold text-action">
+                  {selected.firstName[0]}{selected.lastName[0]}
+                </div>
+                <div className="min-w-0">
+                  <h2 className="truncate font-display text-[20px] leading-tight text-ink">{selected.firstName} {selected.lastName}</h2>
+                  {selected.phone && (
+                    <p className="mt-0.5 flex items-center gap-1 text-[14px] text-muted"><Phone size={13} aria-hidden /> {selected.phone}</p>
+                  )}
+                </div>
+              </div>
 
-  {/* Prescription form */}
-  <div className="flex-1 overflow-y-auto p-6">
-  <form onSubmit={handleSubmit} className="space-y-5">
-  <h3 className="text-sm font-bold" style={{ color: NAVY }}>
-  {t('hospital.prescriptionFor', 'Issue prescription for')}{' '}
-  <span style={{ color: 'var(--color-action)' }}>{selected.firstName} {selected.lastName}</span>
-  </h3>
+              <form onSubmit={handleSubmit} noValidate className="space-y-5 px-5 pt-5 sm:px-6">
+                <h3 className="font-display text-[16px] text-ink">
+                  {t('hospital.prescriptionFor', 'Issue prescription for')}{' '}
+                  <span className="text-action">{selected.firstName} {selected.lastName}</span>
+                </h3>
 
-  <div>
-  <label className="text-xs font-semibold text-muted mb-1 block">{t('hospital.diagnosis', 'Diagnosis')} *</label>
-  <input
-  type="text"
-  value={diagnosis}
-  onChange={e => setDiagnosis(e.target.value)}
-  placeholder="e.g. Upper respiratory tract infection"
-  className="w-full px-3 py-2 text-sm border border-rule rounded-control focus:outline-none focus:ring-2 focus:ring-action/30/30"
-  required
-  />
-  </div>
+                <Field id="rx-diagnosis" label={`${t('hospital.diagnosis', 'Diagnosis')} *`} error={errors.diagnosis}>
+                  <Input
+                    type="text"
+                    value={diagnosis}
+                    onChange={e => { setDiagnosis(e.target.value); if (errors.diagnosis) setErrors(prev => ({ ...prev, diagnosis: undefined })); }}
+                    placeholder="e.g. Upper respiratory tract infection"
+                    autoComplete="off"
+                  />
+                </Field>
 
-  <div>
-  <div className="flex items-center justify-between mb-2">
-  <label className="text-xs font-semibold text-muted">{t('hospital.medications', 'Medications')} *</label>
-  <button type="button" onClick={addMed} className="flex items-center gap-1 text-xs text-action font-semibold hover:text-action">
-  <Plus size={12} /> Add
-  </button>
-  </div>
-  {drugStock.length > 0 && (
-  <datalist id="drug-names">
-  {drugStock.map((d, di) => (
-  <option
-  key={`${d.id}-${di}`}
-  value={`${d.drug.brandName} ${d.drug.dosageStrength}`.trim()}
-  />
-  ))}
-  </datalist>
-  )}
-  <div className="space-y-3">
-  {medications.map(med => (
-  <div key={med.key} className="bg-canvas rounded-control border border-rule p-4 space-y-3">
-  <div className="flex items-center justify-between">
-  <div className="flex items-center gap-2">
-  <Pill size={14} style={{ color: TEAL }} />
-  <span className="text-xs font-semibold text-muted">Medication</span>
-  </div>
-  {medications.length > 1 && (
-  <button type="button" onClick={() => removeMed(med.key)} className="text-alert hover:text-alert">
-  <Trash2 size={13} />
-  </button>
-  )}
-  </div>
-  <div className="grid grid-cols-2 gap-2">
-  <div className="col-span-2">
-  <label className="text-xs text-muted mb-0.5 block">Name *</label>
-  <input
-  type="text"
-  list={drugStock.length > 0 ? 'drug-names' : undefined}
-  value={med.name}
-  onChange={e => updateMed(med.key, 'name', e.target.value)}
-  placeholder="e.g. Amoxicillin 500mg"
-  className="w-full px-3 py-1.5 text-xs border border-rule rounded-control focus:outline-none focus:ring-1 focus:ring-action/30"
-  required
-  />
-  </div>
-  <div>
-  <label className="text-xs text-muted mb-0.5 block">Dosage *</label>
-  <input
-  type="text"
-  value={med.dosage}
-  onChange={e => updateMed(med.key, 'dosage', e.target.value)}
-  placeholder="1 capsule"
-  className="w-full px-3 py-1.5 text-xs border border-rule rounded-control focus:outline-none focus:ring-1 focus:ring-action/30"
-  required
-  />
-  </div>
-  <div>
-  <label className="text-xs text-muted mb-0.5 block">Frequency *</label>
-  <input
-  type="text"
-  value={med.frequency}
-  onChange={e => updateMed(med.key, 'frequency', e.target.value)}
-  placeholder="3× daily"
-  className="w-full px-3 py-1.5 text-xs border border-rule rounded-control focus:outline-none focus:ring-1 focus:ring-action/30"
-  required
-  />
-  </div>
-  <div>
-  <label className="text-xs text-muted mb-0.5 block">Duration *</label>
-  <input
-  type="text"
-  value={med.duration}
-  onChange={e => updateMed(med.key, 'duration', e.target.value)}
-  placeholder="7 days"
-  className="w-full px-3 py-1.5 text-xs border border-rule rounded-control focus:outline-none focus:ring-1 focus:ring-action/30"
-  required
-  />
-  </div>
-  <div>
-  <label className="text-xs text-muted mb-0.5 block">Qty</label>
-  <div className="flex items-center gap-1.5 bg-tile rounded-control border border-rule px-2 py-1">
-  <button type="button" onClick={() => updateMed(med.key, 'quantity', Math.max(1, Number(med.quantity) - 1))}
-  className="w-5 h-5 rounded-full flex items-center justify-center text-muted hover:bg-canvas">
-  <Minus size={10} />
-  </button>
-  <span className="text-xs font-semibold text-ink w-6 text-center">{med.quantity}</span>
-  <button type="button" onClick={() => updateMed(med.key, 'quantity', Number(med.quantity) + 1)}
-  className="w-5 h-5 rounded-full flex items-center justify-center text-muted hover:bg-canvas">
-  <Plus size={10} />
-  </button>
-  </div>
-  </div>
-  <div className="col-span-2 mt-1">
-  <label htmlFor={`instructions-${med.key}`} className="text-xs text-muted mb-0.5 block">
-  {t('hospital.lineInstructions', 'Instructions (optional)')}
-  </label>
-  <textarea
-  id={`instructions-${med.key}`}
-  name={`instructions-${med.key}`}
-  rows={2}
-  maxLength={INSTRUCTIONS_MAX}
-  value={med.instructions}
-  onChange={e => updateMed(med.key, 'instructions', e.target.value)}
-  placeholder={t('hospital.lineInstructionsPlaceholder', 'e.g. Take after meals. Finish the full course.')}
-  className="w-full px-3 py-1.5 text-xs border border-rule rounded-control focus:outline-none focus:ring-1 focus:ring-action/30"
-  />
-  <p className="text-[12px] text-muted text-right mt-0.5" aria-live="polite" data-testid={`instructions-count-${med.key}`}>
-  {med.instructions.length}/{INSTRUCTIONS_MAX}
-  </p>
-  </div>
-  </div>
-  </div>
-  ))}
-  </div>
-  </div>
+                <div>
+                  <div className="mb-2 flex items-center justify-between">
+                    <p className="text-sm font-semibold text-ink">{t('hospital.medications', 'Medications')} *</p>
+                    <Button type="button" variant="secondary" size="sm" onClick={addMed}><Plus size={14} aria-hidden /> Add</Button>
+                  </div>
+                  {drugStock.length > 0 && (
+                    <datalist id="drug-names">
+                      {drugStock.map((d, di) => (
+                        <option key={`${d.id}-${di}`} value={`${d.drug.brandName} ${d.drug.dosageStrength}`.trim()} />
+                      ))}
+                    </datalist>
+                  )}
+                  <div className="space-y-3">
+                    {medications.map((med, idx) => {
+                      const me = errors.meds[med.key] ?? {};
+                      return (
+                        <fieldset key={med.key} className="ev-rise min-w-0 space-y-3 rounded-tile border border-rule bg-canvas p-4">
+                          <legend className="sr-only">Medication {idx + 1}</legend>
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <Pill size={15} className="text-action" aria-hidden />
+                              <span className="text-[14px] font-semibold text-ink">Medication {idx + 1}</span>
+                            </div>
+                            {medications.length > 1 && (
+                              <button type="button" onClick={() => removeMed(med.key)} aria-label={`Remove medication ${idx + 1}`} className="flex h-11 w-11 items-center justify-center rounded-control text-alert transition-colors hover:bg-accent-wash">
+                                <Trash2 size={16} aria-hidden />
+                              </button>
+                            )}
+                          </div>
+                          <div className="grid grid-cols-2 gap-3">
+                            <Field id={`rx-name-${med.key}`} label="Name *" error={me.name} className="col-span-2">
+                              <Input
+                                type="text"
+                                list={drugStock.length > 0 ? 'drug-names' : undefined}
+                                value={med.name}
+                                onChange={e => { updateMed(med.key, 'name', e.target.value); clearMedError(med.key, 'name'); }}
+                                placeholder="e.g. Amoxicillin 500mg"
+                                autoComplete="off"
+                              />
+                            </Field>
+                            <Field id={`rx-dosage-${med.key}`} label="Dosage *" error={me.dosage} className="col-span-2 sm:col-span-1">
+                              <Input type="text" value={med.dosage} onChange={e => { updateMed(med.key, 'dosage', e.target.value); clearMedError(med.key, 'dosage'); }} placeholder="1 capsule" />
+                            </Field>
+                            <Field id={`rx-frequency-${med.key}`} label="Frequency *" error={me.frequency} className="col-span-2 sm:col-span-1">
+                              <Input type="text" value={med.frequency} onChange={e => { updateMed(med.key, 'frequency', e.target.value); clearMedError(med.key, 'frequency'); }} placeholder="3× daily" />
+                            </Field>
+                            <Field id={`rx-duration-${med.key}`} label="Duration *" error={me.duration} className="col-span-2 sm:col-span-1">
+                              <Input type="text" value={med.duration} onChange={e => { updateMed(med.key, 'duration', e.target.value); clearMedError(med.key, 'duration'); }} placeholder="7 days" />
+                            </Field>
+                            <div className="col-span-2 flex flex-col gap-1 sm:col-span-1">
+                              <span id={`rx-qty-label-${med.key}`} className="text-sm font-semibold text-ink">Quantity</span>
+                              <div role="group" aria-labelledby={`rx-qty-label-${med.key}`} className="inline-flex min-h-11 w-fit items-center rounded-control border border-rule-strong bg-tile">
+                                <button type="button" aria-label="Decrease quantity" onClick={() => updateMed(med.key, 'quantity', Math.max(1, Number(med.quantity) - 1))}
+                                  className="flex h-11 w-11 items-center justify-center rounded-control text-muted transition-colors hover:bg-canvas hover:text-ink">
+                                  <Minus size={14} aria-hidden />
+                                </button>
+                                <span className="w-9 text-center text-[14px] font-semibold tabular-nums text-ink" aria-live="polite">{med.quantity}</span>
+                                <button type="button" aria-label="Increase quantity" onClick={() => updateMed(med.key, 'quantity', Number(med.quantity) + 1)}
+                                  className="flex h-11 w-11 items-center justify-center rounded-control text-muted transition-colors hover:bg-canvas hover:text-ink">
+                                  <Plus size={14} aria-hidden />
+                                </button>
+                              </div>
+                            </div>
+                            <div className="col-span-2">
+                              <label htmlFor={`instructions-${med.key}`} className="mb-1 block text-sm font-semibold text-ink">
+                                {t('hospital.lineInstructions', 'Instructions (optional)')}
+                              </label>
+                              <Textarea
+                                id={`instructions-${med.key}`}
+                                name={`instructions-${med.key}`}
+                                rows={2}
+                                maxLength={INSTRUCTIONS_MAX}
+                                value={med.instructions}
+                                onChange={e => updateMed(med.key, 'instructions', e.target.value)}
+                                placeholder={t('hospital.lineInstructionsPlaceholder', 'e.g. Take after meals. Finish the full course.')}
+                              />
+                              <p className={`mt-1 text-right text-[12px] tabular-nums ${med.instructions.length >= INSTRUCTIONS_MAX - 40 ? 'text-alert' : 'text-muted'}`} aria-live="polite" data-testid={`instructions-count-${med.key}`}>
+                                {med.instructions.length}/{INSTRUCTIONS_MAX}
+                              </p>
+                            </div>
+                          </div>
+                        </fieldset>
+                      );
+                    })}
+                  </div>
+                </div>
 
-  <button
-  type="submit"
-  disabled={submitting}
-  className="w-full py-2.5 rounded-control text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
-  style={{ background: 'var(--color-action)' }}
-  >
-  {submitting ? t('common.saving', 'Issuing…') : t('hospital.issuePrescription', 'Issue Prescription')}
-  </button>
-  </form>
-  </div>
-  </>
-  )}
-  </div>
-  </div>
-  </div>
+                <StickyActions>
+                  <p className="mr-auto text-[14px] text-muted">{medications.length} {medications.length === 1 ? 'medication' : 'medications'}</p>
+                  <Button type="submit" loading={submitting}>
+                    {submitting ? t('common.saving', 'Issuing…') : t('hospital.issuePrescription', 'Issue Prescription')}
+                  </Button>
+                </StickyActions>
+              </form>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }

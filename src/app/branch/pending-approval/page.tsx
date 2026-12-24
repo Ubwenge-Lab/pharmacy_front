@@ -14,6 +14,8 @@ import { CloudArrowUpIcon, ClockIcon, CheckCircleIcon } from '@heroicons/react/2
 
 import { BranchStatus } from '@/types';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
+import UploadDocumentsCta from '@/components/verification/UploadDocumentsCta';
+import { applicantVerificationHref } from '@/lib/applicantAccess';
 
 export default function BranchPendingApprovalPage() {
   const { t } = useTranslation();
@@ -86,6 +88,8 @@ export default function BranchPendingApprovalPage() {
   }
   </p>
   </div>
+
+  {user?.role === 'BRANCH_MANAGER' && <UploadDocumentsCta href={applicantVerificationHref(user) ?? '/branch/verification'} />}
 
   {isPending ? (
   // Waiting state

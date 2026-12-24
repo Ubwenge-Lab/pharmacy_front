@@ -2751,6 +2751,12 @@ export const en = {
     noneBody: 'Your account is not linked to a pharmacy, hospital or branch that needs documents.',
     required: 'Required',
     optional: 'Optional',
+    applicant: {
+      back: 'Back to application status',
+      cta: 'Upload your documents',
+      ctaTitle: 'Speed up your review',
+      ctaBody: 'Upload your registration and licence documents so a reviewer can confirm them.',
+    },
     status: {
       UNVERIFIED: 'Not verified',
       PENDING_REVIEW: 'In review',

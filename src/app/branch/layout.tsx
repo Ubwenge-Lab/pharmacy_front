@@ -8,6 +8,8 @@ import { useBranchNav } from '@/components/shell/portalNav';
 import BranchTopbar from '@/components/branch/BranchTopbar';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import SupportBot from '@/components/shared/SupportBot';
+import ApplicantShell from '@/components/verification/ApplicantShell';
+import { mayViewVerificationWhileUnderReview } from '@/lib/applicantAccess';
 
 const STANDALONE_PAGES = ['/branch/pending-approval', '/branch/change-password'];
 // Mirrored in src/middleware.tsx — keep both in sync
@@ -23,8 +25,8 @@ export default function BranchLayout({ children }: { children: React.ReactNode }
   useEffect(() => {
   if (loading) return;
   if (!user || !BRANCH_PORTAL_ROLES.includes(user.role)) { router.push('/login'); return; }
-  const isStandalone = STANDALONE_PAGES.some(p => pathname.startsWith(p));
-  if (user.requiresPasswordChange && !isStandalone) {
+  const isStandalone = STANDALONE_PAGES.some(p => pathname.startsWith(p)) || mayViewVerificationWhileUnderReview(user, pathname);
+  if (user.requiresPasswordChange && !STANDALONE_PAGES.some(p => pathname.startsWith(p))) {
   router.push('/branch/change-password');
   return;
   }
@@ -44,6 +46,7 @@ export default function BranchLayout({ children }: { children: React.ReactNode }
 
   if (!user || !BRANCH_PORTAL_ROLES.includes(user.role)) return null;
 
+  if (mayViewVerificationWhileUnderReview(user, pathname)) return <ApplicantShell>{children}</ApplicantShell>;
   const isStandalone = STANDALONE_PAGES.some(p => pathname.startsWith(p));
   if (isStandalone) return <>{children}</>;
 

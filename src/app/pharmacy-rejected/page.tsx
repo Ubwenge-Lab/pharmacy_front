@@ -9,6 +9,8 @@ import { getErrorMessage } from '@/lib/errorHandler';
 import { useAuth } from '@/context/AuthContext';
 import { SUPPORT_EMAIL } from '@/lib/constants';
 import AuthShell from '@/components/auth/AuthShell';
+import UploadDocumentsCta from '@/components/verification/UploadDocumentsCta';
+import { applicantVerificationHref } from '@/lib/applicantAccess';
 
 /**
  * Rejected application — say what happened, let them fix it, and keep the
@@ -159,6 +161,8 @@ export default function PharmacyRejectedPage() {
             : 'No reason was recorded against this application. Contact support if you need the detail before resubmitting.'}
         </p>
       </div>
+
+      <UploadDocumentsCta href={applicantVerificationHref(user) ?? '/pharmacy/verification'} />
 
       <form onSubmit={submit}>
         <Field label="Pharmacy name" value={form.name} onChange={(value) => setForm({ ...form, name: value })} required />

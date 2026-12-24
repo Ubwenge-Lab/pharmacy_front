@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { ArrowRightIcon } from '@heroicons/react/24/outline';
+import { EmptyState } from '@/components/ui';
 
 /**
  * The dashboard kit.
@@ -30,20 +31,20 @@ export function DashHeader({
   href?: string;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="font-display text-[20px] tracking-[-0.02em] text-ink">{title}</h1>
-      <div className="flex items-center gap-2">
-        {scope && <span className="rounded-control border border-rule px-2.5 py-1.5 text-[14px] text-muted">{scope}</span>}
-        {action && href && (
-          <Link
-            href={href}
-            className="inline-flex items-center gap-1.5 ev-fill min-h-11 rounded-control bg-action px-4 py-2 text-[14px] font-semibold text-white"
-          >
-            {action} <ArrowRightIcon className="h-3 w-3" aria-hidden />
-          </Link>
-        )}
+    <header className="ev-rise flex flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0">
+        {scope && <p className="ev-eyebrow">{scope}</p>}
+        <h1 className="mt-1.5 font-display text-[26px] leading-[1.15] tracking-[-0.022em] text-ink sm:text-[30px]">{title}</h1>
       </div>
-    </div>
+      {action && href && (
+        <Link
+          href={href}
+          className="ev-fill inline-flex min-h-11 items-center gap-1.5 rounded-control border border-transparent bg-action px-4 py-2 text-[14px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
+        >
+          {action} <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden />
+        </Link>
+      )}
+    </header>
   );
 }
 
@@ -177,16 +178,17 @@ export function WorkList({
           <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{title}</span>
           <span className="text-[14px] text-muted">{meta}</span>
         </div>
-        <Link href={href} className="flex items-center gap-1 text-[14px] font-semibold text-action">
-          {action} <ArrowRightIcon className="h-3 w-3" aria-hidden />
+        <Link href={href} className="-my-2 flex min-h-11 items-center gap-1 text-[14px] font-semibold text-action">
+          {action} <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden />
         </Link>
       </div>
 
       {rows.length === 0 ? (
-        <div className="p-8 text-center">
-          <p className="text-[14px] font-semibold text-ink">{emptyTitle}</p>
-          <p className="mx-auto mt-1 max-w-[42ch] text-[14px] leading-relaxed text-muted">{emptyBody}</p>
-        </div>
+        <EmptyState
+          title={emptyTitle}
+          description={emptyBody}
+          action={<Link href={href} className="inline-flex min-h-11 items-center rounded-control border border-rule-strong bg-tile px-4 text-[14px] font-semibold text-action hover:border-action hover:bg-wash">{action}</Link>}
+        />
       ) : (
         <table className="ev-ticket w-full">
           <thead>

@@ -18,7 +18,7 @@ import toast from 'react-hot-toast';
 import axios from 'axios';
 import { useTranslation } from 'react-i18next';
 import { getErrorMessage } from '@/lib/errorHandler';
-import LoadingSpinner from '@/components/shared/LoadingSpinner';
+import { Button, EmptyState, SkeletonRows } from '@/components/ui';
 import {
   ClipboardDocumentCheckIcon,
   MagnifyingGlassIcon,
@@ -247,7 +247,7 @@ export default function PrescriptionQueuePage() {
   if (selected) {
   return (
   <div className="mx-auto max-w-3xl space-y-3">
-  <button onClick={() => setSelected(null)} className="text-sm text-action mb-4 hover:underline">
+  <button onClick={() => setSelected(null)} className="-ml-1 flex min-h-11 items-center px-1 text-[14px] font-semibold text-action hover:text-action-press">
   ← Back to queue
   </button>
   <PageHeader eyebrow="Branch - prescriptions" title="Review prescription" />
@@ -305,9 +305,9 @@ export default function PrescriptionQueuePage() {
   <h2 className="font-semibold text-ink">
   Medications {selected.aiProcessingStatus === 'FAILED' && <span className="text-xs text-alert font-normal">(AI failed — enter manually)</span>}
   </h2>
-  <button onClick={addRow} className="text-xs font-medium text-action flex items-center gap-1">
+  <Button variant="secondary" size="sm" onClick={addRow}>
   <PlusIcon className="w-4 h-4" /> Add line
-  </button>
+  </Button>
   </div>
 
   <div className="space-y-3">
@@ -342,9 +342,9 @@ export default function PrescriptionQueuePage() {
   min={1}
   value={it.quantity}
   onChange={(e) => updateEditable(idx, { quantity: Math.max(1, parseInt(e.target.value) || 1) })}
-  className="col-span-1 px-2 py-2 rounded-control border border-rule bg-canvas text-sm text-center"
+  className="col-span-1 min-h-11 px-2 py-2 rounded-control border border-rule-strong bg-canvas text-sm text-center focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)]"
   />
-  <button onClick={() => removeRow(idx)} className="col-span-1 text-alert hover:text-alert p-1">
+  <button onClick={() => removeRow(idx)} aria-label="Remove line" className="col-span-1 flex min-h-11 items-center justify-center rounded-control text-alert hover:bg-accent-wash">
   <TrashIcon className="w-4 h-4" />
   </button>
   </div>
@@ -360,7 +360,7 @@ export default function PrescriptionQueuePage() {
   <button
   onClick={() => confirm(false)}
   disabled={saving}
-  className="flex-1 py-3 rounded-control bg-action hover:bg-action/90 text-white font-semibold text-sm disabled:opacity-50 flex items-center justify-center gap-2"
+  className="ev-fill flex min-h-12 flex-1 items-center justify-center gap-2 rounded-control border border-transparent bg-action py-3 text-sm font-semibold text-white disabled:opacity-50"
   >
   {saving && !creatingOrder ? <ArrowPathIcon className="w-5 h-5 animate-spin" /> : <CheckCircleIcon className="w-5 h-5" />}
   Approve (ready for POS / patient)
@@ -368,7 +368,7 @@ export default function PrescriptionQueuePage() {
   <button
   onClick={() => confirm(true)}
   disabled={saving}
-  className="flex-1 py-3 rounded-control bg-action-press hover:bg-action-press/90 text-white font-semibold text-sm disabled:opacity-50 flex items-center justify-center gap-2"
+  className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-control border border-action-press bg-action-press py-3 text-sm font-semibold text-white transition-colors hover:bg-forest disabled:opacity-50"
   >
   {creatingOrder ? <ArrowPathIcon className="w-5 h-5 animate-spin" /> : <PlusIcon className="w-5 h-5" />}
   Approve + Create Order
@@ -382,7 +382,7 @@ export default function PrescriptionQueuePage() {
   <button
   onClick={startReject}
   disabled={saving}
-  className="min-h-10 rounded-control border border-accent px-4 text-sm font-semibold text-alert hover:bg-accent-wash disabled:opacity-50"
+  className="min-h-11 rounded-control border border-accent px-4 text-sm font-semibold text-alert hover:bg-accent-wash disabled:opacity-50"
   >
   {t('rxReview.reject')}
   </button>
@@ -408,10 +408,10 @@ export default function PrescriptionQueuePage() {
   {reasonError && <p role="alert" className="text-xs text-alert">{reasonError}</p>}
   {rejectError && <p role="alert" className="text-sm text-alert">{rejectError}</p>}
   <div className="flex gap-2 pt-1">
-  <button onClick={continueReject} className="min-h-10 rounded-control bg-accent px-4 text-sm font-semibold text-white hover:opacity-90">
+  <button onClick={continueReject} className="min-h-11 rounded-control bg-accent px-4 text-sm font-semibold text-white hover:opacity-90">
   {t('rxReview.continue')}
   </button>
-  <button onClick={() => { setRejectStep('closed'); setReasonError(''); setRejectError(''); }} className="min-h-10 rounded-control border border-rule px-4 text-sm text-muted hover:text-ink">
+  <button onClick={() => { setRejectStep('closed'); setReasonError(''); setRejectError(''); }} className="min-h-11 rounded-control border border-rule px-4 text-sm text-muted hover:text-ink">
   {t('rxReview.cancel')}
   </button>
   </div>
@@ -423,10 +423,10 @@ export default function PrescriptionQueuePage() {
   <p className="text-sm text-muted">{t('rxReview.confirmBody')}</p>
   <p className="rounded-control bg-canvas p-2 text-sm text-ink">{reason.trim()}</p>
   <div className="flex gap-2 pt-1">
-  <button onClick={submitReject} disabled={rejecting} className="min-h-10 rounded-control bg-accent px-4 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50">
+  <button onClick={submitReject} disabled={rejecting} className="min-h-11 rounded-control bg-accent px-4 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50">
   {rejecting ? t('rxReview.rejecting') : t('rxReview.confirmAction')}
   </button>
-  <button onClick={() => setRejectStep('reason')} disabled={rejecting} className="min-h-10 rounded-control border border-rule px-4 text-sm text-muted hover:text-ink disabled:opacity-50">
+  <button onClick={() => setRejectStep('reason')} disabled={rejecting} className="min-h-11 rounded-control border border-rule px-4 text-sm text-muted hover:text-ink disabled:opacity-50">
   {t('rxReview.back')}
   </button>
   </div>
@@ -458,7 +458,7 @@ export default function PrescriptionQueuePage() {
   role="tab"
   aria-selected={statusFilter === s}
   onClick={() => setStatusFilter(s)}
-  className={`min-h-8 rounded-full px-3 text-[12px] font-semibold transition-colors ${statusFilter === s ? 'bg-wash text-action' : 'border border-rule bg-tile text-muted hover:text-ink'}`}
+  className={`min-h-11 rounded-full px-4 text-[14px] font-semibold transition-colors ${statusFilter === s ? 'bg-wash text-action' : 'border border-rule bg-tile text-muted hover:text-ink'}`}
   >
   {s === 'REJECTED' ? t('rxReview.filterRejected') : s ? s.charAt(0) + s.slice(1).toLowerCase() : 'All'}
   </button>
@@ -468,14 +468,15 @@ export default function PrescriptionQueuePage() {
   />
 
   {loading ? (
-  <div className="flex justify-center py-16"><LoadingSpinner /></div>
+  <SkeletonRows rows={5} />
   ) : items.length === 0 ? (
-  <div className="rounded-tile border border-rule bg-tile py-12 text-center text-muted">
-  <XCircleIcon className="mx-auto mb-2 h-7 w-7" />
-  <p className="text-[14px]">No prescriptions in the queue.</p>
-  <Link href="/branch/prescription-upload" className="text-action text-sm hover:underline inline-block mt-2">
-  Upload a prescription →
-  </Link>
+  <div className="rounded-tile border border-rule bg-tile">
+  <EmptyState
+  icon={<XCircleIcon className="h-5 w-5" />}
+  title="No prescriptions in the queue."
+  description={statusFilter ? 'Nothing matches this filter. Try All.' : 'Prescriptions uploaded by patients or at the counter appear here for review.'}
+  action={<Link href="/branch/prescription-upload" className="inline-flex min-h-11 items-center rounded-control border border-rule-strong bg-tile px-4 text-[14px] font-semibold text-action hover:border-action hover:bg-wash">Upload a prescription</Link>}
+  />
   </div>
   ) : (
   <div className="space-y-2">
@@ -483,7 +484,7 @@ export default function PrescriptionQueuePage() {
   <button
   key={item.id}
   onClick={() => openDetail(item)}
-  className="w-full rounded-tile border border-rule bg-tile p-3 text-left transition-colors hover:border-action"
+  className="ev-card ev-card--link min-h-[64px] w-full p-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
   >
   <div className="flex flex-wrap items-center gap-3">
   <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${STATUS_COLORS[item.status] ?? 'bg-canvas'}`}>

@@ -8,6 +8,8 @@ import { ArrowLeftIcon, ArrowPathIcon, MagnifyingGlassIcon } from '@heroicons/re
 import toast from 'react-hot-toast';
 import api from '@/lib/api';
 import { countLabel } from '@/lib/paging';
+import { Button, Skeleton } from '@/components/ui';
+import PageHeader from '@/components/shell/PageHeader';
 import LoadMore from '@/components/shared/LoadMore';
 import { usePagedList } from '@/hooks/usePagedList';
 import { getErrorMessage } from '@/lib/errorHandler';
@@ -90,7 +92,9 @@ function PrescriptionsInner() {
   );
 
   useEffect(() => {
-    if (!selectedId && visible.length > 0) select(visible[0].id);
+    // wide screens open the first record; on a phone the queue stays first (no swap after load)
+    if (selectedId || visible.length === 0) return;
+    if (typeof window === 'undefined' || !window.matchMedia || window.matchMedia('(min-width: 1024px)').matches) select(visible[0].id);
   }, [selectedId, visible, select]);
 
   useEffect(() => {
@@ -138,47 +142,54 @@ function PrescriptionsInner() {
       <div className="rounded-tile border border-rule bg-tile p-6">
         <p className="text-[14px] font-semibold text-ink">Prescriptions did not load.</p>
         <p className="mt-1 text-[14px] text-muted">{error}</p>
-        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action">
-          Try again
-        </button>
+        <Button variant="secondary" className="mt-3" onClick={refetch}>Try again</Button>
       </div>
     );
   }
 
   return (
     <div className="flex h-[calc(100vh-104px)] min-h-[600px] flex-col">
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
-        <div className="flex flex-wrap items-baseline gap-3">
-          <h1 className="font-display text-[24px] tracking-[-0.02em] text-ink">Prescriptions</h1>
-          <span className="text-[12px] text-muted">
-            {countLabel(prescriptions.filter((rx) => rx.status === 'PENDING').length, hasMore)} pending · {hasMore ? total : prescriptions.length} on file
-          </span>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="relative">
-            <MagnifyingGlassIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden />
-            <input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search patient or file…"
-              className="w-[210px] rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[14px] text-ink placeholder:text-muted"
-            />
-          </label>
-          <div className="flex overflow-hidden rounded-control border border-rule">
-            {(['open', 'all'] as const).map((value) => (
+      <div className="pb-3">
+        <PageHeader
+          eyebrow="Staff · counter"
+          title="Prescriptions"
+          lede={`${countLabel(prescriptions.filter((rx) => rx.status === 'PENDING').length, hasMore)} pending · ${hasMore ? total : prescriptions.length} on file`}
+          actions={
+            <>
+              <label className="relative block w-full sm:w-auto">
+                <span className="sr-only">Search prescriptions</span>
+                <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
+                <input
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Search patient or file…"
+                  className="min-h-11 w-full rounded-control border border-rule-strong bg-tile py-2 pl-9 pr-3 text-[14px] text-ink placeholder:text-muted focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)] sm:w-[230px]"
+                />
+              </label>
+              <div role="group" aria-label="Show" className="flex overflow-hidden rounded-control border border-rule-strong">
+                {(['open', 'all'] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={tab === value}
+                    onClick={() => setTab(value)}
+                    className={`min-h-11 min-w-16 px-3 text-[14px] transition-colors duration-150 ${tab === value ? 'bg-wash font-semibold text-action' : 'bg-tile text-muted hover:text-ink'}`}
+                  >
+                    {value === 'open' ? 'Pending' : 'All'}
+                  </button>
+                ))}
+              </div>
               <button
-                key={value}
-                onClick={() => setTab(value)}
-                className={`px-2.5 py-1.5 text-[12px] ${tab === value ? 'bg-wash font-semibold text-action' : 'text-muted'}`}
+                type="button"
+                onClick={refetch}
+                aria-label="Refresh"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-control border border-rule-strong bg-tile text-muted transition-colors hover:border-action hover:text-action"
               >
-                {value === 'open' ? 'Pending' : 'All'}
+                <ArrowPathIcon className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden />
               </button>
-            ))}
-          </div>
-          <button onClick={refetch} aria-label="Refresh" className="rounded-control border border-rule p-1.5 text-muted">
-            <ArrowPathIcon className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden />
-          </button>
-        </div>
+            </>
+          }
+        />
       </div>
 
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[268px_minmax(0,1fr)_248px]">
@@ -188,10 +199,24 @@ function PrescriptionsInner() {
             <span className="text-[12px] tabular-nums text-muted">{visible.length}</span>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
+            {loading && prescriptions.length === 0 &&
+              [0, 1, 2, 3, 4].map((i) => (
+                <div key={i} className="flex h-[76px] flex-col justify-center gap-2 border-b border-rule px-3">
+                  <div className="flex justify-between"><Skeleton className="h-4 w-16" /><Skeleton className="h-4 w-20" /></div>
+                  <Skeleton className="h-3 w-3/5" />
+                </div>
+              ))}
             {!loading && visible.length === 0 && (
-              <p className="px-3 py-6 text-[14px] leading-relaxed text-muted">
-                No prescriptions on this branch{tab === 'open' ? ' are pending' : ''}.
-              </p>
+              <div className="px-4 py-8 text-center">
+                <p className="text-[14px] font-semibold text-ink">
+                  No prescriptions on this branch{tab === 'open' ? ' are pending' : ''}.
+                </p>
+                {tab === 'open' && (
+                  <Button variant="secondary" size="sm" className="mt-3" onClick={() => { setSearch(''); setTab('all'); }}>
+                    Show all prescriptions
+                  </Button>
+                )}
+              </div>
             )}
             {visible.map((rx) => {
               const active = rx.id === selectedId;
@@ -199,11 +224,11 @@ function PrescriptionsInner() {
                 <button
                   key={rx.id}
                   onClick={() => select(rx.id)}
-                  className={`relative flex w-full flex-col gap-0.5 border-b border-rule py-2.5 pl-3 pr-3 text-left ${
-                    active ? 'bg-wash' : 'hover:bg-canvas'
-                  }`}
+                  aria-current={active ? 'true' : undefined}
+                  className={`relative flex min-h-[76px] w-full flex-col justify-center gap-0.5 border-b border-rule py-2.5 pl-4 pr-3 text-left transition-colors duration-150 before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:content-[''] ${
+                    rx.status === 'PENDING' ? 'before:bg-alert' : 'before:bg-transparent'
+                  } ${active ? 'bg-wash' : 'hover:bg-canvas'}`}
                 >
-                  {active && <span className="absolute inset-y-0 left-0 w-[2px] bg-action" aria-hidden />}
                   <span className="flex items-baseline justify-between gap-2">
                     <span className="font-display text-[14px] text-ink">{ref(rx)}</span>
                     <span className={`rounded-full px-1.5 py-0.5 text-[12px] font-semibold ${TONE[rx.status] ?? 'bg-canvas text-muted'}`}>
@@ -236,9 +261,9 @@ function PrescriptionsInner() {
                 <div className="min-w-0">
                   <button
                     onClick={() => router.replace('/staff/prescriptions', { scroll: false })}
-                    className="mb-1 flex items-center gap-1 text-[12px] text-muted lg:hidden"
+                    className="mb-1 -ml-2 flex min-h-11 items-center gap-1.5 px-2 text-[14px] font-semibold text-action lg:hidden"
                   >
-                    <ArrowLeftIcon className="h-3 w-3" aria-hidden /> Back to queue
+                    <ArrowLeftIcon className="h-4 w-4" aria-hidden /> Back to queue
                   </button>
                   <p className="font-display text-[26px] leading-none tracking-[-0.02em] text-ink">{ref(selected)}</p>
                   <p className="mt-1 text-[12px] text-muted">
@@ -291,7 +316,7 @@ function PrescriptionsInner() {
                         href={selected.fileUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="mt-1 rounded-control border border-rule px-3 py-1.5 text-[12px] font-semibold text-action"
+                        className="mt-1 inline-flex min-h-11 items-center rounded-control border border-rule-strong px-4 text-[14px] font-semibold text-action hover:border-action hover:bg-wash"
                       >
                         Open scan
                       </a>
@@ -358,13 +383,9 @@ function PrescriptionsInner() {
               </div>
 
               <div className="mt-auto flex flex-col gap-2 border-t border-rule pt-3">
-                <button
-                  onClick={verify}
-                  disabled={!canVerify || busy}
-                  className="rounded-control bg-action px-3 py-1.5 text-[14px] font-semibold text-white disabled:opacity-40"
-                >
+                <Button variant={canVerify ? 'primary' : 'secondary'} loading={busy} disabled={!canVerify || busy} onClick={verify}>
                   {busy ? 'Verifying…' : canVerify ? 'Verify & dispense' : 'Not approved yet'}
-                </button>
+                </Button>
                 <p className="text-[12px] leading-snug text-muted">
                   Only an APPROVED prescription can be verified. Approval happens on the prescriber side.
                 </p>
@@ -381,7 +402,7 @@ function PrescriptionsInner() {
 
 export default function PrescriptionsPage() {
   return (
-    <Suspense fallback={<div className="h-[70vh] animate-pulse rounded-tile bg-canvas" />}>
+    <Suspense fallback={<div className="ev-skel h-[70vh] rounded-tile" aria-hidden />}>
       <PrescriptionsInner />
     </Suspense>
   );

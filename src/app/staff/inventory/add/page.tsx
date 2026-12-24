@@ -29,8 +29,8 @@ export default function StaffAddMedicationPage() {
 
   if (user?.role === 'CASHIER') return null;
 
-  const inputCls = 'min-h-[44px] w-full rounded-control border border-rule bg-tile px-3 py-2 text-[14px] text-ink focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 sm:min-h-9';
-  const labelCls = 'mb-1 block text-[12px] font-semibold uppercase tracking-[0.14em] text-muted';
+  const inputCls = 'min-h-[44px] w-full rounded-control border border-rule bg-tile px-3 py-2 text-[14px] text-ink focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)]';
+  const labelCls = 'mb-1 block text-[14px] font-semibold text-ink';
 
   return (
     <div className="space-y-6 max-w-2xl mx-auto">
@@ -46,29 +46,29 @@ export default function StaffAddMedicationPage() {
       ) : (
         <form onSubmit={handleSubmit} className="bg-tile rounded-tile p-6 border border-rule space-y-5">
           <div>
-            <label className={labelCls}>{t('form.branch')}</label>
-            <input type="text" readOnly value={branchName || 'Your branch'}
+            <label htmlFor="med-1" className={labelCls}>{t('form.branch')}</label>
+            <input id="med-1" type="text" readOnly value={branchName || 'Your branch'}
               className={`${inputCls} bg-canvas text-muted`} />
             <p className="text-xs text-muted mt-1">{t('inventory.medicationAddedToAssignedBranch')}</p>
           </div>
 
           <div>
-            <label className={labelCls}>Medication Name <span className="text-alert">*</span></label>
-            <input type="text" required value={form.name}
+            <label htmlFor="med-2" className={labelCls}>Medication Name <span className="text-alert">*</span></label>
+            <input id="med-2" type="text" required value={form.name}
               onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
               placeholder="e.g. Amoxicillin 500mg" className={inputCls} />
           </div>
 
           <div>
-            <label className={labelCls}>{t('inventory.chemicalName')}</label>
-            <input type="text" value={form.chemicalName}
+            <label htmlFor="med-3" className={labelCls}>{t('inventory.chemicalName')}</label>
+            <input id="med-3" type="text" value={form.chemicalName}
               onChange={e => setForm(f => ({ ...f, chemicalName: e.target.value }))}
               placeholder="e.g. Amoxicillin trihydrate" className={inputCls} />
           </div>
 
           <div>
-            <label className={labelCls}>Category <span className="text-alert">*</span></label>
-            <select required value={form.category}
+            <label htmlFor="med-4" className={labelCls}>Category <span className="text-alert">*</span></label>
+            <select id="med-4" required value={form.category}
               onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
               className={inputCls}>
               {FDA_CATEGORIES.map(c => <option key={c} value={c}>{t('medicationCategories.' + c) || c}</option>)}
@@ -77,30 +77,30 @@ export default function StaffAddMedicationPage() {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className={labelCls}>Price (RWF) <span className="text-alert">*</span></label>
-              <input type="number" required min="0" step="any" value={form.price}
+              <label htmlFor="med-5" className={labelCls}>Price (RWF) <span className="text-alert">*</span></label>
+              <input id="med-5" type="number" required min="0" step="any" value={form.price}
                 onChange={e => setForm(f => ({ ...f, price: e.target.value }))}
                 placeholder="e.g. 1500" className={inputCls} />
             </div>
             <div>
-              <label className={labelCls}>Quantity (units) <span className="text-alert">*</span></label>
-              <input type="number" required min="0" value={form.quantity}
+              <label htmlFor="med-6" className={labelCls}>Quantity (units) <span className="text-alert">*</span></label>
+              <input id="med-6" type="number" required min="0" value={form.quantity}
                 onChange={e => setForm(f => ({ ...f, quantity: e.target.value }))}
                 placeholder="e.g. 100" className={inputCls} />
             </div>
           </div>
 
           <div>
-            <label className={labelCls}>{t('inventory.lowStockThresholdUnits')}</label>
-            <input type="number" min="1" value={form.lowStockThreshold}
+            <label htmlFor="med-7" className={labelCls}>{t('inventory.lowStockThresholdUnits')}</label>
+            <input id="med-7" type="number" min="1" value={form.lowStockThreshold}
               onChange={e => setForm(f => ({ ...f, lowStockThreshold: e.target.value }))}
               className={inputCls} />
             <p className="text-xs text-muted mt-1">{t('inventory.alertRaisedBelow')}</p>
           </div>
 
           <div>
-            <label className={labelCls}>{t('inventory.description')}</label>
-            <textarea rows={3} value={form.description}
+            <label htmlFor="med-8" className={labelCls}>{t('inventory.description')}</label>
+            <textarea id="med-8" rows={3} value={form.description}
               onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
               placeholder={t('inventory.searchBranchPlaceholder')}
               className={`${inputCls} resize-none`} />

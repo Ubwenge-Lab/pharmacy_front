@@ -25,8 +25,8 @@ jest.mock('react-hot-toast', () => {
 });
 jest.mock('@/components/shell/PageHeader', () => ({
   __esModule: true,
-  default: ({ title, facts, actions }: any) => (
-    <div><h1>{title}</h1>{(facts ?? []).map((f: any) => <span key={f.label}>{`${f.label}: ${f.value}`}</span>)}{actions}</div>
+  default: ({ title, lede, facts, actions }: any) => (
+    <div><h1>{title}</h1>{lede ? <p>{lede}</p> : null}{(facts ?? []).map((f: any) => <span key={f.label}>{`${f.label}: ${f.value}`}</span>)}{actions}</div>
   ),
 }));
 jest.mock('@/components/shared/LoadingSpinner', () => ({ __esModule: true, default: () => <span>loading</span> }));

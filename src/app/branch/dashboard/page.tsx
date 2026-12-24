@@ -9,6 +9,9 @@ import PagingNote from '@/components/shared/PagingNote';
 import { formatCurrency } from '@/lib/currency';
 import { useFetch } from '@/hooks/useFetch';
 import { useAuth } from '@/context/AuthContext';
+import { useTranslation } from 'react-i18next';
+import { Button, Skeleton } from '@/components/ui';
+import { paymentMethodLabel } from '@/lib/paymentLabel';
 import {
   DashShell,
   DashHeader,
@@ -66,6 +69,7 @@ const SETTLED = ['COMPLETED'];
 
 export default function BranchDashboardPage() {
   const { user } = useAuth();
+  const { t } = useTranslation();
 
   const load = useCallback(async (signal: AbortSignal) => {
     const [stats, orders] = await Promise.all([
@@ -99,7 +103,7 @@ export default function BranchDashboardPage() {
   const rows: WorkRow[] = queue.slice(0, 8).map((order) => ({
     ref: ref(order),
     title: [order.patient?.firstName, order.patient?.lastName].filter(Boolean).join(' ') || 'Patient not attached',
-    sub: `${human(order.status)} · ${order.paymentMethod ? human(order.paymentMethod) : 'no method'}`,
+    sub: `${human(order.status)} · ${order.paymentMethod ? paymentMethodLabel(order.paymentMethod, t) : 'no method'}`,
     meta: formatCurrency(Number(order.total ?? 0)),
     state: { text: human(order.status), tone: 'ok' as const },
     highlight: queue[0]?.id === order.id,
@@ -117,9 +121,7 @@ export default function BranchDashboardPage() {
       <div className="rounded-tile border border-rule bg-tile p-6">
         <p className="text-[14px] font-semibold text-ink">The branch view did not load.</p>
         <p className="mt-1 text-[14px] text-muted">{error}</p>
-        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action">
-          Try again
-        </button>
+        <Button variant="secondary" className="mt-3" onClick={refetch}>Try again</Button>
       </div>
     );
   }
@@ -127,12 +129,25 @@ export default function BranchDashboardPage() {
   if (loading) {
     return (
       <DashShell>
-        <DashGrid>
-          <div className="col-span-12 h-[176px] animate-pulse rounded-tile bg-canvas lg:col-span-7" />
-          <div className="col-span-12 h-[176px] animate-pulse rounded-tile bg-canvas lg:col-span-5" />
-          <div className="col-span-12 h-[320px] animate-pulse rounded-tile bg-canvas lg:col-span-7" />
-          <div className="col-span-12 h-[320px] animate-pulse rounded-tile bg-canvas lg:col-span-5" />
-        </DashGrid>
+        <div role="status" aria-busy="true" aria-live="polite" className="flex flex-col gap-3">
+          <span className="sr-only">Loading the branch view</span>
+          <div className="space-y-2 pb-1"><Skeleton className="h-3 w-28 animate-pulse" /><Skeleton className="h-8 w-56" /></div>
+          <DashGrid>
+            <div className="col-span-12 flex h-[196px] flex-col gap-3 rounded-tile border border-rule bg-tile p-5 lg:col-span-7">
+              <Skeleton className="h-3 w-40" /><Skeleton className="h-8 w-60" /><Skeleton className="h-4 w-3/4" /><Skeleton className="mt-auto h-7 w-2/3" />
+            </div>
+            <div className="col-span-12 flex h-[196px] flex-col gap-3 rounded-tile border border-rule bg-tile p-5 lg:col-span-5">
+              <Skeleton className="h-3 w-32" /><Skeleton className="h-10 w-28" /><Skeleton className="mt-auto h-8 w-full" />
+            </div>
+            <div className="col-span-12 rounded-tile border border-rule bg-tile p-4 lg:col-span-7">
+              <Skeleton className="h-3 w-24" />
+              {[0, 1, 2, 3, 4].map((i) => (
+                <div key={i} className="mt-4 flex items-center justify-between gap-3"><div className="flex-1 space-y-2"><Skeleton className="h-4 w-1/2" /><Skeleton className="h-3 w-1/3" /></div><Skeleton className="h-4 w-16" /></div>
+              ))}
+            </div>
+            <div className="col-span-12 flex flex-col gap-3 lg:col-span-5"><Skeleton className="h-[210px] rounded-tile" /><Skeleton className="h-[130px] rounded-tile" /></div>
+          </DashGrid>
+        </div>
       </DashShell>
     );
   }

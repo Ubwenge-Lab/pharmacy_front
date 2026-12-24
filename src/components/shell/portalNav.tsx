@@ -16,6 +16,7 @@ import {
   CreditCardIcon,
   CubeIcon,
   DocumentArrowUpIcon,
+  DocumentCheckIcon,
   LockClosedIcon,
   MagnifyingGlassIcon,
   MapIcon,
@@ -43,6 +44,7 @@ import {
   Pill,
   Search,
   Settings,
+  ShieldCheck,
   User,
   UserCog,
   UserPlus,
@@ -152,7 +154,10 @@ export function usePharmacyNav(): SidebarNav {
     },
     {
       title: t('pharmacyOwner.groupAccount', 'Account'),
-      items: [{ href: '/pharmacy/profile', icon: UserCircleIcon, label: t('pharmacyOwner.profile', 'Profile') }],
+      items: [
+        { href: '/pharmacy/verification', icon: ShieldCheckIcon, label: t('verification.nav', 'Verification') },
+        { href: '/pharmacy/profile', icon: UserCircleIcon, label: t('pharmacyOwner.profile', 'Profile') },
+      ],
     },
   ];
   return {
@@ -194,6 +199,7 @@ export function useBranchNav(): SidebarNav {
             { href: '/branch/inventory', icon: CubeIcon, label: t('branch.inventory', 'Inventory') },
             { href: '/branch/transfers', icon: ArrowsRightLeftIcon, label: t('branch.transfers', 'Transfers') },
             { href: '/branch/map', icon: MapIcon, label: t('branch.networkMap', 'Network map') },
+            { href: '/branch/verification', icon: ShieldCheckIcon, label: t('verification.nav', 'Verification') },
           ]
         : [],
     },
@@ -264,6 +270,7 @@ export function useSuperAdminNav(): SidebarNav {
         { href: '/super-admin/patients', label: t('superAdmin.patients'), icon: UserGroupIcon },
         { href: '/super-admin/analytics', label: t('superAdmin.analytics'), icon: ChartBarIcon },
         { href: '/super-admin/map', label: t('superAdmin.pharmacyMap'), icon: MapPinIcon },
+        { href: '/super-admin/verification', label: t('verification.queueNav', 'Verification queue'), icon: DocumentCheckIcon },
         { href: '/super-admin/audit', label: t('superAdmin.audit.title'), icon: ShieldCheckIcon },
       ],
     },
@@ -333,6 +340,7 @@ const HOSPITAL_NAV: Record<HospitalPortal, HospitalItem[]> = {
     { href: '/hospital/admin/finance', icon: DollarSign, labelKey: 'hospital.finance' },
     { href: '/hospital/admin/inventory', icon: Package, labelKey: 'hospital.inventoryProcurement' },
     { href: '/hospital/admin/reports', icon: BarChart2, labelKey: 'hospital.reports' },
+    { href: '/hospital/admin/verification', icon: ShieldCheck, labelKey: 'verification.nav' },
     { href: '/hospital/admin/settings', icon: Settings, labelKey: 'hospital.settings' },
   ],
   nurse: [
@@ -368,7 +376,7 @@ const HOSPITAL_PORTAL_KEY: Record<HospitalPortal, string> = {
 
 function hospitalGroupOf(href: string): 'Overview' | 'Clinic' | 'Account' {
   if (href.endsWith('/dashboard')) return 'Overview';
-  if (/settings|notifications|profile|change-password/.test(href)) return 'Account';
+  if (/settings|notifications|profile|change-password|verification/.test(href)) return 'Account';
   return 'Clinic';
 }
 

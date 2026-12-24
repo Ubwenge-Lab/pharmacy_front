@@ -44,6 +44,7 @@ export default function SuperAdminTopbar({ onMenuClick }: SuperAdminTopbarProps)
       analytics: t('superAdmin.analytics'),
       map: t('superAdmin.pharmacyMap'),
       audit: t('superAdmin.audit.title'),
+      verification: t('verification.queueNav', 'Verification queue'),
       notifications: t('common.notifications'),
       profile: t('common.profile'),
     };

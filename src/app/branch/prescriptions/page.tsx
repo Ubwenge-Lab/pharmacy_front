@@ -9,7 +9,9 @@
  */
 
 import PageHeader from '@/components/shell/PageHeader';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { usePagedList } from '@/hooks/usePagedList';
+import LoadMore from '@/components/shared/LoadMore';
 import Link from 'next/link';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
@@ -119,29 +121,17 @@ export default function PrescriptionQueuePage() {
   const [reasonError, setReasonError] = useState('');
   const [rejectError, setRejectError] = useState('');
   const [rejecting, setRejecting] = useState(false);
-  const [items, setItems] = useState<QueueItem[]>([]);
-  const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('');
   const [selected, setSelected] = useState<QueueItem | null>(null);
   const [editable, setEditable] = useState<EditableItem[]>([]);
   const [saving, setSaving] = useState(false);
   const [creatingOrder, setCreatingOrder] = useState(false);
 
-  const load = useCallback(async (status = statusFilter) => {
-  setLoading(true);
-  try {
-  const res = await api.get('/prescriptions/branch', {
-  params: status ? { status } : {},
-  });
-  setItems(Array.isArray(res.data) ? res.data : res.data?.data ?? []);
-  } catch (e) {
-  toast.error(getErrorMessage(e));
-  } finally {
-  setLoading(false);
-  }
-  }, [statusFilter]);
-
-  useEffect(() => { load(); }, [load]);
+  // newest 200 per page; "Load more" follows X-Next-Cursor. X-Total-Count respects the status filter.
+  const {
+    items, total, hasMore, loading, error: listError, loadingMore, loadMoreFailed, loadMore, refetch: load,
+  } = usePagedList<QueueItem>('/prescriptions/branch', { params: statusFilter ? { status: statusFilter } : {} });
+  useEffect(() => { if (listError) toast.error(listError); }, [listError]);
 
   const openDetail = (item: QueueItem) => {
   setSelected(item);
@@ -457,7 +447,7 @@ export default function PrescriptionQueuePage() {
   title="Prescription review queue"
   lede="Review AI-extracted prescriptions, correct them and confirm for fulfilment."
   facts={[
-  { label: 'In this view', value: String(items.length) },
+  { label: 'In this view', value: String(hasMore ? total : items.length) },
   { label: 'Filter', value: statusFilter || 'All' },
   ]}
   actions={
@@ -467,7 +457,7 @@ export default function PrescriptionQueuePage() {
   key={s || 'all'}
   role="tab"
   aria-selected={statusFilter === s}
-  onClick={() => { setStatusFilter(s); load(s); }}
+  onClick={() => setStatusFilter(s)}
   className={`min-h-8 rounded-full px-3 text-[11px] font-semibold transition-colors ${statusFilter === s ? 'bg-wash text-action' : 'border border-rule bg-tile text-muted hover:text-ink'}`}
   >
   {s === 'REJECTED' ? t('rxReview.filterRejected') : s ? s.charAt(0) + s.slice(1).toLowerCase() : 'All'}
@@ -527,6 +517,9 @@ export default function PrescriptionQueuePage() {
   </div>
   </button>
   ))}
+  {hasMore && (
+  <LoadMore onClick={loadMore} loading={loadingMore} failed={loadMoreFailed} />
+  )}
   </div>
   )}
   </div>

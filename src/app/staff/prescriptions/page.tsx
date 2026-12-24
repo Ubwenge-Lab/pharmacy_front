@@ -6,9 +6,11 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeftIcon, ArrowPathIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
-import api, { unwrapData } from '@/lib/api';
+import api from '@/lib/api';
+import { countLabel } from '@/lib/paging';
+import LoadMore from '@/components/shared/LoadMore';
+import { usePagedList } from '@/hooks/usePagedList';
 import { getErrorMessage } from '@/lib/errorHandler';
-import { useFetch } from '@/hooks/useFetch';
 
 /**
  * Prescriptions — family C, second screen.
@@ -61,13 +63,10 @@ function PrescriptionsInner() {
   const [busy, setBusy] = useState(false);
   const [scanFailed, setScanFailed] = useState(false);
 
-  const load = useCallback(async (signal: AbortSignal) => {
-    const res = await api.get('/prescriptions/branch', { signal });
-    return { prescriptions: unwrapData<Prescription>(res.data) };
-  }, []);
-
-  const { data, loading, error, refetch } = useFetch(load, []);
-  const prescriptions = data?.prescriptions ?? [];
+  // newest 200 per page; "Load more" follows X-Next-Cursor
+  const {
+    items: prescriptions, total, hasMore, loading, error, loadingMore, loadMoreFailed, loadMore, refetch,
+  } = usePagedList<Prescription>('/prescriptions/branch');
 
   const visible = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -152,7 +151,7 @@ function PrescriptionsInner() {
         <div className="flex flex-wrap items-baseline gap-3">
           <h1 className="font-display text-[24px] tracking-[-0.02em] text-ink">Prescriptions</h1>
           <span className="text-[11px] text-muted">
-            {prescriptions.filter((rx) => rx.status === 'PENDING').length} pending · {prescriptions.length} on file
+            {countLabel(prescriptions.filter((rx) => rx.status === 'PENDING').length, hasMore)} pending · {hasMore ? total : prescriptions.length} on file
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -221,6 +220,7 @@ function PrescriptionsInner() {
                 </button>
               );
             })}
+            {hasMore && <LoadMore onClick={loadMore} loading={loadingMore} failed={loadMoreFailed} />}
           </div>
         </section>
 

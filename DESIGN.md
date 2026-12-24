@@ -39,8 +39,8 @@ screens keep rendering. Migration is per screen, not global — do not change `b
 ## Type
 
 Fraunces (`font-display`) for figures, tile titles and page headings; Inter (`font-sans`) for UI
-copy, labels, tables and body. 400 and 650 only — no 800, no letter-spaced all-caps except 9–11px
-spec labels.
+copy, labels, tables and body. 400 and 650 only — no 800, no letter-spaced all-caps except 12px
+labels. (Sizes: body 14px, labels 12px; `docs/UI-SYSTEM.md` is the source of truth.)
 
 | Use | Size |
 |---|---|

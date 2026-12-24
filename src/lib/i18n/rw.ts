@@ -8,6 +8,7 @@ export const rw = {
     insurance: 'Ubwishingizi',
   },
   common: {
+    language: 'Ururimi',
     waking: 'Turimo gukangura seriveri, bishobora gutwara iminota igera kuri umwe ku nshuro ya mbere.',
     loading: 'Birategerezwa...',
     search: 'Shakisha',

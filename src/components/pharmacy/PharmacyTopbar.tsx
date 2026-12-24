@@ -152,13 +152,6 @@ export default function PharmacyTopbar({ onMenuClick, onSupport }: PharmacyTopba
                   <p className="truncate text-[12px] text-muted">{user?.email}</p>
                 </div>
 
-                {/* the bar has no room for the switcher on a phone */}
-                <div className="flex items-center justify-between border-b border-rule px-3 py-1.5 sm:hidden">
-                  <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Language</span>
-                  <div className="text-ink">
-                    <LanguageSwitcher />
-                  </div>
-                </div>
 
                 <button
                   role="menuitem"

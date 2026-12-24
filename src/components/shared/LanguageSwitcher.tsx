@@ -35,6 +35,7 @@ export default function LanguageSwitcher({ touch = false }: { touch?: boolean })
         {languages.map((lang, index) => (
           <div key={lang.code} className="flex items-center">
             <button
+              type="button"
               disabled
               className="px-2 py-1 text-sm font-semibold text-muted cursor-default"
             >
@@ -54,6 +55,7 @@ export default function LanguageSwitcher({ touch = false }: { touch?: boolean })
       {languages.map((lang, index) => (
         <div key={lang.code} className="flex items-center">
           <button
+            type="button"
             onClick={() => changeLanguage(lang.code)}
             aria-current={i18n.language === lang.code ? 'true' : undefined}
             className={`${touch ? 'min-h-[48px] min-w-[44px] px-2 text-[14px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-action' : 'px-1.5 py-1 text-[12px]'} font-semibold uppercase tracking-[0.08em] transition-opacity ${

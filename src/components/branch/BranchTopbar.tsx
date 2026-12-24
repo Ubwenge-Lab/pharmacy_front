@@ -35,7 +35,7 @@ export default function BranchTopbar({ pharmacyName = 'E-Vuze Pharmacy', onMenuC
 
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
         <WorkspaceSwitcher />
-        <LanguageSwitcher />
+        <div className="hidden sm:block"><LanguageSwitcher /></div>
 
         <Link href="/branch/notifications">
           <button className="relative p-2 rounded-full hover:bg-canvas" aria-label="Notifications">

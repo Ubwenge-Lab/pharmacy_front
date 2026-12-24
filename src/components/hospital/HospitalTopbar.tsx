@@ -40,14 +40,15 @@ export default function HospitalTopbar({ userName, roleLabel, hospitalName, onMe
       <div className="flex items-center gap-3 min-w-0 flex-1">
         <MenuButton onClick={onMenuClick} />
         <div className="min-w-0">
-          <p className="text-base font-semibold truncate" style={{ color: 'var(--color-action-press)' }}>{hospitalName}</p>
+          {/* Long names wrap to two lines on phones instead of being cut off. */}
+          <p className="line-clamp-2 text-[14px] font-semibold leading-tight sm:line-clamp-1 sm:text-base" style={{ color: 'var(--color-action-press)' }} title={hospitalName}>{hospitalName}</p>
           <p className="text-xs text-muted hidden sm:block">{roleLabel}</p>
         </div>
       </div>
 
       {/* Right: langs + bell + avatar — shrink-0 so it never gets squeezed */}
       <div className="flex items-center gap-3 shrink-0 ml-3">
-        <div className="hidden md:flex items-center gap-1">
+        <div className="hidden sm:flex items-center gap-1">
           {SUPPORTED_LANGUAGES.map((lang, i) => (
             <span key={lang.code} className="flex items-center">
               <button

@@ -8,6 +8,8 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/context/AuthContext';
 import { SUPPORT_EMAIL } from '@/lib/constants';
 import AuthShell from '@/components/auth/AuthShell';
+import UploadDocumentsCta from '@/components/verification/UploadDocumentsCta';
+import { applicantVerificationHref } from '@/lib/applicantAccess';
 
 /**
  * Pending approval — the screen a pharmacy waits on.
@@ -30,6 +32,10 @@ export default function PendingApprovalPage() {
       router.push('/login');
       return;
     }
+    if (user.role === 'HOSPITAL_ADMIN') {
+      if (user.hospitalStatus !== 'PENDING') router.push('/hospital/admin/dashboard');
+      return;
+    }
     if (user.role !== 'PHARMACY') {
       router.push('/dashboard');
       return;
@@ -37,7 +43,10 @@ export default function PendingApprovalPage() {
     if (user.pharmacyStatus !== 'PENDING') router.push('/pharmacy/dashboard');
   }, [user, router]);
 
-  if (!user || user.role !== 'PHARMACY' || user.pharmacyStatus !== 'PENDING') return null;
+  const isPendingPharmacy = user?.role === 'PHARMACY' && user.pharmacyStatus === 'PENDING';
+  const isPendingHospital = user?.role === 'HOSPITAL_ADMIN' && user.hospitalStatus === 'PENDING';
+  if (!user || (!isPendingPharmacy && !isPendingHospital)) return null;
+  const verificationHref = applicantVerificationHref(user);
 
   const handleLogout = async () => {
     await logout();
@@ -57,7 +66,7 @@ export default function PendingApprovalPage() {
       }
       lede="Your facility details sit with an administrator. You'll get an email the moment there is a decision."
       footLeft="Typical review: 24–48 hours"
-      footRight="Pharmacy"
+      footRight={isPendingHospital ? 'Hospital' : 'Pharmacy'}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', borderRadius: 999, padding: '3px 8px', background: '#F6EFDD', color: 'var(--color-amber, #8A6A1F)', fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
@@ -75,6 +84,8 @@ export default function PendingApprovalPage() {
           t('pending.subtitle', 'Your registration is waiting for an administrator.')
         )}
       </p>
+
+      {verificationHref && <UploadDocumentsCta href={verificationHref} />}
 
       <ul style={{ margin: '0 0 14px', padding: 0, listStyle: 'none' }}>
         <li style={{ display: 'flex', gap: 8, padding: '7px 0', borderTop: '1px solid var(--color-rule, #E6E1D6)', fontSize: 14 }}>

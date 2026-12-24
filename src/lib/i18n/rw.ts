@@ -2729,6 +2729,12 @@ export const rw = {
     noneBody: 'Konti yawe ntihujwe n’farumasi, ibitaro cyangwa ishami bisaba inyandiko.',
     required: 'Ni ngombwa',
     optional: 'Si ngombwa',
+    applicant: {
+      back: 'Subira ku miterere y\'ubusabe',
+      cta: 'Ohereza inyandiko zawe',
+      ctaTitle: 'Wihutishe isuzuma',
+      ctaBody: 'Ohereza inyandiko z\'iyandikishwa n\'uruhushya kugira ngo umusuzumyi azemeze.',
+    },
     status: {
       UNVERIFIED: 'Ntirasuzumwa',
       PENDING_REVIEW: 'Iri gusuzumwa',

@@ -2728,6 +2728,12 @@ export const fr = {
     noneBody: 'Votre compte n’est lié à aucune pharmacie, aucun hôpital ni aucune succursale qui demande des documents.',
     required: 'Obligatoire',
     optional: 'Facultatif',
+    applicant: {
+      back: "Retour à l'état de la demande",
+      cta: 'Téléverser vos documents',
+      ctaTitle: 'Accélérez votre examen',
+      ctaBody: "Téléversez vos documents d'enregistrement et de licence pour qu'un examinateur puisse les confirmer.",
+    },
     status: {
       UNVERIFIED: 'Non vérifié',
       PENDING_REVIEW: 'En cours d’examen',

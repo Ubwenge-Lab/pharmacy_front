@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { isApplicantVerificationPath } from '@/lib/applicantAccess';
 
 /**
  * UX redirect only - NOT a security boundary.
@@ -60,7 +61,11 @@ export function middleware(request: NextRequest) {
     }
     
     const status = payload.pharmacyStatus || payload.status;
-    
+
+    // Applicants under review may upload documents; every other pharmacy route stays gated.
+    if ((status === 'PENDING' || status === 'REJECTED') && isApplicantVerificationPath(pathname)) {
+      return NextResponse.next();
+    }
     if (status === 'PENDING') {
       return NextResponse.redirect(new URL('/pending-approval', request.url));
     }
@@ -156,6 +161,9 @@ export function middleware(request: NextRequest) {
 
     if (payload.role === 'HOSPITAL_ADMIN') {
       const hospitalStatus = payload.status;
+      if (hospitalStatus === 'PENDING' && isApplicantVerificationPath(pathname)) {
+        return NextResponse.next();
+      }
       if (hospitalStatus === 'PENDING') {
         return NextResponse.redirect(new URL('/pending-approval', request.url));
       }

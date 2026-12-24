@@ -9,7 +9,7 @@ import toast from 'react-hot-toast';
 import api from '@/lib/api';
 import { getErrorMessage } from '@/lib/errorHandler';
 import PageHeader from '@/components/shell/PageHeader';
-import { Button, Field, Input, Panel } from '@/components/ui';
+import { Button, Field, Input, Panel, StickyActions } from '@/components/ui';
 import { validateBranchForm, type BranchFormValues } from '@/lib/branchForm';
 
 const EMPTY: BranchFormValues = { name: '', address: '', phone: '', branchManagerEmail: '', latitude: '', longitude: '' };
@@ -33,7 +33,6 @@ export default function NewBranchPage() {
     value: values[key],
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => setValues((v) => ({ ...v, [key]: e.target.value })),
     onBlur: () => setTouched((t) => ({ ...t, [key]: true })),
-    className: 'min-h-[44px] sm:min-h-10',
   });
 
   const useMyLocation = () => {
@@ -58,7 +57,16 @@ export default function NewBranchPage() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setTouched({ name: true, address: true, phone: true, branchManagerEmail: true, latitude: true, longitude: true });
-    if (Object.keys(errors).length > 0) return;
+    if (Object.keys(errors).length > 0) {
+      // send the cursor to the first field that needs attention
+      const order: Array<[keyof BranchFormValues, string]> = [
+        ['name', 'branch-name'], ['address', 'branch-address'], ['phone', 'branch-phone'],
+        ['branchManagerEmail', 'branch-manager'], ['latitude', 'branch-lat'], ['longitude', 'branch-lng'],
+      ];
+      const first = order.find(([key]) => errors[key]);
+      if (first) document.getElementById(first[1])?.focus();
+      return;
+    }
     setSaving(true);
     try {
       await api.post('/branches/create', {
@@ -85,42 +93,45 @@ export default function NewBranchPage() {
         title="Add a branch"
         lede="We email the branch manager an invitation with a temporary password."
         actions={
-          <Link href="/pharmacy/branches" className="inline-flex min-h-[44px] items-center text-[14px] font-semibold text-action hover:underline sm:min-h-8">
+          <Link href="/pharmacy/branches" className="inline-flex min-h-11 items-center text-[14px] font-semibold text-action hover:underline">
             Back to branches
           </Link>
         }
       />
       <Panel className="p-4">
         <form onSubmit={submit} noValidate className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Field id="branch-name" label="Branch name" error={shown('name')} className="sm:col-span-2">
+          <Field id="branch-name" label="Branch name" hint="As patients will see it, for example Kimironko branch." error={shown('name')} className="sm:col-span-2">
             <Input autoComplete="off" {...bind('name')} />
           </Field>
           <Field id="branch-address" label="Address" error={shown('address')} className="sm:col-span-2">
             <Input autoComplete="street-address" {...bind('address')} />
           </Field>
-          <Field id="branch-phone" label="Phone" error={shown('phone')}>
-            <Input type="tel" autoComplete="tel" {...bind('phone')} />
+          <Field id="branch-phone" label="Phone" hint="With the country code, for example +250 788 000 000." error={shown('phone')}>
+            <Input type="tel" autoComplete="tel" placeholder="+250" {...bind('phone')} />
           </Field>
-          <Field id="branch-manager" label="Manager email" error={shown('branchManagerEmail')}>
+          <Field id="branch-manager" label="Manager email" hint="The invitation is sent here." error={shown('branchManagerEmail')}>
             <Input type="email" autoComplete="off" {...bind('branchManagerEmail')} />
           </Field>
-          <Field id="branch-lat" label="Latitude" hint="Between -90 and 90" error={shown('latitude')}>
+          <Field id="branch-lat" label="Latitude" hint="Degrees, between -90 and 90" error={shown('latitude')}>
             <Input inputMode="decimal" {...bind('latitude')} />
           </Field>
-          <Field id="branch-lng" label="Longitude" hint="Between -180 and 180" error={shown('longitude')}>
+          <Field id="branch-lng" label="Longitude" hint="Degrees, between -180 and 180" error={shown('longitude')}>
             <Input inputMode="decimal" {...bind('longitude')} />
           </Field>
-          <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
-            <Button type="button" variant="secondary" size="sm" onClick={useMyLocation} loading={locating} className="min-h-[44px] sm:min-h-8">
+          <div className="sm:col-span-2">
+            <Button type="button" variant="secondary" size="sm" onClick={useMyLocation} loading={locating}>
               Use my current location
             </Button>
-            <span className="flex-1" />
-            <Button type="button" variant="quiet" size="sm" onClick={() => router.push('/pharmacy/branches')} className="min-h-[44px] sm:min-h-8">
-              Cancel
-            </Button>
-            <Button type="submit" size="sm" loading={saving} className="min-h-[44px] sm:min-h-8">
-              Add branch
-            </Button>
+          </div>
+          <div className="sm:col-span-2">
+            <StickyActions>
+              <Button type="button" variant="quiet" onClick={() => router.push('/pharmacy/branches')}>
+                Cancel
+              </Button>
+              <Button type="submit" loading={saving}>
+                Add branch
+              </Button>
+            </StickyActions>
           </div>
         </form>
       </Panel>

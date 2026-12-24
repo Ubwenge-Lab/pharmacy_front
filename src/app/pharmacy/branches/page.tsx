@@ -11,6 +11,8 @@ import PagingNote from '@/components/shared/PagingNote';
 import { formatCurrency } from '@/lib/currency';
 import { useFetch } from '@/hooks/useFetch';
 import SlideOver from '@/components/overlay/SlideOver';
+import PageHeader from '@/components/shell/PageHeader';
+import { Button, EmptyState, Skeleton, Tag } from '@/components/ui';
 
 /**
  * Branch management.
@@ -175,9 +177,7 @@ export default function BranchManagementPage() {
       <div className="rounded-tile border border-rule bg-tile p-6">
         <p className="text-[14px] font-semibold text-ink">Branches did not load.</p>
         <p className="mt-1 text-[14px] text-muted">{error}</p>
-        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action">
-          Try again
-        </button>
+        <Button variant="secondary" className="mt-3" onClick={refetch}>Try again</Button>
       </div>
     );
   }
@@ -185,33 +185,63 @@ export default function BranchManagementPage() {
   return (
     <div className="flex w-full min-h-[640px] gap-3">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto pr-1">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-baseline gap-3">
-            <h1 className="font-display text-[24px] tracking-[-0.02em] text-ink">Branch Management</h1>
-            <span className="text-[12px] text-muted">
-              {branches.length} branches · {branches.filter((b) => statusOf(b) === 'APPROVED').length} approved
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <label className="relative">
-              <MagnifyingGlassIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden />
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search branch…"
-                className="w-[200px] rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[14px] text-ink placeholder:text-muted"
-              />
-            </label>
-            <Link href="/pharmacy/branches/new" className="rounded-control bg-action px-3 py-1.5 text-[14px] font-semibold text-white">
-              + Add branch
-            </Link>
-          </div>
-        </div>
+        <PageHeader
+          eyebrow="Pharmacy · branches"
+          title="Branch Management"
+          facts={[
+            { label: 'Branches', value: loading ? '-' : String(branches.length) },
+            { label: 'Approved', value: loading ? '-' : String(branches.filter((b) => statusOf(b) === 'APPROVED').length) },
+            { label: 'Waiting orders', value: loading ? '-' : countLabel(totals.waiting, more) },
+            { label: 'Stock lines low', value: loading ? '-' : String(totals.low) },
+          ]}
+          actions={
+            <>
+              <label className="relative block">
+                <span className="sr-only">Search branches</span>
+                <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
+                <input
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Search branch…"
+                  className="min-h-11 w-full rounded-control border border-rule-strong bg-tile py-2 pl-9 pr-3 text-[14px] text-ink placeholder:text-muted focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)] sm:w-[220px]"
+                />
+              </label>
+              <Link
+                href="/pharmacy/branches/new"
+                className="ev-fill inline-flex min-h-11 items-center rounded-control border border-transparent bg-action px-4 text-[14px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
+              >
+                + Add branch
+              </Link>
+            </>
+          }
+        />
 
         {/* branch cards */}
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {loading &&
-            [0, 1].map((i) => <div key={i} className="h-[150px] animate-pulse rounded-tile bg-canvas" />)}
+            [0, 1].map((i) => (
+              <div key={i} className="h-[190px] rounded-tile border border-rule bg-tile p-4" role="status" aria-busy="true">
+                <span className="sr-only">Loading branch</span>
+                <Skeleton className="h-3 w-24" /><Skeleton className="mt-3 h-5 w-2/3" /><Skeleton className="mt-2 h-3 w-1/2" />
+                <div className="mt-5 grid grid-cols-3 gap-3"><Skeleton className="h-10" /><Skeleton className="h-10" /><Skeleton className="h-10" /></div>
+              </div>
+            ))}
+
+          {!loading && visible.length === 0 && (
+            <div className="rounded-tile border border-rule bg-tile md:col-span-2">
+              <EmptyState
+                title={branches.length === 0 ? 'No branches yet' : 'No branch matches that search'}
+                description={branches.length === 0 ? 'Add your first branch and invite its manager. It appears here as soon as it is created.' : 'Check the spelling or clear the search.'}
+                action={
+                  branches.length === 0 ? (
+                    <Link href="/pharmacy/branches/new" className="ev-fill inline-flex min-h-11 items-center rounded-control border border-transparent bg-action px-4 text-[14px] font-semibold text-white">Add a branch</Link>
+                  ) : (
+                    <Button variant="secondary" onClick={() => setSearch('')}>Clear search</Button>
+                  )
+                }
+              />
+            </div>
+          )}
 
           {!loading &&
             visible.map((branch) => {
@@ -220,21 +250,18 @@ export default function BranchManagementPage() {
                 <button
                   key={branch.id}
                   onClick={() => setActiveId(branch.id)}
-                  className={`rounded-tile border bg-tile p-4 text-left transition-colors ${
-                    activeId === branch.id ? 'border-action' : 'border-rule hover:bg-canvas'
+                  aria-label={`Open ${branch.name}`}
+                  className={`ev-card ev-card--link p-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action ${
+                    activeId === branch.id ? '!border-action' : ''
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
                       {branch.name.split(' - ').slice(-1)[0] ?? branch.name}
                     </span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${
-                        statusOf(branch) === 'APPROVED' ? 'bg-wash text-action' : 'bg-canvas text-muted'
-                      }`}
-                    >
+                    <Tag tone={statusOf(branch) === 'APPROVED' ? 'positive' : statusOf(branch) === 'PENDING' ? 'caution' : 'neutral'} className="!text-[12px]">
                       {statusOf(branch).toLowerCase()}
-                    </span>
+                    </Tag>
                   </div>
                   <p className="mt-1 font-display text-[15px] leading-snug text-ink">{branch.name}</p>
                   <p className="mt-0.5 text-[12px] text-muted">{branch.address ?? 'No address recorded'}</p>
@@ -275,7 +302,9 @@ export default function BranchManagementPage() {
               </span>
             </div>
 
-            <table className="mt-3 w-full">
+            <div className="mt-3 overflow-x-auto" data-allow-scroll>
+            <table className="w-full">
+              <caption className="sr-only">Today&apos;s figures for each branch</caption>
               <thead>
                 <tr>
                   <th className="pb-2 text-left text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">Metric</th>
@@ -306,6 +335,7 @@ export default function BranchManagementPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           </section>
 
           <section className="rounded-tile border border-rule bg-tile p-4">
@@ -314,7 +344,7 @@ export default function BranchManagementPage() {
                 <p className="font-display text-[14px] text-ink">Coverage</p>
                 <p className="text-[12px] text-muted">{branches.length} locations</p>
               </div>
-              <Link href="/pharmacy/map" className="text-[12px] font-semibold text-action">
+              <Link href="/pharmacy/map" className="inline-flex min-h-11 items-center text-[14px] font-semibold text-action">
                 Open map
               </Link>
             </div>
@@ -367,13 +397,13 @@ export default function BranchManagementPage() {
             <div className="flex flex-col gap-2">
               <Link
                 href={`/pharmacy/branches/${active.id}`}
-                className="rounded-control bg-action px-3 py-1.5 text-center text-[14px] font-semibold text-white"
+                className="ev-fill inline-flex min-h-11 items-center justify-center rounded-control border border-transparent bg-action px-3 text-center text-[14px] font-semibold text-white"
               >
                 Open full branch page
               </Link>
               <Link
                 href="/pharmacy/map"
-                className="rounded-control border border-rule px-3 py-1.5 text-center text-[14px] font-semibold text-action"
+                className="inline-flex min-h-11 items-center justify-center rounded-control border border-rule-strong bg-tile px-3 text-center text-[14px] font-semibold text-action hover:border-action hover:bg-wash"
               >
                 View on branch map
               </Link>

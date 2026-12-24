@@ -531,7 +531,7 @@ export default function PharmacyPatientsPage() {
             placeholder={t('patients.searchPlaceholder') || 'Search patients by name, email or phone...'}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full h-9 pl-10 pr-3 bg-tile border border-rule rounded-control focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30 text-[14px] font-medium"
+            className="w-full min-h-11 pl-10 pr-3 bg-tile border border-rule rounded-control focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30 text-[14px] font-medium"
           />
         </div>
         <div className="flex items-center gap-3 w-full sm:w-auto">
@@ -542,7 +542,7 @@ export default function PharmacyPatientsPage() {
                 setShowFilterMenu(!showFilterMenu);
                 setShowSortMenu(false);
               }}
-              className="flex items-center justify-center gap-2 px-3 h-9 border border-rule rounded-control text-ink text-[14px] font-semibold hover:bg-canvas w-full sm:w-auto transition-colors"
+              className="flex items-center justify-center gap-2 px-3 min-h-11 border border-rule rounded-control text-ink text-[14px] font-semibold hover:bg-canvas w-full sm:w-auto transition-colors"
             >
               <AdjustmentsHorizontalIcon className="w-5 h-5" />
               {t('patientPageUI.filter') || 'Filter'}
@@ -568,7 +568,7 @@ export default function PharmacyPatientsPage() {
                 setShowSortMenu(!showSortMenu);
                 setShowFilterMenu(false);
               }}
-              className="flex items-center justify-center gap-2 px-3 h-9 border border-rule rounded-control text-ink text-[14px] font-semibold hover:bg-canvas w-full sm:w-auto transition-colors"
+              className="flex items-center justify-center gap-2 px-3 min-h-11 border border-rule rounded-control text-ink text-[14px] font-semibold hover:bg-canvas w-full sm:w-auto transition-colors"
             >
               <Bars3BottomRightIcon className="w-5 h-5" />
               {getSortLabel()}
@@ -592,7 +592,7 @@ export default function PharmacyPatientsPage() {
       {/* Patients Table */}
       <div className="bg-tile rounded-tile border border-rule overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-[14px] whitespace-nowrap">
+          <table className="ev-table w-full text-left text-[14px] md:whitespace-nowrap">
             <thead className="bg-tile text-muted font-semibold border-b border-rule uppercase text-[12px] tracking-[0.06em]">
               <tr>
                 <th className="px-3 py-2">{t('patientPageUI.patient') || 'PATIENT'}</th>
@@ -606,7 +606,7 @@ export default function PharmacyPatientsPage() {
             <tbody className="divide-y divide-rule">
               {filteredPatients.map((patient) => (
                 <tr key={patient.id} className="hover:bg-canvas/50 transition-colors">
-                  <td className="px-3 py-2.5">
+                  <td data-label="" className="px-3 py-2.5">
                     <div className="flex items-center gap-4">
                       <div 
                         className="w-8 h-8 rounded-full flex items-center justify-center bg-action text-white font-semibold text-[12px] shrink-0"
@@ -634,14 +634,14 @@ export default function PharmacyPatientsPage() {
                       </div>
                     </div>
                   </td>
-                  <td className="px-3 py-2.5 text-muted font-semibold">{patient.phone}</td>
-                  <td className="px-3 py-2.5 font-semibold text-ink text-[14px]">{patient.totalOrders}</td>
-                  <td className="px-3 py-2.5 text-ink font-bold">{patient.lastOrderDate ? (new Date(patient.lastOrderDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) ) : ('—')} </td>
-                  <td className="px-3 py-2.5 font-semibold text-action text-[14px]">{patient.totalSpent.toLocaleString()}</td>
-                  <td className="px-3 py-2.5">
+                  <td data-label={t('patientPageUI.contact') || 'Contact'} className="px-3 py-2.5 text-muted font-semibold">{patient.phone}</td>
+                  <td data-label={t('patientPageUI.orders') || 'Orders'} className="px-3 py-2.5 font-semibold text-ink text-[14px]">{patient.totalOrders}</td>
+                  <td data-label={t('patientPageUI.lastOrder') || 'Last order'} className="px-3 py-2.5 text-ink font-bold">{patient.lastOrderDate ? (new Date(patient.lastOrderDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) ) : ('—')} </td>
+                  <td data-label={t('patientPageUI.totalSpentTable') || 'Total spent (RWF)'} className="px-3 py-2.5 font-semibold text-action-press text-[14px]">{patient.totalSpent.toLocaleString()}</td>
+                  <td data-label="" className="px-3 py-2.5">
                     <button 
                       onClick={() => setSelectedPatient(patient)}
-                      className="text-action font-bold hover:text-ink transition-colors flex items-center gap-1 bg-wash px-3 py-1.5 rounded-full border border-action/30 hover:bg-wash"
+                      className="ml-auto flex min-h-11 items-center gap-1 rounded-full border border-action/30 bg-wash px-4 font-bold text-action transition-colors hover:border-action md:ml-0"
                     >
                       {t('patientPageUI.viewDetailsTable') || 'View Details'}
                       <ChevronRightIcon className="w-3 h-3" />
@@ -652,7 +652,7 @@ export default function PharmacyPatientsPage() {
               
               {filteredPatients.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-6 py-8 text-center text-muted">
+                  <td colSpan={6} data-label="" className="px-6 py-8 text-center text-muted">
                     {t('common.noData') || 'No patients found'}
                   </td>
                 </tr>

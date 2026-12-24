@@ -12,6 +12,7 @@ import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import { ArrowLeftIcon, MapPinIcon, PhoneIcon, DocumentTextIcon } from '@heroicons/react/24/outline';
 import { getErrorMessage } from '@/lib/errorHandler';
 import { formatCurrency } from '@/lib/currency';
+import { paymentMethodLabel } from '@/lib/paymentLabel';
 import { Button, Dialog, EmptyState, Panel, Table, Tag, Td, Th, Tr } from '@/components/ui';
 
 /**
@@ -182,15 +183,15 @@ export default function PharmacyOrderDetailPage() {
       {/* Progress — the states this order still has to pass through */}
       {order.status !== 'CANCELLED' && (
         <Panel className="px-3.5 py-3">
-          <ol className="flex items-center gap-1 overflow-x-auto">
+          <ol className="flex items-start">
             {flow.map((s, i) => {
               const done = i <= currentIdx;
               return (
-                <li key={s} className="flex shrink-0 items-center gap-1">
-                  <div className="flex flex-col items-center gap-1">
+                <li key={s} className={`flex items-start ${i < flow.length - 1 ? 'min-w-0 flex-1' : 'shrink-0'}`}>
+                  <div className="flex w-[64px] shrink-0 flex-col items-center gap-1">
                     <span
                       className={
-                        'grid h-5 w-5 place-items-center rounded-full text-[12px] font-bold ' +
+                        'grid h-6 w-6 place-items-center rounded-full text-[12px] font-bold transition-colors duration-300 ' +
                         (done ? 'bg-action text-white' : 'border border-rule bg-canvas text-muted')
                       }
                       aria-hidden
@@ -199,7 +200,7 @@ export default function PharmacyOrderDetailPage() {
                     </span>
                     <span
                       className={
-                        'max-w-[76px] text-center text-[12px] leading-tight ' +
+                        'w-full text-center text-[12px] leading-tight ' +
                         (done ? 'font-semibold text-ink' : 'text-muted')
                       }
                     >
@@ -207,7 +208,7 @@ export default function PharmacyOrderDetailPage() {
                     </span>
                   </div>
                   {i < flow.length - 1 && (
-                    <span className={'mb-3 h-px w-6 ' + (i < currentIdx ? 'bg-action' : 'bg-rule')} aria-hidden />
+                    <span className={'mx-1 mt-3 h-px min-w-2 flex-1 transition-colors duration-300 ' + (i < currentIdx ? 'bg-action' : 'bg-rule')} aria-hidden />
                   )}
                 </li>
               );
@@ -311,7 +312,7 @@ export default function PharmacyOrderDetailPage() {
               {t('orders2.payment', 'Payment')}
             </h2>
             <div className="mt-2 flex items-center justify-between gap-2 text-[14px]">
-              <span className="text-muted">{order.paymentMethod?.replace(/_/g, ' ').toLowerCase() ?? 'not recorded'}</span>
+              <span className="text-ink">{(paymentMethodLabel(order.paymentMethod, t) || 'Not recorded')}</span>
               <Tag tone={order.paymentStatus === 'PAID' ? 'positive' : 'neutral'}>
                 {order.paymentStatus?.toLowerCase() ?? 'unknown'}
               </Tag>

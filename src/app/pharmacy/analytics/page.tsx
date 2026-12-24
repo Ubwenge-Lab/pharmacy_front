@@ -7,8 +7,8 @@ import { abortable } from '@/lib/requestCache';
 import { formatCurrency } from '@/lib/currency';
 import { fetchPharmacyStats, fetchPharmacyAnalytics } from '@/services/pharmacyDashboard';
 import type { PharmacyAnalytics, PharmacyStats } from '@/types';
-import LoadingSpinner from '@/components/shared/LoadingSpinner';
-import { EmptyState, Kpi, Panel } from '@/components/ui';
+import PageHeader from '@/components/shell/PageHeader';
+import { EmptyState, Kpi, Panel, Skeleton } from '@/components/ui';
 
 /**
  * Analytics.
@@ -68,8 +68,13 @@ export default function PharmacyAnalyticsPage() {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-16">
-        <LoadingSpinner />
+      <div className="space-y-3" role="status" aria-busy="true" aria-live="polite">
+        <span className="sr-only">Loading analytics</span>
+        <div className="space-y-2"><Skeleton className="h-3 w-24" /><Skeleton className="h-8 w-40" /></div>
+        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[96px] rounded-tile" />)}
+        </div>
+        <Skeleton className="h-[200px] rounded-tile" />
       </div>
     );
   }
@@ -88,26 +93,19 @@ export default function PharmacyAnalyticsPage() {
 
   return (
     <div className="space-y-3">
-      {/* The window is stated once, at the top, and everything below obeys it. */}
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-[14px] text-muted">
-          {t('analytics.windowLabel', 'All time')}
-          <span className="text-muted"> · {t('analytics.windowHint', 'since your first completed order')}</span>
-        </p>
-        {monthHasSignal && (
-          <p className="text-[14px] text-muted">
-            {t('analytics.thisMonthLabel', 'This month')}:{' '}
-            <span className="font-semibold text-ink">{formatCurrency(monthRevenue)}</span>
-            {monthOrders != null && (
-              <>
-                {' · '}
-                <span className="font-semibold text-ink">{monthOrders}</span>{' '}
-                {t('analytics.ordersWord', 'orders')}
-              </>
-            )}
-          </p>
-        )}
-      </div>
+      <PageHeader
+        eyebrow={t('analytics.windowLabel', 'All time')}
+        title={t('analytics.title', 'Analytics')}
+        lede={t('analytics.windowHint', 'since your first completed order')}
+        facts={
+          monthHasSignal
+            ? [
+                { label: t('analytics.thisMonthLabel', 'This month'), value: formatCurrency(monthRevenue) },
+                ...(monthOrders != null ? [{ label: t('analytics.ordersWord', 'orders'), value: String(monthOrders) }] : []),
+              ]
+            : undefined
+        }
+      />
 
       {!hasAnyFigure ? (
         <Panel>
@@ -145,7 +143,7 @@ export default function PharmacyAnalyticsPage() {
           </div>
 
           <div className="grid gap-2.5 lg:grid-cols-2">
-            <Panel className="p-3.5">
+            <Panel className="min-w-0 p-3.5">
               <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
                 {t('analytics.revenueByBranchBase', 'Revenue by branch')} ·{' '}
                 {stats?.revenueScope?.total ?? t('analytics.allTime', 'all time')}
@@ -156,20 +154,23 @@ export default function PharmacyAnalyticsPage() {
                   {t('analytics.noBranchRevenue', 'No branch has completed an order yet.')}
                 </p>
               ) : (
-                <ul className="mt-2.5 space-y-2">
+                <ul className="mt-2.5 space-y-3">
                   {branches.map((b) => {
                     const share = totalBranchRevenue ? Math.round((b.revenue / totalBranchRevenue) * 100) : 0;
                     return (
-                      <li key={b.name}>
+                      <li key={b.name} className="min-w-0">
                         <div className="flex items-baseline justify-between gap-2">
-                          <span className="truncate text-[14px] text-ink">{b.name}</span>
+                          <span className="min-w-0 truncate text-[14px] text-ink">{b.name}</span>
                           <span className="shrink-0 text-[14px] font-semibold tabular-nums text-ink">
                             {formatCurrency(b.revenue)}
                             <span className="ml-1.5 text-[12px] font-normal text-muted">{share}%</span>
                           </span>
                         </div>
                         <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-canvas">
-                          <div className="h-full rounded-full bg-action" style={{ width: `${Math.max(share, 2)}%` }} />
+                          <div
+                            className="h-full rounded-full transition-[width] duration-300"
+                            style={{ width: `${Math.max(share, 2)}%`, background: b === branches[0] ? 'var(--color-action)' : '#7C9B8B' }}
+                          />
                         </div>
                       </li>
                     );

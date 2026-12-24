@@ -183,11 +183,11 @@ export default function PharmacyRejectedPage() {
       </form>
 
       <div className="auth-card-foot">
-        <a href={`mailto:${SUPPORT_EMAIL}`} style={{ color: 'var(--color-action, #1F5D4C)', fontWeight: 600, textDecoration: 'none' }}>
+        <a href={`mailto:${SUPPORT_EMAIL}`} style={{ color: 'var(--color-action, #1F5D4C)', fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>
           Contact support
         </a>
         <span style={{ margin: '0 6px', color: 'var(--color-rule, #E6E1D6)' }}>·</span>
-        <button type="button" onClick={signOut} style={{ background: 'none', border: 0, padding: 0, font: 'inherit', color: 'var(--color-muted, #5B6670)', cursor: 'pointer' }}>
+        <button type="button" onClick={signOut} style={{ background: 'none', border: 0, padding: '0 4px', minHeight: 44, font: 'inherit', color: 'var(--color-muted, #5B6670)', cursor: 'pointer' }}>
           Sign out
         </button>
       </div>

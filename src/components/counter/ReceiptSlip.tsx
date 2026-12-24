@@ -3,6 +3,7 @@
 import { useTranslation } from 'react-i18next';
 import { receiptLines, type RawReceiptItem } from '@/lib/posReceipt';
 import { formatCurrency } from '@/lib/currency';
+import { posMethodLabel } from '@/lib/posMethodLabel';
 
 export interface SaleReceipt {
   id: string;
@@ -19,9 +20,6 @@ export interface SaleReceipt {
 }
 
 const money = (v: unknown) => formatCurrency(Number(v ?? 0));
-
-const human = (value?: string) =>
-  (value ?? '').toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 
 function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
   return (
@@ -69,7 +67,7 @@ export default function ReceiptSlip({ receipt }: { receipt: SaleReceipt }) {
         )}
         <Row label={t('counter.total', 'Total')} value={money(receipt.total)} strong />
         <div className="mt-1">
-          <Row label={human(receipt.paymentMethod) || t('counter.cash', 'Cash')} value={money(receipt.amountReceived)} />
+          <Row label={receipt.paymentMethod ? posMethodLabel(receipt.paymentMethod) : t('counter.cash', 'Cash')} value={money(receipt.amountReceived)} />
           <Row label={t('counter.change', 'Change')} value={money(receipt.change)} />
         </div>
       </div>

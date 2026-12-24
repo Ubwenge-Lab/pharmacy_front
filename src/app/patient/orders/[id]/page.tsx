@@ -97,7 +97,7 @@ export default function OrderDetailsPage() {
         orderId: order.id,
         phoneNumber,
       });
-      // Handle Flutterwave responses
+      // Handle the payment provider's response
       if (res.data.meta?.authorization?.mode === 'otp') {
         setShowOtpInput(true);
         setPaymentId(res.data.paymentId);

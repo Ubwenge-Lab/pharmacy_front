@@ -311,8 +311,8 @@ export default function CheckoutPage() {
             </h2>
             <div className="mt-2 space-y-1.5">
               {[
-                { value: 'MTN_MOMO', label: 'MTN Mobile Money' },
-                { value: 'AIRTEL_MONEY', label: 'Airtel Money' },
+                { value: 'MTN_MOMO', label: t('cashier.method_mtn_momo', 'Mobile money') },
+                { value: 'AIRTEL_MONEY', label: t('cashier.method_airtel_money', 'Mobile money (other network)') },
                 { value: 'CARD', label: 'Debit / credit card' },
                 { value: 'INSURANCE', label: t('checkout2.insurancePayment', 'Insurance') },
               ].map((opt) => {

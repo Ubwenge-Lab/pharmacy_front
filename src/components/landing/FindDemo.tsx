@@ -2,18 +2,27 @@
 
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
+import CountUp from '@/components/landing/CountUp';
 
 /**
- * The find-medicine scene: a staged, illustrative search that types a sample medicine, then lets three sample
- * results rise in. Pure CSS motion (steps() typing), no timers. Static and complete under reduced motion.
- * It is NOT live data and says so; the button goes to the real guest search at /find.
+ * The find-medicine scene: a staged, illustrative search that types a sample medicine, then shows the price
+ * proposition (the lowest sample price, a comparison, three sample rows). Pure CSS motion (steps() typing), the
+ * price counts up once on reveal. Static and complete under reduced motion.
+ * Every figure here is sample data and the card says so ("Example data"). It is NOT live data and no real
+ * pharmacy is named; payment is cash at the counter, so no payment provider appears. The button goes to the
+ * real guest search at /find.
  */
+const SAMPLE_PRICES = { a: 900, b: 1400, c: 2500 } as const;
+
 export default function FindDemo() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = (i18n.language || 'en').startsWith('fr') ? 'fr-FR' : 'en-US';
+  const money = (n: number) => n.toLocaleString(locale);
+  const cur = t('landing.demoCurrency');
   const rows = [
-    { name: t('landing.demoA'), km: '0.8', tone: 'ok', label: t('landing.demoInStock') },
-    { name: t('landing.demoB'), km: '1.6', tone: 'low', label: t('landing.demoLow') },
-    { name: t('landing.demoC'), km: '2.4', tone: 'out', label: t('landing.demoOut') },
+    { key: 'a', name: t('landing.demoA'), km: '0.8', tone: 'ok', label: t('landing.demoInStock'), price: SAMPLE_PRICES.a, best: true },
+    { key: 'b', name: t('landing.demoB'), km: '1.6', tone: 'low', label: t('landing.demoLow'), price: SAMPLE_PRICES.b, best: false },
+    { key: 'c', name: t('landing.demoC'), km: '2.4', tone: 'ok', label: t('landing.demoInStock'), price: SAMPLE_PRICES.c, best: false },
   ];
   const sample = t('landing.demoSample');
   return (
@@ -31,16 +40,31 @@ export default function FindDemo() {
           {sample}
         </span>
       </div>
+      <div className="lv-best" data-testid="demo-best">
+        <p className="lv-best-label">{t('landing.demoCheapest')}</p>
+        <p className="lv-best-price">
+          <CountUp to={SAMPLE_PRICES.a} />
+          <span>{cur}</span>
+        </p>
+        <p className="lv-best-vs" data-testid="demo-compare">
+          {t('landing.demoCompare', { price: `${money(SAMPLE_PRICES.c)} ${cur}`, name: t('landing.demoC') })}
+        </p>
+      </div>
       <ul className="lv-demo-rows">
         {rows.map((r, i) => (
-          <li key={r.name} className="lv-demo-row" style={{ ['--i' as string]: i }}>
+          <li key={r.key} className={`lv-demo-row${r.best ? ' is-best' : ''}`} style={{ ['--i' as string]: i }}>
             <span className="lv-demo-name">
               <b>{r.name}</b>
               <span>
                 {r.km} {t('landing.demoKm')}
               </span>
             </span>
-            <span className={`lv-stock is-${r.tone}`}>{r.label}</span>
+            <span className="lv-demo-end">
+              <span className="lv-demo-price">
+                {money(r.price)} {cur}
+              </span>
+              <span className={`lv-stock is-${r.tone}`}>{r.label}</span>
+            </span>
           </li>
         ))}
       </ul>

@@ -11,12 +11,10 @@ import { removeAuthTokens, clearUserCache } from '@/lib/auth';
 import { isPatientEnabled, checkAndSetDevMode } from '@/lib/features';
 import { prefersReducedMotion } from '@/hooks/useReveal';
 import { useScrollReveal } from '@/hooks/useScrollReveal';
-import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
-import { BrandMark } from '@/components/brand/BrandMark';
 import FindDemo from '@/components/landing/FindDemo';
-import CountUp from '@/components/landing/CountUp';
 import SmoothScroll from '@/components/landing/SmoothScroll';
-import { SUPPORT_EMAIL, BETA_REQUEST_URL } from '@/lib/constants';
+import { SiteHeader, SiteFooter } from '@/components/landing/SiteChrome';
+import { BETA_REQUEST_URL } from '@/lib/constants';
 import { SEARCH_RADIUS_KM } from '@/lib/publicFind';
 
 /**
@@ -149,32 +147,7 @@ export default function Home() {
       </a>
       <SmoothScroll />
 
-      <header className="lv-top">
-        <div className="lv-wrap lv-nav">
-          <Link className="lv-brand" href="/">
-            <BrandMark plate className="lv-mark" />
-            <b>E-Vuze</b>
-            <span>{t('landing.brandTagline')}</span>
-          </Link>
-          <nav className="lv-links" aria-label={t('landing.navLabel')}>
-            <a href="#how">{t('landing.navHow')}</a>
-            <a href="#who">{t('landing.navWho')}</a>
-            <a href="#trust">{t('landing.navTrust')}</a>
-            <a href="#faq">{t('landing.navFaq')}</a>
-          </nav>
-          <div className="lv-actions">
-            <span className="lv-lang">
-              <LanguageSwitcher touch />
-            </span>
-            <Link className="ev-btn ev-btn--ghost lv-signin" href="/login">
-              {t('landing.login')}
-            </Link>
-            <Link className="ev-btn ev-btn--primary lv-signup" href="/signup" data-magnet>
-              {t('landing.signUp')}
-            </Link>
-          </div>
-        </div>
-      </header>
+      <SiteHeader home />
 
       <main id="main">
         {/* 1 · Hero */}
@@ -227,21 +200,18 @@ export default function Home() {
             <dl className="lv-facts">
               <div>
                 <dt>{t('landing.factLanguages')}</dt>
-                <dd>
-                  <CountUp to={3} />
-                </dd>
+                <dd>3</dd>
+                <dd className="lv-fact-note">{t('landing.factLanguagesNote')}</dd>
               </div>
               <div>
                 <dt>{t('landing.factPortals')}</dt>
-                <dd>
-                  <CountUp to={3} />
-                </dd>
+                <dd>3</dd>
+                <dd className="lv-fact-note">{t('landing.factPortalsNote')}</dd>
               </div>
               <div>
                 <dt>{t('landing.factRadius')}</dt>
-                <dd>
-                  <CountUp to={SEARCH_RADIUS_KM} />
-                </dd>
+                <dd>{SEARCH_RADIUS_KM}</dd>
+                <dd className="lv-fact-note">{t('landing.factRadiusNote')}</dd>
               </div>
             </dl>
           </div>
@@ -408,42 +378,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="lv-footer">
-        <div className="lv-wrap lv-foot-grid">
-          <div>
-            <Link className="lv-brand" href="/">
-              <BrandMark plate className="lv-mark" />
-              <b>E-Vuze</b>
-            </Link>
-            <p className="lv-meta">{t('landing.brandTagline')}</p>
-            <div className="lv-foot-lang">
-              <span>{t('landing.footLang')}</span>
-              <LanguageSwitcher touch />
-            </div>
-          </div>
-          <nav aria-label={t('landing.footProduct')}>
-            <h2>{t('landing.footProduct')}</h2>
-            <a href="#how">{t('landing.navHow')}</a>
-            <a href="#who">{t('landing.navWho')}</a>
-            <Link href="/find">{t('landing.ctaFind')}</Link>
-          </nav>
-          <nav aria-label={t('landing.footAccount')}>
-            <h2>{t('landing.footAccount')}</h2>
-            <Link href="/login">{t('landing.login')}</Link>
-            <Link href="/signup">{t('landing.signUp')}</Link>
-          </nav>
-          <nav aria-label={t('landing.footLegal')}>
-            <h2>{t('landing.footLegal')}</h2>
-            <Link href="/privacy">{t('landing.privacy')}</Link>
-            <Link href="/terms">{t('landing.terms')}</Link>
-          </nav>
-          <div>
-            <h2>{t('landing.footContact')}</h2>
-            <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
-          </div>
-        </div>
-        <p className="lv-wrap lv-copy">{t('landing.copyright')}</p>
-      </footer>
+      <SiteFooter home />
     </div>
   );
 }

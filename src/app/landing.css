@@ -58,7 +58,7 @@ html.lenis, html.lenis body { height: auto; }
 .lv-link:hover { text-decoration-color: var(--color-action); }
 .lv .ev-eyebrow { margin-bottom: 14px; }
 .lv-head { display: grid; gap: 14px; margin-bottom: 44px; }
-.lv-section { padding-block: clamp(64px, 9vw, 120px); }
+.lv-section { padding-block: clamp(56px, 8vw, 104px); }
 
 /* ---------- Hero ---------- */
 .lv-hero { position: relative; overflow: clip; padding-block: clamp(36px, 6vw, 80px) clamp(28px, 4vw, 48px); background:
@@ -69,14 +69,23 @@ html.lenis, html.lenis body { height: auto; }
 .lv-hero-grid { position: relative; display: grid; gap: 40px; align-items: center; }
 .lv-hero-copy { display: grid; gap: 20px; justify-items: start; }
 .lv-cta { display: flex; flex-wrap: wrap; gap: 12px; }
+.lv-hero-demo { width: 100%; max-width: 560px; }
+@media (min-width: 960px) { .lv-hero-demo { max-width: none; } }
 @media (min-width: 960px) { .lv-hero-grid { grid-template-columns: 1.12fr .88fr; gap: 64px; } }
 
-/* Facts strip */
-.lv-facts { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: clamp(32px, 5vw, 64px); border-top: 1px solid var(--color-rule); }
-.lv-facts > div { padding: 18px 12px 0 0; display: flex; flex-direction: column-reverse; gap: 2px; }
-.lv-facts > div + div { padding-left: 16px; border-left: 1px solid var(--color-rule); }
-.lv-facts dd { font-family: var(--font-fraunces), "Iowan Old Style", "Palatino Linotype", Georgia, serif; font-size: clamp(2rem, 5vw, 3rem); line-height: 1; font-weight: 500; color: var(--color-action); font-variant-numeric: tabular-nums; }
-.lv-facts dt { font-size: 16px; color: var(--color-muted); }
+/* Facts strip: a calm "what you get" row. Real figures only, no counting animation. */
+.lv-facts { position: relative; display: grid; grid-template-columns: 1fr; gap: 0; margin-top: clamp(32px, 5vw, 64px); border-top: 1px solid var(--color-rule); }
+.lv-facts > div { display: grid; grid-template-columns: 3.25rem 1fr; grid-template-areas: "n label" "n note"; column-gap: 14px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--color-rule); }
+.lv-facts > div:last-child { border-bottom: 0; }
+.lv-facts dd:not(.lv-fact-note) { grid-area: n; font-family: var(--font-fraunces), "Iowan Old Style", "Palatino Linotype", Georgia, serif; font-size: 2.5rem; line-height: 1; font-weight: 500; color: var(--color-action); font-variant-numeric: lining-nums tabular-nums; }
+.lv-facts dt { grid-area: label; font-weight: 600; color: var(--color-ink); }
+.lv-fact-note { grid-area: note; font-size: 16px; color: var(--color-muted); }
+@media (min-width: 760px) {
+  .lv-facts { grid-template-columns: repeat(3, 1fr); }
+  .lv-facts > div { grid-template-columns: 1fr; grid-template-areas: "n" "label" "note"; row-gap: 4px; align-items: start; padding: 22px 24px 0 0; border-bottom: 0; }
+  .lv-facts > div + div { padding-left: 24px; border-left: 1px solid var(--color-rule); }
+  .lv-facts dd:not(.lv-fact-note) { font-size: clamp(2.25rem, 4vw, 3rem); margin-bottom: 6px; }
+}
 .lv-num { display: inline-block; }
 
 /* ---------- Find demo ---------- */
@@ -96,6 +105,14 @@ html.lenis, html.lenis body { height: auto; }
 .lv-stock.is-low { color: var(--color-amber); }
 .lv-stock.is-out { color: var(--color-alert); }
 .lv-demo-note { font-size: 16px; color: var(--color-muted); }
+.lv-best { position: relative; display: grid; gap: 2px; padding: 16px 16px 14px; border: 1px solid var(--color-rule); border-top: 2px solid var(--color-brass); border-radius: var(--radius-control); background: var(--color-wash); }
+.lv-best-label { font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--color-muted); }
+.lv-best-price { display: flex; align-items: baseline; gap: 8px; font-family: var(--font-fraunces), "Iowan Old Style", "Palatino Linotype", Georgia, serif; font-weight: 500; font-size: clamp(2.5rem, 7vw, 3.25rem); line-height: 1.05; letter-spacing: -0.02em; color: var(--color-action); font-variant-numeric: tabular-nums; }
+.lv-best-price > span:last-child { font-family: inherit; font-size: 1.25rem; letter-spacing: 0; color: var(--color-ink); }
+.lv-best-vs { font-size: 16px; color: var(--color-muted); }
+.lv-demo-row.is-best { border-color: var(--color-action); }
+.lv-demo-end { display: grid; justify-items: end; gap: 2px; text-align: right; }
+.lv-demo-price { font-weight: 600; font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .lv .lv-demo-cta { width: 100%; }
 
 /* ---------- Chips ---------- */
@@ -109,7 +126,7 @@ html.lenis, html.lenis body { height: auto; }
 /* ---------- How it works ---------- */
 .lv-steps { position: relative; display: grid; gap: 28px; padding-left: 0; }
 .lv-steps-line { position: absolute; left: 27px; top: 28px; bottom: 28px; width: 2px; background: linear-gradient(var(--color-brass), var(--color-action)); border-radius: 2px; transform-origin: top; }
-.lv-step { position: relative; display: grid; grid-template-columns: 56px 1fr; gap: 20px; align-items: start; }
+.lv-step { position: relative; display: grid; grid-template-columns: 56px 1fr; gap: 20px; align-items: start; align-content: start; }
 .lv-step-n { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--color-tile); border: 2px solid var(--color-brass); font-family: var(--font-fraunces), "Iowan Old Style", "Palatino Linotype", Georgia, serif; font-size: 1.5rem; color: var(--color-action); position: relative; z-index: 1; }
 .lv-step h3 { font-size: 1.5rem; line-height: 1.2; margin: 6px 0 6px; }
 .lv-step p { color: var(--color-muted); max-width: 52ch; }
@@ -155,12 +172,15 @@ html.lenis, html.lenis body { height: auto; }
 .lv-faq-wrap { display: grid; gap: 24px; }
 .lv-faq { display: grid; border-top: 1px solid var(--color-rule); }
 .lv-q { border-bottom: 1px solid var(--color-rule); }
-.lv-q summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 12px 4px; cursor: pointer; font-weight: 600; font-size: 1.0625rem; list-style: none; }
+.lv-q summary { transition: background-color 150ms, padding-inline 200ms var(--ease-out); display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 12px 4px; cursor: pointer; font-weight: 600; font-size: 1.0625rem; list-style: none; }
+.lv-q summary:hover { background: var(--color-tile); padding-inline: 12px; }
 .lv-q summary::-webkit-details-marker { display: none; }
 .lv-q summary::after { content: ''; flex: none; width: 12px; height: 12px; border-right: 2px solid var(--color-brass); border-bottom: 2px solid var(--color-brass); transform: rotate(45deg); transition: transform 200ms var(--ease-out); margin-right: 6px; }
 .lv-q[open] summary::after { transform: rotate(-135deg); }
 .lv-q p { padding: 0 4px 20px; color: var(--color-muted); max-width: 62ch; }
 @media (min-width: 960px) { .lv-faq-wrap { grid-template-columns: .8fr 1.2fr; gap: 64px; } .lv-faq-wrap .lv-head { margin-bottom: 0; align-content: start; } }
+
+.lg-other { margin-block: -40px 56px; }
 
 /* ---------- Closing ---------- */
 .lv-close { padding-block: clamp(24px, 4vw, 48px) clamp(64px, 9vw, 120px); }

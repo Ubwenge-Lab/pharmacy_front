@@ -41,7 +41,7 @@ function AppointmentMeta({ item }: { item: PatientAppointment }) {
       <div className="mt-2"><Tag tone={tag.tone} className={tag.className}>{appointmentStatusLabel(item.status)}</Tag></div>
       {item.type === 'ONLINE' && (
         <div className="mt-1.5">
-          <Tag tone="positive" className="gap-1">
+          <Tag tone="positive" className="gap-1 whitespace-nowrap px-2 text-[12px]">
             <VideoCameraIcon className="h-3.5 w-3.5" aria-hidden="true" />
             {t('booking.videoVisit', 'Video visit')}
           </Tag>

@@ -19,6 +19,7 @@ import {
   SplitCard,
   type WorkRow,
 } from '@/components/dashboard/DashKit';
+import HelpTourCard from '@/components/help/HelpTourCard';
 
 /**
  * The ward nurse's home.
@@ -112,6 +113,7 @@ export default function NurseDashboardPage() {
   return (
     <DashShell>
       <DashHeader title="Ward" scope="Today" action="Record vitals" href="/hospital/nurse/vitals" />
+      <HelpTourCard role="hospital" />
 
       <DashGrid>
         <Greeting

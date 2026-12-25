@@ -8,6 +8,7 @@ import { useUnreadNotifications } from '@/hooks/useUnreadNotifications';
 import WorkspaceSwitcher from '@/components/branch/WorkspaceSwitcher';
 import { useStaffIdentity } from '@/hooks/useStaffIdentity';
 import Link from 'next/link';
+import HelpButton from '@/components/help/HelpButton';
 
 interface Props {
   pharmacyName?: string;
@@ -37,6 +38,7 @@ export default function BranchTopbar({ pharmacyName = 'E-Vuze Pharmacy', onMenuC
         <WorkspaceSwitcher />
         <div className="hidden sm:block"><LanguageSwitcher /></div>
 
+        <HelpButton role="branch" />
         <Link href="/branch/notifications">
           <button className="relative p-2 rounded-full hover:bg-canvas" aria-label="Notifications">
             <BellIcon className="w-[18px] h-[18px] text-muted" />

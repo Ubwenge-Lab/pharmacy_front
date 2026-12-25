@@ -18,6 +18,7 @@ import {
   SplitCard,
   type WorkRow,
 } from '@/components/dashboard/DashKit';
+import HelpTourCard from '@/components/help/HelpTourCard';
 
 /**
  * The front desk's home.
@@ -129,6 +130,7 @@ export default function ReceptionistDashboardPage() {
   return (
     <DashShell>
       <DashHeader title="Front desk" scope="Today" action="Check in" href="/hospital/receptionist/checkingQueue" />
+      <HelpTourCard role="hospital" />
 
       <DashGrid>
         <Greeting

@@ -41,3 +41,10 @@ Adding a step: add a screen to `scripts/tutorial/screens.mjs`, run the script, a
 ## Untranslated app screens
 
 The captured screens are the real app. Parts of the app are still English only (for example the Appointments page, the point of sale, the hospital portal), so fr and rw shots show some English. They will update when those pages are translated: re-run the script.
+
+## Help entry points (in the app)
+
+- `src/components/help/HelpButton.tsx`: a 44 px "?" in the top bar of the patient, pharmacy, branch, staff, hospital, super-admin and system-admin portals and in the cashier counter header. It opens the shared `Drawer` with the role's key tasks (links to `/how-it-works?track=<guide>#<step>`, titles reused from `howto.steps.*`) and a "Request a tutorial" block.
+- The request block is a plain `mailto:` link to `SUPPORT_EMAIL` (`src/lib/constants.ts`) with topic, language and the person's own words. Nothing about the signed-in user is added. There is no back-end endpoint for tutorial requests yet; a route can replace the link later without touching the sheet.
+- `src/components/help/HelpTourCard.tsx`: first-visit "60 second tour" card on the patient, pharmacy, branch, staff and hospital dashboards. Inline (never a modal), dismissible, remembered per role in `localStorage` key `evuze.tour.<role>` only.
+- Which tasks each role sees: `src/components/help/helpTasks.ts`. Admins have no guide of their own yet, so they see one step from each guide.

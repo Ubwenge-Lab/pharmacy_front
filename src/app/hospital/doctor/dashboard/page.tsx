@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { ArrowRightIcon, CalendarIcon, CheckCircleIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { api } from '@/lib/api';
 import { useHospitalId, useHospitalDoctorUser, useHospitalDashboardStats } from '@/lib/hospital';
+import HelpTourCard from '@/components/help/HelpTourCard';
 
 /**
  * Doctor home — the approved dashboard layout.
@@ -161,6 +162,7 @@ export default function HospitalDoctorDashboardPage() {
 
   return (
     <div className="flex flex-col gap-3">
+      <HelpTourCard role="hospital" />
 
       {statsError && (
         <div className="flex items-center justify-between gap-3 rounded-control border border-accent/30 bg-accent-wash px-3 py-2">

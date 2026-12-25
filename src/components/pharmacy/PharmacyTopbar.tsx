@@ -13,6 +13,7 @@ import {
   ArrowRightOnRectangleIcon,
 } from '@heroicons/react/24/outline';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
+import HelpButton from '@/components/help/HelpButton';
 import ThemeToggle from '@/components/shared/ThemeToggle';
 import { cn } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
@@ -96,6 +97,7 @@ export default function PharmacyTopbar({ onMenuClick, onSupport }: PharmacyTopba
             <LanguageSwitcher />
           </div>
 
+          <HelpButton role="pharmacy" />
           <ThemeToggle />
 
           {onSupport && (

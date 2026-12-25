@@ -14,6 +14,7 @@ import PageHeader from '@/components/shell/PageHeader';
 import { Panel, Skeleton } from '@/components/ui';
 import { doctorDisplayName, formatAppointmentWhen, splitAppointments, unwrapList, type PatientAppointment } from '@/lib/patientAppointments';
 import { fetchAllPages, countLabel } from '@/lib/paging';
+import HelpTourCard from '@/components/help/HelpTourCard';
 
 const MapView = dynamic(() => import('@/components/map/MapView'), {
   ssr: false,
@@ -119,6 +120,7 @@ export default function PatientDashboard() {
 
   return (
     <div className="flex flex-col gap-3">
+      <HelpTourCard role="patient" />
       <PageHeader
         eyebrow="Patient · today"
         title={`${greeting()}, ${firstName}.`}

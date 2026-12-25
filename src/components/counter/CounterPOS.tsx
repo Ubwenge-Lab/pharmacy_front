@@ -19,6 +19,7 @@ import api, { unwrapData } from '@/lib/api';
 import { formatCurrency } from '@/lib/currency';
 import { getErrorMessage } from '@/lib/errorHandler';
 import { useFetch } from '@/hooks/useFetch';
+import HelpButton from '@/components/help/HelpButton';
 import { useAuth } from '@/context/AuthContext';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { BrandMark } from '@/components/brand/BrandMark';
@@ -270,6 +271,7 @@ export default function CounterPOS() {
         </span>
         <span className="ml-1 hidden text-[14px] text-muted lg:inline">{user?.email}</span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
+          <HelpButton role="cashier" />
           {!online && (
             <span role="status" className="rounded-control border border-accent/50 bg-accent-wash px-3 py-2 text-[14px] font-semibold text-alert">
               {t('counter.offline', 'Offline: sales need a connection')}

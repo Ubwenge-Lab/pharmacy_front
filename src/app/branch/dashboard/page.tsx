@@ -25,6 +25,7 @@ import {
   CheckList,
   type WorkRow,
 } from '@/components/dashboard/DashKit';
+import HelpTourCard from '@/components/help/HelpTourCard';
 
 /**
  * The branch manager's home.
@@ -155,6 +156,7 @@ export default function BranchDashboardPage() {
   return (
     <DashShell>
       <DashHeader title="Branch dashboard" scope={branchName} action="New sale" href="/branch/pos" />
+      <HelpTourCard role="branch" />
 
       <PagingNote kind="orders" loaded={orders.length} total={data?.total ?? orders.length} hasMore={more} className="mb-2 text-[12px] text-muted" />
 

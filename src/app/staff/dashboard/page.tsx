@@ -21,6 +21,7 @@ import { Button, EmptyState, Skeleton } from '@/components/ui';
 import { paymentMethodLabel } from '@/lib/paymentLabel';
 import { useFetch } from '@/hooks/useFetch';
 import { fetchStaffProfile } from '@/services/staffProfile';
+import HelpTourCard from '@/components/help/HelpTourCard';
 
 /**
  * The counter's home.
@@ -189,6 +190,7 @@ export default function StaffDashboardPage() {
 
   return (
     <div className="flex flex-col gap-3">
+      <HelpTourCard role="staff" />
       <PageHeader
         eyebrow="Staff · counter"
         title="Today at the counter"

@@ -4,6 +4,7 @@
 import { MenuButton } from '@/components/shell/AppSidebar';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { useAuth } from '@/context/AuthContext';
+import HelpButton from '@/components/help/HelpButton';
 import NotificationBell from '@/components/patient/NotificationBell';
 
 /**
@@ -29,6 +30,7 @@ export default function PatientTopbar({ onMenuClick }: { onMenuClick?: () => voi
 
         <div className="flex shrink-0 items-center gap-2">
           <div className="hidden sm:block"><LanguageSwitcher /></div>
+          <HelpButton role="patient" />
           <NotificationBell />
           <div className="flex items-center gap-2 rounded-control border border-rule bg-tile px-2 py-1">
             <span className="grid h-6 w-6 place-items-center rounded-full bg-wash text-[12px] font-semibold uppercase text-action">

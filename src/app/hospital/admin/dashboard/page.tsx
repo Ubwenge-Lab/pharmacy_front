@@ -20,6 +20,7 @@ import {
   CheckList,
   type WorkRow,
 } from '@/components/dashboard/DashKit';
+import HelpTourCard from '@/components/help/HelpTourCard';
 
 /**
  * The hospital administrator's home.
@@ -132,6 +133,7 @@ export default function HospitalAdminDashboardPage() {
   return (
     <DashShell>
       <DashHeader title="Hospital overview" scope={hospitalUser.hospitalName || 'This hospital'} action="Add staff" href="/hospital/admin/staff" />
+      <HelpTourCard role="hospital" />
 
       <DashGrid>
         <Greeting

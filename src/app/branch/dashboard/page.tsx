@@ -26,6 +26,7 @@ import {
   type WorkRow,
 } from '@/components/dashboard/DashKit';
 import HelpTourCard from '@/components/help/HelpTourCard';
+import { statusLabel } from '@/lib/statusLabels';
 
 /**
  * The branch manager's home.
@@ -58,7 +59,6 @@ interface OrderRow {
 }
 
 const OPEN = ['PENDING', 'ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'READY_FOR_CHECKOUT', 'OUT_FOR_DELIVERY'];
-const human = (s: string) => s.toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 const ref = (o: OrderRow) => `#${(o.orderNumber ?? o.id).replace(/[^A-Za-z0-9]/g, '').slice(-4).toUpperCase()}`;
 
 const ageLabel = (mins: number) =>
@@ -71,6 +71,7 @@ const SETTLED = ['COMPLETED'];
 export default function BranchDashboardPage() {
   const { user } = useAuth();
   const { t } = useTranslation();
+  const human = (value?: string | null) => statusLabel(t, value);
 
   const load = useCallback(async (signal: AbortSignal) => {
     const [stats, orders] = await Promise.all([

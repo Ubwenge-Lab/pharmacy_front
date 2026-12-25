@@ -13,6 +13,8 @@ import PageHeader from '@/components/shell/PageHeader';
 import LoadMore from '@/components/shared/LoadMore';
 import { usePagedList } from '@/hooks/usePagedList';
 import { getErrorMessage } from '@/lib/errorHandler';
+import { statusLabel } from '@/lib/statusLabels';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Prescriptions — family C, second screen.
@@ -45,7 +47,6 @@ const TONE: Record<string, string> = {
   REJECTED: 'bg-canvas text-muted',
 };
 
-const human = (value?: string) => (value ?? '').toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 const ref = (rx: { id: string }) => `#RX-${rx.id.slice(-4).toUpperCase()}`;
 
 const ageOf = (iso?: string) => {
@@ -55,6 +56,8 @@ const ageOf = (iso?: string) => {
 };
 
 function PrescriptionsInner() {
+  const { t } = useTranslation();
+  const human = (value?: string | null) => statusLabel(t, value);
   const router = useRouter();
   const params = useSearchParams();
   const selectedId = params.get('rx');

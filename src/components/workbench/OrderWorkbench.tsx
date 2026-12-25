@@ -17,6 +17,8 @@ import { useFetch } from '@/hooks/useFetch';
 import { usePagedList } from '@/hooks/usePagedList';
 import { countLabel } from '@/lib/paging';
 import LoadMore from '@/components/shared/LoadMore';
+import { statusLabel } from '@/lib/statusLabels';
+import { useKigaliTime } from '@/hooks/useKigaliTime';
 
 /**
  * OrderWorkbench — family C.
@@ -89,9 +91,7 @@ const EDGE: Record<string, string> = {
   OUT_FOR_DELIVERY: 'before:bg-brass',
 };
 
-const STEPS = ['Placed', 'Accepted', 'Preparing', 'Ready'];
-
-const human = (value?: string) => (value ?? '').toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+const STEPS: Array<[string, string]> = [['pOrders.stepPlaced', 'Placed'], ['pOrders.stepAccepted', 'Accepted'], ['pOrders.stepPreparing', 'Preparing'], ['pOrders.stepReady', 'Ready']];
 
 const shortRef = (order: { orderNumber?: string | null; id: string }) =>
   `#${(order.orderNumber ?? order.id).replace(/[^A-Za-z0-9]/g, '').slice(-6).toUpperCase()}`;
@@ -124,6 +124,8 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
   const [busy, setBusy] = useState(false);
   const [acceptedId, setAcceptedId] = useState<string | null>(null);
   const { t } = useTranslation();
+  const human = (value?: string) => statusLabel(t, value);
+  const kigali = useKigaliTime();
 
   // The API returns the newest 200 orders per page; "Load more" follows X-Next-Cursor.
   const list = usePagedList<WorkbenchOrder>(listEndpoint);
@@ -205,7 +207,7 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
     setBusy(true);
     try {
       await api.patch(`/orders/${selected.id}/status`, { status: 'ACCEPTED' });
-      toast.success('Order accepted');
+      toast.success(t('pOrders.orderAccepted', 'Order accepted'));
       setAcceptedId(selected.id);
       // reflect the new state at once; the record and the queue then refresh in the background
       setDetail((current) => (current && current.id === selected.id ? { ...current, status: 'ACCEPTED' } : current));
@@ -225,9 +227,9 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
   if (error) {
     return (
       <div className="rounded-tile border border-rule bg-tile p-6">
-        <p className="text-[14px] font-semibold text-ink">{title} did not load.</p>
+        <p className="text-[14px] font-semibold text-ink">{t('pOrders.titleDidNotLoad', { defaultValue: '{{title}} did not load.', title })}</p>
         <p className="mt-1 text-[14px] text-muted">{error}</p>
-        <Button variant="secondary" className="mt-3" onClick={refetch}>Try again</Button>
+        <Button variant="secondary" className="mt-3" onClick={refetch}>{t('pOrders.tryAgain', 'Try again')}</Button>
       </div>
     );
   }
@@ -235,24 +237,24 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        eyebrow={scopeLabel ?? (new Date().getHours() < 17 ? 'Day shift' : 'Evening shift')}
+        eyebrow={scopeLabel ?? (new Date().getHours() < 17 ? t('pOrders.dayShift', 'Day shift') : t('pOrders.eveningShift', 'Evening shift'))}
         title={title}
-        lede="Every order across your branches. Pick one to read it, accept it, or open the full record."
+        lede={t('pOrders.everyOrderAcrossYourBranches', 'Every order across your branches. Pick one to read it, accept it, or open the full record.')}
         facts={[
-          { label: 'Open', value: firstLoad ? '-' : countLabel(orders.filter((o) => OPEN.includes(o.status)).length, hasMore) },
-          { label: 'Pending', value: firstLoad ? '-' : countLabel(orders.filter((o) => o.status === 'PENDING').length, hasMore) },
-          { label: 'Ready', value: firstLoad ? '-' : countLabel(orders.filter((o) => o.status === 'READY_FOR_PICKUP' || o.status === 'READY_FOR_CHECKOUT').length, hasMore) },
-          { label: 'Showing', value: firstLoad ? '-' : `${visible.length} of ${hasMore ? total : orders.length}` },
+          { label: t('pOrders.open', 'Open'), value: firstLoad ? '-' : countLabel(orders.filter((o) => OPEN.includes(o.status)).length, hasMore) },
+          { label: t('pOrders.pending', 'Pending'), value: firstLoad ? '-' : countLabel(orders.filter((o) => o.status === 'PENDING').length, hasMore) },
+          { label: t('pOrders.ready', 'Ready'), value: firstLoad ? '-' : countLabel(orders.filter((o) => o.status === 'READY_FOR_PICKUP' || o.status === 'READY_FOR_CHECKOUT').length, hasMore) },
+          { label: t('pOrders.showing', 'Showing'), value: firstLoad ? '-' : t('pOrders.showingOf', { defaultValue: '{{shown}} of {{total}}', shown: visible.length, total: hasMore ? total : orders.length }) },
         ]}
         actions={
         <div className="flex flex-wrap items-center gap-2">
           <label className="relative block w-full sm:w-auto">
-            <span className="sr-only">Search orders</span>
+            <span className="sr-only">{t('pOrders.searchOrders', 'Search orders')}</span>
             <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search ref or patient…"
+              placeholder={t('pOrders.searchRefOrPatient', 'Search ref or patient…')}
               className="min-h-11 w-full min-w-0 rounded-control border border-rule-strong bg-tile py-2 pl-9 pr-3 text-[14px] text-ink placeholder:text-muted focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)] sm:w-[240px]"
             />
           </label>
@@ -260,16 +262,16 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
             <select
               value={branchId}
               onChange={(event) => setBranchId(event.target.value)}
-              aria-label="Branch"
+              aria-label={t('pOrders.branch', 'Branch')}
               className="min-h-11 rounded-control border border-rule-strong bg-tile px-3 py-2 text-[14px] text-ink focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)]"
             >
-              <option value="">All branches</option>
+              <option value="">{t('pOrders.allBranches', 'All branches')}</option>
               {branches.map((branch) => (
-                <option key={branch.id} value={branch.id}>{branch.name ?? 'Branch'}</option>
+                <option key={branch.id} value={branch.id}>{branch.name ?? t('pOrders.branch', 'Branch')}</option>
               ))}
             </select>
           )}
-          <div role="group" aria-label="Show" className="flex overflow-hidden rounded-control border border-rule-strong">
+          <div role="group" aria-label={t('pOrders.show', 'Show')} className="flex overflow-hidden rounded-control border border-rule-strong">
             {(['open', 'all'] as const).map((value) => (
               <button
                 key={value}
@@ -280,14 +282,14 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
                   tab === value ? 'bg-wash font-semibold text-action' : 'bg-tile text-muted hover:text-ink'
                 }`}
               >
-                {value === 'open' ? 'Open' : 'All'}
+                {value === 'open' ? t('pOrders.open', 'Open') : t('pOrders.all', 'All')}
               </button>
             ))}
           </div>
           <button
             type="button"
             onClick={refetch}
-            aria-label="Refresh"
+            aria-label={t('pOrders.refresh', 'Refresh')}
             className="inline-flex h-11 w-11 items-center justify-center rounded-control border border-rule-strong bg-tile text-muted transition-colors hover:border-action hover:text-action"
           >
             <ArrowPathIcon className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden />
@@ -300,8 +302,8 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
         {/* QUEUE */}
         <section className={`flex min-h-0 flex-col overflow-hidden rounded-tile border border-rule bg-tile ${selected ? 'hidden lg:flex' : ''}`}>
           <div className="flex items-baseline justify-between border-b border-rule px-3 py-2">
-            <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Queue</span>
-            <span className="text-[12px] tabular-nums text-muted">{visible.length} orders</span>
+            <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('pOrders.queue', 'Queue')}</span>
+            <span className="text-[12px] tabular-nums text-muted">{t('pOrders.lengthOrders', { defaultValue: '{{length}} orders', length: visible.length })}</span>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
             {firstLoad &&
@@ -314,11 +316,11 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
 
             {!firstLoad && visible.length === 0 && (
               <div className="px-4 py-8 text-center">
-                <p className="text-[14px] font-semibold text-ink">Nothing matches.</p>
-                <p className="mt-1 text-[14px] leading-relaxed text-muted">Clear the search or switch to All.</p>
+                <p className="text-[14px] font-semibold text-ink">{t('pOrders.nothingMatches', 'Nothing matches.')}</p>
+                <p className="mt-1 text-[14px] leading-relaxed text-muted">{t('pOrders.clearTheSearchOrSwitch', 'Clear the search or switch to All.')}</p>
                 {(search || tab === 'open') && (
                   <Button variant="secondary" size="sm" className="mt-3" onClick={() => { setSearch(''); setTab('all'); }}>
-                    Show all orders
+                    {t('pOrders.showAllOrders', 'Show all orders')}
                   </Button>
                 )}
               </div>
@@ -343,7 +345,7 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
                   </span>
                   <span className="flex items-baseline justify-between gap-2">
                     <span className="truncate text-[12px] text-ink">
-                      {[order.patient?.firstName, order.patient?.lastName].filter(Boolean).join(' ') || 'Patient not attached'}
+                      {[order.patient?.firstName, order.patient?.lastName].filter(Boolean).join(' ') || t('pOrders.patientNotAttached', 'Patient not attached')}
                     </span>
                     <span className="shrink-0 text-[12px] tabular-nums text-muted">{ageOf(order.createdAt)}</span>
                   </span>
@@ -359,7 +361,7 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
           )}
           {!firstLoad && (
             <p className="border-t border-rule px-3 py-2 text-[12px] tabular-nums text-muted">
-              {hasMore ? `Loaded ${orders.length} of ${total} orders (newest first)` : `End of orders - ${visible.length} of ${orders.length}`}
+              {hasMore ? t('pOrders.loadedOf', { defaultValue: 'Loaded {{loaded}} of {{total}} orders (newest first)', loaded: orders.length, total }) : t('pOrders.endOfOrders', { defaultValue: 'End of orders - {{shown}} of {{total}}', shown: visible.length, total: orders.length })}
             </p>
           )}
         </section>
@@ -368,8 +370,8 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
         <section className={`min-h-0 overflow-y-auto rounded-tile border border-rule bg-tile ${selected ? '' : 'hidden lg:block'}`}>
           {!selected ? (
             <div className="p-8 text-center">
-              <p className="text-[14px] font-semibold text-ink">Pick an order.</p>
-              <p className="mx-auto mt-1 max-w-[40ch] text-[14px] leading-relaxed text-muted">The record opens here without leaving the queue.</p>
+              <p className="text-[14px] font-semibold text-ink">{t('pOrders.pickAnOrder', 'Pick an order.')}</p>
+              <p className="mx-auto mt-1 max-w-[40ch] text-[14px] leading-relaxed text-muted">{t('pOrders.theRecordOpensHereWithout', 'The record opens here without leaving the queue.')}</p>
             </div>
           ) : (
             <div key={selected.id} className="ev-fade-in flex min-h-full flex-col">
@@ -379,16 +381,16 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
                     onClick={() => router.replace(window.location.pathname, { scroll: false })}
                     className="mb-1 -ml-2 flex min-h-11 items-center gap-1.5 px-2 text-[14px] font-semibold text-action lg:hidden"
                   >
-                    <ArrowLeftIcon className="h-4 w-4" aria-hidden /> Back to queue
+                    <ArrowLeftIcon className="h-4 w-4" aria-hidden /> {t('pOrders.backToQueue', 'Back to queue')}
                   </button>
                   <p className="font-display text-[26px] leading-none tracking-[-0.02em] text-ink">{shortRef(selected)}</p>
                   <p className="mt-1 text-[12px] text-muted">
-                    {human(selected.status)} · {human(selected.type ?? 'PICKUP')} · {ageOf(selected.createdAt)} old
+                    {human(selected.status)} · {human(selected.type ?? 'PICKUP')} · {t('status.ageOld', { defaultValue: '{{age}} old', age: ageOf(selected.createdAt) })}
                   </p>
                 </div>
                 <div className="shrink-0 text-right">
                   <p className="font-display text-[19px] tabular-nums text-ink">{formatCurrency(Number(selected.total ?? 0))}</p>
-                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Total</p>
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('pOrders.total', 'Total')}</p>
                 </div>
               </div>
 
@@ -396,13 +398,13 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
               <div className="px-5 pb-3 pt-3">
                 <div className="relative flex items-center justify-between">
                   <div className="absolute left-0 right-0 top-[5px] h-px bg-rule" aria-hidden />
-                  {STEPS.map((label, index) => (
-                    <div key={label} className="relative flex flex-col items-center gap-1.5">
+                  {STEPS.map(([stepKey, stepDefault], index) => (
+                    <div key={stepKey} className="relative flex flex-col items-center gap-1.5">
                       <span
                         className={`h-[3px] w-[46px] rounded-full transition-colors duration-300 ${index <= step ? 'bg-action' : 'bg-rule'}`}
                         aria-hidden
                       />
-                      <span className={`text-[12px] ${index <= step ? 'text-ink' : 'text-muted'}`}>{label}</span>
+                      <span className={`text-[12px] ${index <= step ? 'text-ink' : 'text-muted'}`}>{t(stepKey, stepDefault)}</span>
                     </div>
                   ))}
                 </div>
@@ -411,37 +413,37 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
               {/* patient + payment */}
               <div className="mx-5 mb-3 grid grid-cols-1 gap-4 rounded-control border border-rule bg-canvas/40 px-4 py-3 sm:grid-cols-2">
                 <div>
-                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Patient</p>
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('pOrders.patient', 'Patient')}</p>
                   <p className="mt-1 text-[14px] font-semibold text-ink">
-                    {[selected.patient?.firstName, selected.patient?.lastName].filter(Boolean).join(' ') || 'Not attached'}
+                    {[selected.patient?.firstName, selected.patient?.lastName].filter(Boolean).join(' ') || t('pOrders.notAttached', 'Not attached')}
                   </p>
-                  <p className="text-[12px] text-muted">{selected.patient?.phone ?? 'No phone recorded'}</p>
+                  <p className="text-[12px] text-muted">{selected.patient?.phone ?? t('pOrders.noPhoneRecorded', 'No phone recorded')}</p>
                 </div>
                 <div>
-                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Payment</p>
-                  <p className="mt-1 text-[14px] font-semibold text-ink">{paymentMethodLabel(selected.paymentMethod, t) || 'No method recorded'}</p>
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('pOrders.payment', 'Payment')}</p>
+                  <p className="mt-1 text-[14px] font-semibold text-ink">{paymentMethodLabel(selected.paymentMethod, t) || t('pOrders.noMethodRecorded', 'No method recorded')}</p>
                   <p className="text-[12px] text-muted">{human(selected.paymentStatus ?? 'unknown')}</p>
                 </div>
               </div>
 
               {/* items */}
               <div className="flex-1 px-5 pb-2">
-                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Items</p>
+                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('pOrders.items', 'Items')}</p>
                 {selected.orderItems && selected.orderItems.length > 0 ? (
                   <table className="mt-1 w-full">
                     <thead>
                       <tr>
-                        <th className="px-0 py-1 text-left text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">Medicine</th>
-                        <th className="w-[46px] px-0 py-1 text-right text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">Qty</th>
-                        <th className="w-[84px] px-0 py-1 text-right text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">Unit price</th>
-                        <th className="w-[88px] px-0 py-1 text-right text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">Line total</th>
+                        <th className="px-0 py-1 text-left text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{t('pOrders.medicine', 'Medicine')}</th>
+                        <th className="w-[46px] px-0 py-1 text-right text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{t('pOrders.qty', 'Qty')}</th>
+                        <th className="w-[84px] px-0 py-1 text-right text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{t('pOrders.unitPrice', 'Unit price')}</th>
+                        <th className="w-[88px] px-0 py-1 text-right text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{t('pOrders.lineTotal', 'Line total')}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {selected.orderItems.map((item) => (
                         <tr key={item.id} className="border-t border-rule">
                           <td className="py-2 pr-2 text-[14px] text-ink">
-                            {item.medication?.name ?? 'Medicine'}
+                            {item.medication?.name ?? t('pOrders.medicine', 'Medicine')}
                             <span className="block text-[12px] text-muted">
                               {[item.medication?.dosageStrength, item.medication?.dosageForm].filter(Boolean).join(' · ') || '—'}
                             </span>
@@ -454,7 +456,7 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
                     </tbody>
                   </table>
                 ) : (
-                  <p className="mt-1 text-[14px] text-muted">This order carries no line items on the record.</p>
+                  <p className="mt-1 text-[14px] text-muted">{t('pOrders.thisOrderCarriesNoLine', 'This order carries no line items on the record.')}</p>
                 )}
               </div>
 
@@ -462,17 +464,17 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
               <div className="border-t border-rule px-5 py-3">
                 <div className="ml-auto w-full max-w-[260px]">
                   <div className="flex items-center justify-between text-[14px] text-muted">
-                    <span>Subtotal</span>
+                    <span>{t('pOrders.subtotal', 'Subtotal')}</span>
                     <span className="tabular-nums text-ink">{money(selected.subtotal ?? selected.total)}</span>
                   </div>
                   {Number(selected.deliveryFee ?? 0) > 0 && (
                     <div className="mt-1 flex items-center justify-between text-[14px] text-muted">
-                      <span>Delivery</span>
+                      <span>{t('pOrders.delivery', 'Delivery')}</span>
                       <span className="tabular-nums text-ink">{money(selected.deliveryFee)}</span>
                     </div>
                   )}
                   <div className="mt-1 flex items-baseline justify-between border-t border-rule pt-2 text-[14px] font-semibold text-ink">
-                    <span>Total</span>
+                    <span>{t('pOrders.total', 'Total')}</span>
                     <span className="tabular-nums">{formatCurrency(Number(selected.total ?? 0))}</span>
                   </div>
                 </div>
@@ -482,15 +484,15 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
         </section>
 
         {/* INSPECTOR */}
-        <aside role="region" tabIndex={0} aria-label="Order details" className={`flex min-h-0 flex-col overflow-y-auto rounded-tile border border-rule bg-tile ${selected ? '' : 'hidden lg:flex'}`}>
+        <aside role="region" tabIndex={0} aria-label={t('pOrders.orderDetails', 'Order details')} className={`flex min-h-0 flex-col overflow-y-auto rounded-tile border border-rule bg-tile ${selected ? '' : 'hidden lg:flex'}`}>
           <div className="border-b border-rule px-3 py-2">
-            <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Inspector</span>
+            <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('pOrders.inspector', 'Inspector')}</span>
           </div>
 
           {selected ? (
             <div className="flex min-h-full flex-col gap-3 p-3">
               <div>
-                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Status</p>
+                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('pOrders.status', 'Status')}</p>
                 <p className="mt-1">
                   <span className={`inline-block rounded-full px-2 py-0.5 text-[12px] font-semibold ${TONE[selected.status] ?? 'bg-canvas text-muted'}`}>
                     {human(selected.status)}
@@ -499,22 +501,22 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
               </div>
 
               <div className="grid grid-cols-2 gap-x-2 gap-y-3">
-                <Field label="Items" value={String(selected.totalItems ?? selected.orderItems?.length ?? 0)} />
+                <Field label={t('pOrders.items', 'Items')} value={String(selected.totalItems ?? selected.orderItems?.length ?? 0)} />
                 <Field
-                  label="Branch"
+                  label={t('pOrders.branch', 'Branch')}
                   value={(() => {
                     const name = branches.find((b) => b.id === selected.branchId)?.name;
                     if (!name) return '—';
                     return name.split(' ').filter((w) => w.toLowerCase() !== 'branch').slice(-1)[0] ?? '—';
                   })()}
                 />
-                <Field label="Placed" value={selected.createdAt ? new Date(selected.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '—'} />
-                <Field label="Age" value={ageOf(selected.createdAt)} />
+                <Field label={t('pOrders.placed', 'Placed')} value={selected.createdAt ? kigali.date(selected.createdAt, { year: false }) : '—'} />
+                <Field label={t('pOrders.age', 'Age')} value={ageOf(selected.createdAt)} />
               </div>
 
               {selected.prescription?.id && (
                 <div>
-                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Prescription</p>
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('pOrders.prescription', 'Prescription')}</p>
                   <p className="mt-1 text-[14px] text-ink">{human(selected.prescription.status ?? 'attached')}</p>
                   <div className="mt-1"><PrescriptionScanPanel prescriptionId={selected.prescription.id} /></div>
                 </div>
@@ -526,7 +528,7 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
                   {acceptedId === selected.id && selected.status === 'ACCEPTED' && (
                     <>
                       <SuccessCheck size={18} />
-                      <span>Order accepted</span>
+                      <span>{t('pOrders.orderAccepted', 'Order accepted')}</span>
                     </>
                   )}
                 </div>
@@ -535,19 +537,19 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
                     href={fullRecordHref(selected.id)}
                     className="ev-fill inline-flex min-h-11 items-center justify-center rounded-control border border-transparent bg-action px-3 text-center text-[14px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
                   >
-                    Open full record
+                    {t('pOrders.openFullRecord', 'Open full record')}
                   </Link>
                 )}
                 <Button variant={canAccept ? 'primary' : 'secondary'} loading={busy} disabled={!canAccept || busy} onClick={advance}>
-                  {busy ? 'Accepting…' : canAccept ? 'Accept order' : 'Already accepted'}
+                  {busy ? 'Accepting…' : canAccept ? t('pOrders.acceptOrder', 'Accept order') : t('pOrders.alreadyAccepted', 'Already accepted')}
                 </Button>
                 <p className="text-[12px] leading-snug text-muted">
-                  Status changes sync directly with the full record.
+                  {t('pOrders.statusChangesSyncDirectlyWith', 'Status changes sync directly with the full record.')}
                 </p>
               </div>
             </div>
           ) : (
-            <p className="p-3 text-[14px] text-muted">Select an order to inspect it.</p>
+            <p className="p-3 text-[14px] text-muted">{t('pOrders.selectAnOrderToInspect', 'Select an order to inspect it.')}</p>
           )}
         </aside>
       </div>

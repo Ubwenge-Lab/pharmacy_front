@@ -16,6 +16,7 @@ import { Button, Skeleton, Tabs, EmptyState } from '@/components/ui';
 import { paymentMethodLabel } from '@/lib/paymentLabel';
 import HelpTourCard from '@/components/help/HelpTourCard';
 import { cleanOrders, humanize, normalizeDaily, normalizeToday } from '@/lib/dashboardSafe';
+import { statusLabel } from '@/lib/statusLabels';
 
 /**
  * The pharmacy owner's home.
@@ -65,7 +66,6 @@ const shortRef = (o: { orderNumber?: string | null; id: string }) => {
   return fromNumber ? fromNumber.slice(-4).toUpperCase() : o.id.slice(-4).toUpperCase();
 };
 
-const human = (s?: string | null) => humanize(s);
 
 // Chart colours stay in the palette: greens, brass, neutrals (terracotta is for warnings only).
 const METHOD_TONE: Record<string, string> = {
@@ -81,6 +81,7 @@ export default function PharmacyDashboardPage() {
   const [period, setPeriod] = useState<'today' | '7d' | '30d'>('today');
   const [branchId, setBranchId] = useState('');
   const { t } = useTranslation();
+  const human = (value?: string | null) => statusLabel(t, value);
   const method = (m?: string | null) => (paymentMethodLabel(m, t) || 'No method recorded');
 
   const fetchAll = useCallback(async (signal: AbortSignal) => {

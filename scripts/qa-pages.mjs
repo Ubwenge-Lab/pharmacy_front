@@ -74,9 +74,21 @@ for (const c of CASES) {
     await page.addScriptTag({ content: axeSrc });
     const axe = await page.evaluate(() => window.axe.run(document, { resultTypes: ['violations'] }).then((r) => r.violations.filter((x) => x.impact === 'serious' || x.impact === 'critical').map((x) => `${x.impact}:${x.id}(${x.nodes.length}) ${x.nodes.slice(0, 2).map((n) => n.target.join('>')).join(' | ')}`)));
     const hscroll = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    // Clipped copy: elements that cut their own text (ellipsis, hidden overflow) or a control wider than its box. Report only (translations run longer).
+    const clipped = await page.evaluate(() => {
+      const out = [];
+      for (const el of document.querySelectorAll('button, a, th, td, label, span, p, h1, h2, h3, [role=tab], li')) {
+        const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
+        const cs = getComputedStyle(el); if (r.width <= 2 || el.closest('.sr-only')) continue;
+        const cuts = (cs.overflow !== 'visible' || cs.overflowX !== 'visible' || cs.textOverflow === 'ellipsis') && el.scrollWidth > el.clientWidth + 1 && (el.textContent || '').trim().length > 2;
+        if (cuts) out.push((el.textContent || '').trim().slice(0, 40));
+        if (out.length > 5) break;
+      }
+      return out;
+    });
     const file = path.join(OUT, `${c.name}-${v.tag}.png`);
     if (c.shot !== false) await page.screenshot({ path: file, fullPage: false });
-    const issues = [...axe.map((a) => 'AXE ' + a), ...csp.map((x) => 'CSP ' + x), ...errs.map((x) => 'ERR ' + x), ...(hscroll ? ['HSCROLL'] : []), ...(navErr ? ['NAV ' + navErr] : []), ...(final !== c.path.split('?')[0] ? ['REDIRECT ' + final] : [])];
+    const issues = [...axe.map((a) => 'AXE ' + a), ...csp.map((x) => 'CSP ' + x), ...errs.map((x) => 'ERR ' + x), ...(hscroll ? ['HSCROLL'] : []), ...(clipped.length && process.env.QA_CLIP ? clipped.map((x) => 'CLIP ' + x) : []), ...(navErr ? ['NAV ' + navErr] : []), ...(final !== c.path.split('?')[0] ? ['REDIRECT ' + final] : [])];
     if (issues.length) bad++;
     console.log(`${issues.length ? 'FAIL' : 'ok  '} ${c.name} @${v.tag}${issues.length ? '\n   ' + issues.join('\n   ') : ''}${consoleErrs.length ? '\n   (console) ' + [...new Set(consoleErrs)].slice(0, 3).join(' || ') : ''}${missing.size ? '\n   (unmocked) ' + [...missing].join(', ') : ''}`);
     await ctx.close();

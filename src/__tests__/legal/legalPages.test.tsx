@@ -3,6 +3,16 @@ import fs from 'fs';
 import path from 'path';
 import { render, screen } from '@testing-library/react';
 
+jest.mock('react-i18next', () => {
+  const { en } = jest.requireActual('@/lib/i18n/en');
+  const get = (key: string) => key.split('.').reduce<any>((o, k) => (o == null ? o : o[k]), en);
+  return {
+    useTranslation: () => ({
+      i18n: { language: 'en', changeLanguage: jest.fn() },
+      t: (key: string) => (typeof get(key) === 'string' ? get(key) : key),
+    }),
+  };
+});
 jest.mock('@/components/shared/LanguageSwitcher', () => ({ __esModule: true, default: () => null }));
 
 import PrivacyPage from '@/app/privacy/page';
@@ -17,7 +27,7 @@ describe('/privacy', () => {
     expect(screen.getByTestId('draft-banner')).toHaveTextContent(BANNER);
     expect(screen.getByRole('heading', { level: 1, name: 'Privacy policy' })).toBeInTheDocument();
     for (const h of ['Who we are', 'What we collect', 'Why we use it', 'Who sees your information', 'Where it is stored', 'How long we keep it', 'Your rights and choices', 'How we protect it', 'Children', 'Changes to this policy', 'Contact']) {
-      expect(screen.getByRole('heading', { level: 2, name: new RegExp(h) })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: new RegExp(`^\\d+\\. ${h}`) })).toBeInTheDocument();
     }
     expect(screen.getAllByText('[contact email]').length).toBeGreaterThan(0);
     expect(screen.getAllByText(/to be confirmed by owner/).length).toBeGreaterThan(0);
@@ -51,8 +61,8 @@ describe('footer links', () => {
     expect(screen.getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '/terms');
   });
 
-  it('landing page footer links to privacy and terms', () => {
-    const src = fs.readFileSync(path.join(process.cwd(), 'src/app/LandingClient.tsx'), 'utf8');
+  it('shared landing footer (also used by the legal pages) links to privacy and terms', () => {
+    const src = fs.readFileSync(path.join(process.cwd(), 'src/components/landing/SiteChrome.tsx'), 'utf8');
     expect(src).toContain('href="/privacy"');
     expect(src).toContain('href="/terms"');
   });

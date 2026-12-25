@@ -8,7 +8,8 @@ jest.mock('react-i18next', () => {
   return {
     useTranslation: () => ({
       i18n: { language: 'en', changeLanguage: jest.fn() },
-      t: (key: string) => (typeof get(key) === 'string' ? get(key) : key),
+      t: (key: string, vars?: Record<string, string>) =>
+        typeof get(key) === 'string' ? get(key).replace(/\{\{(\w+)\}\}/g, (_m: string, k: string) => String(vars?.[k] ?? '')) : key,
     }),
   };
 });
@@ -67,6 +68,23 @@ describe('Landing page', () => {
     const demo = screen.getByTestId('find-demo');
     expect(within(demo).getByText(/Illustrative example/i)).toBeInTheDocument();
     expect(screen.getByTestId('demo-find-link')).toHaveAttribute('href', '/find');
+    expect(within(demo).getAllByText('Example data').length).toBeGreaterThan(0);
+  });
+
+  test('the price scene shows the lowest sample price with a comparison, sample names only and no payment provider', () => {
+    render(<Home />);
+    const best = screen.getByTestId('demo-best');
+    expect(best).toHaveTextContent('Lowest price nearby');
+    expect(best).toHaveTextContent(/900\s*RWF/);
+    expect(screen.getByTestId('demo-compare')).toHaveTextContent('Same medicine: 2,500 RWF at Sample Pharmacy C');
+    expect(screen.getByTestId('find-demo')).not.toHaveTextContent(/mtn|airtel|momo|visa|mastercard|medplus/i);
+  });
+
+  test('the facts strip lists real figures with a plain note each', () => {
+    render(<Home />);
+    expect(screen.getByText('English, French, Kinyarwanda')).toBeInTheDocument();
+    expect(screen.getByText('Patient, pharmacy, hospital')).toBeInTheDocument();
+    expect(screen.getByText('15')).toBeInTheDocument();
   });
 
   test('status chips are honest: nothing is Live, patients Beta, pharmacy and hospital In development, admin and AI Planned', () => {

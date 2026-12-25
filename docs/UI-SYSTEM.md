@@ -61,10 +61,10 @@ Don't: write brand hex in JSX, add blue / indigo / purple / pink, use brass for 
 
 ## 7. Public landing page (`/`)
 
-Files: `src/app/LandingClient.tsx`, `src/app/landing.css` (scoped under `.lv`), `src/components/landing/*`, `src/hooks/useScrollReveal.ts`, `src/hooks/useCountUp.ts`. All copy is in `landing.*` in the en / fr / rw dictionaries. The old `.lp-*` rules in `globals.css` are only kept for `LegalShell` (privacy and terms).
+Files: `src/app/LandingClient.tsx`, `src/app/landing.css` (scoped under `.lv`), `src/components/landing/*`, `src/hooks/useScrollReveal.ts`, `src/hooks/useCountUp.ts`. All copy is in `landing.*` in the en / fr / rw dictionaries. The header and footer live in `src/components/landing/SiteChrome.tsx` and are shared with `LegalShell` (privacy and terms); the old `.lp-*` CSS has been removed.
 
 - Body copy is 16 px or more here (the app is 14 px), labels 12 px or more, targets 44 px or more.
 - Scroll reveals, the steps line and the dark chapter wipe use CSS scroll timelines (`animation-timeline: view()`) inside `@supports`. Where unsupported, `useScrollReveal` releases `.lv-r` blocks with one IntersectionObserver. Scroll motion uses transform and clip-path only (never text opacity) so contrast and CLS are unaffected.
 - Lenis smooth scroll (`SmoothScroll`) loads lazily on this page only: width >= 1024 px, fine pointer, motion allowed. Everything else scrolls natively.
-- Count-up numbers (`CountUp`) show the final value on the server and under reduced motion. Only real figures are used.
+- The find scene shows sample data only (labelled "Example data"): a lowest-price panel whose price counts up once on reveal (`CountUp`, final value on the server and under reduced motion), a comparison line and three sample rows. No real pharmacy is named. The facts strip is a static "what you get" row with real figures only (3 languages, 3 portals, 15 km).
 - Status chips are only Beta / In development / Planned. Nothing is marked Live. Cash only; no payment provider is named.

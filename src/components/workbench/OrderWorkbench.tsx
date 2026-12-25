@@ -482,7 +482,7 @@ export default function OrderWorkbench({ title, listEndpoint, fullRecordHref, sc
         </section>
 
         {/* INSPECTOR */}
-        <aside className={`flex min-h-0 flex-col overflow-y-auto rounded-tile border border-rule bg-tile ${selected ? '' : 'hidden lg:flex'}`}>
+        <aside role="region" tabIndex={0} aria-label="Order details" className={`flex min-h-0 flex-col overflow-y-auto rounded-tile border border-rule bg-tile ${selected ? '' : 'hidden lg:flex'}`}>
           <div className="border-b border-rule px-3 py-2">
             <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Inspector</span>
           </div>

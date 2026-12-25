@@ -52,7 +52,7 @@ for (const c of CASES) {
     await ctx.clock.setFixedTime(NOW);
     const page = await ctx.newPage();
     const missing = new Set(); const errs = []; const consoleErrs = [];
-    page.on('pageerror', (e) => errs.push(String(e.message).slice(0, 160)));
+    page.on('pageerror', (e) => errs.push(String(e.stack).split('\n').slice(0, 5).join(' | ').slice(0, 500)));
     page.on('console', (m) => { if (m.type() === 'error') consoleErrs.push(m.text().slice(0, 160)); });
     await page.route(`${API_ORIGIN}/**`, (route) => {
       const req = route.request(); const url = new URL(req.url()); const p = url.pathname.replace(/^\/api/, '');

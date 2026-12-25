@@ -16,10 +16,18 @@ const USERS = {
   nurse: ['NURSE', u('u-nu', 'NURSE', { hospitalId: M.HOSPITAL_ID, hospitalName: M.HOSPITAL.name, status: 'ACTIVE' })],
   recept: ['RECEPTIONIST', M.RECEPTIONIST_USER],
 };
-const common = [[/staff\/profile\/me/, M.staffProfile], [/notifications/, []]];
+const staffProfileFull = { ...M.staffProfile, user: { email: 'pharmacist@example.org', role: 'PHARMACIST' }, branch: { id: 'b1', name: 'Kimihurura', pharmacy: { name: 'Sample Pharmacy A' } } };
+const common = [[/staff\/profile\/me/, staffProfileFull], [/notifications/, []]];
+const today = { date: '2026-12-28', pharmacy: { id: 'p1', name: 'Sample Pharmacy A', branches: 2 }, orders: { total: 3, settled: 1, waiting: 2, cancelled: 0, revenue: 2500, averageBasket: 2500 }, paymentMix: [{ method: 'CASH', count: 1, amount: 2500 }], branches: [{ id: 'b1', name: 'Kimihurura', orders: 3, revenue: 2500 }], stock: { lines: 24, healthy: 20, zero: 1, low: 3, zeroLines: [{ id: 'm1', name: 'Amoxicillin 500 mg', quantity: 0, threshold: 10 }] }, recent: [] };
+const days = Array.from({ length: 14 }, (_, i) => ({ date: new Date(Date.UTC(2026, 11, 15 + i)).toISOString().slice(0, 10), revenue: 1200 + i * 310 }));
+const orderRow = { ...M.pharmacyOrdersMixed[0], branchId: 'b1', paymentMethod: 'CASH' };
+const rich = {
+  owner: [[/dashboard\/today/, today], [/daily-revenue/, { dailyTotal: days }], [/orders\/pharmacy-orders/, M.pharmacyOrdersMixed], [/orders\/o\d+$/, orderRow], [/pos\/sales\/summary/, { totalTransactions: 3, totalRevenue: 7500 }], [/branches\/my-branches/, today.branches], [/my-medications/, M.tillMedicines], [/notifications/, []]],
+  branch: [[/pos\/sales\/summary/, { totalTransactions: 3, totalRevenue: 7500 }], [/orders\/o\d+$/, orderRow], [/staff\/profile\/me/, staffProfileFull], [/my-medications/, M.tillMedicines], [/orders\/pharmacy-orders/, M.pharmacyOrdersMixed], [/notifications/, []]],
+};
 const api = {
   staff: [...common, [/orders\/pharmacy-orders/, M.pharmacyOrdersMixed], [/my-medications/, M.tillMedicines]],
-  patient: [[/^\/appointments$/, M.appointments], [/^\/hospitals$/, M.hospitals], [/orders\/my-orders/, [M.order]], [/notifications/, []]],
+  patient: [[/orders\/o1$/, M.order], [/^\/appointments$/, M.appointments], [/^\/hospitals$/, M.hospitals], [/orders\/my-orders/, [M.order]], [/notifications/, []]],
 };
 
 const PAGES = {
@@ -42,7 +50,7 @@ export const CASES = Object.entries(PAGES).flatMap(([who, paths]) =>
     role: USERS[who][0],
     user: USERS[who][1],
     path,
-    api: api[who] || common,
+    api: rich[who] || api[who] || common,
     shot: false,
     localStorage: who === 'patient' && path.includes('checkout') ? { cart: { items: M.cartItems, pharmacyId: 'p1', branchId: 'b1', savedAt: Date.parse('2026-12-28T07:00:00Z') } } : undefined,
   })),

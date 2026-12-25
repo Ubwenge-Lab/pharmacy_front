@@ -27,8 +27,8 @@ export function buildCsp({ apiUrl, sentryDsn, isProd }: CspOptions): string {
   const apiWs = api.replace(/^http/, 'ws');
   const sentry = originOf(sentryDsn);
 
-  // Leaflet (loaded from unpkg when a map opens), Jitsi external API (telemedicine room).
-  const scriptHosts = ['https://unpkg.com', 'https://meet.jit.si'];
+  // Leaflet (loaded from unpkg when a map opens), Jitsi external API (telemedicine room: meet.jit.si, or 8x8.vc/<appId>/external_api.js for JaaS).
+  const scriptHosts = ['https://unpkg.com', 'https://meet.jit.si', 'https://8x8.vc'];
   const connect = ["'self'", api, apiWs, 'https://*.sentry.io', ...(sentry ? [sentry] : [])];
   // Map tiles (OpenStreetMap, Esri light grey), Leaflet marker images (cdnjs, unpkg), seeded demo photos (Unsplash).
   const img = [
@@ -51,7 +51,7 @@ export function buildCsp({ apiUrl, sentryDsn, isProd }: CspOptions): string {
     "font-src 'self' data:",
     `connect-src ${connect.join(' ')}${isProd ? '' : ' ws://localhost:* http://localhost:*'}`,
     // The telemedicine room (Jitsi) and prescription files served by the API.
-    `frame-src 'self' blob: https://meet.jit.si ${api}`,
+    `frame-src 'self' blob: https://meet.jit.si https://8x8.vc ${api}`,
     "media-src 'self' blob: data:",
     "worker-src 'self' blob:",
     "manifest-src 'self'",

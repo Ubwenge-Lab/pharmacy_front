@@ -34,6 +34,14 @@ describe('buildCsp', () => {
     expect(directive(csp, 'img-src')).not.toMatch(/\shttps:(\s|$)/);
   });
 
+  it('allows JaaS (8x8.vc) for the room script and frame only, nothing else', () => {
+    expect(directive(csp, 'script-src')).toContain('https://8x8.vc');
+    expect(directive(csp, 'frame-src')).toContain('https://8x8.vc');
+    for (const name of ['connect-src', 'img-src', 'style-src', 'default-src', 'media-src']) {
+      expect(directive(csp, name)).not.toContain('8x8.vc');
+    }
+  });
+
   it('falls back to the local API when no URL is configured', () => {
     expect(directive(buildCsp({ isProd: true }), 'connect-src')).toContain('http://localhost:4000');
   });

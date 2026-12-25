@@ -2018,6 +2018,11 @@ export const fr = {
     },
   },
   booking: {
+    visitType: 'Type de visite',
+    inPerson: 'En personne',
+    videoVisit: 'Visite vidéo',
+    summaryTitle: 'Votre visite',
+    onlineNote: 'Vous rejoindrez depuis Rendez-vous à l\'ouverture de la salle, environ 15 minutes avant.',
     stepHospital: 'Hôpital',
     stepDoctor: 'Médecin',
     stepTime: 'Horaire',

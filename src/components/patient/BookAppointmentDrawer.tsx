@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import api from '@/lib/api';
+import { VideoCameraIcon, UserIcon } from '@heroicons/react/24/outline';
 import { notifySuccess } from '@/lib/notify';
 import { Drawer, Field, Button, Textarea, Progress, Skeleton, SuccessCheck, inputClasses } from '@/components/ui';
 import {
@@ -14,6 +15,7 @@ import {
   openSlots,
   validatePatientBooking,
   unwrapList,
+  type VisitType,
 } from '@/lib/patientAppointments';
 
 interface HospitalOption { id: string; name: string; address?: string }
@@ -49,7 +51,8 @@ export default function BookAppointmentDrawer({
   onBooked: () => void;
 }) {
   const { t } = useTranslation();
-  const [booked, setBooked] = useState<{ doctor: string; hospital: string; when: string } | null>(null);
+  const [visitType, setVisitType] = useState<VisitType>('IN_PERSON');
+  const [booked, setBooked] = useState<{ doctor: string; hospital: string; when: string; type: VisitType } | null>(null);
   const [hospitals, setHospitals] = useState<HospitalOption[]>([]);
   const [hospitalId, setHospitalId] = useState('');
   const [doctors, setDoctors] = useState<DoctorOption[]>([]);
@@ -111,6 +114,7 @@ export default function BookAppointmentDrawer({
     setFee(null);
     setError(null);
     setBooked(null);
+    setVisitType('IN_PERSON');
   }
 
   function close() {
@@ -155,13 +159,14 @@ export default function BookAppointmentDrawer({
     setSaving(true);
     setError(null);
     try {
-      await api.post('/appointments/book', buildPatientBookingPayload({ doctorId, date, slot, reason }));
+      await api.post('/appointments/book', buildPatientBookingPayload({ doctorId, date, slot, reason, type: visitType }));
       notifySuccess('Appointment booked');
       // Keep the drawer open on a quiet confirmation; the list behind it refreshes now.
       setBooked({
         doctor: doctors.find((d) => d.id === doctorId)?.name ?? '',
         hospital: hospitals.find((h) => h.id === hospitalId)?.name ?? '',
         when: bookedWhen(date, slot),
+        type: visitType,
       });
       onBooked();
     } catch (err) {
@@ -189,9 +194,21 @@ export default function BookAppointmentDrawer({
           <p className="mt-2 text-[15px] font-semibold text-ink">{booked.doctor}</p>
           <p className="text-[14px] tabular-nums text-muted">{booked.when}</p>
           {booked.hospital && <p className="text-[14px] text-muted">{booked.hospital}</p>}
-          <p className="mt-4 max-w-[34ch] rounded-control border border-rule bg-canvas px-3 py-2 text-[14px] text-muted">
-            {t('booking.cashNote', 'Consultation fees are paid in cash at the hospital.')}
-          </p>
+          {booked.type === 'ONLINE' ? (
+            <>
+              <p className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-rule bg-wash px-3 py-1 text-[12px] font-semibold text-action-press">
+                <VideoCameraIcon className="h-4 w-4" aria-hidden="true" />
+                {t('booking.videoVisit', 'Video visit')}
+              </p>
+              <p className="mt-4 max-w-[34ch] rounded-control border border-rule bg-canvas px-3 py-2 text-[14px] text-muted">
+                {t('booking.onlineNote', 'You will join from Appointments when the room opens, about 15 minutes before.')}
+              </p>
+            </>
+          ) : (
+            <p className="mt-4 max-w-[34ch] rounded-control border border-rule bg-canvas px-3 py-2 text-[14px] text-muted">
+              {t('booking.cashNote', 'Consultation fees are paid in cash at the hospital.')}
+            </p>
+          )}
         </div>
       </Drawer>
     );
@@ -228,6 +245,31 @@ export default function BookAppointmentDrawer({
           </div>
           <Progress value={Math.min(step - 1, 4)} max={4} label={t('booking.progress', 'Booking progress')} />
         </div>
+
+        <fieldset>
+          <legend className="mb-1.5 text-[14px] font-semibold text-ink">{t('booking.visitType', 'Type of visit')}</legend>
+          <div className="grid grid-cols-2 gap-1.5 rounded-control border border-rule bg-canvas p-1">
+            {([
+              { value: 'IN_PERSON' as const, label: t('booking.inPerson', 'In person'), Icon: UserIcon },
+              { value: 'ONLINE' as const, label: t('booking.videoVisit', 'Video visit'), Icon: VideoCameraIcon },
+            ]).map(({ value, label, Icon }) => (
+              <label key={value} className="relative">
+                <input
+                  type="radio"
+                  name="pa-visit-type"
+                  value={value}
+                  checked={visitType === value}
+                  onChange={() => { setVisitType(value); setError(null); }}
+                  className="peer sr-only"
+                />
+                <span className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[10px] px-3 text-[14px] font-semibold text-muted transition-colors peer-checked:bg-action peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-action motion-reduce:transition-none">
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  {label}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
 
         <Field id="pa-hospital" label="Hospital">
           <select
@@ -326,9 +368,22 @@ export default function BookAppointmentDrawer({
           />
         </Field>
 
+        {slot && doctorId && (
+          <div className="rounded-control border border-rule bg-canvas px-3 py-2 text-[14px]" aria-live="polite">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('booking.summaryTitle', 'Your visit')}</p>
+            <p className="mt-0.5 font-semibold text-ink">
+              {visitType === 'ONLINE' ? t('booking.videoVisit', 'Video visit') : t('booking.inPerson', 'In person')}
+              <span className="font-normal text-muted"> {'\u00b7'} {bookedWhen(date, slot)}</span>
+            </p>
+            <p className="text-muted">{doctors.find((d) => d.id === doctorId)?.name} {'\u00b7'} {hospitals.find((h) => h.id === hospitalId)?.name}</p>
+            {visitType === 'ONLINE' && <p className="mt-1 text-muted">{t('booking.onlineNote', 'You will join from Appointments when the room opens, about 15 minutes before.')}</p>}
+          </div>
+        )}
+
         {fee !== null && (
           <p className="rounded-control border border-rule bg-canvas px-3 py-2 text-[14px] text-muted">
-            Consultation fee: <span className="font-semibold text-ink tabular-nums">{fee.toLocaleString('en-US')} RWF</span> {'\u00b7'} paid in cash at the hospital.
+            Consultation fee: <span className="font-semibold text-ink tabular-nums">{fee.toLocaleString('en-US')} RWF</span>
+            {visitType === 'IN_PERSON' && <> {'\u00b7'} paid in cash at the hospital.</>}
           </p>
         )}
       </div>

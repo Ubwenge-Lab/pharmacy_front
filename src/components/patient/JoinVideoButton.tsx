@@ -4,15 +4,24 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui';
-import { formatCountdown, formatLocalTime, formatUtcTime, hintWindow } from '@/lib/telemedicine';
+import { formatCountdown, formatLocalTime, formatUtcTime, joinWindow } from '@/lib/telemedicine';
 
 /**
- * "Join video visit" for an online appointment. The time window here is only a hint (the same
- * defaults as the server: 15 minutes before to 90 after); the room endpoint decides when it opens.
+ * "Join video visit" for an online appointment. The window comes from the server when the
+ * appointment carries `telemedicine: { opensAt, closesAt }`, else the 15/90 minute default. It is
+ * only a hint; the room endpoint decides when it opens.
  */
-export default function JoinVideoButton({ appointmentId, date }: { appointmentId: string; date: string }) {
+export default function JoinVideoButton({
+  appointmentId,
+  date,
+  telemedicine,
+}: {
+  appointmentId: string;
+  date: string;
+  telemedicine?: { opensAt?: string | null; closesAt?: string | null } | null;
+}) {
   const { t, i18n } = useTranslation();
-  const win = hintWindow(date);
+  const win = joinWindow(date, telemedicine);
   const [now, setNow] = useState(() => Date.now());
   const opens = win ? new Date(win.opensAt).getTime() : 0;
   const closes = win ? new Date(win.closesAt).getTime() : 0;

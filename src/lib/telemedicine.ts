@@ -193,6 +193,20 @@ export function hintWindow(dateIso: string): RoomWindow | null {
   };
 }
 
+/**
+ * The join window for an appointment: the server's `telemedicine: { opensAt, closesAt }` when the
+ * API sends a usable one, otherwise the 15/90 minute default. Either way it is only a hint; the
+ * room endpoint decides when the room opens.
+ */
+export function joinWindow(dateIso: string, server?: { opensAt?: string | null; closesAt?: string | null } | null): RoomWindow | null {
+  const o = server?.opensAt ? new Date(server.opensAt).getTime() : NaN;
+  const c = server?.closesAt ? new Date(server.closesAt).getTime() : NaN;
+  if (Number.isFinite(o) && Number.isFinite(c) && o < c) {
+    return { opensAt: new Date(o).toISOString(), closesAt: new Date(c).toISOString() };
+  }
+  return hintWindow(dateIso);
+}
+
 interface NetworkInformationLike {
   effectiveType?: string;
   saveData?: boolean;

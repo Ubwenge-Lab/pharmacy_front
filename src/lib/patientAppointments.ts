@@ -30,13 +30,18 @@ export interface PatientAppointment {
   hospitalId?: string;
   doctor?: AppointmentDoctor | null;
   hospital?: AppointmentHospital | null;
+  /** Server-provided join window for ONLINE visits (optional: older API builds omit it). */
+  telemedicine?: { opensAt?: string | null; closesAt?: string | null } | null;
 }
+
+export type VisitType = 'IN_PERSON' | 'ONLINE';
 
 export interface BookingChoice {
   doctorId?: string;
   date?: string;
   slot?: string;
   reason?: string;
+  type?: VisitType;
 }
 
 export const REASON_MAX = 500;
@@ -75,7 +80,9 @@ export function openSlots(date: string, slots: string[], now: Date = new Date())
 const ONLINE_GRACE_MS = 90 * 60_000;
 
 /** Upcoming (scheduled and not before now, soonest first) and earlier (newest first). */
-export function splitAppointments<T extends { date: string; status: string; type?: string | null }>(
+export function splitAppointments<
+  T extends { date: string; status: string; type?: string | null; telemedicine?: { opensAt?: string | null; closesAt?: string | null } | null },
+>(
   list: T[],
   now: Date = new Date(),
 ): { upcoming: T[]; earlier: T[] } {
@@ -83,8 +90,11 @@ export function splitAppointments<T extends { date: string; status: string; type
   const earlier: T[] = [];
   const at = (item: { date: string }) => new Date(item.date).getTime();
   for (const item of list) {
-    // An online visit stays "upcoming" until its join window (hint: 90 min after the start) is over.
-    const stillJoinable = item.type === 'ONLINE' && now.getTime() <= at(item) + ONLINE_GRACE_MS;
+    // An online visit stays "upcoming" until its join window is over: the server's closesAt when
+    // given, else the default (90 min after the start).
+    const closes = item.telemedicine?.closesAt ? new Date(item.telemedicine.closesAt).getTime() : NaN;
+    const graceEnd = Number.isFinite(closes) ? closes : at(item) + ONLINE_GRACE_MS;
+    const stillJoinable = item.type === 'ONLINE' && now.getTime() <= graceEnd;
     if (item.status === 'SCHEDULED' && (at(item) >= now.getTime() || stillJoinable)) upcoming.push(item);
     else earlier.push(item);
   }
@@ -154,17 +164,17 @@ export function validatePatientBooking(input: BookingChoice): string | null {
 }
 
 /** The body of POST /appointments/book: the patient is the logged-in caller. */
-export function buildPatientBookingPayload(input: Required<BookingChoice>): {
+export function buildPatientBookingPayload(input: Omit<Required<BookingChoice>, 'type'> & { type?: VisitType }): {
   doctorId: string;
   date: string;
   reason: string;
-  type: 'IN_PERSON';
+  type: VisitType;
 } {
   return {
     doctorId: input.doctorId,
     date: slotToIsoUtc(input.date, input.slot),
     reason: input.reason.trim(),
-    type: 'IN_PERSON',
+    type: input.type === 'ONLINE' ? 'ONLINE' : 'IN_PERSON',
   };
 }
 

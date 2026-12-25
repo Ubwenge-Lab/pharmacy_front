@@ -2018,6 +2018,11 @@ export const en = {
     },
   },
   booking: {
+    visitType: 'Type of visit',
+    inPerson: 'In person',
+    videoVisit: 'Video visit',
+    summaryTitle: 'Your visit',
+    onlineNote: 'You will join from Appointments when the room opens, about 15 minutes before.',
     stepHospital: 'Hospital',
     stepDoctor: 'Doctor',
     stepTime: 'Time',

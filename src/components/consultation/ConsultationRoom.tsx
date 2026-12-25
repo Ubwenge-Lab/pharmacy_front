@@ -37,6 +37,7 @@ type Knocking = { id: string; name: string };
 
 const RECONNECT_REFRESH_MS = 10 * 60_000;
 const LOBBY_CHECK_MS = 5000;
+const SLOW_CONNECT_MS = 8000;
 
 type Props = {
   audience: 'doctor' | 'patient';
@@ -71,6 +72,7 @@ export default function ConsultationRoom({ audience, appointmentId }: Props) {
   const [audioOnly, setAudioOnly] = useState(false);
   const [poor, setPoor] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const [connectSlow, setConnectSlow] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const apiRef = useRef<JitsiApi | null>(null);
@@ -270,6 +272,14 @@ export default function ConsultationRoom({ audience, appointmentId }: Props) {
     };
   }, [callKey, logLeaveOnce, fetchRoom, applyRoom]);
 
+  // If joining takes long (for example the video service asks for a sign-in), stop covering its own prompts.
+  useEffect(() => {
+    setConnectSlow(false);
+    if (!callKey || isJoined) return;
+    const id = window.setTimeout(() => setConnectSlow(true), SLOW_CONNECT_MS);
+    return () => window.clearTimeout(id);
+  }, [callKey, isJoined]);
+
   // Quiet call clock: counts only while connected.
   useEffect(() => {
     if (!isJoined) return;
@@ -420,7 +430,7 @@ export default function ConsultationRoom({ audience, appointmentId }: Props) {
       ? { icon: <VideoOff size={28} className="mb-2 text-muted" aria-hidden />, title: t('room.ended.doctorTitle'), hint: t('room.ended.doctorBody') }
       : waitingForDoctor
         ? { icon: <span aria-hidden className="mb-3 h-2 w-2 rounded-full bg-brass" />, title: t('room.lobby.waitingTitle'), hint: t('room.lobby.waitingHint') }
-        : !isJoined
+        : !isJoined && !connectSlow
           ? { icon: <VideoOff size={28} className="mb-2 text-muted" aria-hidden />, title: t('room.connecting'), hint: t('room.connectingHint') }
           : null;
 

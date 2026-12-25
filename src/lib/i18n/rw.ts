@@ -1923,6 +1923,11 @@ export const rw = {
       doctorTitle: 'Wavuye mu kiganiro',
       doctorBody: 'Ubujyanama buracyafunguye. Ongera winjire, cyangwa usoze ubujyanama nurangiza.',
     },
+    visit: {
+      join: 'Injira mu isura ya videwo',
+      opensIn: 'Gifungura mu',
+      open: 'Muganga wawe ategerejwe. Icyumba kirafunguye.',
+    },
   },
   booking: {
     stepHospital: 'Ibitaro',

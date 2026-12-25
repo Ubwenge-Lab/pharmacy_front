@@ -72,8 +72,10 @@ export function openSlots(date: string, slots: string[], now: Date = new Date())
   return slots.filter((slot) => new Date(`${date}T${slot}:00`).getTime() > now.getTime());
 }
 
+const ONLINE_GRACE_MS = 90 * 60_000;
+
 /** Upcoming (scheduled and not before now, soonest first) and earlier (newest first). */
-export function splitAppointments<T extends { date: string; status: string }>(
+export function splitAppointments<T extends { date: string; status: string; type?: string | null }>(
   list: T[],
   now: Date = new Date(),
 ): { upcoming: T[]; earlier: T[] } {
@@ -81,7 +83,9 @@ export function splitAppointments<T extends { date: string; status: string }>(
   const earlier: T[] = [];
   const at = (item: { date: string }) => new Date(item.date).getTime();
   for (const item of list) {
-    if (item.status === 'SCHEDULED' && at(item) >= now.getTime()) upcoming.push(item);
+    // An online visit stays "upcoming" until its join window (hint: 90 min after the start) is over.
+    const stillJoinable = item.type === 'ONLINE' && now.getTime() <= at(item) + ONLINE_GRACE_MS;
+    if (item.status === 'SCHEDULED' && (at(item) >= now.getTime() || stillJoinable)) upcoming.push(item);
     else earlier.push(item);
   }
   upcoming.sort((a, b) => at(a) - at(b));

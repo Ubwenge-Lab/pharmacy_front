@@ -396,9 +396,9 @@ export default function POSPage() {
   <div>
   <p className="ev-eyebrow">Branch · counter</p>
   <h1 className="mt-1.5 font-display text-[26px] leading-[1.15] tracking-[-0.022em] text-ink sm:text-[30px]">Point of Sale</h1>
-  {summary && (
+  {summary && !Array.isArray(summary) && (
   <p className="mt-1 text-[14px] text-muted">
-  Today: <b>{summary.totalTransactions}</b> sales · <b>{summary.totalRevenue.toLocaleString()} RWF</b>
+  Today: <b>{Number(summary.totalTransactions ?? 0)}</b> sales · <b>{Number(summary.totalRevenue ?? 0).toLocaleString()} RWF</b>
   </p>
   )}
   </div>

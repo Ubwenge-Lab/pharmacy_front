@@ -20,7 +20,7 @@ const securityHeaders = [
   // Geolocation: find-a-pharmacy. Camera/microphone: the telemedicine call runs in a Jitsi iframe.
   {
     key: 'Permissions-Policy',
-    value: 'geolocation=(self), camera=(self "https://meet.jit.si"), microphone=(self "https://meet.jit.si")',
+    value: 'geolocation=(self), camera=(self "https://meet.jit.si" "https://8x8.vc"), microphone=(self "https://meet.jit.si" "https://8x8.vc")',
   },
   { key: cspHeaderName, value: csp },
 ];

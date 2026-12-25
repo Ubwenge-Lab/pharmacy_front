@@ -195,6 +195,8 @@ export const en = {
     fullPageTitle: "How E-Vuze works",
     fullPageLede: "Step by step guides with screens from the app. Choose a guide below.",
     backHome: "Back to the home page",
+    openApp: "Open app",
+    backToDashboard: "Back to my dashboard",
     tapHere: "Tap here",
     steps: {
       find: { t: "Type the medicine", b: "Open Find a medicine and type the name. You do not need an account to look.", a: "The Find a medicine page with Amoxicillin typed in the search box." },

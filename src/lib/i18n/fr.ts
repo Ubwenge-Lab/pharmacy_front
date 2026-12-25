@@ -196,6 +196,8 @@ export const fr = {
     fullPageTitle: "Comment fonctionne E-Vuze",
     fullPageLede: "Des guides pas à pas avec des écrans de l’application. Choisissez un guide ci-dessous.",
     backHome: "Retour à l’accueil",
+    openApp: "Ouvrir l’application",
+    backToDashboard: "Retour à mon tableau de bord",
     tapHere: "Touchez ici",
     steps: {
       find: { t: "Saisissez le médicament", b: "Ouvrez Trouver un médicament et tapez le nom. Aucun compte n’est nécessaire pour consulter.", a: "La page Trouver un médicament avec Amoxicilline saisi dans la zone de recherche." },

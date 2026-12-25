@@ -8,11 +8,12 @@ import { SUPPORT_EMAIL } from '@/lib/constants';
 
 /**
  * Public header and footer shared by the landing page, the legal pages and (later) /how-it-works.
+ * `sessionHome` (set only by pages that read the session on the client) swaps Sign in / Get started for "Open app".
  * On the landing page the section links are in-page anchors; elsewhere they point back to `/#section`.
  * Styles: `.lv-*` in src/app/landing.css.
  */
 
-export function SiteHeader({ home = false }: { home?: boolean }) {
+export function SiteHeader({ home = false, sessionHome = null }: { home?: boolean; sessionHome?: string | null }) {
   const { t } = useTranslation();
   const base = home ? '' : '/';
   return (
@@ -34,19 +35,27 @@ export function SiteHeader({ home = false }: { home?: boolean }) {
           <span className="lv-lang">
             <LanguageSwitcher touch />
           </span>
-          <Link className="ev-btn ev-btn--ghost lv-signin" href="/login">
-            {t('landing.login')}
-          </Link>
-          <Link className="ev-btn ev-btn--primary lv-signup" href="/signup" data-magnet>
-            {t('landing.signUp')}
-          </Link>
+          {sessionHome ? (
+            <Link className="ev-btn ev-btn--primary lv-signup" href={sessionHome} data-magnet>
+              {t('howto.openApp')}
+            </Link>
+          ) : (
+            <>
+              <Link className="ev-btn ev-btn--ghost lv-signin" href="/login">
+                {t('landing.login')}
+              </Link>
+              <Link className="ev-btn ev-btn--primary lv-signup" href="/signup" data-magnet>
+                {t('landing.signUp')}
+              </Link>
+            </>
+          )}
         </div>
       </div>
     </header>
   );
 }
 
-export function SiteFooter({ home = false }: { home?: boolean }) {
+export function SiteFooter({ home = false, sessionHome = null }: { home?: boolean; sessionHome?: string | null }) {
   const { t } = useTranslation();
   const base = home ? '' : '/';
   return (
@@ -72,8 +81,14 @@ export function SiteFooter({ home = false }: { home?: boolean }) {
         </nav>
         <nav aria-label={t('landing.footAccount')}>
           <h2>{t('landing.footAccount')}</h2>
-          <Link href="/login">{t('landing.login')}</Link>
-          <Link href="/signup">{t('landing.signUp')}</Link>
+          {sessionHome ? (
+            <Link href={sessionHome}>{t('howto.openApp')}</Link>
+          ) : (
+            <>
+              <Link href="/login">{t('landing.login')}</Link>
+              <Link href="/signup">{t('landing.signUp')}</Link>
+            </>
+          )}
         </nav>
         <nav aria-label={t('landing.footLegal')}>
           <h2>{t('landing.footLegal')}</h2>

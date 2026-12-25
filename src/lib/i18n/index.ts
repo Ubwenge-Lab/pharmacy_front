@@ -44,6 +44,21 @@ i18n
     },
   });
 
+// Two switchers wrote two different keys ('language' by LanguageSwitcher, 'i18nextLng' by the detector and the
+// portal switchers), so a language chosen inside the app could be undone by a stale 'language' on public pages
+// such as /how-it-works. Whatever the language becomes, keep both keys in step.
+if (typeof window !== 'undefined') {
+  i18n.on('languageChanged', (lng: string) => {
+    const code = (lng || '').split('-')[0];
+    if (!['en', 'fr', 'rw'].includes(code)) return;
+    try {
+      localStorage.setItem('language', code);
+    } catch {
+      /* storage blocked: the language still applies for this visit */
+    }
+  });
+}
+
 export default i18n;
 
 // 

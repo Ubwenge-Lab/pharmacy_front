@@ -196,6 +196,8 @@ export const rw = {
     fullPageTitle: "Uko E-Vuze ikora",
     fullPageLede: "Inyigisho intambwe ku yindi zifite amashusho yo muri porogaramu. Hitamo imwe hasi.",
     backHome: "Subira ku rupapuro rwa mbere",
+    openApp: "Fungura porogaramu",
+    backToDashboard: "Subira ku rupapuro rwanjye rw’ibanze",
     tapHere: "Kanda hano",
     steps: {
       find: { t: "Andika izina ry’umuti", b: "Fungura Shaka umuti, wandike izina ryawo. Ntukeneye konti kugira ngo urebe.", a: "Urupapuro Shaka umuti hamwe na Amoxicillin yanditse mu gasanduku ko gushakiramo." },

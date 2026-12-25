@@ -4,20 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, EmptyState, Field, Input, SkeletonRows, Tag, inputClasses } from '@/components/ui';
 import PageHeader from '@/components/shell/PageHeader';
+import { formatKigaliDateTime } from '@/lib/time';
 import { ENTITY_TYPES, EMPTY_FILTERS, fetchAuditPage, type AuditFilters, type AuditRow } from '@/lib/auditLogs';
-
-/** Kigali is the working time zone (see docs/TIMEZONE.md on the back-end). */
-const stamp = (iso: string | null, lang: string) => {
-  if (!iso) return '-';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '-';
-  const locale = lang === 'fr' ? 'fr-RW' : lang === 'rw' ? 'rw-RW' : 'en-GB';
-  try {
-    return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Kigali' }).format(d);
-  } catch {
-    return new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Kigali' }).format(d);
-  }
-};
 
 export default function SystemAdminAuditLogsPage() {
   const { t, i18n } = useTranslation();
@@ -87,7 +75,7 @@ export default function SystemAdminAuditLogsPage() {
   const outcomeTag = (r: AuditRow) =>
     r.outcome ? <Tag tone={r.outcome === 'SUCCESS' ? 'positive' : 'alert'}>{r.outcome === 'SUCCESS' ? t('sysAdmin.audit.success') : t('sysAdmin.audit.failure')}</Tag> : null;
   const entityLabel = (r: AuditRow) => `${r.entityType ?? '-'}${r.entityId ? ` (${r.entityId.slice(0, 8)})` : ''}`;
-  const actorLabel = (r: AuditRow) => r.actorEmail ?? '-';
+  const actorLabel = (r: AuditRow) => (r.actorId ? r.actorId.slice(0, 8) : '-');
 
   return (
     <div className="space-y-4">
@@ -102,14 +90,12 @@ export default function SystemAdminAuditLogsPage() {
             <Input id="al-actor" value={draft.actor} onChange={set('actor')} placeholder={t('sysAdmin.audit.actorPh')} maxLength={80} />
           </Field>
           <Field id="al-entity" label={t('sysAdmin.audit.entity')}>
-            <select id="al-entity" value={draft.entity} onChange={set('entity')} className={inputClasses}>
-              <option value="">{t('sysAdmin.audit.entityAll')}</option>
+            <Input id="al-entity" list="al-entity-list" value={draft.entity} onChange={set('entity')} placeholder="Appointment" maxLength={40} />
+            <datalist id="al-entity-list">
               {ENTITY_TYPES.map((e) => (
-                <option key={e} value={e}>
-                  {e}
-                </option>
+                <option key={e} value={e} />
               ))}
-            </select>
+            </datalist>
           </Field>
           <Field id="al-from" label={t('sysAdmin.audit.from')}>
             <Input id="al-from" type="date" value={draft.from} max={draft.to || undefined} onChange={set('from')} />
@@ -164,7 +150,7 @@ export default function SystemAdminAuditLogsPage() {
                   <p className="min-w-0 break-words font-mono text-[12px] font-semibold text-ink">{r.action}</p>
                   {outcomeTag(r)}
                 </div>
-                <p className="mt-1 text-[14px] text-muted tabular-nums">{stamp(r.createdAt, lang)}</p>
+                <p className="mt-1 text-[14px] text-muted tabular-nums">{(formatKigaliDateTime(r.createdAt, lang, { year: true }) || '-')}</p>
                 <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[14px]">
                   <dt className="text-muted">{t('sysAdmin.audit.who')}</dt>
                   <dd className="min-w-0 break-all text-ink">
@@ -194,7 +180,7 @@ export default function SystemAdminAuditLogsPage() {
               <tbody className="divide-y divide-rule">
                 {rows.map((r) => (
                   <tr key={r.id} className="align-top">
-                    <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-muted">{stamp(r.createdAt, lang)}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-muted">{(formatKigaliDateTime(r.createdAt, lang, { year: true }) || '-')}</td>
                     <td className="px-3 py-2.5 font-mono text-[12px] font-semibold text-ink">{r.action}</td>
                     <td className="px-3 py-2.5">
                       <span className="break-all text-ink">{actorLabel(r)}</span>

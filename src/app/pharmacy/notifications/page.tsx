@@ -168,15 +168,15 @@ export default function PharmacyNotificationsPage() {
         <p className="text-[14px] text-muted">
           {unread > 0 ? (
             <>
-              <span className="font-semibold text-alert">{unread}</span> unread of {notifications.length}
+              <span className="font-semibold text-alert">{unread}</span> {t('pOwn.unreadOf', 'unread of')} {notifications.length}
             </>
           ) : (
-            <>All {notifications.length} read</>
+            <>{t('pOwn.allLengthRead', { defaultValue: 'All {{length}} read', length: notifications.length })}</>
           )}
           {lastUpdated && (
             <span className="ml-2 inline-flex items-center gap-1 text-[12px]">
               <ArrowPathIcon className={refreshing ? 'h-3 w-3 animate-spin' : 'h-3 w-3'} aria-hidden />
-              {refreshing ? 'refreshing…' : `updated ${formatTime(lastUpdated.toISOString())}`}
+              {refreshing ? 'refreshing…' : t('pOwn.updatedFormattime', { defaultValue: 'updated {{formatTime}}', formatTime: formatTime(lastUpdated.toISOString()) })}
             </span>
           )}
         </p>
@@ -204,8 +204,8 @@ export default function PharmacyNotificationsPage() {
           title={t('notifications2.noNotificationsYet', 'Nothing here yet')}
           description={
             filter === 'ALL'
-              ? 'Order and stock alerts land here as they happen.'
-              : 'No notification of this kind has arrived.'
+              ? t('pOwn.orderAndStockAlertsLand', 'Order and stock alerts land here as they happen.')
+              : t('pOwn.noNotificationOfThisKind', 'No notification of this kind has arrived.')
           }
         />
       ) : (
@@ -252,7 +252,7 @@ export default function PharmacyNotificationsPage() {
                   <span className="mt-0.5 block text-[12px] text-muted">{formatTime(n.createdAt)}</span>
                 </span>
 
-                {clickable && <span className="mt-1 text-[12px] text-action">view</span>}
+                {clickable && <span className="mt-1 text-[12px] text-action">{t('pOwn.view', 'view')}</span>}
               </button>
             );
           })}

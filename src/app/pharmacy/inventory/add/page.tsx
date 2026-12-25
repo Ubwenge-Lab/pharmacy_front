@@ -335,7 +335,7 @@ export default function AddMedicationPage() {
       </button>
 
       <PageHeader
-        eyebrow="Pharmacy · stock"
+        eyebrow={t('pOwn.pharmacyStock', 'Pharmacy · stock')}
         title={t('pharmacy.addMedication', 'Add medication')}
         lede={t('inventory.addMedicationSubtitle', 'One at a time, or import a list.')}
       />
@@ -371,11 +371,11 @@ export default function AddMedicationPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label htmlFor="med-name" className={labelCls}>{t('inventory.medicationNameLabel')} <span className="text-alert">*</span></label>
-              <input id="med-name" type="text" required value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} className={inputCls} placeholder="e.g. Paracetamol 500mg" />
+              <input id="med-name" type="text" required value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} className={inputCls} placeholder={t('pOwn.eGParacetamol500mg', 'e.g. Paracetamol 500mg')} />
             </div>
             <div>
               <label htmlFor="med-generic" className={labelCls}>{t('inventory.genericName')}</label>
-              <input id="med-generic" type="text" value={form.chemicalName} onChange={e => setForm(f => ({ ...f, chemicalName: e.target.value }))} className={inputCls} placeholder="e.g. Acetaminophen" />
+              <input id="med-generic" type="text" value={form.chemicalName} onChange={e => setForm(f => ({ ...f, chemicalName: e.target.value }))} className={inputCls} placeholder={t('pOwn.eGAcetaminophen', 'e.g. Acetaminophen')} />
             </div>
             <div>
               <label htmlFor="med-category" className={labelCls}>{t('pharmacy.category')} <span className="text-alert">*</span></label>
@@ -443,7 +443,7 @@ export default function AddMedicationPage() {
               </div>
               {uploadResult.errors.length > 0 && (
                 <ul className="mt-3 space-y-1 text-xs text-alert">
-                  {uploadResult.errors.map((e, i) => <li key={i}>Row {e.row} ({e.name}): {e.error}</li>)}
+                  {uploadResult.errors.map((e, i) => <li key={i}>{t('pOwn.rowRowNameError', { defaultValue: 'Row {{row}} ({{name}}): {{error}}', row: e.row, name: e.name, error: e.error })}</li>)}
                 </ul>
               )}
               <div className="mt-4 flex gap-3">

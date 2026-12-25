@@ -69,7 +69,7 @@ export default function PharmacyAnalyticsPage() {
   if (loading) {
     return (
       <div className="space-y-3" role="status" aria-busy="true" aria-live="polite">
-        <span className="sr-only">Loading analytics</span>
+        <span className="sr-only">{t('pOwn.loadingAnalytics', 'Loading analytics')}</span>
         <div className="space-y-2"><Skeleton className="h-3 w-24" /><Skeleton className="h-8 w-40" /></div>
         <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
           {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[96px] rounded-tile" />)}

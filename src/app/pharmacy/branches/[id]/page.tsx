@@ -100,7 +100,7 @@ export default function BranchDetailPage() {
   if (loading) {
     return (
       <div className="space-y-3" role="status" aria-busy="true" aria-live="polite">
-        <span className="sr-only">Loading branch</span>
+        <span className="sr-only">{t('pOwn.loadingBranch', 'Loading branch')}</span>
         <div className="space-y-2"><Skeleton className="h-3 w-32" /><Skeleton className="h-8 w-64" /></div>
         <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
           {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[92px] rounded-tile" />)}
@@ -149,9 +149,9 @@ export default function BranchDetailPage() {
       </button>
 
       <PageHeader
-        eyebrow="Pharmacy · branch"
+        eyebrow={t('pOwn.pharmacyBranch', 'Pharmacy · branch')}
         title={branch.name}
-        lede={[branch.address, branch.phone].filter(Boolean).join(' · ') || 'No address recorded'}
+        lede={[branch.address, branch.phone].filter(Boolean).join(' · ') || t('pOwn.noAddressRecorded', 'No address recorded')}
         actions={
           <Tag tone={branch.branchStatus === 'APPROVED' ? 'positive' : branch.branchStatus === 'PENDING' || branch.branchStatus === 'INVITED' ? 'caution' : 'neutral'}>
             {statusLabel(branch.branchStatus)}
@@ -170,7 +170,7 @@ export default function BranchDetailPage() {
           value={String(staffList.length)}
           context={staffList.length === 1 ? 'person' : 'people'}
         />
-        <Kpi label="Medications" value={String(branch.medicationCount ?? 0)} context="SKUs recorded" />
+        <Kpi label={t('pOwn.medications', 'Medications')} value={String(branch.medicationCount ?? 0)} context="SKUs recorded" />
         <Kpi
           label={t('pharmacyOwner.manager', 'Manager')}
           value={hasManager ? 'set' : 'none'}
@@ -198,7 +198,7 @@ export default function BranchDetailPage() {
                 <li key={s.id} className="flex items-center justify-between gap-2 px-3.5 py-2.5">
                   <div className="min-w-0">
                     <p className="truncate text-[14px] text-ink">
-                      {[s.firstName, s.lastName].filter(Boolean).join(' ') || 'Unnamed'}
+                      {[s.firstName, s.lastName].filter(Boolean).join(' ') || t('pOwn.unnamed', 'Unnamed')}
                     </p>
                     <p className="truncate text-[12px] text-muted">{s.user?.email ?? 'no email on file'}</p>
                   </div>

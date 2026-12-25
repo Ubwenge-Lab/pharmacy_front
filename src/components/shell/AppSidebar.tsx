@@ -162,7 +162,7 @@ export default function AppSidebar({
       <aside
         ref={asideRef}
         onKeyDown={onKeyDown}
-        aria-label={`${portalLabel} navigation`}
+        aria-label={t('shared.portallabelNavigation', { defaultValue: '{{portalLabel}} navigation', portalLabel })}
         role={open ? 'dialog' : undefined}
         aria-modal={open ? true : undefined}
         className={`app-side fixed inset-y-0 left-0 z-50 flex flex-col overflow-hidden border-r border-rule bg-tile ${
@@ -189,14 +189,14 @@ export default function AppSidebar({
             type="button"
             data-autofocus
             onClick={onClose}
-            aria-label="Close menu"
+            aria-label={t('shared.closeMenu', 'Close menu')}
             className={`ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-control text-muted hover:bg-canvas hover:text-ink lg:hidden ${ring}`}
           >
             <XMarkIcon className="h-5 w-5" aria-hidden />
           </button>
         </div>
 
-        <nav aria-label={`${portalLabel} sections`} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 py-3">
+        <nav aria-label={t('shared.portallabelSections', { defaultValue: '{{portalLabel}} sections', portalLabel })} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 py-3">
           {visibleGroups.map((group, gi) => (
             <div key={group.title ?? gi} className={gi === 0 ? '' : 'mt-4'}>
               {group.title && (
@@ -248,7 +248,7 @@ export default function AppSidebar({
             <button
               type="button"
               onClick={onToggleCollapse}
-              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-label={collapsed ? t('shared.expandSidebar', 'Expand sidebar') : t('shared.collapseSidebar', 'Collapse sidebar')}
               aria-expanded={!collapsed}
               onMouseEnter={(e) => showTip('Expand sidebar', e.currentTarget)}
               onMouseLeave={hideTip}
@@ -261,7 +261,7 @@ export default function AppSidebar({
               ) : (
                 <>
                   <ChevronDoubleLeftIcon className="h-[18px] w-[18px] shrink-0" aria-hidden />
-                  <span>Collapse</span>
+                  <span>{t('shared.collapse', 'Collapse')}</span>
                 </>
               )}
             </button>
@@ -320,11 +320,12 @@ export default function AppSidebar({
 
 /** The 44px button every top bar uses to open the drawer below 1024px. */
 export function MenuButton({ onClick, className = '' }: { onClick?: () => void; className?: string }) {
+  const { t } = useTranslation();
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label="Open menu"
+      aria-label={t('shared.openMenu', 'Open menu')}
       aria-haspopup="dialog"
       className={`-ml-1.5 grid h-11 w-11 shrink-0 place-items-center rounded-control text-muted transition-colors hover:bg-canvas hover:text-ink lg:hidden ${ring} ${className}`}
     >

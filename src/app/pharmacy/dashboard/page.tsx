@@ -82,7 +82,7 @@ export default function PharmacyDashboardPage() {
   const [branchId, setBranchId] = useState('');
   const { t } = useTranslation();
   const human = (value?: string | null) => statusLabel(t, value);
-  const method = (m?: string | null) => (paymentMethodLabel(m, t) || 'No method recorded');
+  const method = (m?: string | null) => (paymentMethodLabel(m, t) || t('pOwn.noMethodRecorded', 'No method recorded'));
 
   const fetchAll = useCallback(async (signal: AbortSignal) => {
     const [todayRes, queueRes, dailyRes] = await Promise.all([
@@ -104,7 +104,7 @@ export default function PharmacyDashboardPage() {
 
   useEffect(() => {
     // keep the tab title honest about the window
-    document.title = `Dashboard · ${data?.today.pharmacy.name || 'Pharmacy'}`;
+    document.title = `Dashboard · ${data?.today.pharmacy.name || t('pOwn.pharmacy', 'Pharmacy')}`;
   }, [data?.today.pharmacy.name]);
 
   const today = data?.today;
@@ -136,7 +136,7 @@ export default function PharmacyDashboardPage() {
 
   const heroValue = period === 'today' ? (branchToday ? branchToday.revenue : (today?.orders.revenue ?? 0)) : windowRevenue;
   const heroCaption =
-    period === 'today' ? 'RWF · settled today' : period === '7d' ? 'RWF · last 7 days' : 'RWF · last 30 days';
+    period === 'today' ? t('pOwn.rwfSettledToday', 'RWF · settled today') : period === '7d' ? 'RWF · last 7 days' : 'RWF · last 30 days';
 
   const week = useMemo(() => {
     const slice = series.slice(-7);
@@ -160,9 +160,9 @@ export default function PharmacyDashboardPage() {
   if (error) {
     return (
       <div className="rounded-tile border border-rule bg-tile p-6">
-        <p className="text-[14px] font-semibold text-ink">The dashboard did not load.</p>
+        <p className="text-[14px] font-semibold text-ink">{t('pOwn.theDashboardDidNotLoad', 'The dashboard did not load.')}</p>
         <p className="mt-1 text-[14px] text-muted">{error}</p>
-        <Button variant="secondary" className="mt-3" onClick={refetch}>Try again</Button>
+        <Button variant="secondary" className="mt-3" onClick={refetch}>{t('pOwn.tryAgain', 'Try again')}</Button>
       </div>
     );
   }
@@ -171,7 +171,7 @@ export default function PharmacyDashboardPage() {
     // same grid, same heights as the loaded page, so nothing moves when the data arrives
     return (
       <div className="flex flex-col gap-3" role="status" aria-busy="true" aria-live="polite">
-        <span className="sr-only">Loading the dashboard</span>
+        <span className="sr-only">{t('pOwn.loadingTheDashboard', 'Loading the dashboard')}</span>
         <div className="flex flex-col gap-2 pb-1">
           <Skeleton className="h-3 w-28 animate-pulse" />
           <Skeleton className="h-8 w-48" />
@@ -206,19 +206,19 @@ export default function PharmacyDashboardPage() {
       <HelpTourCard role="pharmacy" />
       {/* ── header ──────────────────────────────────────────────────────────── */}
       <PageHeader
-        eyebrow="Pharmacy overview"
-        title="Dashboard"
+        eyebrow={t('pOwn.pharmacyOverview', 'Pharmacy overview')}
+        title={t('pOwn.dashboard', 'Dashboard')}
         actions={
           <>
             {branches.length > 1 && (
               <label className="relative">
-                <span className="sr-only">Branch</span>
+                <span className="sr-only">{t('pOwn.branch', 'Branch')}</span>
                 <select
                   value={branchId}
                   onChange={(e) => setBranchId(e.target.value)}
                   className="min-h-11 rounded-control border border-rule-strong bg-tile px-3 py-2 text-[14px] text-ink focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)]"
                 >
-                  <option value="">All branches</option>
+                  <option value="">{t('pOwn.allBranches', 'All branches')}</option>
                   {branches.map((b) => (
                     <option key={b.id} value={b.id}>{b.name}</option>
                   ))}
@@ -229,7 +229,7 @@ export default function PharmacyDashboardPage() {
               href="/pharmacy/orders"
               className="ev-fill inline-flex min-h-11 items-center gap-1.5 rounded-control border border-transparent bg-action px-4 text-[14px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
             >
-              Open queue <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden />
+              {t('pOwn.openQueue', 'Open queue')} <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden />
             </Link>
           </>
         }
@@ -237,9 +237,9 @@ export default function PharmacyDashboardPage() {
 
       <Tabs
         items={[
-          { id: 'today', label: 'Today' },
-          { id: '7d', label: '7 days' },
-          { id: '30d', label: '30 days' },
+          { id: 'today', label: t('pOwn.today', 'Today') },
+          { id: '7d', label: t('pOwn.n7Days', '7 days') },
+          { id: '30d', label: t('pOwn.n30Days', '30 days') },
         ]}
         value={period}
         onChange={(id) => setPeriod(id as 'today' | '7d' | '30d')}
@@ -249,33 +249,33 @@ export default function PharmacyDashboardPage() {
       <div className="grid grid-cols-12 gap-3">
         <section className="col-span-12 rounded-tile border border-rule bg-tile p-5 lg:col-span-7">
           <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
-            {new Date().getHours() < 17 ? 'Day shift' : 'Evening shift'} · {today.pharmacy.name || 'Your pharmacy'}
+            {new Date().getHours() < 17 ? t('pOwn.dayShift', 'Day shift') : t('pOwn.eveningShift', 'Evening shift')} · {today.pharmacy.name || t('pOwn.yourPharmacy', 'Your pharmacy')}
           </p>
           <h2 className="mt-2 font-display text-[30px] leading-[1.15] tracking-[-0.02em] text-ink">
-            Good {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}.
+            {new Date().getHours() < 12 ? t('pOwn.greetMorning', 'Good morning.') : new Date().getHours() < 17 ? t('pOwn.greetAfternoon', 'Good afternoon.') : t('pOwn.greetEvening', 'Good evening.')}
           </h2>
           <p className="mt-2 max-w-[52ch] text-[14px] leading-relaxed text-muted">
             {queue.length > 0
-              ? `${queueN} ${queue.length === 1 && !more ? 'order is' : 'orders are'} waiting to be dispensed`
-              : 'Nothing is waiting to be dispensed'}
-            {stock && stock.zero > 0 ? `, and ${stock.zero} ${stock.zero === 1 ? 'medicine is' : 'medicines are'} at zero.` : '.'}
+              ? t(queue.length === 1 && !more ? 'pOwn.dispenseOne' : 'pOwn.dispenseMany', { count: queueN })
+              : t('pOwn.nothingIsWaitingToBe', 'Nothing is waiting to be dispensed')}
+            {stock && stock.zero > 0 ? t(stock.zero === 1 ? 'pOwn.zeroOne' : 'pOwn.zeroMany', { count: stock.zero }) : '.'}
           </p>
           <div className="mt-4 flex flex-wrap gap-2 border-t border-rule pt-3">
-            <Chip tone="ok">{queueN} to dispense</Chip>
-            {stock && stock.zero > 0 && <Chip tone="al">{stock.zero} at zero</Chip>}
-            {stock && stock.low > 0 && <Chip tone="wt">{stock.low} low</Chip>}
-            <Chip tone="wt">{settledCount} settled today</Chip>
-            {cancelledCount > 0 && <Chip tone="wt">{cancelledCount} cancelled</Chip>}
+            <Chip tone="ok">{t('pOwn.queuenToDispense', { defaultValue: '{{queueN}} to dispense', queueN })}</Chip>
+            {stock && stock.zero > 0 && <Chip tone="al">{t('pOwn.zeroAtZero', { defaultValue: '{{zero}} at zero', zero: stock.zero })}</Chip>}
+            {stock && stock.low > 0 && <Chip tone="wt">{t('pOwn.lowLow', { defaultValue: '{{low}} low', low: stock.low })}</Chip>}
+            <Chip tone="wt">{t('pOwn.settledcountSettledToday', { defaultValue: '{{settledCount}} settled today', settledCount })}</Chip>
+            {cancelledCount > 0 && <Chip tone="wt">{t('pOwn.cancelledcountCancelled', { defaultValue: '{{cancelledCount}} cancelled', cancelledCount })}</Chip>}
           </div>
         </section>
 
         <section className="col-span-12 rounded-tile border border-rule bg-tile p-5 lg:col-span-5">
           <div className="flex items-start justify-between gap-2">
             <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
-              {period === 'today' ? "Today's takings" : period === '7d' ? 'Last 7 days' : 'Last 30 days'}
+              {period === 'today' ? t('pOwn.todaySTakings', 'Today\'s takings') : period === '7d' ? 'Last 7 days' : 'Last 30 days'}
             </p>
             <span className="rounded-full bg-wash px-2 py-0.5 text-[12px] font-semibold text-action">
-              {waitingCount} {period === 'today' ? 'waiting today' : 'open'}
+              {t(period === 'today' ? 'pOwn.waitingToday' : 'pOwn.waitingOpen', { count: waitingCount })}
             </span>
           </div>
 
@@ -289,9 +289,9 @@ export default function PharmacyDashboardPage() {
             <div className="flex h-14 flex-1 items-end justify-end gap-1">
               {week.every((d) => d.value === 0) ? (
                 <p className="text-right text-[12px] leading-snug text-muted">
-                  No revenue
+                  {t('pOwn.noRevenue', 'No revenue')}
                   <br />
-                  in this window
+                  {t('pOwn.inThisWindow', 'in this window')}
                 </p>
               ) : week.map((d) => (
                 <div
@@ -313,9 +313,9 @@ export default function PharmacyDashboardPage() {
           </div>
 
           <div className="mt-4 grid grid-cols-3 gap-2 border-t border-rule pt-3">
-            <Metric label="Settled" value={String(settledCount)} />
-            <Metric label="Avg basket" value={formatCurrency(today.orders.averageBasket).replace(' RWF', '')} />
-            <Metric label="Waiting" value={waitingCount} />
+            <Metric label={t('pOwn.settled', 'Settled')} value={String(settledCount)} />
+            <Metric label={t('pOwn.avgBasket', 'Avg basket')} value={formatCurrency(today.orders.averageBasket).replace(' RWF', '')} />
+            <Metric label={t('pOwn.waiting2', 'Waiting')} value={waitingCount} />
           </div>
         </section>
       </div>
@@ -325,38 +325,38 @@ export default function PharmacyDashboardPage() {
         <section className="col-span-12 overflow-hidden rounded-tile border border-rule bg-tile lg:col-span-7">
           <div className="flex items-baseline justify-between border-b border-rule px-4 py-3">
             <div className="flex flex-wrap items-baseline gap-2">
-              <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">To dispense</span>
+              <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('pOwn.toDispense', 'To dispense')}</span>
               <span className="text-[12px] text-muted">
-                {queueN} open · {formatCurrency(queue.reduce((s, o) => s + Number(o.total ?? 0), 0))}{more ? '+' : ''}
+                {t('pOwn.queuenOpenFormatcurrencyV', { defaultValue: '{{queueN}} open · {{formatCurrency}}{{v}}', queueN, formatCurrency: formatCurrency(queue.reduce((s, o) => s + Number(o.total ?? 0), 0)), v: more ? '+' : '' })}
               </span>
             </div>
             <Link href="/pharmacy/orders" className="-my-2 flex min-h-11 items-center gap-1 text-[14px] font-semibold text-action">
-              View all <ArrowRightIcon className="h-3 w-3" aria-hidden />
+              {t('pOwn.viewAll', 'View all')} <ArrowRightIcon className="h-3 w-3" aria-hidden />
             </Link>
           </div>
 
           {queue.length === 0 ? (
             <EmptyState
               icon={<ClipboardDocumentListIcon className="h-5 w-5" />}
-              title="Nothing waiting."
-              description="Orders appear here the moment a patient checks out, and stay until they are dispensed."
-              action={<Link href="/pharmacy/orders" className="inline-flex min-h-11 items-center rounded-control border border-rule-strong bg-tile px-4 text-[14px] font-semibold text-action hover:border-action hover:bg-wash">See all orders</Link>}
+              title={t('pOwn.nothingWaiting', 'Nothing waiting.')}
+              description={t('pOwn.ordersAppearHereTheMoment', 'Orders appear here the moment a patient checks out, and stay until they are dispensed.')}
+              action={<Link href="/pharmacy/orders" className="inline-flex min-h-11 items-center rounded-control border border-rule-strong bg-tile px-4 text-[14px] font-semibold text-action hover:border-action hover:bg-wash">{t('pOwn.seeAllOrders', 'See all orders')}</Link>}
             />
           ) : (
             <table className="ev-ticket w-full">
               <thead>
                 <tr>
-                  <Th w="76px">Ref</Th>
-                  <Th>Customer &amp; payment</Th>
-                  <Th w="70px">Age</Th>
-                  <Th right w="104px">Amount</Th>
+                  <Th w="76px">{t('pOwn.ref', 'Ref')}</Th>
+                  <Th>{t('pOwn.customerPayment', 'Customer & payment')}</Th>
+                  <Th w="70px">{t('pOwn.age', 'Age')}</Th>
+                  <Th right w="104px">{t('pOwn.amount', 'Amount')}</Th>
                 </tr>
               </thead>
               <tbody>
                 {queue.slice(0, 8).map((o) => {
                   const name =
                     [o.patient?.firstName, o.patient?.lastName].filter(Boolean).join(' ') ||
-                    (o.orderNumber ? `Order ${o.orderNumber}` : 'Patient not attached');
+                    (o.orderNumber ? `Order ${o.orderNumber}` : t('pOwn.patientNotAttached', 'Patient not attached'));
                   return (
                     <tr key={o.id}>
                       <Td>
@@ -384,16 +384,16 @@ export default function PharmacyDashboardPage() {
           {/* the order you are about to touch */}
           <section className="rounded-tile border border-action bg-action p-4 text-white">
             <div className="flex items-center justify-between">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-white/75">Next to dispense</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-white/75">{t('pOwn.nextToDispense', 'Next to dispense')}</p>
               <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-white/75">
-                {queueN} open
+                {t('pOwn.queuenOpen', { defaultValue: '{{queueN}} open', queueN })}
               </p>
             </div>
 
             {nextUp ? (
               <>
                 <p className="mt-2 font-display text-[22px] leading-tight">
-                  {[nextUp.patient?.firstName, nextUp.patient?.lastName].filter(Boolean).join(' ') || 'Patient not attached'}
+                  {[nextUp.patient?.firstName, nextUp.patient?.lastName].filter(Boolean).join(' ') || t('pOwn.patientNotAttached', 'Patient not attached')}
                 </p>
                 <p className="mt-0.5 text-[14px] text-white/75">
                   #{shortRef(nextUp)} ·{' '}
@@ -402,21 +402,21 @@ export default function PharmacyDashboardPage() {
                 </p>
 
                 <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/15 pt-3">
-                  <Cell label="Total" value={formatCurrency(Number(nextUp.total ?? 0)).replace(' RWF', '')} />
-                  <Cell label="Age" value={age(nextUp.createdAt)} />
-                  <Cell label="Branch" value={branches.find((b) => b.id === nextUp.branchId)?.name.split(' ')[0] ?? '—'} />
+                  <Cell label={t('pOwn.total', 'Total')} value={formatCurrency(Number(nextUp.total ?? 0)).replace(' RWF', '')} />
+                  <Cell label={t('pOwn.age', 'Age')} value={age(nextUp.createdAt)} />
+                  <Cell label={t('pOwn.branch', 'Branch')} value={branches.find((b) => b.id === nextUp.branchId)?.name.split(' ')[0] ?? '—'} />
                 </div>
 
                 <Link
                   href="/pharmacy/orders"
                   className="mt-3 block min-h-11 rounded-control bg-tile px-3 py-3 text-center text-[14px] font-semibold text-action transition-colors hover:bg-wash"
                 >
-                  Open order
+                  {t('pOwn.openOrder', 'Open order')}
                 </Link>
               </>
             ) : (
               <p className="mt-3 text-[14px] leading-relaxed text-white/80">
-                Nothing waiting. The next order will appear here.
+                {t('pOwn.nothingWaitingTheNextOrder', 'Nothing waiting. The next order will appear here.')}
               </p>
             )}
           </section>
@@ -424,13 +424,13 @@ export default function PharmacyDashboardPage() {
           {/* payment mix — the endpoint added for this card */}
           <section className="rounded-tile border border-rule bg-tile p-4">
             <div className="flex items-baseline justify-between">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Payment mix</p>
-              <p className="text-[12px] text-muted">{settledCount} settled</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('pOwn.paymentMix', 'Payment mix')}</p>
+              <p className="text-[12px] text-muted">{t('pOwn.settledcountSettled', { defaultValue: '{{settledCount}} settled', settledCount })}</p>
             </div>
 
             {mix.length === 0 ? (
               <p className="mt-2 text-[14px] leading-relaxed text-muted">
-                No settled order today, so there is no mix to draw.
+                {t('pOwn.noSettledOrderTodaySo', 'No settled order today, so there is no mix to draw.')}
               </p>
             ) : (
               <>
@@ -466,8 +466,8 @@ export default function PharmacyDashboardPage() {
           {/* stock */}
           <section className="overflow-hidden rounded-tile border border-rule bg-tile">
             <div className="flex items-baseline justify-between border-b border-rule px-4 py-2.5">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Stock</p>
-              <p className="text-[12px] text-muted">{stock?.lines ?? 0} lines</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('pOwn.stock', 'Stock')}</p>
+              <p className="text-[12px] text-muted">{t('pOwn.vLines', { defaultValue: '{{v}} lines', v: stock?.lines ?? 0 })}</p>
             </div>
 
             <div className="p-4">
@@ -477,9 +477,9 @@ export default function PharmacyDashboardPage() {
                 <div style={{ width: `${((stock?.zero ?? 0) / stockTotal) * 100}%`, background: 'var(--color-accent)' }} />
               </div>
               <div className="mt-2 flex flex-wrap justify-between gap-2 text-[12px] text-muted">
-                <span><b className="text-ink">{stock?.healthy ?? 0}</b> healthy</span>
-                <span><b className="text-ink">{stock?.low ?? 0}</b> low</span>
-                <span><b className="text-ink">{stock?.zero ?? 0}</b> at zero</span>
+                <span><b className="text-ink">{stock?.healthy ?? 0}</b> {t('pOwn.healthy', 'healthy')}</span>
+                <span><b className="text-ink">{stock?.low ?? 0}</b> {t('pOwn.low', 'low')}</span>
+                <span><b className="text-ink">{stock?.zero ?? 0}</b> {t('pOwn.atZero', 'at zero')}</span>
               </div>
 
               {stock && stock.zeroLines.length > 0 ? (
@@ -494,7 +494,7 @@ export default function PharmacyDashboardPage() {
                   ))}
                 </div>
               ) : (
-                <p className="mt-3 border-t border-rule pt-3 text-[12px] text-muted">No medicine is out of stock.</p>
+                <p className="mt-3 border-t border-rule pt-3 text-[12px] text-muted">{t('pOwn.noMedicineIsOutOf', 'No medicine is out of stock.')}</p>
               )}
             </div>
           </section>
@@ -503,7 +503,7 @@ export default function PharmacyDashboardPage() {
 
       <PagingNote kind="orders" loaded={data?.queue.length ?? 0} total={data?.queueTotal ?? 0} hasMore={more} className="text-[12px] text-muted" />
       <p className="text-[12px] text-muted">
-        Today is read from this pharmacy&apos;s orders; the queue is every open order regardless of when it was placed.
+        {t('pOwn.todayIsReadFromThis', 'Today is read from this pharmacy\'s orders; the queue is every open order regardless of when it was placed.')}
       </p>
     </div>
   );

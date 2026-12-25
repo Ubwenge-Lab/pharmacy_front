@@ -38,7 +38,7 @@ export default function PharmacyTopbar({ onMenuClick, onSupport }: PharmacyTopba
   const fullName =
     [firstName, lastName].filter(Boolean).join(' ') ||
     (user as { pharmacyName?: string } | null)?.pharmacyName ||
-    'Pharmacy';
+    t('pOwn.pharmacy', 'Pharmacy');
   const initials = useMemo(() => {
     const fromName = [firstName[0], lastName[0]].filter(Boolean).join('');
     if (fromName) return fromName.toUpperCase();

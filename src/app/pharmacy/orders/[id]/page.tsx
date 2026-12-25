@@ -145,7 +145,7 @@ export default function PharmacyOrderDetailPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="font-display text-[20px] leading-tight tracking-[-0.02em] text-ink">
-            {[order.patient?.firstName, order.patient?.lastName].filter(Boolean).join(' ') || 'Walk-in customer'}
+            {[order.patient?.firstName, order.patient?.lastName].filter(Boolean).join(' ') || t('pOwn.walkInCustomer', 'Walk-in customer')}
           </h1>
           <p className="mt-0.5 text-[14px] text-muted">
             <span className="font-mono text-[12px] text-ink">{order.orderNumber || `#${order.id?.slice(0, 8)}`}</span>
@@ -231,7 +231,7 @@ export default function PharmacyOrderDetailPage() {
                 <thead>
                   <tr>
                     <Th>{t('orders2.item', 'Item')}</Th>
-                    <Th className="text-center">Qty</Th>
+                    <Th className="text-center">{t('pOwn.qty', 'Qty')}</Th>
                     <Th className="text-right">{t('orders2.unitPrice', 'Unit price')}</Th>
                     <Th className="text-right">{t('cart.total', 'Total')}</Th>
                   </tr>
@@ -240,9 +240,9 @@ export default function PharmacyOrderDetailPage() {
                   {order.orderItems.map((item: any) => (
                     <Tr key={item.id}>
                       <Td>
-                        <p className="text-[14px] font-medium text-ink">{item.medication?.name ?? 'Unknown item'}</p>
+                        <p className="text-[14px] font-medium text-ink">{item.medication?.name ?? t('pOwn.unknownItem', 'Unknown item')}</p>
                         {item.medication?.requiresPrescription && (
-                          <span className="text-[12px] uppercase tracking-[0.06em] text-alert">prescription</span>
+                          <span className="text-[12px] uppercase tracking-[0.06em] text-alert">{t('pOwn.prescription', 'prescription')}</span>
                         )}
                       </Td>
                       <Td className="text-center tabular-nums">{item.quantity}</Td>
@@ -287,7 +287,7 @@ export default function PharmacyOrderDetailPage() {
             </h2>
             <div className="mt-2 space-y-1.5 text-[14px]">
               <p className="font-semibold text-ink">
-                {[order.patient?.firstName, order.patient?.lastName].filter(Boolean).join(' ') || 'Walk-in customer'}
+                {[order.patient?.firstName, order.patient?.lastName].filter(Boolean).join(' ') || t('pOwn.walkInCustomer', 'Walk-in customer')}
               </p>
               {(order.patient?.user?.email || order.patient?.email) && (
                 <p className="truncate text-muted">{order.patient?.user?.email || order.patient?.email}</p>
@@ -312,7 +312,7 @@ export default function PharmacyOrderDetailPage() {
               {t('orders2.payment', 'Payment')}
             </h2>
             <div className="mt-2 flex items-center justify-between gap-2 text-[14px]">
-              <span className="text-ink">{(paymentMethodLabel(order.paymentMethod, t) || 'Not recorded')}</span>
+              <span className="text-ink">{(paymentMethodLabel(order.paymentMethod, t) || t('pOwn.notRecorded', 'Not recorded'))}</span>
               <Tag tone={order.paymentStatus === 'PAID' ? 'positive' : 'neutral'}>
                 {order.paymentStatus?.toLowerCase() ?? 'unknown'}
               </Tag>

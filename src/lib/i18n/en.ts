@@ -3300,12 +3300,12 @@ export const en = {
   sysAdmin: {
     audit: {
       title: "Audit logs",
-      lede: "Who did what across the platform, newest first. What was sent in each request is never shown here.",
+      lede: "Who did what across the platform, newest first. E-mail addresses, IP addresses and request contents are never shown here.",
       filters: "Filters",
       action: "Action",
       actionPh: "LOGIN_SUCCESS",
-      actor: "Person or role",
-      actorPh: "Email or role",
+      actor: "Actor ID",
+      actorPh: "User ID",
       entity: "Entity",
       entityAll: "All entities",
       outcome: "Outcome",

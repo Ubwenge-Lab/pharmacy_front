@@ -56,11 +56,13 @@ for (const c of CASES) {
     page.on('console', (m) => { if (m.type() === 'error') consoleErrs.push(m.text().slice(0, 160)); });
     await page.route(`${API_ORIGIN}/**`, (route) => {
       const req = route.request(); const url = new URL(req.url()); const p = url.pathname.replace(/^\/api/, '');
-      const cors = { 'access-control-allow-origin': req.headers().origin || '*', 'access-control-allow-credentials': 'true', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+      const cors = { 'access-control-expose-headers': 'X-Total-Count, X-Next-Cursor', 'access-control-allow-origin': req.headers().origin || '*', 'access-control-allow-credentials': 'true', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
       if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
       const hit = (c.api || []).find(([re, , m]) => re.test(p) && (!m || m === req.method()));
       if (!hit) { missing.add(`${req.method()} ${p}`); return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: '[]' }); }
       const body = typeof hit[1] === 'function' ? hit[1](url, req) : hit[1];
+      // A mock may answer { __body, __headers } to add response headers (X-Total-Count, X-Next-Cursor).
+      if (body && typeof body === 'object' && '__body' in body) return route.fulfill({ status: 200, contentType: 'application/json', headers: { ...cors, ...body.__headers }, body: JSON.stringify(body.__body) });
       return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
     });
     let navErr = '';

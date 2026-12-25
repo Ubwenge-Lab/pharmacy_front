@@ -12,20 +12,17 @@ jest.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'user-123', role: mockRole } }),
 }));
 
-// Only the pre-join strings matter here; every other key falls back to itself.
-const ROOM_TEXT: Record<string, string> = {
-  'room.join': 'Join the consultation',
-  'room.test': 'Test camera and microphone',
-  'room.testAgain': 'Test again',
-  'room.who': '{{patient}} with {{doctor}}',
-  'room.fix.blocked': 'Access is blocked. Allow the camera and microphone, then test again.',
-  'room.state.blocked': 'Blocked',
-};
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (k: string, o?: Record<string, string>) => (ROOM_TEXT[k] ?? k).replace(/\{\{(\w+)\}\}/g, (_: string, n: string) => o?.[n] ?? ''),
-  }),
-}));
+// Real English strings, so the tests read what a person reads.
+jest.mock('react-i18next', () => {
+  const { en } = jest.requireActual('@/lib/i18n/en');
+  const look = (k: string): string | undefined => k.split('.').reduce((o: any, p) => (o == null ? o : o[p]), en as any);
+  return {
+    useTranslation: () => ({
+      t: (k: string, o?: Record<string, string>) => String(look(k) ?? k).replace(/\{\{(\w+)\}\}/g, (_: string, n: string) => o?.[n] ?? ''),
+      i18n: { language: 'en' },
+    }),
+  };
+});
 
 jest.mock('react-hot-toast', () => ({ __esModule: true, default: { success: jest.fn(), error: jest.fn() } }));
 
@@ -36,12 +33,13 @@ jest.mock('@/lib/api', () => ({
 
 jest.mock('lucide-react', () => {
   const i = () => <span />;
-  return { ArrowLeft: i, CheckCircle2: i, Loader2: i, ShieldAlert: i, VideoOff: i };
+  return { ArrowLeft: i, CheckCircle2: i, Loader2: i, ShieldAlert: i, VideoOff: i, Mic: i, Clock: i };
 });
 
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import ConsultationRoomPage from '@/app/hospital/consultation/[id]/page';
+import PatientRoomPage from '@/app/patient/consultation/[id]/page';
 
 const mockGet = api.get as jest.Mock;
 const mockPost = api.post as jest.Mock;
@@ -60,7 +58,8 @@ const ROOM_CONFIG = {
 
 const renderPage = async () => {
   await act(async () => {
-    render(<ConsultationRoomPage params={{ id: 'appt-abc' }} />);
+    const Page = mockRole === 'PATIENT' ? PatientRoomPage : ConsultationRoomPage;
+    render(<Page params={{ id: 'appt-abc' }} />);
   });
 };
 
@@ -71,6 +70,7 @@ const renderRoom = async () => {
 };
 
 beforeEach(() => {
+  document.querySelectorAll('script[src*="external_api"]').forEach((el) => el.remove());
   jest.clearAllMocks();
   mockRole = 'DOCTOR';
   mockPost.mockResolvedValue({ data: {} });
@@ -92,8 +92,8 @@ describe('ConsultationRoomPage', () => {
   test('shows an error state with a way back when the room cannot be opened', async () => {
     mockGet.mockRejectedValue({ response: { status: 403, data: { message: 'Forbidden' } }, message: 'Forbidden' });
     await renderPage();
-    expect(await screen.findByText(/could not be opened/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /back to appointments/i })).toBeInTheDocument();
+    expect(await screen.findByText(/cannot join this visit/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /back to appointments/i })).toHaveAttribute('href', '/hospital/doctor/appointments');
   });
 
   test('renders the consultation file (patient, reason, vitals) when config loads', async () => {
@@ -121,8 +121,9 @@ describe('ConsultationRoomPage', () => {
     mockRole = 'PATIENT';
     mockGet.mockResolvedValue({ data: ROOM_CONFIG });
     await renderRoom();
-    await screen.findByText('John Doe');
+    await screen.findByText('Dr. Smith');
     expect(screen.queryByRole('button', { name: 'Complete consultation' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Annual checkup')).not.toBeInTheDocument();
   });
 
   test('requires a diagnosis before anything is sent', async () => {

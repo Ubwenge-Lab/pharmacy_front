@@ -662,8 +662,9 @@ body {
 }
 .auth-scope-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
 .auth-scope-head span { font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(243, 239, 230, 0.78); }
+.auth-scope-head .auth-scope-tag,
 .auth-scope-tag {
-  border-radius: 999px; padding: 2px 7px; background: #2C6B57; color: #EAF3EE;
+  border-radius: 999px; padding: 2px 7px; background: #2C6B57; color: #FFFFFF;
   font-size: 12px; font-weight: 600; letter-spacing: 0.06em;
 }
 .auth-scope b { display: block; font-size: 14px; font-weight: 600; color: #F3EFE6; }

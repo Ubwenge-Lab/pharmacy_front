@@ -11,6 +11,8 @@ import { getErrorMessage } from '@/lib/errorHandler';
 import { isPatientEnabled, checkAndSetDevMode } from '@/lib/features';
 import AuthShell from '@/components/auth/AuthShell';
 import PasswordField from '@/components/auth/PasswordField';
+import NextSteps from '@/components/verification/NextSteps';
+import { slotsFromResponse, VERIFICATION_PAGE, type SignupVerification } from '@/lib/signupVerification';
 
 /**
  * Create an account.
@@ -61,6 +63,7 @@ function SignupInner() {
   const [loading, setLoading] = useState(false);
   const [locating, setLocating] = useState(false);
   const [submittedEmail, setSubmittedEmail] = useState('');
+  const [nextSlots, setNextSlots] = useState<SignupVerification>(slotsFromResponse(null, 'PHARMACY'));
   const [centre, setCentre] = useState<{ lat: number; lng: number; label: string }>({
     lat: KIGALI[0],
     lng: KIGALI[1],
@@ -156,8 +159,8 @@ function SignupInner() {
       flagInvalid();
       return void toast.error('Use at least 8 characters.');
     }
-    if (!org.rdbCertificate || !org.businessRegistration || !org.license || !org.dateOfIncorporation) {
-      return void toast.error('Registration, licence, RDB certificate and incorporation date are required for review.');
+    if (!org.dateOfIncorporation) {
+      return void toast.error('The date your business was incorporated is required.');
     }
     setLoading(true);
     try {
@@ -169,16 +172,19 @@ function SignupInner() {
         phone: org.phone,
         address: org.address,
         dateOfIncorporation: org.dateOfIncorporation,
-        rdbCertificate: org.rdbCertificate,
-        businessRegistration: org.businessRegistration,
+        // Plain reference numbers only (optional). The documents themselves are uploaded after sign-in.
+        ...(org.rdbCertificate.trim() ? { rdbCertificate: org.rdbCertificate.trim() } : {}),
+        ...(org.businessRegistration.trim() ? { businessRegistration: org.businessRegistration.trim() } : {}),
         latitude: centre.lat,
         longitude: centre.lng,
       };
-      if (facility === 'PHARMACY') {
-        await api.post('/auth/register/pharmacy', { ...common, pharmacyName: org.name, pharmacyLicense: org.license });
-      } else {
-        await api.post('/auth/register/hospital', { ...common, hospitalName: org.name, hospitalLicense: org.license });
-      }
+      const licence = org.license.trim();
+      const res =
+        facility === 'PHARMACY'
+          ? await api.post('/auth/register/pharmacy', { ...common, pharmacyName: org.name, ...(licence ? { pharmacyLicense: licence } : {}) })
+          : await api.post('/auth/register/hospital', { ...common, hospitalName: org.name, ...(licence ? { hospitalLicense: licence } : {}) });
+      const { required, optional } = slotsFromResponse(res?.data, facility);
+      setNextSlots({ required, optional });
       setSubmittedEmail(org.email);
       setView('submitted');
     } catch (error: unknown) {
@@ -347,12 +353,15 @@ function SignupInner() {
           <Field label="Address" value={org.address} onChange={setOrgField('address')} required />
           <div className="auth-grid2">
             <Field label="Date incorporated" type="date" value={org.dateOfIncorporation} onChange={setOrgField('dateOfIncorporation')} required />
-            <Field label="RDB certificate" value={org.rdbCertificate} onChange={setOrgField('rdbCertificate')} placeholder="RDB number or URL" required />
+            <Field label="RDB number" value={org.rdbCertificate} onChange={setOrgField('rdbCertificate')} placeholder="Optional" />
           </div>
           <div className="auth-grid2">
-            <Field label={`${f.noun === 'pharmacy' ? 'Pharmacy' : 'Hospital'} licence`} value={org.license} onChange={setOrgField('license')} placeholder="Licence number" required />
-            <Field label="Business registration" value={org.businessRegistration} onChange={setOrgField('businessRegistration')} placeholder="Registration number" required />
+            <Field label={`${f.noun === 'pharmacy' ? 'Pharmacy' : 'Hospital'} licence number`} value={org.license} onChange={setOrgField('license')} placeholder="Optional" />
+            <Field label="Business registration number" value={org.businessRegistration} onChange={setOrgField('businessRegistration')} placeholder="Optional" />
           </div>
+          <p className="auth-hint" style={{ marginTop: -4, marginBottom: 12 }}>
+            Numbers are optional. You upload the documents themselves after you verify your email and sign in.
+          </p>
           <div className="auth-grid2">
             <PasswordField label="Password" meter value={org.password} onChange={setOrgField('password')} required error={passwordError(org.password)} onBlur={() => touch('password')} />
             <PasswordField label="Confirm password" value={org.confirmPassword} onChange={setOrgField('confirmPassword')} required error={confirmError(org.password, org.confirmPassword)} onBlur={() => touch('confirm')} />
@@ -382,7 +391,7 @@ function SignupInner() {
       {view === 'submitted' && (
         <div role="status">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', borderRadius: 999, padding: '3px 8px', background: '#F6EFDD', color: 'var(--color-amber, #8A6A1F)', fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', borderRadius: 999, padding: '3px 8px', background: '#F6EFDD', color: '#6B5216', fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
               Pending review
             </span>
           </div>
@@ -391,28 +400,13 @@ function SignupInner() {
             Your {f.noun} registration was received from <b>{submittedEmail}</b>. It cannot be used until an administrator approves it.
           </p>
 
-          <ul style={{ margin: '0 0 14px', padding: 0, listStyle: 'none' }}>
-            {[
-              ['Submitted', 'Facility details received', true],
-              ['Confirm your email', 'Enter the 5-digit code we sent you', false],
-              ['Administrator decision', 'Usually within 24–48 hours', false],
-            ].map(([title, note, done]) => (
-              <li key={title as string} style={{ display: 'flex', gap: 8, padding: '7px 0', borderTop: '1px solid var(--color-rule, #E6E1D6)', fontSize: 14 }}>
-                <span style={{ width: 7, height: 7, borderRadius: '50%', background: done ? 'var(--color-action, #1F5D4C)' : 'var(--color-rule, #E6E1D6)', marginTop: 4, flex: '0 0 auto' }} aria-hidden />
-                <span style={{ flex: 1 }}>
-                  <b style={{ display: 'block', fontWeight: 600 }}>{title as string}</b>
-                  <span style={{ display: 'block', fontSize: 12.5, color: 'var(--color-muted, #5B6670)' }}>{note as string}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
+          <NextSteps
+            slots={nextSlots}
+            uploadHref={VERIFICATION_PAGE[facility]}
+            verifyHref={verifyEmailUrl(submittedEmail, next)}
+            loginHref={withNext('/login', next)}
+          />
 
-          <Link href={verifyEmailUrl(submittedEmail, next)} className="auth-btn" style={{ display: 'grid', placeItems: 'center', textDecoration: 'none' }}>
-            Enter verification code
-          </Link>
-          <div className="auth-card-foot">
-            <Link href={withNext('/login', next)}>Sign in</Link>
-          </div>
           <div className="auth-note">
             Doctors, nurses, receptionists, pharmacists and cashiers do not register here. Once approved, you create their accounts from your own dashboard.
           </div>

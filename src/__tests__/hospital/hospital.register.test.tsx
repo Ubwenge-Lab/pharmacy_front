@@ -46,9 +46,9 @@ function fillHospital({ withLicence = true, confirm = 'SecurePass1!' } = {}) {
   type('Email', 'hospital@test.com');
   type('Phone', '0788000000');
   type('Address', 'KG 1 Ave');
-  type('RDB certificate', 'RDB-1');
-  if (withLicence) type('Hospital licence', 'LIC-1');
-  type('Business registration', 'BR-1');
+  type('RDB number', 'RDB-1');
+  if (withLicence) type('Hospital licence number', 'LIC-1');
+  type('Business registration number', 'BR-1');
   type('Date incorporated', '2020-01-15');
   type('Password', 'SecurePass1!');
   type('Confirm password', confirm);
@@ -68,7 +68,7 @@ describe('facility registration on /signup?type=hospital', () => {
     render(<SignupPage />);
     expect(await screen.findByLabelText('Hospital name')).toBeInTheDocument();
     expect(screen.getByLabelText('Representative')).toBeInTheDocument();
-    expect(screen.getByLabelText('Hospital licence')).toBeInTheDocument();
+    expect(screen.getByLabelText('Hospital licence number')).toBeInTheDocument();
     expect(document.querySelectorAll('input').length).toBeGreaterThan(8);
     expect(screen.queryByText(/doctors, nurses, reception/i)).toBeNull();
   });
@@ -82,13 +82,19 @@ describe('facility registration on /signup?type=hospital', () => {
     expect(mockPost).not.toHaveBeenCalled();
   });
 
-  test('requires the licence, registration and RDB details before posting', async () => {
+  test('submits without any document or reference number', async () => {
+    mockPost.mockResolvedValue({ data: { message: 'ok' } });
     render(<SignupPage />);
     await screen.findByLabelText('Hospital name');
     fillHospital({ withLicence: false });
-    fireEvent.submit(screen.getByRole('button', { name: 'Submit for review' }).closest('form')!);
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/licence, RDB/)));
-    expect(mockPost).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('RDB number'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Business registration number'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Submit for review' }));
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+    const body = mockPost.mock.calls[0][1];
+    expect(body).not.toHaveProperty('hospitalLicense');
+    expect(body).not.toHaveProperty('rdbCertificate');
+    expect(body).not.toHaveProperty('businessRegistration');
   });
 
   test('posts to /auth/register/hospital and shows the Under review confirmation', async () => {
@@ -121,9 +127,9 @@ describe('facility registration on /signup?type=hospital', () => {
     type('Email', 'p@test.com');
     type('Phone', '0788000001');
     type('Address', 'KG 2 Ave');
-    type('RDB certificate', 'RDB-2');
-    type('Pharmacy licence', 'LIC-2');
-    type('Business registration', 'BR-2');
+    type('RDB number', 'RDB-2');
+    type('Pharmacy licence number', 'LIC-2');
+    type('Business registration number', 'BR-2');
     type('Date incorporated', '2020-01-15');
     type('Password', 'SecurePass1!');
     type('Confirm password', 'SecurePass1!');

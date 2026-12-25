@@ -21,9 +21,21 @@ function PharmaciesContent() {
     async (signal) => {
       const url =
         filter === 'ALL' ? '/super-admin/pharmacies' : `/super-admin/pharmacies?status=${filter}`;
+      const read = (d: unknown) => {
+        const raw = Array.isArray(d) ? d : (d as { data?: unknown } | null)?.data;
+        return Array.isArray(raw) ? (raw as Pharmacy[]) : [];
+      };
+      if (filter === 'PENDING') {
+        // The pending queue also carries documentCompleteness per row. If it is unavailable, use the plain list.
+        try {
+          const res = await api.get('/super-admin/pharmacies/pending', { signal });
+          return read(res.data);
+        } catch (err) {
+          if (signal?.aborted) throw err;
+        }
+      }
       const res = await api.get(url, { signal });
-      const raw = Array.isArray(res.data) ? res.data : res.data?.data;
-      return Array.isArray(raw) ? raw : [];
+      return read(res.data);
     },
     [filter],
   );

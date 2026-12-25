@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import api from '@/lib/api';
+import { useTranslation } from 'react-i18next';
+import { appointmentInstant, formatKigaliDateTime, kigaliDayKey } from '@/lib/time';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import PageHeader from '@/components/shell/PageHeader';
 import DataTable, { type Column } from '@/components/table/DataTable';
@@ -16,6 +18,7 @@ import type { AppointmentStatus } from '@/types/hospital';
 interface BackendAppointment {
   id: string;
   date: string;
+  startsAt?: string;
   status: AppointmentStatus;
   reason?: string;
   type?: string;
@@ -43,9 +46,8 @@ const STATUS_STYLE: Record<AppointmentStatus, { tone: PillTone; label: string }>
 
 const TERMINAL: AppointmentStatus[] = ['COMPLETED', 'CANCELLED'];
 
-function formatDateTime(iso: string) {
-  const d = new Date(iso);
-  return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}, ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+function formatDateTime(a: { date: string; startsAt?: string; scheduledAt?: string }, lang: string) {
+  return formatKigaliDateTime(appointmentInstant(a), lang, { weekday: false, year: true }) || '—';
 }
 
 function doctorName(doc: BackendAppointment['doctor']) {
@@ -55,6 +57,7 @@ function doctorName(doc: BackendAppointment['doctor']) {
 }
 
 export default function HospitalAdminAppointmentsPage() {
+  const { i18n } = useTranslation();
   const [appointments, setAppointments] = useState<BackendAppointment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -91,7 +94,7 @@ export default function HospitalAdminAppointmentsPage() {
   if (q && !(patientName.toLowerCase().includes(q) || doctorName(a.doctor).toLowerCase().includes(q))) return false;
   if (doctor && doctorName(a.doctor) !== doctor) return false;
   if (department && a.doctor?.specialization !== department) return false;
-  if (date && a.date.slice(0, 10) !== date) return false;
+  if (date && kigaliDayKey(appointmentInstant(a)) !== date) return false;
   if (status && a.status !== status) return false;
   return true;
   });
@@ -132,7 +135,7 @@ export default function HospitalAdminAppointmentsPage() {
         </span>
       ),
     },
-    { key: 'time', header: 'Time', sortValue: (a) => a.date, cell: (a) => <span className="tabular-nums text-muted">{formatDateTime(a.date)}</span> },
+    { key: 'time', header: 'Time (Kigali)', sortValue: (a) => appointmentInstant(a)?.getTime() ?? 0, cell: (a) => <span className="tabular-nums text-muted">{formatDateTime(a, i18n?.language ?? 'en')}</span> },
     {
       key: 'status',
       header: 'Status',

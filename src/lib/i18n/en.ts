@@ -2040,7 +2040,7 @@ export const en = {
       notOpenBody: 'The video room opens shortly before the appointment time.',
       opensIn: 'Opens in',
       opensAt: 'Opens at',
-      utcNote: 'Shown in your local time. UTC: {{utc}}',
+      utcNote: 'All visit times are shown in Kigali time (UTC+2).',
       autoOpen: 'This page opens the room for you when it is time.',
       opening: 'Opening the room…',
       closedTitle: 'This visit is closed',
@@ -3293,6 +3293,9 @@ export const en = {
     reason: 'Reason',
     note: 'Internal note (optional)',
     working: 'Working…',
+  },
+  time: {
+    kigali: "Kigali time",
   },
   sysAdmin: {
     audit: {

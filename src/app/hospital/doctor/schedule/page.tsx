@@ -1,6 +1,7 @@
 // src/app/hospital/doctor/schedule/page.tsx
 'use client';
 
+import { appointmentInstant, formatKigaliTime, kigaliDayKey } from '@/lib/time';
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -34,7 +35,8 @@ const COLOR_MAP: Record<EntryColor, string> = {
 
 interface BackendAppointment {
   id: string;
-  date: string;  // ISO datetime
+  date: string;  // as stored: Kigali wall clock labelled UTC
+  startsAt?: string;
   status: string;
   type?: string;
   reason?: string;
@@ -54,12 +56,12 @@ function toEntryColor(status: string): EntryColor {
 }
 
 function toScheduleEntry(a: BackendAppointment): ScheduleEntry {
-  const d  = new Date(a.date);
-  const time = `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
+  const at = appointmentInstant(a);
+  const time = formatKigaliTime(at);
   return {
   id:  a.id,
   patientName: `${a.patient?.firstName ?? ''} ${a.patient?.lastName ?? ''}`.trim(),
-  date:  format(d, 'yyyy-MM-dd'),
+  date:  kigaliDayKey(at),
   time,
   startTime:  time,
   type:  a.type ?? 'IN_PERSON',
@@ -151,7 +153,7 @@ export default function DoctorSchedulePage() {
   // ── Render ────────────────────────────────────────────────────────────────
 
   const totalVisible = entries.length;
-  const todayCount = entries.filter((e) => e.date === format(new Date(), 'yyyy-MM-dd')).length;
+  const todayCount = entries.filter((e) => e.date === kigaliDayKey()).length;
   const openDay = (day: Date) => { setCurrentDate(day); setViewMode('WEEK'); };
   const rangeLabel = viewMode === 'WEEK'
   ? `${format(weekDays[0], 'MMM d')} - ${format(weekDays[6], 'MMM d, yyyy')}`

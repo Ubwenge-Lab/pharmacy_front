@@ -1,11 +1,14 @@
+import { appointmentInstant, formatKigaliTime, kigaliDayKey } from '@/lib/time';
+
 /**
  * The API returns { id, patientName, doctorName, specialty, scheduledAt, status, ... }.
  * Normalise to the shape the table uses, tolerating any missing field so one
  * incomplete row can never crash the page.
  */
 export function normalizeAppointment(raw: any) {
-  const when = raw?.scheduledAt ? new Date(raw.scheduledAt) : null;
-  const valid = when && !Number.isNaN(when.getTime());
+  // scheduledAt is the stored date: the Kigali wall clock labelled UTC (see src/lib/time.ts).
+  const when = appointmentInstant({ startsAt: raw?.startsAt, scheduledAt: raw?.scheduledAt });
+  const valid = when !== null;
   return {
     ...raw,
     id: String(raw?.id ?? ''),
@@ -13,9 +16,7 @@ export function normalizeAppointment(raw: any) {
     doctor: String(raw?.doctorName ?? raw?.doctor ?? ''),
     department: String(raw?.specialty ?? raw?.department ?? ''),
     status: String(raw?.status ?? '').replace(/_/g, ' ').toUpperCase(),
-    date: valid ? when!.toISOString().slice(0, 10) : String(raw?.date ?? ''),
-    appointmentTime: valid
-      ? when!.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      : String(raw?.appointmentTime ?? ''),
+    date: valid ? kigaliDayKey(when) : String(raw?.date ?? ''),
+    appointmentTime: valid ? formatKigaliTime(when) : String(raw?.appointmentTime ?? ''),
   };
 }

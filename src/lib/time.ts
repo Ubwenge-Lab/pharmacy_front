@@ -1,0 +1,127 @@
+/**
+ * Kigali time: the one place that turns a time into text for people.
+ *
+ * Decision: appointment, visit and consultation times are shown in Kigali time (Africa/Kigali, UTC+2, no daylight saving)
+ * whatever the browser's zone is. Display only: nothing here changes a stored or sent value.
+ * Back-end contract: docs/TIMEZONE.md (back-end). Appointment answers carry `date` (in the default WALL_AS_UTC mode the
+ * Kigali wall clock written as if it were UTC) plus, from the current API, `startsAt` (the real instant, ISO Z).
+ *
+ * Rule for code that compares times (join window, "is it past", "can cancel"): compare real instants
+ * (`appointmentInstant`), never wall clock strings or the UTC digits of `date`.
+ */
+
+export const KIGALI_TZ = 'Africa/Kigali';
+export const KIGALI_OFFSET_MS = 2 * 3_600_000;
+
+export type TimeLang = 'en' | 'fr' | 'rw';
+export type TimeInput = string | number | Date | null | undefined;
+
+export const KIGALI_LABEL: Record<TimeLang, string> = { en: 'Kigali time', fr: 'heure de Kigali', rw: 'isaha ya Kigali' };
+
+export function timeLang(raw?: string | null): TimeLang {
+  const l = (raw || 'en').split('-')[0];
+  return l === 'fr' || l === 'rw' ? l : 'en';
+}
+
+const LOCALE: Record<TimeLang, string> = { en: 'en-GB', fr: 'fr-FR', rw: 'rw-RW' };
+
+/** A real instant from an ISO string, epoch ms or Date; null when it is missing or not a date. */
+export function toInstant(v: TimeInput): Date | null {
+  if (v === null || v === undefined || v === '') return null;
+  const d = v instanceof Date ? new Date(v.getTime()) : new Date(v);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+export interface AppointmentTimeFields {
+  /** As stored. In WALL_AS_UTC mode (the default) its UTC digits are the Kigali wall clock. */
+  date?: string | null;
+  /** The real start instant (ISO Z), when the API sends it. */
+  startsAt?: string | null;
+  /** Receptionist list rows call the stored date `scheduledAt`. */
+  scheduledAt?: string | null;
+}
+
+/**
+ * The real instant an appointment starts. Prefers the API's `startsAt`. Without it (older API builds) `date` is the
+ * Kigali wall clock labelled UTC, so the real instant is two hours earlier.
+ */
+export function appointmentInstant(a: AppointmentTimeFields | null | undefined): Date | null {
+  if (!a) return null;
+  const real = toInstant(a.startsAt);
+  if (real) return real;
+  const stored = toInstant(a.date ?? a.scheduledAt);
+  return stored ? new Date(stored.getTime() - KIGALI_OFFSET_MS) : null;
+}
+
+type Parts = Record<string, string>;
+function parts(d: Date, opts: Intl.DateTimeFormatOptions, lang: TimeLang): Parts {
+  const out: Parts = {};
+  for (const p of new Intl.DateTimeFormat(LOCALE[lang], { ...opts, timeZone: KIGALI_TZ }).formatToParts(d)) out[p.type] = p.value;
+  return out;
+}
+
+const withLabel = (text: string, lang: TimeLang, label?: boolean) => (label ? `${text} (${KIGALI_LABEL[lang]})` : text);
+
+/** "14:30", 24 hour clock. */
+export function formatKigaliTime(v: TimeInput, lang: string = 'en', o: { label?: boolean } = {}): string {
+  const d = toInstant(v);
+  if (!d) return '';
+  const l = timeLang(lang);
+  const p = parts(d, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }, l);
+  return withLabel(`${p.hour}:${p.minute}`, l, o.label);
+}
+
+/** "Mon 28 Dec 2026" (weekday and year optional). */
+export function formatKigaliDate(
+  v: TimeInput,
+  lang: string = 'en',
+  o: { weekday?: 'short' | 'long'; year?: boolean; label?: boolean } = {},
+): string {
+  const d = toInstant(v);
+  if (!d) return '';
+  const l = timeLang(lang);
+  const text = new Intl.DateTimeFormat(LOCALE[l], {
+    ...(o.weekday ? { weekday: o.weekday } : {}),
+    day: 'numeric',
+    month: 'short',
+    ...(o.year === false ? {} : { year: 'numeric' }),
+    timeZone: KIGALI_TZ,
+  }).format(d);
+  return withLabel(text, l, o.label);
+}
+
+/** Just the weekday ("Mon" / "Monday") or the month ("Dec") in Kigali time. */
+export function formatKigaliPart(v: TimeInput, lang: string, part: 'weekday-short' | 'weekday-long' | 'month-short'): string {
+  const d = toInstant(v);
+  if (!d) return '';
+  const l = timeLang(lang);
+  const opt: Intl.DateTimeFormatOptions = part === 'month-short' ? { month: 'short' } : { weekday: part === 'weekday-long' ? 'long' : 'short' };
+  return new Intl.DateTimeFormat(LOCALE[l], { ...opt, timeZone: KIGALI_TZ }).format(d).replace(/\.$/, '');
+}
+
+/** "Mon 28 Dec, 14:30" with the optional "(Kigali time)" label. */
+export function formatKigaliDateTime(
+  v: TimeInput,
+  lang: string = 'en',
+  o: { weekday?: boolean; year?: boolean; label?: boolean } = {},
+): string {
+  const d = toInstant(v);
+  if (!d) return '';
+  const l = timeLang(lang);
+  const date = formatKigaliDate(d, l, { weekday: o.weekday === false ? undefined : 'short', year: o.year ?? false });
+  return withLabel(`${date}, ${formatKigaliTime(d, l)}`, l, o.label);
+}
+
+/** The Kigali calendar day of an instant, `YYYY-MM-DD`. */
+export function kigaliDayKey(v: TimeInput = new Date()): string {
+  const d = toInstant(v);
+  if (!d) return '';
+  const p = parts(d, { year: 'numeric', month: '2-digit', day: '2-digit' }, 'en');
+  return `${p.year}-${p.month}-${p.day}`;
+}
+
+/** The real instant of a Kigali wall clock day and `HH:mm` (booking slots are Kigali wall clock). */
+export function kigaliWallToInstant(day: string, hhmm: string): Date | null {
+  const d = new Date(`${day}T${hhmm}:00+02:00`);
+  return Number.isNaN(d.getTime()) ? null : d;
+}

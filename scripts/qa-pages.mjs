@@ -35,7 +35,7 @@ let bad = 0;
 for (const c of CASES) {
   if (ONLY && !new RegExp(ONLY).test(c.name)) continue;
   for (const v of VIEWS) {
-    const ctx = await browser.newContext({ viewport: { width: v.w, height: v.h }, locale: LANG, reducedMotion: 'reduce', timezoneId: 'Africa/Kigali' });
+    const ctx = await browser.newContext({ viewport: { width: v.w, height: v.h }, locale: LANG, reducedMotion: 'reduce', timezoneId: arg('tz', 'Africa/Kigali') });
     await ctx.addInitScript(([l, ls]) => {
       localStorage.setItem('language', l);
       for (const [k, val] of Object.entries(ls || {})) localStorage.setItem(k, typeof val === 'string' ? val : JSON.stringify(val));

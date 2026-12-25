@@ -2,6 +2,8 @@
 
 'use client';
 
+import { useKigaliTime } from '@/hooks/useKigaliTime';
+import { appointmentInstant } from '@/lib/time';
 import { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -20,6 +22,7 @@ interface Appointment {
   id: string;
   patientId: string;
   date: string;
+  startsAt?: string;
   status: string;
   type?: string;
   reason?: string | null;
@@ -45,6 +48,7 @@ const STATUS_TONE: Record<string, string> = {
 };
 
 export default function ConsultationsPage() {
+  const kt = useKigaliTime();
   const params = useSearchParams();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<'all' | 'scheduled' | 'completed'>('all');
@@ -159,7 +163,7 @@ export default function ConsultationsPage() {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[14px] font-semibold text-ink">{nameOf(appointment)}</span>
                       <span className="block truncate text-[12px] text-muted">
-                        {new Date(appointment.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} ·{' '}
+                        {kt.date(appointmentInstant(appointment), { year: false })} ·{' '}
                         {appointment.reason ?? 'Consultation'}
                       </span>
                     </span>
@@ -219,7 +223,7 @@ export default function ConsultationsPage() {
               </div>
 
               <div className="grid grid-cols-2 gap-3 border-b border-rule px-4 py-3 md:grid-cols-4">
-                <Fact label="Date" value={new Date(active.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} />
+                <Fact label="Date and time" value={`${kt.date(appointmentInstant(active))}, ${kt.time(appointmentInstant(active))} (${kt.label})`} />
                 <Fact label="Type" value={human(active.type) || '—'} />
                 <Fact label="Clinician" value={`Dr. ${[active.doctor?.firstName, active.doctor?.lastName].filter(Boolean).join(' ') || 'not recorded'}`} />
                 <Fact label="Hospital" value={active.hospital?.name ?? '—'} />
@@ -258,7 +262,7 @@ export default function ConsultationsPage() {
                             <span className="min-w-0">
                               <span className="block truncate text-[12px] text-ink">{visit.reason ?? 'Consultation'}</span>
                               <span className="block text-[12px] text-muted">
-                                {new Date(visit.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                                {kt.date(appointmentInstant(visit))}
                               </span>
                             </span>
                             <span className="shrink-0 text-[12px] text-muted">{human(visit.status)}</span>

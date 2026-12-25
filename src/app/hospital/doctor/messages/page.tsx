@@ -1,5 +1,6 @@
 'use client';
 
+import { appointmentInstant, formatKigaliDate } from '@/lib/time';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
@@ -139,7 +140,7 @@ function MessagesInner() {
                         <span className="block truncate text-[12px] text-muted">{c.reason}</span>
                       </span>
                       <span className="shrink-0 text-[12px] text-muted">
-                        {new Date(c.date).toLocaleDateString([], { month: 'short', day: 'numeric' })}
+                        {formatKigaliDate(appointmentInstant(c), 'en', { year: false })}
                       </span>
                     </button>
                   </li>
@@ -158,7 +159,7 @@ function MessagesInner() {
               key={active.id}
               appointmentId={active.id}
               title={active.name}
-              subtitle={`${active.reason} - ${new Date(active.date).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}`}
+              subtitle={`${active.reason} - ${formatKigaliDate(appointmentInstant(active))}`}
               onBack={() => select(null)}
             />
           ) : (

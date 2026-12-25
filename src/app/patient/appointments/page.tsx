@@ -30,14 +30,15 @@ function tagTone(status: string): { tone: TagTone; className?: string } {
 }
 
 function AppointmentMeta({ item }: { item: PatientAppointment }) {
-  const { t } = useTranslation();
-  const when = formatAppointmentWhen(item.date);
+  const { t, i18n } = useTranslation();
+  const when = formatAppointmentWhen(item, i18n.language);
   const tag = tagTone(item.status);
   return (
     <div className="min-w-0">
       <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{when.weekday}</p>
       <p className="mt-0.5 font-display text-[20px] leading-tight tracking-[-0.01em] text-ink tabular-nums">{when.time}</p>
       <p className="text-[14px] text-muted tabular-nums">{when.day}</p>
+      <p className="text-[12px] text-muted">{t('time.kigali', 'Kigali time')}</p>
       <div className="mt-2"><Tag tone={tag.tone} className={tag.className}>{appointmentStatusLabel(item.status)}</Tag></div>
       {item.type === 'ONLINE' && (
         <div className="mt-1.5">
@@ -58,6 +59,8 @@ function AppointmentMeta({ item }: { item: PatientAppointment }) {
  * /doctors/:id/slots, POST /appointments/book).
  */
 export default function PatientAppointmentsPage() {
+  const { t, i18n } = useTranslation();
+  const lang = i18n?.language ?? 'en';
   const [list, setList] = useState<PatientAppointment[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -97,7 +100,7 @@ export default function PatientAppointmentsPage() {
     }
   }
 
-  const nextVisit = upcoming[0] ? formatAppointmentWhen(upcoming[0].date) : null;
+  const nextVisit = upcoming[0] ? formatAppointmentWhen(upcoming[0], lang) : null;
 
   return (
     <div className="space-y-4 pb-4">
@@ -108,7 +111,7 @@ export default function PatientAppointmentsPage() {
         facts={[
           { label: 'Upcoming', value: String(upcoming.length) },
           { label: 'Earlier', value: String(earlier.length) },
-          { label: 'Next visit', value: nextVisit ? `${nextVisit.day} · ${nextVisit.time}` : 'None booked' },
+          { label: `Next visit (${t('time.kigali', 'Kigali time')})`, value: nextVisit ? `${nextVisit.day} · ${nextVisit.time}` : 'None booked' },
         ]}
         actions={
           <Button onClick={() => setBookOpen(true)}>
@@ -158,7 +161,7 @@ export default function PatientAppointmentsPage() {
                       {a.doctor?.specialization && <p className="text-[14px] text-muted">{a.doctor.specialization}</p>}
                       <p className="mt-1 text-[14px] text-muted">{a.hospital?.name ?? 'Hospital'}{a.hospital?.address ? ` · ${a.hospital.address}` : ''}</p>
                       {a.reason && <p className="mt-1.5 max-w-[60ch] text-[14px] text-ink">{a.reason}</p>}
-                      {a.type === 'ONLINE' && <JoinVideoButton appointmentId={a.id} date={a.date} telemedicine={a.telemedicine} />}
+                      {a.type === 'ONLINE' && <JoinVideoButton appointmentId={a.id} date={a.date} startsAt={a.startsAt} telemedicine={a.telemedicine} />}
                     </div>
                     {canCancel(a) && (
                       <Button variant="quiet" size="sm" onClick={() => setCancelTarget(a)}>Cancel</Button>
@@ -204,7 +207,7 @@ export default function PatientAppointmentsPage() {
         open={cancelTarget !== null}
         onClose={() => { if (!cancelling) setCancelTarget(null); }}
         title="Cancel this appointment?"
-        description={cancelTarget ? `${doctorDisplayName(cancelTarget)} · ${formatAppointmentWhen(cancelTarget.date).day} at ${formatAppointmentWhen(cancelTarget.date).time}. The time is released for someone else and cannot be restored.` : undefined}
+        description={cancelTarget ? `${doctorDisplayName(cancelTarget)} · ${formatAppointmentWhen(cancelTarget, lang).day} at ${formatAppointmentWhen(cancelTarget, lang).time} (Kigali time). The time is released for someone else and cannot be restored.` : undefined}
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setCancelTarget(null)} disabled={cancelling}>Keep it</Button>

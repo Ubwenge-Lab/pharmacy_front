@@ -83,7 +83,7 @@ export default function CheckInQueuePage() {
   ];
 
   const expectedColumns: Column<(typeof expected)[number]>[] = [
-    { key: 'time', header: 'Time', width: '64px', cell: (r) => <span className="font-semibold tabular-nums text-ink">{r.appointmentTime}</span> },
+    { key: 'time', header: 'Time (Kigali)', width: '96px', cell: (r) => <span className="font-semibold tabular-nums text-ink">{r.appointmentTime}</span> },
     {
       key: 'patient',
       header: 'Patient',

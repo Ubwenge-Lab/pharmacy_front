@@ -1,5 +1,6 @@
 'use client';
 
+import { appointmentInstant, formatKigaliTime, kigaliDayKey } from '@/lib/time';
 import { useEffect, useMemo, useState } from 'react';
 import {
   startOfWeek,
@@ -15,7 +16,6 @@ import {
   isSameMonth,
   isSameDay,
   format,
-  isToday,
 } from 'date-fns';
 import { ChevronLeftIcon, ChevronRightIcon, VideoCameraIcon, UserIcon } from '@heroicons/react/24/outline';
 import api from '@/lib/api';
@@ -35,6 +35,7 @@ interface BackendDoctor {
 interface BackendAppointment {
   id: string;
   date: string;
+  startsAt?: string;
   status: string;
   type?: string;
   doctorId: string;
@@ -92,7 +93,7 @@ function MiniCalendar({ selected, onSelect }: { selected: Date; onSelect: (d: Da
   {days.map((day) => {
   const muted = !isSameMonth(day, month);
   const sel = isSameDay(day, selected);
-  const today = isToday(day);
+  const today = format(day, 'yyyy-MM-dd') === kigaliDayKey();
   return (
   <button
   key={day.toISOString()}
@@ -179,10 +180,10 @@ export default function HospitalAdminSchedulePage() {
   const dayKey = (d: Date) => format(d, 'yyyy-MM-dd');
   const entriesAt = (d: Date, hour: number) =>
   visibleAppointments.filter((a) => {
-  const ad = new Date(a.date);
-  return dayKey(ad) === dayKey(d) && ad.getHours() === hour;
+  const at = appointmentInstant(a);
+  return !!at && kigaliDayKey(at) === dayKey(d) && Number(formatKigaliTime(at).slice(0, 2)) === hour;
   });
-  const entriesForDay = (d: Date) => visibleAppointments.filter((a) => dayKey(new Date(a.date)) === dayKey(d));
+  const entriesForDay = (d: Date) => visibleAppointments.filter((a) => kigaliDayKey(appointmentInstant(a)) === dayKey(d));
 
   const typeMeta = (type?: string) =>
   type === 'ONLINE'
@@ -194,8 +195,8 @@ export default function HospitalAdminSchedulePage() {
 
   const periodLabel = viewMode === 'WEEK' ? `${format(weekDays[0], 'MMM d')} - ${format(weekDays[6], 'MMM d, yyyy')}` : format(currentDate, 'MMMM yyyy');
   const periodCount = visibleAppointments.filter((a) => {
-    const d = new Date(a.date);
-    return viewMode === 'WEEK' ? d >= weekStart && d < addDays(weekStart, 7) : isSameMonth(d, currentDate);
+    const key = kigaliDayKey(appointmentInstant(a));
+    return viewMode === 'WEEK' ? key >= dayKey(weekDays[0]) && key <= dayKey(weekDays[6]) : key.slice(0, 7) === format(currentDate, 'yyyy-MM');
   }).length;
   const selectedDoctor = doctors.find((d) => d.id === selectedDoctorId);
 
@@ -305,7 +306,7 @@ export default function HospitalAdminSchedulePage() {
                 <div className="grid border-b border-rule" style={{ gridTemplateColumns: '52px repeat(7, 1fr)' }}>
                   <div className="py-2" />
                   {weekDays.map((day) => {
-                    const todayCol = isToday(day);
+                    const todayCol = dayKey(day) === kigaliDayKey();
                     return (
                       <div key={day.toISOString()} className="flex items-center justify-center gap-1.5 border-l border-rule py-2 text-center">
                         <span className={`text-[12px] font-semibold uppercase tracking-[0.12em] ${todayCol ? 'text-action' : 'text-muted'}`}>{format(day, 'EEE')}</span>
@@ -331,7 +332,7 @@ export default function HospitalAdminSchedulePage() {
                                 className="rounded-control border p-1.5"
                                 style={{ background: `${color}14`, borderColor: `${color}55`, color }}
                               >
-                                <p className="text-[12px] font-semibold tabular-nums opacity-80">{format(new Date(entry.date), 'h:mm a')}</p>
+                                <p className="text-[12px] font-semibold tabular-nums opacity-80">{formatKigaliTime(appointmentInstant(entry))}</p>
                                 <p className="mt-0.5 truncate text-[12px] font-semibold leading-tight">{patientName || doctorName(entry.doctor)}</p>
                                 <p className="mt-0.5 flex items-center gap-1 text-[12px] opacity-80"><meta.Icon className="h-3 w-3" />{meta.label}</p>
                               </div>
@@ -356,7 +357,7 @@ export default function HospitalAdminSchedulePage() {
                   ))}
                   {monthDays.map((day) => {
                     const entries = entriesForDay(day);
-                    const todayCell = isToday(day);
+                    const todayCell = dayKey(day) === kigaliDayKey();
                     return (
                       <div key={day.toISOString()} className={`h-20 border-b border-r border-rule p-1.5 ${todayCell ? 'bg-wash/40' : ''}`}>
                         <span className={`text-[14px] font-semibold ${todayCell ? 'text-action' : 'text-ink'}`}>{format(day, 'd')}</span>

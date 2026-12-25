@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
+import { useTranslation } from 'react-i18next';
 import api from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { fetchPharmacyLocations } from '@/services/pharmacies';
@@ -12,6 +13,7 @@ import { PharmacyLocation, DEFAULT_CENTER, DEFAULT_ZOOM } from '@/features/map/p
 import { MapSkeleton } from '@/components/map/MapStates';
 import PageHeader from '@/components/shell/PageHeader';
 import { Panel, Skeleton } from '@/components/ui';
+import { appointmentInstant, formatKigaliPart, kigaliDayKey } from '@/lib/time';
 import { doctorDisplayName, formatAppointmentWhen, splitAppointments, unwrapList, type PatientAppointment } from '@/lib/patientAppointments';
 import { fetchAllPages, countLabel } from '@/lib/paging';
 import HelpTourCard from '@/components/help/HelpTourCard';
@@ -58,6 +60,8 @@ const age = (iso?: string) => {
 };
 
 export default function PatientDashboard() {
+  const { t, i18n } = useTranslation();
+  const lang = i18n?.language ?? 'en';
   const { user } = useAuth();
   const router = useRouter();
 
@@ -89,7 +93,7 @@ export default function PatientDashboard() {
       try {
         const res = await api.get('/appointments');
         const list = unwrapList<PatientAppointment>(res.data);
-        if (!cancelled) setNextAppt(splitAppointments(list).upcoming.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())[0] ?? null);
+        if (!cancelled) setNextAppt(splitAppointments(list).upcoming.sort((a, b) => (appointmentInstant(a)?.getTime() ?? 0) - (appointmentInstant(b)?.getTime() ?? 0))[0] ?? null);
       } catch {
         if (!cancelled) setNextAppt(null);
       }
@@ -170,13 +174,13 @@ export default function PatientDashboard() {
             ) : nextAppt ? (
               <Link href="/patient/appointments" className="flex items-center gap-4 p-4">
                 <span className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-control bg-wash text-action-press">
-                  <span className="text-[12px] font-semibold uppercase leading-none tracking-wide">{new Date(nextAppt.date).toLocaleDateString('en-GB', { month: 'short' })}</span>
-                  <span className="font-display text-[22px] leading-none">{new Date(nextAppt.date).getDate()}</span>
+                  <span className="text-[12px] font-semibold uppercase leading-none tracking-wide">{formatKigaliPart(appointmentInstant(nextAppt), lang, 'month-short')}</span>
+                  <span className="font-display text-[22px] leading-none">{Number(kigaliDayKey(appointmentInstant(nextAppt)).slice(8))}</span>
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px] font-semibold text-ink">{doctorDisplayName(nextAppt)}</span>
                   <span className="block truncate text-[14px] tabular-nums text-muted">
-                    {formatAppointmentWhen(nextAppt.date).weekday}, {formatAppointmentWhen(nextAppt.date).time}
+                    {formatAppointmentWhen(nextAppt, lang).weekday}, {formatAppointmentWhen(nextAppt, lang).time} ({t('time.kigali', 'Kigali time')})
                     {nextAppt.hospital?.name ? ` · ${nextAppt.hospital.name}` : ''}
                   </span>
                 </span>

@@ -37,15 +37,16 @@ describe('payload and windows', () => {
     });
   });
   it('uses the server window when valid, the 15/90 default when absent or broken', () => {
-    const date = '2026-12-28T09:00:00.000Z';
-    expect(joinWindow(date, { opensAt: '2026-12-28T08:30:00.000Z', closesAt: '2026-12-28T11:00:00.000Z' })).toEqual({
+    const date = '2026-12-28T11:00:00.000Z'; // stored Kigali wall clock 11:00 = real 09:00Z
+    expect(joinWindow({ date }, { opensAt: '2026-12-28T08:30:00.000Z', closesAt: '2026-12-28T11:00:00.000Z' })).toEqual({
       opensAt: '2026-12-28T08:30:00.000Z', closesAt: '2026-12-28T11:00:00.000Z',
     });
     const dflt = { opensAt: '2026-12-28T08:45:00.000Z', closesAt: '2026-12-28T10:30:00.000Z' };
-    expect(joinWindow(date)).toEqual(dflt);
-    expect(joinWindow(date, null)).toEqual(dflt);
-    expect(joinWindow(date, { opensAt: 'nope', closesAt: 'x' })).toEqual(dflt);
-    expect(joinWindow(date, { opensAt: '2026-12-28T11:00:00.000Z', closesAt: '2026-12-28T08:30:00.000Z' })).toEqual(dflt);
+    expect(joinWindow({ date })).toEqual(dflt);
+    expect(joinWindow({ date: '2030-01-01T00:00:00.000Z', startsAt: '2026-12-28T09:00:00.000Z' })).toEqual(dflt);
+    expect(joinWindow({ date }, null)).toEqual(dflt);
+    expect(joinWindow({ date }, { opensAt: 'nope', closesAt: 'x' })).toEqual(dflt);
+    expect(joinWindow({ date }, { opensAt: '2026-12-28T11:00:00.000Z', closesAt: '2026-12-28T08:30:00.000Z' })).toEqual(dflt);
   });
   it('an online visit stays upcoming until the server closesAt', () => {
     const item = { id: 'o', date: '2026-12-28T09:00:00.000Z', status: 'SCHEDULED', type: 'ONLINE', telemedicine: { opensAt: '2026-12-28T08:00:00.000Z', closesAt: '2026-12-28T12:00:00.000Z' } };
@@ -95,8 +96,11 @@ describe('BookAppointmentDrawer visit type', () => {
     await fill();
     const summary = screen.getByText('Your visit').parentElement as HTMLElement;
     expect(within(summary).getByText('Video visit')).toBeTruthy();
+    expect(summary.textContent).toContain('23:30 (Kigali time)');
+    expect(screen.getByText(/Open times \(30 min\)/).textContent).toContain('Kigali time');
     fireEvent.click(screen.getByRole('button', { name: 'Book appointment' }));
     await screen.findByText('You are booked in');
+    expect(screen.getByText(/23:30 \(Kigali time\)$/)).toBeTruthy();
     expect(mockPost).toHaveBeenCalledWith('/appointments/book', expect.objectContaining({ type: 'ONLINE' }));
     expect(screen.getByText('You will join from Appointments when the room opens, about 15 minutes before.')).toBeTruthy();
     expect(screen.queryByText(/paid in cash at the hospital/)).toBeNull();
@@ -123,7 +127,7 @@ describe('appointment cards', () => {
 import JoinVideoButton from '@/components/patient/JoinVideoButton';
 describe('JoinVideoButton window source', () => {
   afterEach(() => jest.useRealTimers());
-  const date = '2026-12-28T09:00:00.000Z';
+  const date = '2026-12-28T11:00:00.000Z'; // Kigali wall clock 11:00 = real 09:00Z
   it('opens by the server window (earlier than the default)', () => {
     jest.useFakeTimers();
     jest.setSystemTime(new Date('2026-12-28T08:20:00.000Z'));

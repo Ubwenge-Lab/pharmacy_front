@@ -1,5 +1,6 @@
 'use client';
 
+import { appointmentInstant, formatKigaliDate } from '@/lib/time';
 import PageHeader from '@/components/shell/PageHeader';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -74,7 +75,7 @@ export default function HospitalDoctorPatientsPage() {
   const isValidDate = aDate && !isNaN(aDate.getTime());
   const aDateMs = isValidDate ? aDate.getTime() : 0;
   const formattedLastVisit = isValidDate
-  ? aDate.toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' })
+  ? formatKigaliDate(appointmentInstant(a))
   : '—';
 
   if (!existing || (isValidDate && aDateMs > existing.lastVisitMs)) {

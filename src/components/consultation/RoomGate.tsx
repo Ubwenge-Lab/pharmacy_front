@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Clock, ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui';
-import { formatCountdown, formatLocalTime, formatUtcTime, type RoomError } from '@/lib/telemedicine';
+import { formatCountdown, formatLocalTime, type RoomError } from '@/lib/telemedicine';
 
 type Props = {
   error: RoomError;
@@ -59,11 +59,11 @@ export default function RoomGate({ error, backHref, onRetry, retrying }: Props) 
         </p>
         <p className="mt-3 text-[14px] text-ink">
           {t('room.gate.opensAt')}{' '}
-          <time dateTime={error.opensAt} title={formatUtcTime(error.opensAt as string)} tabIndex={0} className="font-semibold underline decoration-brass decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action">
+          <time dateTime={error.opensAt} tabIndex={0} className="font-semibold underline decoration-brass decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action">
             {formatLocalTime(error.opensAt as string, i18n.language)}
           </time>
         </p>
-        <p className="mt-1 text-[12px] text-muted">{t('room.gate.utcNote', { utc: formatUtcTime(error.opensAt as string) })}</p>
+        <p className="mt-1 text-[12px] text-muted">{t('room.gate.utcNote')}</p>
         <p className="mt-3 text-[14px] text-muted" aria-live="polite">{left <= 0 ? t('room.gate.opening') : t('room.gate.autoOpen')}</p>
         {back}
       </>

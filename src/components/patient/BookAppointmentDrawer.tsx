@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { kigaliDayKey } from '@/lib/time';
 import api from '@/lib/api';
 import { VideoCameraIcon, UserIcon } from '@heroicons/react/24/outline';
 import { notifySuccess } from '@/lib/notify';
@@ -10,7 +11,6 @@ import {
   bookedWhen,
   bookingStep,
   buildPatientBookingPayload,
-  dayValue,
   nextDays,
   openSlots,
   validatePatientBooking,
@@ -50,14 +50,15 @@ export default function BookAppointmentDrawer({
   onClose: () => void;
   onBooked: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = i18n?.language ?? 'en';
   const [visitType, setVisitType] = useState<VisitType>('IN_PERSON');
   const [booked, setBooked] = useState<{ doctor: string; hospital: string; when: string; type: VisitType } | null>(null);
   const [hospitals, setHospitals] = useState<HospitalOption[]>([]);
   const [hospitalId, setHospitalId] = useState('');
   const [doctors, setDoctors] = useState<DoctorOption[]>([]);
   const [doctorId, setDoctorId] = useState('');
-  const [date, setDate] = useState(dayValue(new Date()));
+  const [date, setDate] = useState(kigaliDayKey());
   const [slots, setSlots] = useState<string[]>([]);
   const [slot, setSlot] = useState('');
   const [reason, setReason] = useState('');
@@ -68,7 +69,7 @@ export default function BookAppointmentDrawer({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const days = useMemo(() => nextDays(14), []);
+  const days = useMemo(() => nextDays(14, new Date(), lang), [lang]);
 
   useEffect(() => {
     if (!open) return;
@@ -107,7 +108,7 @@ export default function BookAppointmentDrawer({
     setHospitalId('');
     setDoctors([]);
     setDoctorId('');
-    setDate(dayValue(new Date()));
+    setDate(kigaliDayKey());
     setSlots([]);
     setSlot('');
     setReason('');
@@ -165,7 +166,7 @@ export default function BookAppointmentDrawer({
       setBooked({
         doctor: doctors.find((d) => d.id === doctorId)?.name ?? '',
         hospital: hospitals.find((h) => h.id === hospitalId)?.name ?? '',
-        when: bookedWhen(date, slot),
+        when: `${bookedWhen(date, slot, lang)} (${t('time.kigali', 'Kigali time')})`,
         type: visitType,
       });
       onBooked();
@@ -330,7 +331,7 @@ export default function BookAppointmentDrawer({
         </div>
 
         <div>
-          <p className="mb-1.5 text-[14px] font-semibold text-ink">Open times (30 min)</p>
+          <p className="mb-1.5 text-[14px] font-semibold text-ink">Open times (30 min) <span className="font-normal text-muted">{'\u00b7'} {t('time.kigali', 'Kigali time')}</span></p>
           {!doctorId ? (
             <p className="text-[14px] text-muted">Choose a doctor to see their open times.</p>
           ) : loadingSlots ? (
@@ -373,7 +374,7 @@ export default function BookAppointmentDrawer({
             <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('booking.summaryTitle', 'Your visit')}</p>
             <p className="mt-0.5 font-semibold text-ink">
               {visitType === 'ONLINE' ? t('booking.videoVisit', 'Video visit') : t('booking.inPerson', 'In person')}
-              <span className="font-normal text-muted"> {'\u00b7'} {bookedWhen(date, slot)}</span>
+              <span className="font-normal text-muted"> {'\u00b7'} {bookedWhen(date, slot, lang)} ({t('time.kigali', 'Kigali time')})</span>
             </p>
             <p className="text-muted">{doctors.find((d) => d.id === doctorId)?.name} {'\u00b7'} {hospitals.find((h) => h.id === hospitalId)?.name}</p>
             {visitType === 'ONLINE' && <p className="mt-1 text-muted">{t('booking.onlineNote', 'You will join from Appointments when the room opens, about 15 minutes before.')}</p>}

@@ -2,6 +2,7 @@
 
 'use client';
 
+import { formatKigaliTime } from '@/lib/time';
 import { useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
@@ -78,9 +79,7 @@ export default function NurseDashboardPage() {
             : vital.temperature
               ? `${vital.temperature}°C`
               : 'Reading recorded',
-        meta: vital.recordedAt
-          ? new Date(vital.recordedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-          : '—',
+        meta: vital.recordedAt ? formatKigaliTime(vital.recordedAt) || '—' : '—',
       })),
     [vitals],
   );
@@ -165,7 +164,7 @@ export default function NurseDashboardPage() {
             label="Next observation"
             right="—"
             title={vitals[0] ? [vitals[0].patient?.firstName, vitals[0].patient?.lastName].filter(Boolean).join(' ') || 'Patient' : ''}
-            sub={vitals[0]?.recordedAt ? `Last taken ${new Date(vitals[0].recordedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : ''}
+            sub={vitals[0]?.recordedAt ? `Last taken ${formatKigaliTime(vitals[0].recordedAt)} (Kigali time)` : ''}
             cells={[
               { label: 'Admitted', value: String(dash.activeAdmissions ?? 0) },
               { label: 'Vitals', value: String(dash.vitalsRecordedToday ?? 0) },

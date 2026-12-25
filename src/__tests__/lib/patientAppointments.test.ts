@@ -53,13 +53,13 @@ describe('patientAppointments', () => {
   });
 
   it('drops slots that have already started today', () => {
-    const local = new Date(2026, 11, 18, 10, 15);
-    expect(openSlots('2026-12-18', ['09:00', '10:00', '10:30', '11:00'], local)).toEqual(['10:30', '11:00']);
-    expect(openSlots('2026-12-19', ['09:00'], local)).toEqual(['09:00']);
+    const kigali1015 = new Date('2026-12-18T08:15:00.000Z'); // 10:15 in Kigali, whatever the machine's zone
+    expect(openSlots('2026-12-18', ['09:00', '10:00', '10:30', '11:00'], kigali1015)).toEqual(['10:30', '11:00']);
+    expect(openSlots('2026-12-19', ['09:00'], kigali1015)).toEqual(['09:00']);
   });
 
-  it('builds fourteen day chips from today with local calendar values', () => {
-    const days = nextDays(14, new Date(2026, 11, 18, 15, 30));
+  it('builds fourteen day chips from the Kigali day', () => {
+    const days = nextDays(14, new Date('2026-12-18T13:30:00.000Z'));
     expect(days).toHaveLength(14);
     expect(days[0].value).toBe('2026-12-18');
     expect(days[13].value).toBe('2026-12-31');

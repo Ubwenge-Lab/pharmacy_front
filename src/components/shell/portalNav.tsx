@@ -274,7 +274,6 @@ export function useSuperAdminNav(): SidebarNav {
         { href: '/super-admin/analytics', label: t('superAdmin.analytics'), icon: ChartBarIcon },
         { href: '/super-admin/map', label: t('superAdmin.pharmacyMap'), icon: MapPinIcon },
         { href: '/super-admin/verification', label: t('verification.queueNav', 'Verification queue'), icon: DocumentCheckIcon },
-        { href: '/super-admin/audit', label: t('superAdmin.audit.title'), icon: ShieldCheckIcon },
       ],
     },
     {
@@ -312,7 +311,7 @@ export function useSystemAdminNav(): SidebarNav {
     {
       title: 'Platform',
       items: [
-        { href: '/system-admin/audit-logs', label: 'Audit logs', icon: ShieldCheckIcon },
+        { href: '/system-admin/audit-logs', label: t('sysAdmin.nav.audit', 'Audit logs'), icon: ShieldCheckIcon },
         { href: '/system-admin/users', label: 'User management', icon: UsersIcon },
       ],
     },

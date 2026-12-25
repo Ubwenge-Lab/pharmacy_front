@@ -17,6 +17,7 @@ import {
 } from '@/components/ui';
 import DataTable, { type Column } from '@/components/table/DataTable';
 import PageHeader from '@/components/shell/PageHeader';
+import DocumentCompleteness from './DocumentCompleteness';
 import {
   MagnifyingGlassIcon,
   BuildingStorefrontIcon,
@@ -38,6 +39,8 @@ export interface Pharmacy {
   pharmacyLicense?: string;
   businessRegistration?: string;
   rejectionReason?: string;
+  /** Only on GET /super-admin/pharmacies/pending (back-end #250); absent elsewhere. */
+  documentCompleteness?: unknown;
   user?: { email?: string };
 }
 
@@ -198,6 +201,7 @@ export function PharmaciesScreen({
           {p.status === 'REJECTED' && p.rejectionReason && (
             <p className="mt-1 max-w-[18ch] truncate text-[12px] text-muted" title={p.rejectionReason}>{p.rejectionReason}</p>
           )}
+          {p.status === 'PENDING' && <DocumentCompleteness value={p.documentCompleteness} subjectType="PHARMACY" subjectId={p.id} />}
         </>
       ),
     },

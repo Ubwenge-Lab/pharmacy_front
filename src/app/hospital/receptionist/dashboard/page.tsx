@@ -20,6 +20,8 @@ import {
   type WorkRow,
 } from '@/components/dashboard/DashKit';
 import HelpTourCard from '@/components/help/HelpTourCard';
+import { useTranslation } from 'react-i18next';
+import { statusLabel, visitTypeLabel } from '@/lib/statusLabels';
 
 /**
  * The front desk's home.
@@ -60,6 +62,7 @@ const timeOf = (iso?: string) => formatKigaliTime(appointmentInstant({ scheduled
 const kigaliDayOf = (iso?: string) => kigaliDayKey(appointmentInstant({ scheduledAt: iso }));
 
 export default function ReceptionistDashboardPage() {
+  const { t } = useTranslation();
   const hospitalId = useHospitalId();
 
   const load = useCallback(async (signal: AbortSignal) => {
@@ -92,11 +95,11 @@ export default function ReceptionistDashboardPage() {
 
   const rows: WorkRow[] = today.slice(0, 8).map((appointment) => ({
     ref: timeOf(appointment.scheduledAt),
-    title: appointment.patientName ?? 'Patient',
-    sub: `${appointment.doctorName ?? 'Doctor'}${appointment.specialty ? ` · ${appointment.specialty}` : ''}`,
+    title: appointment.patientName ?? t('hosB.patient', 'Patient'),
+    sub: `${appointment.doctorName ?? t('hosB.doctor', 'Doctor')}${appointment.specialty ? ` · ${appointment.specialty}` : ''}`,
     meta: appointment.reason ?? '—',
     state: {
-      text: human(appointment.status ?? 'SCHEDULED'),
+      text: statusLabel(t, appointment.status ?? 'SCHEDULED'),
       tone: ['SCHEDULED', 'CONFIRMED'].includes(appointment.status ?? '') ? 'ok' : 'wt',
     },
     highlight: appointment === today[0],
@@ -107,10 +110,10 @@ export default function ReceptionistDashboardPage() {
   if (error) {
     return (
       <div className="rounded-tile border border-rule bg-tile p-6">
-        <p className="text-[14px] font-semibold text-ink">The front desk view did not load.</p>
+        <p className="text-[14px] font-semibold text-ink">{t('hosB.theFrontDeskViewDid', 'The front desk view did not load.')}</p>
         <p className="mt-1 text-[14px] text-muted">{error}</p>
         <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action">
-          Try again
+          {t('hosB.tryAgain', 'Try again')}
         </button>
       </div>
     );
@@ -131,81 +134,81 @@ export default function ReceptionistDashboardPage() {
 
   return (
     <DashShell>
-      <DashHeader title="Front desk" scope="Today" action="Check in" href="/hospital/receptionist/checkingQueue" />
+      <DashHeader title={t('hosB.frontDesk', 'Front desk')} scope={t('hosB.scopeToday', 'Today')} action={t('hosB.checkInBtn', 'Check in')} href="/hospital/receptionist/checkingQueue" />
       <HelpTourCard role="hospital" />
 
       <DashGrid>
         <Greeting
-          eyebrow="Front desk · today"
+          eyebrow={t('hosB.frontDeskToday', 'Front desk · today')}
           title={
             <>
-              {today.length} {today.length === 1 ? 'appointment' : 'appointments'} booked today.
+              {t(today.length === 1 ? 'hosB.bookedTodayOne' : 'hosB.bookedTodayCount', { defaultValue: today.length === 1 ? '{{count}} appointment booked today.' : '{{count}} appointments booked today.', count: today.length })}
             </>
           }
           sentence={
             next
-              ? `Next in is ${next.patientName ?? 'a patient'} at ${timeOf(next.scheduledAt)}.`
-              : 'Nothing else is booked for today.'
+              ? t('hosB.nextInIs', { defaultValue: 'Next in is {{p}} at {{t}}.', p: next.patientName ?? 'a patient', t: timeOf(next.scheduledAt) })
+              : t('hosB.nothingElseIsBookedFor', 'Nothing else is booked for today.')
           }
           chips={[
-            { text: `${today.length} today` },
-            { text: `${checkins} check-ins this week`, tone: 'wt' },
-            { text: `${newPatients} new patients`, tone: 'wt' },
+            { text: t('hosB.nToday', { defaultValue: '{{n}} today', n: today.length }) },
+            { text: t('hosB.nCheckinsWeek', { defaultValue: '{{n}} check-ins this week', n: checkins }), tone: 'wt' },
+            { text: t('hosB.nNewPatients', { defaultValue: '{{n}} new patients', n: newPatients }), tone: 'wt' },
           ]}
         />
 
         <Hero
-          label="Today's list"
-          badge={`${appointments.length} booked`}
+          label={t('hosB.todaySList', 'Today\'s list')}
+          badge={t('hosB.nBooked', { defaultValue: '{{n}} booked', n: appointments.length })}
           value={String(today.length)}
-          caption="appointments scheduled today"
+          caption={t('hosB.appointmentsScheduledToday', 'appointments scheduled today')}
           metrics={[
-            { label: 'Check-ins', value: String(checkins) },
-            { label: 'New patients', value: String(newPatients) },
-            { label: 'Week', value: '7d' },
+            { label: t('hosB.checkIns', 'Check-ins'), value: String(checkins) },
+            { label: t('hosB.newPatients', 'New patients'), value: String(newPatients) },
+            { label: t('hosB.week', 'Week'), value: '7d' },
           ]}
         />
 
         <WorkList
-          title="Today's appointments"
-          meta={`${today.length} booked`}
-          action="Full list"
+          title={t('hosB.todaySAppointments', 'Today\'s appointments')}
+          meta={t('hosB.nBooked', { defaultValue: '{{n}} booked', n: today.length })}
+          action={t('hosB.fullList', 'Full list')}
           href="/hospital/receptionist/appointment-list"
           columns={['Time', 'Patient', 'Reason', 'State']}
           rows={rows}
-          emptyTitle="Nothing booked for today."
-          emptyBody="Appointments booked for today appear here; tomorrow's are on the appointment list."
+          emptyTitle={t('hosB.nothingBookedForToday', 'Nothing booked for today.')}
+          emptyBody={t('hosB.appointmentsBookedForTodayAppear', 'Appointments booked for today appear here; tomorrow\'s are on the appointment list.')}
           right
         />
 
         <RightColumn>
           <DarkCard
-            label="Next in"
+            label={t('hosB.nextIn', 'Next in')}
             right={next ? timeOf(next.scheduledAt) : '—'}
             title={next?.patientName ?? ''}
-            sub={next ? `${next.doctorName ?? 'Doctor'}${next.specialty ? ` · ${next.specialty}` : ''}` : ''}
+            sub={next ? `${next.doctorName ?? t('hosB.doctor', 'Doctor')}${next.specialty ? ` · ${next.specialty}` : ''}` : ''}
             cells={[
-              { label: 'Time', value: next ? timeOf(next.scheduledAt) : '—' },
-              { label: 'Reason', value: next?.reason ?? '—' },
-              { label: 'State', value: human(next?.status ?? '—') },
+              { label: t('hosB.time', 'Time'), value: next ? timeOf(next.scheduledAt) : '—' },
+              { label: t('hosB.reason', 'Reason'), value: next?.reason ?? '—' },
+              { label: t('hosB.state', 'State'), value: next?.status ? statusLabel(t, next.status) : '—' },
             ]}
-            cta="Check in"
+            cta={t('hosB.checkInBtn', 'Check in')}
             href="/hospital/receptionist/checkingQueue"
-            empty="No one else is waiting to be checked in today."
+            empty={t('hosB.noOneToCheckIn', 'No one else is waiting to be checked in today.')}
           />
 
           <SplitCard
-            label="This week"
-            meta={`${checkins + newPatients} events`}
+            label={t('hosB.thisWeek', 'This week')}
+            meta={t('hosB.nEvents', { defaultValue: '{{n}} events', n: checkins + newPatients })}
             segments={[
               { width: checkins + newPatients ? Math.round((checkins / (checkins + newPatients)) * 100) : 0, color: 'var(--color-action)' },
               { width: checkins + newPatients ? Math.round((newPatients / (checkins + newPatients)) * 100) : 0, color: '#C9B37E' },
             ]}
             legend={[
-              { label: 'check-ins', value: String(checkins) },
-              { label: 'new patients', value: String(newPatients) },
+              { label: t('hosB.checkinsLower', 'check-ins'), value: String(checkins) },
+              { label: t('hosB.newPatients2', 'new patients'), value: String(newPatients) },
             ]}
-            footnote="Both counts cover the last seven days, not today alone."
+            footnote={t('hosB.footSevenDays', 'Both counts cover the last seven days, not today alone.')}
           />
         </RightColumn>
       </DashGrid>

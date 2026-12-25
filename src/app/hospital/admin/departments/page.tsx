@@ -7,11 +7,13 @@ import PageHeader from '@/components/shell/PageHeader';
 import DataTable, { type Column } from '@/components/table/DataTable';
 import { Pill, btnGhost, btnPrimary, field, label, ListFooter } from '@/components/hospital/portalKit';
 import AddDepartmentDrawer from '@/components/hospital/AddDepartmentDrawer';
+import { useTranslation } from 'react-i18next';
 
 interface Employee { name: string; department: string; phone: string; available: boolean; }
 interface Department { id: string; name: string; doctorCount: number; nurseCount: number; status: string; head: string | null; }
 
 export default function HospitalAdminDepartmentsPage() {
+  const { t } = useTranslation();
   const hospitalId = useHospitalId();
 
   const [search, setSearch] = useState('');
@@ -35,8 +37,8 @@ export default function HospitalAdminDepartmentsPage() {
         setEmployees(doctors.map((doc) => ({
           name: doc.user?.hospitalStaff
             ? `${doc.user.hospitalStaff.firstName} ${doc.user.hospitalStaff.lastName}`.trim()
-            : (doc.user?.email ?? 'Unknown'),
-          department: doc.specialization ?? 'General',
+            : (doc.user?.email ?? t('hosA.unknown', 'Unknown')),
+          department: doc.specialization ?? t('hosA.general', 'General'),
           phone: doc.user?.hospitalStaff?.phone ?? '',
           available: !!doc.isAvailable,
         })));
@@ -61,10 +63,10 @@ export default function HospitalAdminDepartmentsPage() {
   });
 
   const columns: Column<Employee>[] = [
-    { key: 'name', header: 'Name', sortValue: (e) => e.name, cell: (e) => <span className="block truncate text-[14px] font-semibold text-ink">{e.name}</span> },
-    { key: 'department', header: 'Department', sortValue: (e) => e.department, cell: (e) => <span className="text-muted">{e.department}</span> },
-    { key: 'phone', header: 'Phone', cell: (e) => <span className="tabular-nums text-muted">{e.phone || 'Not recorded'}</span> },
-    { key: 'availability', header: 'Availability', width: '120px', sortValue: (e) => (e.available ? 1 : 0), cell: (e) => <Pill tone={e.available ? 'action' : 'muted'}>{e.available ? 'Available' : 'Unavailable'}</Pill> },
+    { key: 'name', header: t('hosA.name', 'Name'), sortValue: (e) => e.name, cell: (e) => <span className="block truncate text-[14px] font-semibold text-ink">{e.name}</span> },
+    { key: 'department', header: t('hosA.department', 'Department'), sortValue: (e) => e.department, cell: (e) => <span className="text-muted">{e.department}</span> },
+    { key: 'phone', header: t('hosA.phone', 'Phone'), cell: (e) => <span className="tabular-nums text-muted">{e.phone || t('hosA.notRecorded', 'Not recorded')}</span> },
+    { key: 'availability', header: t('hosA.availability', 'Availability'), width: '120px', sortValue: (e) => (e.available ? 1 : 0), cell: (e) => <Pill tone={e.available ? 'action' : 'muted'}>{e.available ? t('hosA.available', 'Available') : t('hosA.unavailable', 'Unavailable')}</Pill> },
   ];
 
   const availableCount = employees.filter((e) => e.available).length;
@@ -72,25 +74,25 @@ export default function HospitalAdminDepartmentsPage() {
   const deptColumns: Column<Department>[] = [
     {
       key: 'name',
-      header: 'Department',
+      header: t('hosA.department', 'Department'),
       sortValue: (d) => d.name,
       cell: (d) => (
         <span className="block min-w-0">
           <span className="block truncate text-[14px] font-semibold text-ink">{d.name}</span>
-          <span className="block truncate text-[12px] text-muted">{d.head ? `Head: ${d.head}` : 'No head assigned'}</span>
+          <span className="block truncate text-[12px] text-muted">{d.head ? t('hosA.headHead', { defaultValue: 'Head: {{head}}', head: d.head }) : t('hosA.noHeadAssigned', 'No head assigned')}</span>
         </span>
       ),
     },
-    { key: 'doctors', header: 'Doctors', numeric: true, width: '90px', sortValue: (d) => d.doctorCount, cell: (d) => <span className="tabular-nums text-ink">{d.doctorCount}</span> },
-    { key: 'nurses', header: 'Nurses', numeric: true, width: '90px', sortValue: (d) => d.nurseCount, cell: (d) => <span className="tabular-nums text-ink">{d.nurseCount}</span> },
+    { key: 'doctors', header: t('hosA.doctors', 'Doctors'), numeric: true, width: '90px', sortValue: (d) => d.doctorCount, cell: (d) => <span className="tabular-nums text-ink">{d.doctorCount}</span> },
+    { key: 'nurses', header: t('hosA.nurses', 'Nurses'), numeric: true, width: '90px', sortValue: (d) => d.nurseCount, cell: (d) => <span className="tabular-nums text-ink">{d.nurseCount}</span> },
     {
       key: 'status',
-      header: 'Status',
+      header: t('hosA.status', 'Status'),
       width: '110px',
       sortValue: (d) => d.status,
       cell: (d) => (
         <Pill tone={d.status === 'ACTIVE' ? 'action' : 'muted'}>
-          {d.status === 'ACTIVE' ? 'Active' : 'Inactive'}
+          {d.status === 'ACTIVE' ? t('hosA.active', 'Active') : t('hosA.inactive', 'Inactive')}
         </Pill>
       ),
     },
@@ -99,29 +101,29 @@ export default function HospitalAdminDepartmentsPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-3">
       <PageHeader
-        eyebrow="Hospital admin - departments"
-        title="Departments"
-        lede="Doctors grouped by department, with who is available now."
-        actions={<button onClick={() => setAddOpen(true)} className={btnPrimary}>+ Add department</button>}
+        eyebrow={t('hosA.hospitalAdminDepartments', 'Hospital admin - departments')}
+        title={t('hosA.departments', 'Departments')}
+        lede={t('hosA.doctorsGroupedByDepartmentWith', 'Doctors grouped by department, with who is available now.')}
+        actions={<button onClick={() => setAddOpen(true)} className={btnPrimary}>{t('hosA.addDepartment', '+ Add department')}</button>}
         facts={[
-          { label: 'Departments', value: loading ? '-' : String(departments.length) },
-          { label: 'Doctors', value: loading ? '-' : String(employees.length) },
-          { label: 'Available', value: loading ? '-' : String(availableCount) },
-          { label: 'Unavailable', value: loading ? '-' : String(employees.length - availableCount) },
+          { label: t('hosA.departments', 'Departments'), value: loading ? '-' : String(departments.length) },
+          { label: t('hosA.doctors', 'Doctors'), value: loading ? '-' : String(employees.length) },
+          { label: t('hosA.available', 'Available'), value: loading ? '-' : String(availableCount) },
+          { label: t('hosA.unavailable', 'Unavailable'), value: loading ? '-' : String(employees.length - availableCount) },
         ]}
       />
 
       {error && (
         <div role="alert" className="flex items-center justify-between gap-3 rounded-tile border border-rule bg-tile px-4 py-3 text-[14px] text-ink">
-          Departments did not load.
-          <button onClick={load} className={btnGhost}>Try again</button>
+          {t('hosA.departmentsDidNotLoad', 'Departments did not load.')}
+          <button onClick={load} className={btnGhost}>{t('hosA.tryAgain', 'Try again')}</button>
         </div>
       )}
 
       <div className="overflow-hidden rounded-tile border border-rule bg-tile">
         <div className="flex items-center justify-between border-b border-rule px-4 py-2">
-          <h2 className="font-display text-[15px] leading-tight tracking-[-0.01em] text-ink">Departments</h2>
-          <span className="text-[12px] tabular-nums text-muted">{departments.length} listed</span>
+          <h2 className="font-display text-[15px] leading-tight tracking-[-0.01em] text-ink">{t('hosA.departments', 'Departments')}</h2>
+          <span className="text-[12px] tabular-nums text-muted">{t('hosA.lengthListed', { defaultValue: '{{length}} listed', length: departments.length })}</span>
         </div>
         <div className="overflow-x-auto">
           <DataTable
@@ -129,8 +131,8 @@ export default function HospitalAdminDepartmentsPage() {
             rows={departments}
             rowKey={(d) => d.id}
             loading={loading}
-            emptyTitle="No departments yet."
-            emptyBody="Add the first one with the button above. A doctor's specialization also shows up here once the doctor is added under Staff."
+            emptyTitle={t('hosA.noDepartmentsYet', 'No departments yet.')}
+            emptyBody={t('hosA.addTheFirstOneWith', 'Add the first one with the button above. A doctor\'s specialization also shows up here once the doctor is added under Staff.')}
             footer={<ListFooter noun="departments" shown={departments.length} total={departments.length} />}
           />
         </div>
@@ -138,26 +140,26 @@ export default function HospitalAdminDepartmentsPage() {
 
       <div className="overflow-hidden rounded-tile border border-rule bg-tile">
         <div className="flex items-center justify-between border-b border-rule px-4 py-2">
-          <h2 className="font-display text-[15px] leading-tight tracking-[-0.01em] text-ink">Doctors by department</h2>
-          <span className="text-[12px] tabular-nums text-muted">{employees.length} doctors</span>
+          <h2 className="font-display text-[15px] leading-tight tracking-[-0.01em] text-ink">{t('hosA.doctorsByDepartment', 'Doctors by department')}</h2>
+          <span className="text-[12px] tabular-nums text-muted">{t('hosA.lengthDoctors', { defaultValue: '{{length}} doctors', length: employees.length })}</span>
         </div>
         <div className="grid grid-cols-1 gap-3 border-b border-rule p-4 sm:grid-cols-3">
           <div>
-            <label htmlFor="dept-search" className={label}>Search</label>
-            <input id="dept-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Doctor name" className={field} />
+            <label htmlFor="dept-search" className={label}>{t('hosA.search', 'Search')}</label>
+            <input id="dept-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('hosA.doctorName', 'Doctor name')} className={field} />
           </div>
           <div>
-            <label htmlFor="dept-select" className={label}>Department</label>
+            <label htmlFor="dept-select" className={label}>{t('hosA.department', 'Department')}</label>
             <select id="dept-select" value={dept} onChange={(e) => setDept(e.target.value)} className={field}>
               {departmentNames.map((d) => <option key={d} value={d}>{d}</option>)}
             </select>
           </div>
           <div>
-            <label htmlFor="dept-avail" className={label}>Availability</label>
+            <label htmlFor="dept-avail" className={label}>{t('hosA.availability', 'Availability')}</label>
             <select id="dept-avail" value={availability} onChange={(e) => setAvailability(e.target.value)} className={field}>
-              <option value="All">All</option>
-              <option value="Available">Available</option>
-              <option value="Unavailable">Unavailable</option>
+              <option value="All">{t('hosA.all', 'All')}</option>
+              <option value="Available">{t('hosA.available', 'Available')}</option>
+              <option value="Unavailable">{t('hosA.unavailable', 'Unavailable')}</option>
             </select>
           </div>
         </div>
@@ -167,8 +169,8 @@ export default function HospitalAdminDepartmentsPage() {
             rows={filtered}
             rowKey={(e) => `${e.name}-${e.department}-${e.phone}`}
             loading={loading}
-            emptyTitle="No doctors recorded for this hospital."
-            emptyBody="Doctors appear here once they are added under Staff."
+            emptyTitle={t('hosA.noDoctorsRecordedForThis', 'No doctors recorded for this hospital.')}
+            emptyBody={t('hosA.doctorsAppearHereOnceThey', 'Doctors appear here once they are added under Staff.')}
             footer={<ListFooter noun="doctors" shown={filtered.length} total={employees.length} />}
           />
         </div>

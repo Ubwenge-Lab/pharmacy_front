@@ -67,7 +67,7 @@ export default function PatientFinder({
           </p>
         </div>
         <button onClick={() => { onClear(); setQuery(''); setMissed(false); setUnlinked(false); }} className="min-h-[44px] shrink-0 text-[12px] font-semibold text-action hover:underline sm:min-h-0">
-          Change
+          {t('hosA.change', 'Change')}
         </button>
       </div>
     );
@@ -75,7 +75,7 @@ export default function PatientFinder({
 
   return (
     <div>
-      <label htmlFor="patient-finder" className={label}>National ID or phone number</label>
+      <label htmlFor="patient-finder" className={label}>{t('hosA.nationalIdOrPhoneNumber', 'National ID or phone number')}</label>
       <div className="flex gap-2">
         <input
           id="patient-finder"
@@ -86,12 +86,12 @@ export default function PatientFinder({
           className={field}
         />
         <button onClick={search} disabled={searching || !query.trim()} className={`${btnPrimary} mt-1 shrink-0`}>
-          {searching ? 'Searching...' : 'Find'}
+          {searching ? t('hosA.searching', 'Searching...') : t('hosA.find', 'Find')}
         </button>
       </div>
       {missed && (
         <p role="status" className="mt-2 text-[12px] text-muted">
-          No patient matches that identifier. Patients create their own record in the patient app; once they have, search again.
+          {t('hosA.noPatientMatchesThatIdentifier', 'No patient matches that identifier. Patients create their own record in the patient app; once they have, search again.')}
         </p>
       )}
       {unlinked && (

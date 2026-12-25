@@ -128,7 +128,7 @@ export default function InvoiceTable({ invoices, onExport, loading, error, isEnd
                 <td colSpan={7} className="px-5 py-10 text-center">
                   <div className="text-alert font-medium flex flex-col items-center justify-center gap-2">
                     <ExclamationTriangleIcon className="w-8 h-8 text-alert" />
-                    <span>{t('errors.failedToLoadOrders') || 'Failed to load invoices. Please check connection.'}</span>
+                    <span>{t('errors.failedToLoadOrders') || t('hosA.failedToLoadInvoicesPlease', 'Failed to load invoices. Please check connection.')}</span>
                   </div>
                 </td>
               </tr>

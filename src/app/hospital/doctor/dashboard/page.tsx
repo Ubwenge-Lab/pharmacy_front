@@ -7,6 +7,7 @@ import { appointmentInstant, kigaliDayKey } from '@/lib/time';
 import { fetchAllPages } from '@/lib/paging';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { statusLabel, visitTypeLabel } from '@/lib/statusLabels';
 import Link from 'next/link';
 import { ArrowRightIcon, CalendarIcon, CheckCircleIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { api } from '@/lib/api';
@@ -124,7 +125,7 @@ export default function HospitalDoctorDashboardPage() {
 
   // ── Derived ───────────────────────────────────────────────────────────────
 
-  const displayName = (doctorName || '').replace(/[\d\s]+$/, '').trim() || 'Doctor';
+  const displayName = (doctorName || '').replace(/[\d\s]+$/, '').trim() || t('hosB.doctor', 'Doctor');
   const unread = notifications.filter((n) => !n.isRead).length;
 
   const counts = useMemo(() => {
@@ -238,8 +239,8 @@ export default function HospitalDoctorDashboardPage() {
           </div>
 
           <div className="mt-4 grid grid-cols-3 gap-2 border-t border-rule pt-3">
-            <Metric label={t('hospital.seen', 'Seen')} value={counts.completed} />
-            <Metric label={t('hospital.waiting', 'Waiting')} value={counts.waiting} />
+            <Metric label={t('hospital.seenLabel', 'Seen')} value={counts.completed} />
+            <Metric label={t('hospital.waitingLabel', 'Waiting')} value={counts.waiting} />
             <Metric label={t('hospital.cancelled', 'Cancelled')} value={counts.cancelled} />
           </div>
         </section>
@@ -302,7 +303,7 @@ export default function HospitalDoctorDashboardPage() {
                       <Td muted>{timeOf(a)}</Td>
                       <Td right>
                         <span className={`inline-block rounded-full px-2 py-0.5 text-[12px] font-semibold ${STATE_PILL[a.status] ?? 'bg-canvas text-muted'}`}>
-                          {human(a.status)}
+                          {statusLabel(t, a.status)}
                         </span>
                       </Td>
                     </tr>
@@ -336,7 +337,7 @@ export default function HospitalDoctorDashboardPage() {
 
                 <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/15 pt-3">
                   <Cell label={t('hospital.ref', 'Ref')} value={`#${nextUp.id.slice(-4).toUpperCase()}`} />
-                  <Cell label={t('hospital.state', 'State')} value={human(nextUp.status)} />
+                  <Cell label={t('hospital.state', 'State')} value={statusLabel(t, nextUp.status)} />
                   <Cell label={t('hospital.date', 'Date')} value={dateOf(nextUp)} />
                 </div>
 

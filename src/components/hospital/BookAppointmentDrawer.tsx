@@ -10,6 +10,7 @@ import {
 import { Drawer } from '@/components/ui';
 import PatientFinder from './PatientFinder';
 import { btnGhost, btnPrimary, field, label } from './portalKit';
+import { useTranslation } from 'react-i18next';
 
 interface DoctorOption { id: string; name: string; specialization: string }
 
@@ -21,6 +22,7 @@ const today = () => {
 
 /** Receptionist books an appointment for a patient, on a slot the doctor really has. */
 export default function BookAppointmentDrawer({ open, onClose, onBooked }: { open: boolean; onClose: () => void; onBooked: () => void }) {
+  const { t } = useTranslation();
   const hospitalId = useHospitalId();
   const [patient, setPatient] = useState<FoundPatient | null>(null);
   const [doctors, setDoctors] = useState<DoctorOption[]>([]);
@@ -88,13 +90,13 @@ export default function BookAppointmentDrawer({ open, onClose, onBooked }: { ope
     <Drawer
       open={open}
       onClose={close}
-      title="Book an appointment"
-      subtitle="Patient, doctor, then one of the doctor's open slots."
+      title={t('hosA.bookAnAppointment', 'Book an appointment')}
+      subtitle={t('hosA.patientDoctorThenOneOf', 'Patient, doctor, then one of the doctor\'s open slots.')}
       footer={
         <div className="flex gap-2">
-          <button onClick={close} className={`${btnGhost} flex-1`}>Cancel</button>
+          <button onClick={close} className={`${btnGhost} flex-1`}>{t('hosA.cancel', 'Cancel')}</button>
           <button onClick={book} disabled={saving || !patient || !slot || !reason.trim()} className={`${btnPrimary} flex-1`}>
-            {saving ? 'Booking...' : 'Book appointment'}
+            {saving ? t('hosA.booking', 'Booking...') : t('hosA.bookAppointment', 'Book appointment')}
           </button>
         </div>
       }
@@ -103,26 +105,26 @@ export default function BookAppointmentDrawer({ open, onClose, onBooked }: { ope
         <PatientFinder selected={patient} onSelect={setPatient} onClear={() => setPatient(null)} />
 
         <div>
-          <label htmlFor="bk-doc" className={label}>Doctor</label>
+          <label htmlFor="bk-doc" className={label}>{t('hosA.doctor', 'Doctor')}</label>
           <select id="bk-doc" value={doctorId} onChange={(e) => setDoctorId(e.target.value)} className={field}>
-            <option value="">Choose a doctor</option>
+            <option value="">{t('hosA.chooseADoctor', 'Choose a doctor')}</option>
             {doctors.map((d) => <option key={d.id} value={d.id}>{d.name}{d.specialization ? ` - ${d.specialization}` : ''}</option>)}
           </select>
         </div>
 
         <div>
-          <label htmlFor="bk-date" className={label}>Date</label>
+          <label htmlFor="bk-date" className={label}>{t('hosA.date', 'Date')}</label>
           <input id="bk-date" type="date" min={today()} value={date} onChange={(e) => setDate(e.target.value)} className={field} />
         </div>
 
         <div>
-          <p className={label}>Open slots (30 min)</p>
+          <p className={label}>{t('hosA.openSlots30Min', 'Open slots (30 min)')}</p>
           {!doctorId ? (
-            <p className="mt-1 text-[12px] text-muted">Choose a doctor to see their slots.</p>
+            <p className="mt-1 text-[12px] text-muted">{t('hosA.chooseADoctorToSee', 'Choose a doctor to see their slots.')}</p>
           ) : slotsLoading ? (
-            <p className="mt-1 text-[12px] text-muted">Loading slots...</p>
+            <p className="mt-1 text-[12px] text-muted">{t('hosA.loadingSlots', 'Loading slots...')}</p>
           ) : visibleSlots.length === 0 ? (
-            <p className="mt-1 text-[12px] text-muted">No open slots that day. Try another date.</p>
+            <p className="mt-1 text-[12px] text-muted">{t('hosA.noOpenSlotsThatDay', 'No open slots that day. Try another date.')}</p>
           ) : (
             <div className="mt-1 flex flex-wrap gap-1.5">
               {visibleSlots.map((s) => (
@@ -140,8 +142,8 @@ export default function BookAppointmentDrawer({ open, onClose, onBooked }: { ope
         </div>
 
         <div>
-          <label htmlFor="bk-reason" className={label}>Reason for the visit</label>
-          <textarea id="bk-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Follow-up on blood pressure" className={`${field} resize-none`} />
+          <label htmlFor="bk-reason" className={label}>{t('hosA.reasonForTheVisit', 'Reason for the visit')}</label>
+          <textarea id="bk-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('hosA.eGFollowUpOn', 'e.g. Follow-up on blood pressure')} className={`${field} resize-none`} />
         </div>
       </div>
     </Drawer>

@@ -9,6 +9,7 @@ import { Panel } from '@/components/ui';
 import DataTable, { type Column } from '@/components/table/DataTable';
 import SlideOver from '@/components/overlay/SlideOver';
 import { btnGhost, btnPrimary, field, label, ListFooter } from '@/components/hospital/portalKit';
+import { useTranslation } from 'react-i18next';
 
 interface NoteRow {
   id: string;
@@ -25,6 +26,7 @@ const NOT_RECORDED = 'Not recorded';
 const today = () => new Date().toISOString().split('T')[0];
 
 export default function NursingNotesPage() {
+  const { t } = useTranslation();
   const hospitalId = useHospitalId();
   const { patients, loading: patientsLoading, error: patientsError } = useHospitalAdmissions(hospitalId);
 
@@ -57,7 +59,7 @@ export default function NursingNotesPage() {
         setNotes(
           unwrapData<Record<string, string | undefined>>(res.data).map((n, i) => ({
             id: n.id ?? `note-${i}`,
-            patientName: n.patientName ?? 'Unknown patient',
+            patientName: n.patientName ?? t('hosB.unknownPatient', 'Unknown patient'),
             nurseName: n.nurseName ?? NOT_RECORDED,
             date: n.date ?? dateFilter,
             time: n.time ?? NOT_RECORDED,
@@ -118,7 +120,7 @@ export default function NursingNotesPage() {
   const columns: Column<NoteRow>[] = [
     {
       key: 'patient',
-      header: 'Patient',
+      header: t('hosB.patient', 'Patient'),
       sortValue: (n) => n.patientName.toLowerCase(),
       cell: (n) => (
         <>
@@ -129,10 +131,10 @@ export default function NursingNotesPage() {
     },
     {
       key: 'note',
-      header: 'Observation',
+      header: t('hosB.observation', 'Observation'),
       cell: (n) => <span className="line-clamp-2 min-w-[180px] text-ink">{n.observationNotes || NOT_RECORDED}</span>,
     },
-    { key: 'when', header: 'When', cell: (n) => <span className="whitespace-nowrap text-muted">{n.date} {n.time !== NOT_RECORDED ? n.time : ''}</span> },
+    { key: 'when', header: t('hosB.when', 'When'), cell: (n) => <span className="whitespace-nowrap text-muted">{n.date} {n.time !== NOT_RECORDED ? n.time : ''}</span> },
   ];
 
   const canSave = !!selectedPatientId && !!observationNotes.trim() && !submitting;
@@ -140,40 +142,40 @@ export default function NursingNotesPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-3">
       <PageHeader
-        eyebrow="Nurse - ward"
-        title="Nursing notes"
-        lede="Document observations and care given. Notes appear on the patient's record for the care team."
+        eyebrow={t('hosB.nurseWard', 'Nurse - ward')}
+        title={t('hosB.nursingNotes', 'Nursing notes')}
+        lede={t('hosB.documentObservationsAndCareGiven', 'Document observations and care given. Notes appear on the patient\'s record for the care team.')}
         facts={[
-          { label: 'Notes on this date', value: loadingNotes ? '-' : String(notes.length) },
-          { label: 'Patients covered', value: loadingNotes ? '-' : String(new Set(notes.map((n) => n.patientName)).size) },
+          { label: t('hosB.notesOnThisDate', 'Notes on this date'), value: loadingNotes ? '-' : String(notes.length) },
+          { label: t('hosB.patientsCovered', 'Patients covered'), value: loadingNotes ? '-' : String(new Set(notes.map((n) => n.patientName)).size) },
         ]}
-        actions={<button onClick={() => { resetForm(); setOpen('new'); }} className={btnPrimary}>New note</button>}
+        actions={<button onClick={() => { resetForm(); setOpen('new'); }} className={btnPrimary}>{t('hosB.newNote', 'New note')}</button>}
       />
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
         <Panel className="min-w-0 flex-1 overflow-hidden p-0">
           <div className="grid grid-cols-1 gap-3 border-b border-rule p-3 sm:grid-cols-3">
             <div>
-              <label htmlFor="nn-search" className={label}>Search</label>
-              <input id="nn-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Patient or observation" className={field} />
+              <label htmlFor="nn-search" className={label}>{t('hosB.search', 'Search')}</label>
+              <input id="nn-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('hosB.patientOrObservation', 'Patient or observation')} className={field} />
             </div>
             <div>
-              <label htmlFor="nn-patient" className={label}>Patient</label>
+              <label htmlFor="nn-patient" className={label}>{t('hosB.patient', 'Patient')}</label>
               <select id="nn-patient" value={patientFilter} onChange={(e) => setPatientFilter(e.target.value)} className={field}>
-                <option value="">All patients</option>
+                <option value="">{t('hosB.allPatients', 'All patients')}</option>
                 {patients.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}
               </select>
             </div>
             <div>
-              <label htmlFor="nn-date" className={label}>Date</label>
+              <label htmlFor="nn-date" className={label}>{t('hosB.date', 'Date')}</label>
               <input id="nn-date" type="date" value={dateFilter} onChange={(e) => setDateFilter(e.target.value)} className={field} />
             </div>
           </div>
 
           {error ? (
             <div className="px-3 py-8 text-center">
-              <p className="text-[14px] text-ink">Nursing notes did not load.</p>
-              <button onClick={loadNotes} className={`${btnGhost} mt-2`}>Try again</button>
+              <p className="text-[14px] text-ink">{t('hosB.nursingNotesDidNotLoad', 'Nursing notes did not load.')}</p>
+              <button onClick={loadNotes} className={`${btnGhost} mt-2`}>{t('hosB.tryAgain', 'Try again')}</button>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -184,8 +186,8 @@ export default function NursingNotesPage() {
                 loading={loadingNotes}
                 activeKey={viewing?.id}
                 onRowClick={(n) => setOpen(n.id)}
-                emptyTitle="No nursing notes for this date."
-                emptyBody="Choose another date, or add a note with New note."
+                emptyTitle={t('hosB.noNursingNotesForThis', 'No nursing notes for this date.')}
+                emptyBody={t('hosB.chooseAnotherDateOrAdd', 'Choose another date, or add a note with New note.')}
               />
             </div>
           )}
@@ -197,37 +199,37 @@ export default function NursingNotesPage() {
         <SlideOver
           open={open === 'new'}
           onClose={() => setOpen(null)}
-          label="New note"
-          title="Document care"
+          label={t('hosB.newNote', 'New note')}
+          title={t('hosB.documentCare', 'Document care')}
           dirty={false}
           footer={
             <div className="flex flex-wrap gap-2">
-              <button onClick={submit} disabled={!canSave} className={btnPrimary}>{submitting ? 'Saving...' : 'Save note'}</button>
-              <button onClick={() => { resetForm(); setOpen(null); }} className={btnGhost}>Cancel</button>
+              <button onClick={submit} disabled={!canSave} className={btnPrimary}>{submitting ? t('hosB.saving2', 'Saving...') : t('hosB.saveNote', 'Save note')}</button>
+              <button onClick={() => { resetForm(); setOpen(null); }} className={btnGhost}>{t('hosB.cancel', 'Cancel')}</button>
             </div>
           }
         >
           <div className="space-y-3">
             <div>
-              <label htmlFor="nn-new-patient" className={label}>Patient</label>
+              <label htmlFor="nn-new-patient" className={label}>{t('hosB.patient', 'Patient')}</label>
               <select id="nn-new-patient" value={selectedPatientId} onChange={(e) => setSelectedPatientId(e.target.value)} disabled={patientsLoading} className={field}>
-                <option value="">{patientsLoading ? 'Loading patients...' : 'Select a patient'}</option>
+                <option value="">{patientsLoading ? t('hosB.loadingPatients', 'Loading patients...') : t('hosB.selectAPatient', 'Select a patient')}</option>
                 {patients.filter((p) => p.patientUuid).map((p) => <option key={p.id} value={p.patientUuid}>{p.name}</option>)}
               </select>
-              {!patientsLoading && patientsError && <p className="mt-1 text-[12px] text-alert">Admitted patients did not load. Close this panel and reopen it to try again.</p>}
-              {!patientsLoading && !patientsError && patients.length === 0 && <p className="mt-1 text-[12px] text-muted">No admitted patients to document for.</p>}
+              {!patientsLoading && patientsError && <p className="mt-1 text-[12px] text-alert">{t('hosB.admittedPatientsDidNotLoad', 'Admitted patients did not load. Close this panel and reopen it to try again.')}</p>}
+              {!patientsLoading && !patientsError && patients.length === 0 && <p className="mt-1 text-[12px] text-muted">{t('hosB.noAdmittedPatientsToDocument', 'No admitted patients to document for.')}</p>}
             </div>
             <div>
-              <label htmlFor="nn-obs" className={label}>Observation notes</label>
-              <textarea id="nn-obs" rows={4} value={observationNotes} onChange={(e) => setObservationNotes(e.target.value)} placeholder="What you observed" className={`${field} resize-none`} />
+              <label htmlFor="nn-obs" className={label}>{t('hosB.observationNotes', 'Observation notes')}</label>
+              <textarea id="nn-obs" rows={4} value={observationNotes} onChange={(e) => setObservationNotes(e.target.value)} placeholder={t('hosB.whatYouObserved', 'What you observed')} className={`${field} resize-none`} />
             </div>
             <div>
-              <label htmlFor="nn-care" className={label}>Care activities</label>
-              <textarea id="nn-care" rows={3} value={careActivities} onChange={(e) => setCareActivities(e.target.value)} placeholder="What you did" className={`${field} resize-none`} />
+              <label htmlFor="nn-care" className={label}>{t('hosB.careActivities', 'Care activities')}</label>
+              <textarea id="nn-care" rows={3} value={careActivities} onChange={(e) => setCareActivities(e.target.value)} placeholder={t('hosB.whatYouDid', 'What you did')} className={`${field} resize-none`} />
             </div>
             <div>
-              <label htmlFor="nn-extra" className={label}>Additional comments</label>
-              <textarea id="nn-extra" rows={2} value={additionalComments} onChange={(e) => setAdditionalComments(e.target.value)} placeholder="Anything the next shift should know" className={`${field} resize-none`} />
+              <label htmlFor="nn-extra" className={label}>{t('hosB.additionalComments', 'Additional comments')}</label>
+              <textarea id="nn-extra" rows={2} value={additionalComments} onChange={(e) => setAdditionalComments(e.target.value)} placeholder={t('hosB.anythingTheNextShiftShould', 'Anything the next shift should know')} className={`${field} resize-none`} />
             </div>
           </div>
         </SlideOver>
@@ -235,10 +237,10 @@ export default function NursingNotesPage() {
         <SlideOver
           open={!!viewing}
           onClose={() => setOpen(null)}
-          label="Nursing note"
+          label={t('hosB.nursingNote', 'Nursing note')}
           title={viewing?.patientName ?? ''}
           subtitle={viewing ? `${viewing.nurseName} - ${viewing.date}${viewing.time !== NOT_RECORDED ? ` ${viewing.time}` : ''}` : undefined}
-          footer={<button onClick={() => setOpen(null)} className={btnGhost}>Close</button>}
+          footer={<button onClick={() => setOpen(null)} className={btnGhost}>{t('hosB.close', 'Close')}</button>}
         >
           {viewing && (
             <div className="space-y-3">

@@ -58,6 +58,20 @@ One recommended word per idea, so the same thing is never called three different
 | reserve (noun) | reservation | réservation | ibikiye | | CHECK | |
 | walk-in | walk-in | sans rendez-vous | uje nta gahunda | | CHECK | |
 | Kigali time | Kigali time | heure de Kigali | isaha ya Kigali | | OK | already in use |
+| hospital | hospital | hôpital | ibitaro | `ivuriro` (= clinic) | OK | `Ivuriro` is used for "clinic" only |
+| department | department | département | ishami | `serivisi` | OK | FR: `service` is common in hospitals, but `département` is already on screens |
+| ward | ward | service | icyumba | `ishami` | CHECK | FR `service` (hospital ward) is not the same as `service` (fee item); fee item is `service` too, context decides |
+| invoice | invoice | facture | inyemezabwishyu | `fagitire` (used in a few places) | CHECK | same word as "receipt" in Kinyarwanda; a native speaker may prefer `fagitire` for invoices |
+| insurance | insurance | assurance | ubwishingizi | | OK | |
+| triage / vitals | triage | triage, constantes | gupimwa mbere, ibipimo | | CHECK | `ibipimo` = measurements; used for blood pressure, temperature and similar |
+| consultation | consultation | consultation | kwisuzumisha | `isuzuma` | CHECK | `Isuzuma` is also used for "diagnosis"; keep it for diagnosis only |
+| diagnosis | diagnosis | diagnostic | isuzuma | | CHECK | |
+| clinician | clinician | clinicien | umuvuzi | `muganga` (= doctor) | CHECK | |
+| admitted patient | admitted patient | patient hospitalisé | umurwayi uri mu bitaro | | CHECK | |
+| check in | check in | enregistrer l'arrivée | emeza ko yahageze | | CHECK | no short Kinyarwanda verb; the long form is used on the button |
+| leave (time off) | leave | congé | ikiruhuko | | OK | |
+| front desk | front desk | accueil | ku meza yakira | | CHECK | |
+| self-pay | self-pay | paiement personnel | yiyishyurira | | CHECK | |
 
 ## Status words (one table, driven by `src/lib/statusLabels.ts`)
 
@@ -90,7 +104,7 @@ French gender: status labels are written in the feminine because most things tha
 - `Cancel` has five Kinyarwanda words (`Hagarika`, `Bireke`, `Reka`, `Kuraguza`, `Banza`); `Reject` has `Anga`, `Hakana`, `Banza`.
 - `Total` is `Yose`, `Yose hamwe` and `Igiteranyo`.
 - `Card` is `Karita` and `Ikadiri`.
-- `hospital.appointments` = `Gahunda zo Gupiganwa` ("competition schedules"): wrong, fixed in the hospital portal pass.
+- `hospital.appointments` was `Gahunda zo Gupiganwa` ("competition schedules"): wrong, now `Gahunda`.
 - A few French strings keep English capitals on every word ("Enregistrer les Modifications"); French uses sentence case.
 
 ## How to add a string

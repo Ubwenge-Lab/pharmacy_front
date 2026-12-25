@@ -7,6 +7,7 @@ import api from '@/lib/api';
 import PageHeader from '@/components/shell/PageHeader';
 import { btnGhost, ListFooter } from '@/components/hospital/portalKit';
 import type { DepartmentWaitTime, DepartmentStaffCount } from '@/types/hospital';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Two reports have a real source today: average wait by department
@@ -32,6 +33,7 @@ function ChartBlock({
   onRetry: () => void;
   children: React.ReactNode;
 }) {
+  const { t } = useTranslation();
   return (
     <section className="min-w-0 p-4">
       <h2 className="font-display text-[14px] text-ink">{title}</h2>
@@ -40,8 +42,8 @@ function ChartBlock({
           <div className="h-full animate-pulse rounded-control bg-canvas" />
         ) : error ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-[14px] text-ink">
-            This report did not load.
-            <button onClick={onRetry} className={btnGhost}>Try again</button>
+            {t('hosA.thisReportDidNotLoad', 'This report did not load.')}
+            <button onClick={onRetry} className={btnGhost}>{t('hosA.tryAgain', 'Try again')}</button>
           </div>
         ) : empty ? (
           <div className="flex h-full items-center justify-center px-4 text-center text-[14px] text-muted">{emptyText}</div>
@@ -54,6 +56,7 @@ function ChartBlock({
 }
 
 export default function HospitalAdminReportsPage() {
+  const { t } = useTranslation();
   const hospitalId = useHospitalId();
 
   const [waitTimes, setWaitTimes] = useState<DepartmentWaitTime[]>([]);
@@ -94,7 +97,7 @@ export default function HospitalAdminReportsPage() {
       .then((res) => {
         const doctors: any[] = Array.isArray(res.data) ? res.data : [];
         const bySpec = doctors.reduce((acc: Record<string, number>, doc) => {
-          const key = doc.specialization ?? 'General';
+          const key = doc.specialization ?? t('hosA.general', 'General');
           acc[key] = (acc[key] ?? 0) + 1;
           return acc;
         }, {});
@@ -115,25 +118,25 @@ export default function HospitalAdminReportsPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-3">
       <PageHeader
-        eyebrow="Hospital admin - reports"
-        title="Reports"
-        lede="Waiting time and doctor coverage by department, from the latest recorded figures."
+        eyebrow={t('hosA.hospitalAdminReports', 'Hospital admin - reports')}
+        title={t('hosA.reports', 'Reports')}
+        lede={t('hosA.waitingTimeAndDoctorCoverage', 'Waiting time and doctor coverage by department, from the latest recorded figures.')}
         facts={[
-          { label: 'Departments with wait data', value: waitLoading ? '-' : String(waitTimes.length) },
-          { label: 'Longest average wait', value: waitLoading ? '-' : longest ? `${longest.value} min - ${longest.dept}` : 'Not recorded' },
-          { label: 'Specialties', value: staffLoading ? '-' : String(staffPerDept.length) },
-          { label: 'Doctors', value: staffLoading ? '-' : String(doctorTotal) },
+          { label: t('hosA.departmentsWithWaitData', 'Departments with wait data'), value: waitLoading ? '-' : String(waitTimes.length) },
+          { label: t('hosA.longestAverageWait', 'Longest average wait'), value: waitLoading ? '-' : longest ? `${longest.value} min - ${longest.dept}` : t('hosA.notRecorded', 'Not recorded') },
+          { label: t('hosA.specialties', 'Specialties'), value: staffLoading ? '-' : String(staffPerDept.length) },
+          { label: t('hosA.doctors', 'Doctors'), value: staffLoading ? '-' : String(doctorTotal) },
         ]}
       />
 
       <div className="overflow-hidden rounded-tile border border-rule bg-tile">
         <div className="grid grid-cols-1 divide-y divide-rule lg:grid-cols-2 lg:divide-x lg:divide-y-0">
           <ChartBlock
-            title="Average wait by department (minutes)"
+            title={t('hosA.averageWaitByDepartmentMinutes', 'Average wait by department (minutes)')}
             loading={waitLoading}
             error={waitError}
             empty={waitTimes.length === 0}
-            emptyText="No department wait times are recorded yet."
+            emptyText={t('hosA.noDepartmentWaitTimesAre', 'No department wait times are recorded yet.')}
             onRetry={loadWait}
           >
             <ResponsiveContainer width="100%" height="100%">
@@ -142,17 +145,17 @@ export default function HospitalAdminReportsPage() {
                 <XAxis type="number" axisLine={false} tickLine={false} tick={axis} />
                 <YAxis type="category" dataKey="dept" axisLine={false} tickLine={false} width={90} tick={axis} />
                 <Tooltip cursor={{ fill: 'var(--color-canvas)' }} />
-                <Bar dataKey="value" name="Minutes" fill="var(--color-action)" radius={[0, 4, 4, 0]} barSize={12} />
+                <Bar dataKey="value" name={t('hosA.minutesUnit', 'Minutes')} fill="var(--color-action)" radius={[0, 4, 4, 0]} barSize={12} />
               </BarChart>
             </ResponsiveContainer>
           </ChartBlock>
 
           <ChartBlock
-            title="Doctors per department"
+            title={t('hosA.doctorsPerDepartment', 'Doctors per department')}
             loading={staffLoading}
             error={staffError}
             empty={staffPerDept.length === 0}
-            emptyText="No doctors are recorded for this hospital yet."
+            emptyText={t('hosA.noDoctorsAreRecordedFor', 'No doctors are recorded for this hospital yet.')}
             onRetry={loadStaff}
           >
             <ResponsiveContainer width="100%" height="100%">
@@ -161,14 +164,14 @@ export default function HospitalAdminReportsPage() {
                 <XAxis type="number" allowDecimals={false} axisLine={false} tickLine={false} tick={axis} />
                 <YAxis type="category" dataKey="dept" axisLine={false} tickLine={false} width={90} tick={axis} />
                 <Tooltip cursor={{ fill: 'var(--color-canvas)' }} />
-                <Bar dataKey="value" name="Doctors" fill="var(--color-accent)" radius={[0, 4, 4, 0]} barSize={12} />
+                <Bar dataKey="value" name={t('hosA.doctorsUnit', 'Doctors')} fill="var(--color-accent)" radius={[0, 4, 4, 0]} barSize={12} />
               </BarChart>
             </ResponsiveContainer>
           </ChartBlock>
         </div>
 
         <div className="border-t border-rule p-4">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Not recorded</p>
+          <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('hosA.notRecorded', 'Not recorded')}</p>
           <ul className="mt-1.5 space-y-1">
             {MISSING.map((m) => (
               <li key={m.name} className="text-[14px] text-muted">

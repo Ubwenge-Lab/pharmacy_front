@@ -4,6 +4,7 @@
  * filtering, summary, update payload). Kept out of the page so they can be
  * tested without a browser.
  */
+import { intlLocale } from '@/lib/tr';
 
 export interface StockDrug {
   brandName?: string | null;
@@ -70,7 +71,7 @@ export function expiryNote(iso: string, now: Date = new Date(), days = EXPIRY_WI
 export function formatStockDay(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return 'Not recorded';
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  return d.toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 }
 
 export function drugLabel(item: Pick<HospitalStockItem, 'drug'>): string {

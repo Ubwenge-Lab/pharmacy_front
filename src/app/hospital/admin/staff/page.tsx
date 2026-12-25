@@ -3,6 +3,8 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
+import { tr } from '@/lib/tr';
+import { intlLocale } from '@/lib/tr';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { useFetch } from '@/hooks/useFetch';
@@ -11,6 +13,8 @@ import DataTable, { type Column } from '@/components/table/DataTable';
 import SlideOver from '@/components/overlay/SlideOver';
 import PageHeader from '@/components/shell/PageHeader';
 import { btnGhost, field, ListFooter } from '@/components/hospital/portalKit';
+import { useTranslation } from 'react-i18next';
+import { roleLabel, statusLabel } from '@/lib/statusLabels';
 
 /**
  * Staff management.
@@ -41,12 +45,12 @@ const TONE: Record<string, string> = {
   SUSPENDED: 'bg-accent-wash text-alert',
 };
 
-const human = (value?: string) => (value ?? 'unknown').toLowerCase();
-const fullName = (person: StaffMember) => [person.firstName, person.lastName].filter(Boolean).join(' ') || 'Unnamed';
+const fullName = (person: StaffMember) => [person.firstName, person.lastName].filter(Boolean).join(' ') || tr('hosA.unnamed', 'Unnamed');
 const initials = (person: StaffMember) =>
   `${(person.firstName ?? '?').charAt(0)}${(person.lastName ?? '?').charAt(0)}`.toUpperCase();
 
 export default function StaffManagementPage() {
+  const { t } = useTranslation();
   const hospitalId = useHospitalId();
   const [search, setSearch] = useState('');
   const [role, setRole] = useState<string>('all');
@@ -73,7 +77,7 @@ export default function StaffManagementPage() {
   const departments = useMemo(() => {
     const map = new Map<string, StaffMember[]>();
     staff.forEach((person) => {
-      const key = person.department ?? 'Unassigned';
+      const key = person.department ?? t('hosA.unassigned', 'Unassigned');
       map.set(key, [...(map.get(key) ?? []), person]);
     });
     return map;
@@ -98,7 +102,7 @@ export default function StaffManagementPage() {
   const columns: Column<StaffMember>[] = [
     {
       key: 'name',
-      header: 'Person',
+      header: t('hosA.person', 'Person'),
       sortValue: (person) => fullName(person),
       cell: (person) => (
         <span className="flex items-center gap-2">
@@ -114,27 +118,27 @@ export default function StaffManagementPage() {
     },
     {
       key: 'role',
-      header: 'Role',
+      header: t('hosA.role', 'Role'),
       width: '108px',
       sortValue: (person) => person.user?.role ?? '',
-      cell: (person) => <span className="text-[12px] text-muted">{human(person.user?.role)}</span>,
+      cell: (person) => <span className="text-[12px] text-muted">{roleLabel(t, person.user?.role, t('status.unknown', 'Unknown'))}</span>,
     },
     {
       key: 'department',
-      header: 'Department',
+      header: t('hosA.department', 'Department'),
       width: '150px',
       sortValue: (person) => person.department ?? '',
-      cell: (person) => <span className="text-[12px] text-muted">{person.department ?? 'Unassigned'}</span>,
+      cell: (person) => <span className="text-[12px] text-muted">{person.department ?? t('hosA.unassigned', 'Unassigned')}</span>,
     },
     {
       key: 'phone',
-      header: 'Phone',
+      header: t('hosA.phone', 'Phone'),
       width: '140px',
       cell: (person) => <span className="text-[12px] tabular-nums text-muted">{person.phone ?? '—'}</span>,
     },
     {
       key: 'state',
-      header: 'State',
+      header: t('hosA.state', 'State'),
       width: '88px',
       numeric: true,
       sortValue: (person) => person.status ?? '',
@@ -142,7 +146,7 @@ export default function StaffManagementPage() {
         const status = (person.status ?? 'ACTIVE').toUpperCase();
         return (
           <span className={`inline-block rounded-full px-2 py-0.5 text-[12px] font-semibold ${TONE[status] ?? 'bg-canvas text-muted'}`}>
-            {human(status)}
+            {statusLabel(t, status)}
           </span>
         );
       },
@@ -153,8 +157,8 @@ export default function StaffManagementPage() {
     return (
       <div className="mx-auto max-w-6xl">
         <div role="alert" className="flex items-center justify-between gap-3 rounded-tile border border-rule bg-tile px-4 py-3 text-[14px] text-ink">
-          Staff did not load.
-          <button onClick={refetch} className={btnGhost}>Try again</button>
+          {t('hosA.staffDidNotLoad', 'Staff did not load.')}
+          <button onClick={refetch} className={btnGhost}>{t('hosA.tryAgain', 'Try again')}</button>
         </div>
       </div>
     );
@@ -166,14 +170,14 @@ export default function StaffManagementPage() {
     <div className="flex w-full gap-3">
       <div className="mx-auto min-w-0 max-w-6xl flex-1 space-y-3">
         <PageHeader
-          eyebrow="Hospital admin - staff"
-          title="Staff"
-          lede="Everyone on record for this hospital, by role and department."
+          eyebrow={t('hosA.hospitalAdminStaff', 'Hospital admin - staff')}
+          title={t('hosA.staff', 'Staff')}
+          lede={t('hosA.everyoneOnRecordForThis', 'Everyone on record for this hospital, by role and department.')}
           facts={[
-            { label: 'Active staff', value: dash(String(activeCount)) },
-            { label: 'Inactive', value: dash(String(staff.length - activeCount)) },
-            { label: 'Departments', value: dash(String(departments.size)) },
-            { label: 'On shift today', value: 'Not recorded' },
+            { label: t('hosA.activeStaff', 'Active staff'), value: dash(String(activeCount)) },
+            { label: t('hosA.inactive', 'Inactive'), value: dash(String(staff.length - activeCount)) },
+            { label: t('hosA.departments', 'Departments'), value: dash(String(departments.size)) },
+            { label: t('hosA.onShiftToday', 'On shift today'), value: 'Not recorded' },
           ]}
         />
 
@@ -195,8 +199,8 @@ export default function StaffManagementPage() {
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search name, email or department"
-              aria-label="Search staff"
+              placeholder={t('hosA.searchNameEmailOrDepartment', 'Search name, email or department')}
+              aria-label={t('hosA.searchStaff', 'Search staff')}
               className={`${field} !mt-0 sm:ml-auto sm:!w-[240px]`}
             />
           </div>
@@ -209,16 +213,16 @@ export default function StaffManagementPage() {
               loading={loading}
               onRowClick={(person) => setActiveId(person.id)}
               activeKey={activeId ?? undefined}
-              emptyTitle="No staff match."
-              emptyBody="Clear the search or the role filter to see the whole roster."
+              emptyTitle={t('hosA.noStaffMatch', 'No staff match.')}
+              emptyBody={t('hosA.clearTheSearchOrThe', 'Clear the search or the role filter to see the whole roster.')}
               footer={<ListFooter noun="staff" shown={visible.length} total={staff.length} />}
             />
           </div>
 
           <div className="border-t border-rule p-4">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Assigned by department</p>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('hosA.assignedByDepartment', 'Assigned by department')}</p>
             {departments.size === 0 ? (
-              <p className="mt-1.5 text-[12px] text-muted">No departments recorded.</p>
+              <p className="mt-1.5 text-[12px] text-muted">{t('hosA.noDepartmentsRecorded', 'No departments recorded.')}</p>
             ) : (
               <div className="mt-1.5 grid grid-cols-1 gap-x-6 sm:grid-cols-2">
                 {Array.from(departments.entries()).map(([department, people]) => (
@@ -233,7 +237,7 @@ export default function StaffManagementPage() {
               </div>
             )}
             <p className="mt-2 text-[12px] leading-snug text-muted">
-              Shift hours are not stored per staff member, so this lists who is assigned, not who is on the floor.
+              {t('hosA.shiftHoursAreNotStored', 'Shift hours are not stored per staff member, so this lists who is assigned, not who is on the floor.')}
             </p>
           </div>
         </div>
@@ -243,7 +247,7 @@ export default function StaffManagementPage() {
         <SlideOver
           open
           onClose={() => setActiveId(null)}
-          label="Staff record"
+          label={t('hosA.staffRecord', 'Staff record')}
           title={fullName(active)}
           subtitle={active.user?.email ?? undefined}
           footer={
@@ -252,7 +256,7 @@ export default function StaffManagementPage() {
                 href="/hospital/admin/schedule"
                 className={btnGhost}
               >
-                View shift schedule
+                {t('hosA.viewShiftSchedule', 'View shift schedule')}
               </Link>
             </div>
           }
@@ -269,27 +273,26 @@ export default function StaffManagementPage() {
             </div>
 
             <div className="grid grid-cols-2 gap-2 border-t border-rule pt-3">
-              <Field label="Role" value={human(active.user?.role)} />
-              <Field label="State" value={human(active.status ?? 'ACTIVE')} />
-              <Field label="Department" value={active.department ?? 'Unassigned'} />
-              <Field label="Phone" value={active.phone ?? '—'} />
+              <Field label={t('hosA.role', 'Role')} value={roleLabel(t, active.user?.role, t('status.unknown', 'Unknown'))} />
+              <Field label={t('hosA.state', 'State')} value={statusLabel(t, active.status ?? 'ACTIVE')} />
+              <Field label={t('hosA.department', 'Department')} value={active.department ?? t('hosA.unassigned', 'Unassigned')} />
+              <Field label={t('hosA.phone', 'Phone')} value={active.phone ?? '—'} />
             </div>
 
             <div className="border-t border-rule pt-3">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">On record since</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('hosA.onRecordSince', 'On record since')}</p>
               <p className="mt-1 text-[14px] text-ink">
-                {active.createdAt ? new Date(active.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+                {active.createdAt ? new Date(active.createdAt).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
               </p>
             </div>
 
             <div className="border-t border-rule pt-3">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Today&apos;s shift</p>
-              <p className="mt-1 text-[14px] text-muted">Not recorded for this person.</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('hosA.todaySShift', 'Today\'s shift')}</p>
+              <p className="mt-1 text-[14px] text-muted">{t('hosA.notRecordedForThisPerson', 'Not recorded for this person.')}</p>
             </div>
 
             <p className="border-t border-rule pt-3 text-[12px] leading-relaxed text-muted">
-              Read-only: there is no <code className="text-ink">PUT /staff/:id</code>. Role changes and invites run through
-              onboarding.
+              {t('hosA.staffReadOnlyNote', 'Read-only. Role changes and invites run through onboarding.')}
             </p>
           </div>
         </SlideOver>

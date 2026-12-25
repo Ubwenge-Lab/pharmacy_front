@@ -111,7 +111,7 @@ export default function HospitalDoctorPrescriptionPage() {
   const firstHospitalId = raw[0]?.hospitalId;
   if (firstHospitalId) setHospitalIdForDrugs(firstHospitalId);
   } catch (err: any) {
-  setErrorPts(err?.response?.data?.message ?? err?.message ?? 'Failed to load patients.');
+  setErrorPts(err?.response?.data?.message ?? err?.message ?? t('hosB.failedToLoadPatients', 'Failed to load patients.'));
   } finally {
   setLoadingPts(false);
   }
@@ -183,13 +183,13 @@ export default function HospitalDoctorPrescriptionPage() {
   ...(m.quantity > 0 ? { quantity: m.quantity } : {}),
   })),
   });
-  toast.success('Prescription issued successfully.');
+  toast.success(t('hosB.prescriptionIssuedSuccessfully', 'Prescription issued successfully.'));
   setIssued(`${selected.firstName} ${selected.lastName}`.trim());
   setDiagnosis('');
   setMedications([newMed()]);
   setErrors({ meds: {} });
   } catch (err: any) {
-  toast.error(err?.response?.data?.message ?? 'Failed to issue prescription.');
+  toast.error(err?.response?.data?.message ?? t('hosB.failedToIssuePrescription', 'Failed to issue prescription.'));
   } finally {
   setSubmitting(false);
   }
@@ -206,7 +206,7 @@ export default function HospitalDoctorPrescriptionPage() {
         lede={t('hospital.prescriptionLede', 'Choose a patient you have seen, then write the diagnosis and medications.')}
         facts={[
           { label: t('hospital.patientsTitle', 'Patients'), value: loadingPts ? '-' : String(patients.length) },
-          { label: t('hospital.selectedPatient', 'Selected'), value: selected ? `${selected.firstName} ${selected.lastName}`.trim() : 'None' },
+          { label: t('hospital.selectedPatient', 'Selected'), value: selected ? `${selected.firstName} ${selected.lastName}`.trim() : t('hosB.none', 'None') },
         ]}
       />
       <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
@@ -231,7 +231,7 @@ export default function HospitalDoctorPrescriptionPage() {
               <div className="space-y-2 px-3 py-4 text-center">
                 <p className="text-[14px] text-muted">{errorPts}</p>
                 <Button variant="secondary" size="sm" onClick={fetchPatients}>
-                  <ArrowPathIcon className="h-4 w-4" /> Retry
+                  <ArrowPathIcon className="h-4 w-4" /> {t('hosB.retry', 'Retry')}
                 </Button>
               </div>
             ) : filtered.length === 0 ? (
@@ -267,16 +267,16 @@ export default function HospitalDoctorPrescriptionPage() {
             loadingPts ? (
               <div className="p-6"><SkeletonRows rows={4} /></div>
             ) : (
-              <EmptyState title="Select a patient" description="Pick someone from the list to write a prescription for their latest visit." />
+              <EmptyState title={t('hosB.selectAPatient', 'Select a patient')} description={t('hosB.pickSomeoneFromTheList', 'Pick someone from the list to write a prescription for their latest visit.')} />
             )
           ) : issued && issued === `${selected.firstName} ${selected.lastName}`.trim() ? (
             <div role="status" className="flex flex-col items-center px-6 py-14 text-center">
               <SuccessCheck size={52} />
-              <h2 className="mt-4 font-display text-[22px] leading-tight text-ink">Prescription issued</h2>
+              <h2 className="mt-4 font-display text-[22px] leading-tight text-ink">{t('hosB.prescriptionIssued', 'Prescription issued')}</h2>
               <p className="mt-1 max-w-[44ch] text-[14px] leading-relaxed text-muted">
-                {issued} will see it in their records and can take it to a pharmacy.
+                {t('hosB.issuedWillSeeItIn', { defaultValue: '{{issued}} will see it in their records and can take it to a pharmacy.', issued })}
               </p>
-              <Button className="mt-5" variant="secondary" onClick={() => setIssued(null)}>Write another for {selected.firstName}</Button>
+              <Button className="mt-5" variant="secondary" onClick={() => setIssued(null)}>{t('hosB.writeAnotherForFirstname', { defaultValue: 'Write another for {{firstName}}', firstName: selected.firstName })}</Button>
             </div>
           ) : (
             <>
@@ -303,7 +303,7 @@ export default function HospitalDoctorPrescriptionPage() {
                     type="text"
                     value={diagnosis}
                     onChange={e => { setDiagnosis(e.target.value); if (errors.diagnosis) setErrors(prev => ({ ...prev, diagnosis: undefined })); }}
-                    placeholder="e.g. Upper respiratory tract infection"
+                    placeholder={t('hosB.eGUpperRespiratoryTract', 'e.g. Upper respiratory tract infection')}
                     autoComplete="off"
                   />
                 </Field>
@@ -311,7 +311,7 @@ export default function HospitalDoctorPrescriptionPage() {
                 <div>
                   <div className="mb-2 flex items-center justify-between">
                     <p className="text-sm font-semibold text-ink">{t('hospital.medications', 'Medications')} *</p>
-                    <Button type="button" variant="secondary" size="sm" onClick={addMed}><Plus size={14} aria-hidden /> Add</Button>
+                    <Button type="button" variant="secondary" size="sm" onClick={addMed}><Plus size={14} aria-hidden /> {t('hosB.add', 'Add')}</Button>
                   </div>
                   {drugStock.length > 0 && (
                     <datalist id="drug-names">
@@ -325,47 +325,47 @@ export default function HospitalDoctorPrescriptionPage() {
                       const me = errors.meds[med.key] ?? {};
                       return (
                         <fieldset key={med.key} className="ev-rise min-w-0 space-y-3 rounded-tile border border-rule bg-canvas p-4">
-                          <legend className="sr-only">Medication {idx + 1}</legend>
+                          <legend className="sr-only">{t('hosB.medicationV', { defaultValue: 'Medication {{v}}', v: idx + 1 })}</legend>
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
                               <Pill size={15} className="text-action" aria-hidden />
-                              <span className="text-[14px] font-semibold text-ink">Medication {idx + 1}</span>
+                              <span className="text-[14px] font-semibold text-ink">{t('hosB.medicationV', { defaultValue: 'Medication {{v}}', v: idx + 1 })}</span>
                             </div>
                             {medications.length > 1 && (
-                              <button type="button" onClick={() => removeMed(med.key)} aria-label={`Remove medication ${idx + 1}`} className="flex h-11 w-11 items-center justify-center rounded-control text-alert transition-colors hover:bg-accent-wash">
+                              <button type="button" onClick={() => removeMed(med.key)} aria-label={t('hosB.removeMedicationV', { defaultValue: 'Remove medication {{v}}', v: idx + 1 })} className="flex h-11 w-11 items-center justify-center rounded-control text-alert transition-colors hover:bg-accent-wash">
                                 <Trash2 size={16} aria-hidden />
                               </button>
                             )}
                           </div>
                           <div className="grid grid-cols-2 gap-3">
-                            <Field id={`rx-name-${med.key}`} label="Name *" error={me.name} className="col-span-2">
+                            <Field id={`rx-name-${med.key}`} label={t('hosB.name', 'Name *')} error={me.name} className="col-span-2">
                               <Input
                                 type="text"
                                 list={drugStock.length > 0 ? 'drug-names' : undefined}
                                 value={med.name}
                                 onChange={e => { updateMed(med.key, 'name', e.target.value); clearMedError(med.key, 'name'); }}
-                                placeholder="e.g. Amoxicillin 500mg"
+                                placeholder={t('hosB.eGAmoxicillin500mg', 'e.g. Amoxicillin 500mg')}
                                 autoComplete="off"
                               />
                             </Field>
-                            <Field id={`rx-dosage-${med.key}`} label="Dosage *" error={me.dosage} className="col-span-2 sm:col-span-1">
-                              <Input type="text" value={med.dosage} onChange={e => { updateMed(med.key, 'dosage', e.target.value); clearMedError(med.key, 'dosage'); }} placeholder="1 capsule" />
+                            <Field id={`rx-dosage-${med.key}`} label={t('hosB.dosage', 'Dosage *')} error={me.dosage} className="col-span-2 sm:col-span-1">
+                              <Input type="text" value={med.dosage} onChange={e => { updateMed(med.key, 'dosage', e.target.value); clearMedError(med.key, 'dosage'); }} placeholder={t('hosB.n1Capsule', '1 capsule')} />
                             </Field>
-                            <Field id={`rx-frequency-${med.key}`} label="Frequency *" error={me.frequency} className="col-span-2 sm:col-span-1">
-                              <Input type="text" value={med.frequency} onChange={e => { updateMed(med.key, 'frequency', e.target.value); clearMedError(med.key, 'frequency'); }} placeholder="3× daily" />
+                            <Field id={`rx-frequency-${med.key}`} label={t('hosB.frequency', 'Frequency *')} error={me.frequency} className="col-span-2 sm:col-span-1">
+                              <Input type="text" value={med.frequency} onChange={e => { updateMed(med.key, 'frequency', e.target.value); clearMedError(med.key, 'frequency'); }} placeholder={t('hosB.n3Daily', '3× daily')} />
                             </Field>
-                            <Field id={`rx-duration-${med.key}`} label="Duration *" error={me.duration} className="col-span-2 sm:col-span-1">
-                              <Input type="text" value={med.duration} onChange={e => { updateMed(med.key, 'duration', e.target.value); clearMedError(med.key, 'duration'); }} placeholder="7 days" />
+                            <Field id={`rx-duration-${med.key}`} label={t('hosB.duration', 'Duration *')} error={me.duration} className="col-span-2 sm:col-span-1">
+                              <Input type="text" value={med.duration} onChange={e => { updateMed(med.key, 'duration', e.target.value); clearMedError(med.key, 'duration'); }} placeholder={t('hosB.n7Days', '7 days')} />
                             </Field>
                             <div className="col-span-2 flex flex-col gap-1 sm:col-span-1">
-                              <span id={`rx-qty-label-${med.key}`} className="text-sm font-semibold text-ink">Quantity</span>
+                              <span id={`rx-qty-label-${med.key}`} className="text-sm font-semibold text-ink">{t('hosB.quantity', 'Quantity')}</span>
                               <div role="group" aria-labelledby={`rx-qty-label-${med.key}`} className="inline-flex min-h-11 w-fit items-center rounded-control border border-rule-strong bg-tile">
-                                <button type="button" aria-label="Decrease quantity" onClick={() => updateMed(med.key, 'quantity', Math.max(1, Number(med.quantity) - 1))}
+                                <button type="button" aria-label={t('hosB.decreaseQuantity', 'Decrease quantity')} onClick={() => updateMed(med.key, 'quantity', Math.max(1, Number(med.quantity) - 1))}
                                   className="flex h-11 w-11 items-center justify-center rounded-control text-muted transition-colors hover:bg-canvas hover:text-ink">
                                   <Minus size={14} aria-hidden />
                                 </button>
                                 <span className="w-9 text-center text-[14px] font-semibold tabular-nums text-ink" aria-live="polite">{med.quantity}</span>
-                                <button type="button" aria-label="Increase quantity" onClick={() => updateMed(med.key, 'quantity', Number(med.quantity) + 1)}
+                                <button type="button" aria-label={t('hosB.increaseQuantity', 'Increase quantity')} onClick={() => updateMed(med.key, 'quantity', Number(med.quantity) + 1)}
                                   className="flex h-11 w-11 items-center justify-center rounded-control text-muted transition-colors hover:bg-canvas hover:text-ink">
                                   <Plus size={14} aria-hidden />
                                 </button>

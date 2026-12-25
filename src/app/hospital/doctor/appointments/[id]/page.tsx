@@ -62,7 +62,7 @@ export default function AppointmentDetailPage() {
   const res = await api.get<BackendAppointment>(`/appointments/${params.id}`);
   setAppointment(res.data);
   } catch (err: any) {
-  setError(err?.response?.data?.message ?? err?.message ?? 'Appointment not found.');
+  setError(err?.response?.data?.message ?? err?.message ?? t('hosB.appointmentNotFound', 'Appointment not found.'));
   } finally {
   setLoading(false);
   }
@@ -155,7 +155,7 @@ export default function AppointmentDetailPage() {
   href={`/hospital/consultation/${params.id}`}
   className="inline-flex min-h-10 w-full items-center justify-center rounded-control bg-action text-[14px] font-semibold text-white hover:bg-action-press"
   >
-  Open consultation room and complete
+  {t('hosB.openConsultationRoomAndComplete', 'Open consultation room and complete')}
   </Link>
   )}
   </div>

@@ -9,6 +9,7 @@ import { triageRowsFromQueue, type TriageQueueRow } from '@/lib/hospitalPortal';
 import PageHeader from '@/components/shell/PageHeader';
 import { Panel } from '@/components/ui';
 import { Pill, btnPrimary, btnGhost, field, label, ListFooter } from '@/components/hospital/portalKit';
+import { useTranslation } from 'react-i18next';
 
 interface Vitals {
   systolic: string;
@@ -36,6 +37,7 @@ function VitalInput({ id, text, unit, value, onChange, placeholder }: {
 function TriageForm({ row, next, onNext, onSaved }: {
   row: TriageQueueRow; next?: TriageQueueRow; onNext: (id: string) => void; onSaved: () => void;
 }) {
+  const { t } = useTranslation();
   const [vitals, setVitals] = useState<Vitals>(EMPTY);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -62,7 +64,7 @@ function TriageForm({ row, next, onNext, onSaved }: {
       notifySuccess(`Vitals saved - ${row.name} is ready for the doctor`);
       onSaved();
     } catch (e) {
-      setError('Triage vitals were not saved.');
+      setError(t('hosB.triageVitalsWereNotSaved', 'Triage vitals were not saved.'));
       notifyError(e, 'Failed to save triage vitals');
     } finally {
       setSaving(false);
@@ -73,42 +75,43 @@ function TriageForm({ row, next, onNext, onSaved }: {
     <Panel className="p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
         <div className="min-w-0">
-          <p className={label}>Recording for</p>
+          <p className={label}>{t('hosB.recordingFor', 'Recording for')}</p>
           <h2 className="mt-0.5 truncate font-display text-[19px] leading-tight text-ink">{row.name}</h2>
           <p className="mt-0.5 text-[12px] text-muted">{row.doctor} - {row.department}{row.waitTime ? ` - ${row.waitTime}` : ''}</p>
         </div>
-        <Pill tone="amber">{row.status === 'IN_TRIAGE' ? 'In triage' : 'Arrived'}</Pill>
+        <Pill tone="amber">{row.status === 'IN_TRIAGE' ? t('hosB.inTriage', 'In triage') : t('hosB.arrived', 'Arrived')}</Pill>
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div className="col-span-2 sm:col-span-1">
-          <span className={label}>Blood pressure (mmHg)</span>
+          <span className={label}>{t('hosB.bloodPressureMmhg', 'Blood pressure (mmHg)')}</span>
           <div className="flex items-center gap-1">
-            <input aria-label="Systolic" type="number" inputMode="numeric" value={vitals.systolic} onChange={(e) => set('systolic')(e.target.value)} placeholder="120" className={field} />
+            <input aria-label={t('hosB.systolic', 'Systolic')} type="number" inputMode="numeric" value={vitals.systolic} onChange={(e) => set('systolic')(e.target.value)} placeholder="120" className={field} />
             <span className="mt-1 text-muted">/</span>
-            <input aria-label="Diastolic" type="number" inputMode="numeric" value={vitals.diastolic} onChange={(e) => set('diastolic')(e.target.value)} placeholder="80" className={field} />
+            <input aria-label={t('hosB.diastolic', 'Diastolic')} type="number" inputMode="numeric" value={vitals.diastolic} onChange={(e) => set('diastolic')(e.target.value)} placeholder="80" className={field} />
           </div>
         </div>
-        <VitalInput id="tv-temp" text="Temperature" unit="C" value={vitals.temperature} onChange={set('temperature')} placeholder="36.5" />
-        <VitalInput id="tv-weight" text="Weight" unit="kg" value={vitals.weight} onChange={set('weight')} placeholder="70" />
-        <VitalInput id="tv-hr" text="Heart rate" unit="bpm" value={vitals.heartRate} onChange={set('heartRate')} placeholder="72" />
-        <VitalInput id="tv-spo2" text="Oxygen saturation" unit="%" value={vitals.oxygenSaturation} onChange={set('oxygenSaturation')} placeholder="98" />
+        <VitalInput id="tv-temp" text={t('hosB.temperature', 'Temperature')} unit="C" value={vitals.temperature} onChange={set('temperature')} placeholder="36.5" />
+        <VitalInput id="tv-weight" text={t('hosB.weight', 'Weight')} unit="kg" value={vitals.weight} onChange={set('weight')} placeholder="70" />
+        <VitalInput id="tv-hr" text={t('hosB.heartRate', 'Heart rate')} unit="bpm" value={vitals.heartRate} onChange={set('heartRate')} placeholder="72" />
+        <VitalInput id="tv-spo2" text={t('hosB.oxygenSaturation', 'Oxygen saturation')} unit="%" value={vitals.oxygenSaturation} onChange={set('oxygenSaturation')} placeholder="98" />
       </div>
       <div className="mt-3">
-        <label htmlFor="tv-notes" className={label}>Notes</label>
-        <textarea id="tv-notes" rows={2} value={vitals.notes} onChange={(e) => set('notes')(e.target.value)} placeholder="Triage observations" className={`${field} resize-none`} />
+        <label htmlFor="tv-notes" className={label}>{t('hosB.notes', 'Notes')}</label>
+        <textarea id="tv-notes" rows={2} value={vitals.notes} onChange={(e) => set('notes')(e.target.value)} placeholder={t('hosB.triageObservations', 'Triage observations')} className={`${field} resize-none`} />
       </div>
       {error && <p role="alert" className="mt-2 text-[12px] text-alert">{error}</p>}
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-3">
-        <button onClick={save} disabled={saving} className={btnPrimary}>{saving ? 'Saving...' : 'Save vitals and send to doctor'}</button>
-        {next && <button onClick={() => onNext(next.appointmentId)} className={btnGhost}>Skip to {next.name}</button>}
+        <button onClick={save} disabled={saving} className={btnPrimary}>{saving ? t('hosB.saving2', 'Saving...') : t('hosB.saveVitalsAndSendTo', 'Save vitals and send to doctor')}</button>
+        {next && <button onClick={() => onNext(next.appointmentId)} className={btnGhost}>{t('hosB.skipToName', { defaultValue: 'Skip to {{name}}', name: next.name })}</button>}
       </div>
     </Panel>
   );
 }
 
 function TriageContent() {
+  const { t } = useTranslation();
   const searchParams = useSearchParams();
   const router = useRouter();
   const hospitalId = useHospitalId();
@@ -144,31 +147,31 @@ function TriageContent() {
   return (
     <div className="mx-auto max-w-6xl space-y-3">
       <PageHeader
-        eyebrow="Nurse - outpatient"
-        title="Triage"
-        lede="Record vitals for patients the front desk has checked in. Saving sends them to the doctor."
+        eyebrow={t('hosB.nurseOutpatient', 'Nurse - outpatient')}
+        title={t('hosB.triage', 'Triage')}
+        lede={t('hosB.recordVitalsForPatientsThe', 'Record vitals for patients the front desk has checked in. Saving sends them to the doctor.')}
         facts={[
-          { label: 'Waiting for triage', value: loading ? '-' : String(rows.length) },
-          { label: 'Now recording', value: selected ? selected.name : 'No one selected' },
+          { label: t('hosB.waitingForTriage', 'Waiting for triage'), value: loading ? '-' : String(rows.length) },
+          { label: t('hosB.nowRecording', 'Now recording'), value: selected ? selected.name : t('hosB.noOneSelected', 'No one selected') },
         ]}
       />
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
         <Panel className="w-full shrink-0 overflow-hidden p-0 lg:w-[280px]">
           <div className="border-b border-rule px-3 py-2">
-            <p className={label}>Today&apos;s queue</p>
+            <p className={label}>{t('hosB.todaySQueue', 'Today\'s queue')}</p>
           </div>
           {loading ? (
-            <p className="px-3 py-6 text-center text-[12px] text-muted">Loading queue...</p>
+            <p className="px-3 py-6 text-center text-[12px] text-muted">{t('hosB.loadingQueue', 'Loading queue...')}</p>
           ) : error ? (
             <div className="px-3 py-6 text-center">
-              <p className="text-[14px] text-ink">The queue did not load.</p>
-              <button onClick={load} className={`${btnGhost} mt-2`}>Try again</button>
+              <p className="text-[14px] text-ink">{t('hosB.theQueueDidNotLoad', 'The queue did not load.')}</p>
+              <button onClick={load} className={`${btnGhost} mt-2`}>{t('hosB.tryAgain', 'Try again')}</button>
             </div>
           ) : rows.length === 0 ? (
             <div className="px-3 py-6 text-center">
-              <p className="text-[14px] font-semibold text-ink">No one is waiting for triage.</p>
-              <p className="mt-1 text-[12px] text-muted">Patients appear here once reception checks them in.</p>
+              <p className="text-[14px] font-semibold text-ink">{t('hosB.noOneIsWaitingFor', 'No one is waiting for triage.')}</p>
+              <p className="mt-1 text-[12px] text-muted">{t('hosB.patientsAppearHereOnceReception', 'Patients appear here once reception checks them in.')}</p>
             </div>
           ) : (
             <ul className="divide-y divide-rule">
@@ -196,8 +199,8 @@ function TriageContent() {
             <TriageForm row={selected} next={nextRow} onNext={pick} onSaved={load} />
           ) : (
             <Panel className="p-8 text-center">
-              <p className="text-[14px] font-semibold text-ink">{loading ? 'Loading...' : 'Select a patient to begin'}</p>
-              <p className="mt-1 text-[12px] text-muted">Vitals recorded here appear on the doctor&apos;s consultation file.</p>
+              <p className="text-[14px] font-semibold text-ink">{loading ? t('hosB.loading', 'Loading...') : t('hosB.selectAPatientToBegin', 'Select a patient to begin')}</p>
+              <p className="mt-1 text-[12px] text-muted">{t('hosB.vitalsRecordedHereAppearOn', 'Vitals recorded here appear on the doctor\'s consultation file.')}</p>
             </Panel>
           )}
         </div>
@@ -207,8 +210,9 @@ function TriageContent() {
 }
 
 export default function OutpatientTriagePage() {
+  const { t } = useTranslation();
   return (
-    <Suspense fallback={<div className="p-8 text-center text-[12px] text-muted">Loading triage...</div>}>
+    <Suspense fallback={<div className="p-8 text-center text-[12px] text-muted">{t('hosB.loadingTriage', 'Loading triage...')}</div>}>
       <TriageContent />
     </Suspense>
   );

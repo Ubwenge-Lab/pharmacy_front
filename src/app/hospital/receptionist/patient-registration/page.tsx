@@ -74,20 +74,20 @@ export default function PatientRegistrationPage() {
   const detail = (text: string, value: string) => (
     <div className="min-w-0">
       <p className={label}>{text}</p>
-      <p className="mt-0.5 truncate text-[14px] text-ink">{value || 'Not recorded'}</p>
+      <p className="mt-0.5 truncate text-[14px] text-ink">{value || t('hosB.notRecorded', 'Not recorded')}</p>
     </div>
   );
 
   return (
     <div className="mx-auto max-w-3xl space-y-3">
       <PageHeader
-        eyebrow="Reception - registration"
-        title="Patient search and registration"
-        lede="Look a patient up by national ID or phone and link them to this hospital, or create a new record if they have none."
-        actions={<button onClick={() => setNewOpen(true)} className={btnPrimary}>+ New patient</button>}
+        eyebrow={t('hosB.receptionRegistration', 'Reception - registration')}
+        title={t('hosB.patientSearchAndRegistration', 'Patient search and registration')}
+        lede={t('hosB.lookAPatientUpBy', 'Look a patient up by national ID or phone and link them to this hospital, or create a new record if they have none.')}
+        actions={<button onClick={() => setNewOpen(true)} className={btnPrimary}>{t('hosB.newPatient', '+ New patient')}</button>}
         facts={[
-          { label: 'Patient', value: patient ? patient.name : 'Not selected' },
-          { label: 'Record number', value: mrn && mrn !== 'registered' ? mrn : mrn ? 'Issued' : 'Not issued' },
+          { label: t('hosB.patient', 'Patient'), value: patient ? patient.name : t('hosB.notSelected', 'Not selected') },
+          { label: t('hosB.recordNumber', 'Record number'), value: mrn && mrn !== 'registered' ? mrn : mrn ? t('hosB.issued', 'Issued') : t('hosB.notIssued', 'Not issued') },
         ]}
       />
 
@@ -101,7 +101,7 @@ export default function PatientRegistrationPage() {
 
         {!patient && !mrn && (
           <p className="mt-3 border-t border-rule pt-3 text-[12px] text-muted">
-            No record found? Use <span className="font-medium text-ink">+ New patient</span> to create one with an account and a record number.
+            {t('hosB.noRecordFoundUse', 'No record found? Use')} <span className="font-medium text-ink">{t('hosB.newPatient', '+ New patient')}</span> {t('hosB.toCreateOneWithAn', 'to create one with an account and a record number.')}
           </p>
         )}
 
@@ -131,12 +131,12 @@ export default function PatientRegistrationPage() {
             {!unlinked && consentNote && <p role="status" className="mt-3 text-[14px] text-ink">{consentNote}</p>}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-3">
               <p className="text-[12px] text-muted">
-                {mrn ? 'Registered. Record number is shown on the patient list.' : unlinked ? '' : 'Registration links this patient to the hospital. It is safe to repeat.'}
+                {mrn ? t('hosB.registeredRecordNumberIsShown', 'Registered. Record number is shown on the patient list.') : unlinked ? '' : t('hosB.registrationLinksThisPatientTo', 'Registration links this patient to the hospital. It is safe to repeat.')}
               </p>
               {mrn ? (
                 <div className="flex gap-2">
-                  <Link href="/hospital/receptionist/patient-list" className={btnGhost}>Patient list</Link>
-                  <Link href="/hospital/receptionist/walkin-registration" className={btnPrimary}>Register a walk-in</Link>
+                  <Link href="/hospital/receptionist/patient-list" className={btnGhost}>{t('hosB.patientList', 'Patient list')}</Link>
+                  <Link href="/hospital/receptionist/walkin-registration" className={btnPrimary}>{t('hosB.registerAWalkIn', 'Register a walk-in')}</Link>
                 </div>
               ) : unlinked && !hasGrant ? (
                 <button onClick={() => setConsentOpen(true)} disabled={!hospitalId} className={btnPrimary}>
@@ -144,7 +144,7 @@ export default function PatientRegistrationPage() {
                 </button>
               ) : (
                 <button onClick={register} disabled={registering} className={btnPrimary}>
-                  {registering ? 'Registering...' : 'Register at this hospital'}
+                  {registering ? t('hosB.registering', 'Registering...') : t('hosB.registerAtThisHospital', 'Register at this hospital')}
                 </button>
               )}
             </div>

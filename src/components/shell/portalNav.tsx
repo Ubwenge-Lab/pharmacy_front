@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslation } from 'react-i18next';
+import { hospitalRoleCaption } from '@/lib/hospital';
 import {
   ArrowsRightLeftIcon,
   BellIcon,
@@ -404,7 +405,7 @@ export function useHospitalNav(portal: HospitalPortal, who: { userName: string; 
     portalLabel: t(HOSPITAL_PORTAL_KEY[portal]),
     homeHref: HOSPITAL_NAV[portal][0].href,
     groups: Array.from(byGroup.values()),
-    identity: { name: who.userName, subtitle: who.roleLabel },
+    identity: { name: who.userName, subtitle: hospitalRoleCaption(t, who.roleLabel) },
     onSignOut: logout,
     signOutLabel: t('hospital.signOut', 'Sign out'),
   };

@@ -15,6 +15,7 @@ import PageHeader from '@/components/shell/PageHeader';
 import { Button, Skeleton, Tabs, EmptyState } from '@/components/ui';
 import { paymentMethodLabel } from '@/lib/paymentLabel';
 import HelpTourCard from '@/components/help/HelpTourCard';
+import { cleanOrders, humanize, normalizeDaily, normalizeToday } from '@/lib/dashboardSafe';
 
 /**
  * The pharmacy owner's home.
@@ -32,47 +33,6 @@ import HelpTourCard from '@/components/help/HelpTourCard';
  *    count dressed up as one.
  *  - A section that has no data says so instead of drawing a zero.
  */
-
-interface TodayOrder {
-  id: string;
-  orderNumber: string | null;
-  status: string;
-  total: number;
-  paymentMethod: string | null;
-  type?: string;
-  createdAt: string;
-  branchId: string | null;
-  patient: string | null;
-}
-
-interface PaymentMixRow {
-  method: string;
-  count: number;
-  amount: number;
-}
-
-interface TodayPayload {
-  date: string;
-  pharmacy: { id: string; name: string; branches: number };
-  orders: {
-    total: number;
-    settled: number;
-    waiting: number;
-    cancelled: number;
-    revenue: number;
-    averageBasket: number;
-  };
-  paymentMix: PaymentMixRow[];
-  branches: Array<{ id: string; name: string; orders: number; revenue: number }>;
-  stock: {
-    lines: number;
-    healthy: number;
-    zero: number;
-    low: number;
-    zeroLines: Array<{ id: string; name: string; quantity: number; threshold: number }>;
-  };
-  recent: TodayOrder[];
-}
 
 interface QueueOrder {
   id: string;
@@ -105,7 +65,7 @@ const shortRef = (o: { orderNumber?: string | null; id: string }) => {
   return fromNumber ? fromNumber.slice(-4).toUpperCase() : o.id.slice(-4).toUpperCase();
 };
 
-const human = (s: string) => s.toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+const human = (s?: string | null) => humanize(s);
 
 // Chart colours stay in the palette: greens, brass, neutrals (terracotta is for warnings only).
 const METHOD_TONE: Record<string, string> = {
@@ -131,11 +91,11 @@ export default function PharmacyDashboardPage() {
       api.get('/pharmacies/dashboard/daily-revenue', { signal }),
     ]);
     return {
-      today: todayRes.data as TodayPayload,
-      queue: queueRes.items,
+      today: normalizeToday(todayRes.data),
+      queue: cleanOrders<QueueOrder>(queueRes.items),
       queueMore: queueRes.hasMore,
       queueTotal: queueRes.total,
-      daily: dailyRes.data as DailyRevenue,
+      daily: normalizeDaily(dailyRes.data) as DailyRevenue,
     };
   }, []);
 
@@ -143,7 +103,7 @@ export default function PharmacyDashboardPage() {
 
   useEffect(() => {
     // keep the tab title honest about the window
-    document.title = `Dashboard · ${data?.today.pharmacy.name ?? 'Pharmacy'}`;
+    document.title = `Dashboard · ${data?.today.pharmacy.name || 'Pharmacy'}`;
   }, [data?.today.pharmacy.name]);
 
   const today = data?.today;
@@ -288,7 +248,7 @@ export default function PharmacyDashboardPage() {
       <div className="grid grid-cols-12 gap-3">
         <section className="col-span-12 rounded-tile border border-rule bg-tile p-5 lg:col-span-7">
           <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
-            {new Date().getHours() < 17 ? 'Day shift' : 'Evening shift'} · {today.pharmacy.name}
+            {new Date().getHours() < 17 ? 'Day shift' : 'Evening shift'} · {today.pharmacy.name || 'Your pharmacy'}
           </p>
           <h2 className="mt-2 font-display text-[30px] leading-[1.15] tracking-[-0.02em] text-ink">
             Good {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}.

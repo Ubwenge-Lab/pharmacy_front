@@ -64,13 +64,13 @@ export default function BranchLeavePage() {
   return (
   <div className="mx-auto max-w-5xl space-y-3">
   <PageHeader
-  eyebrow="Branch - leave"
+  eyebrow={t('bPg.branchLeave', 'Branch - leave')}
   title={t('leave.managerPageTitle', 'Leave management')}
   lede={t('leave.managerPageSubtitle')}
   facts={[
-  { label: 'Awaiting review', value: String(pendingCount) },
-  { label: 'Team requests', value: String((teamRequests ?? []).length) },
-  { label: 'Staff with balances', value: String((teamBalances ?? []).length) },
+  { label: t('bPg.awaitingReview', 'Awaiting review'), value: String(pendingCount) },
+  { label: t('bPg.teamRequests', 'Team requests'), value: String((teamRequests ?? []).length) },
+  { label: t('bPg.staffWithBalances', 'Staff with balances'), value: String((teamBalances ?? []).length) },
   ]}
   />
 

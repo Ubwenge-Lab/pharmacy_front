@@ -3,6 +3,7 @@
 import PageHeader from '@/components/shell/PageHeader';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { roleLabel } from '@/lib/statusLabels';
 import { useParams, useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
@@ -128,7 +129,7 @@ export default function StaffDetailPage() {
   await api.put(`/staff/${staffId}`, {
   permissions: selectedPermissions,
   });
-  toast.success(t('success.permissionsUpdated') || 'Permissions updated successfully');
+  toast.success(t('success.permissionsUpdated') || t('bPg.permissionsUpdatedSuccessfully', 'Permissions updated successfully'));
   setStaff(prev => prev ? {
   ...prev,
   permissions: { permissions: selectedPermissions }
@@ -166,7 +167,7 @@ export default function StaffDetailPage() {
   setDeactivating(true);
   try {
   await api.delete(`/staff/${staffId}`);
-  toast.success(`${name} has been removed`);
+  toast.success(t('sTpl.nameHasBeenRemoved', { defaultValue: '{{name}} has been removed', name }));
   router.push('/branch/staff');
   } catch (error: unknown) {
   toast.error(getErrorMessage(error));
@@ -207,9 +208,9 @@ export default function StaffDetailPage() {
   </button>
 
   <PageHeader
-  eyebrow={`Branch - team - ${staff.user.role.charAt(0) + staff.user.role.slice(1).toLowerCase()}`}
+  eyebrow={t('sTpl.branchTeamV', { defaultValue: 'Branch - team - {{v}}', v: roleLabel(t, staff.user.role) })}
   title={`${staff.firstName} ${staff.lastName}`}
-  lede={staff.status === 'ACTIVE' ? 'Active member of this branch.' : 'This member is inactive.'}
+  lede={staff.status === 'ACTIVE' ? t('bPg.activeMemberOfThisBranch', 'Active member of this branch.') : t('bPg.thisMemberIsInactive', 'This member is inactive.')}
   facts={[
   { label: t('staffMgmt.totalShifts'), value: String(attendance.length) },
   { label: t('staffMgmt.completedShifts'), value: String(completedShifts) },
@@ -262,7 +263,7 @@ export default function StaffDetailPage() {
   }}
   className="text-xs font-semibold text-[var(--color-action)] hover:underline"
   >
-  {t('staffMgmt.editPermissions') || 'Edit Permissions'}
+  {t('staffMgmt.editPermissions') || t('bPg.editPermissions', 'Edit Permissions')}
   </button>
   </div>
   {staff.permissions && staff.permissions.permissions.length > 0 ? (
@@ -274,7 +275,7 @@ export default function StaffDetailPage() {
   ))}
   </div>
   ) : (
-  <p className="text-xs text-muted italic">No permissions assigned.</p>
+  <p className="text-xs text-muted italic">{t('bPg.noPermissionsAssigned', 'No permissions assigned.')}</p>
   )}
   </div>
   </div>
@@ -357,15 +358,15 @@ export default function StaffDetailPage() {
   {/* Modal Header */}
   <div className="p-6 border-b border-rule flex items-center justify-between">
   <div>
-  <h3 className="text-lg font-bold text-ink">{t('staffMgmt.editPermissions') || 'Edit Permissions'}</h3>
+  <h3 className="text-lg font-bold text-ink">{t('staffMgmt.editPermissions') || t('bPg.editPermissions', 'Edit Permissions')}</h3>
   <p className="text-xs text-muted mt-1">
-  Assign or remove permissions for {staff.firstName} {staff.lastName} ({staff.user.role})
+  {t('bPg.assignOrRemovePermissionsFor', { defaultValue: 'Assign or remove permissions for {{firstName}} {{lastName}} ({{role}})', firstName: staff.firstName, lastName: staff.lastName, role: staff.user.role })}
   </p>
   </div>
   <button
   onClick={() => setIsEditingPermissions(false)}
   className="p-1 rounded-control text-muted hover:bg-canvas hover:text-muted transition-all"
-  aria-label="Close modal"
+  aria-label={t('bPg.closeModal', 'Close modal')}
   >
   <XMarkIcon className="w-5 h-5" />
   </button>
@@ -416,7 +417,7 @@ export default function StaffDetailPage() {
   className="px-4 py-2 rounded-control text-sm font-medium text-white shadow-sm hover:opacity-90 transition-all flex items-center gap-2 bg-action"
   >
   {savingPermissions ? (
-  <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> {t('common.saving') || 'Saving...'}</>
+  <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> {t('common.saving') || t('bPg.saving', 'Saving...')}</>
   ) : (
   t('common.save')
   )}

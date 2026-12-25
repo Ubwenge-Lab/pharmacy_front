@@ -75,17 +75,17 @@ export default function BranchAttendancePage() {
   return (
     <div className="space-y-3">
       <PageHeader
-        eyebrow="Branch - attendance"
+        eyebrow={t('bPg.branchAttendance', 'Branch - attendance')}
         title={t('attendance.attendance', 'Attendance')}
-        lede="Approve clock-ins and clock-outs for your branch team."
+        lede={t('bPg.approveClockInsAndClock', 'Approve clock-ins and clock-outs for your branch team.')}
         facts={[
           { label: t('staffMgmt.totalRecords', 'Records'), value: String(records.length) },
-          { label: 'Awaiting review', value: String(pendingCount) },
+          { label: t('bPg.awaitingReview', 'Awaiting review'), value: String(pendingCount) },
           { label: t('staffMgmt.totalHours', 'Total hours'), value: `${totalHours.toFixed(1)}h` },
         ]}
       />
 
-      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter by status">
+      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={t('bPg.filterByStatus', 'Filter by status')}>
         {statuses.map((s) => (
           <button
             key={s}
@@ -103,7 +103,7 @@ export default function BranchAttendancePage() {
 
       {filtered.length === 0 ? (
         <Panel>
-          <EmptyState title={t('attendance.noRecordsFound', 'No attendance records found')} description="Records appear when your team clocks in." />
+          <EmptyState title={t('attendance.noRecordsFound', 'No attendance records found')} description={t('bPg.recordsAppearWhenYourTeam', 'Records appear when your team clocks in.')} />
         </Panel>
       ) : (
         <Panel className="overflow-hidden">
@@ -137,8 +137,8 @@ export default function BranchAttendancePage() {
                         <button
                           onClick={() => handleAction(r.id, r.status === 'PENDING' ? 'approve-clock-in' : 'approve-clock-out')}
                           disabled={!!actionId}
-                          aria-label={`Approve ${r.staff.firstName} ${r.staff.lastName}`}
-                          title="Approve"
+                          aria-label={t('sTpl.approveFirstnameLastname', { defaultValue: 'Approve {{firstName}} {{lastName}}', firstName: r.staff.firstName, lastName: r.staff.lastName })}
+                          title={t('bPg.approve', 'Approve')}
                           className="grid h-8 w-8 place-items-center rounded-control border border-action/30 text-action hover:bg-wash disabled:opacity-50"
                         >
                           <CheckCircleIcon className="h-4 w-4" />
@@ -146,8 +146,8 @@ export default function BranchAttendancePage() {
                         <button
                           onClick={() => handleAction(r.id, r.status === 'PENDING' ? 'reject-clock-in' : 'reject-clock-out')}
                           disabled={!!actionId}
-                          aria-label={`Reject ${r.staff.firstName} ${r.staff.lastName}`}
-                          title="Reject"
+                          aria-label={t('sTpl.rejectFirstnameLastname', { defaultValue: 'Reject {{firstName}} {{lastName}}', firstName: r.staff.firstName, lastName: r.staff.lastName })}
+                          title={t('bPg.reject', 'Reject')}
                           className="grid h-8 w-8 place-items-center rounded-control border border-accent/30 text-alert hover:bg-accent-wash disabled:opacity-50"
                         >
                           <XCircleIcon className="h-4 w-4" />
@@ -159,7 +159,7 @@ export default function BranchAttendancePage() {
               ))}
             </tbody>
           </Table>
-          <p className="border-t border-rule px-4 py-2 text-[12px] tabular-nums text-muted">End of records - {filtered.length} of {records.length}</p>
+          <p className="border-t border-rule px-4 py-2 text-[12px] tabular-nums text-muted">{t('bPg.endOfRecordsLengthOf', { defaultValue: 'End of records - {{length}} of {{length2}}', length: filtered.length, length2: records.length })}</p>
         </Panel>
       )}
     </div>

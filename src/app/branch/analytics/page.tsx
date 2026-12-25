@@ -50,7 +50,7 @@ export default function BranchAnalyticsPage() {
   if (loading) {
     return (
       <div className="space-y-3" role="status" aria-busy="true" aria-live="polite">
-        <span className="sr-only">Loading analytics</span>
+        <span className="sr-only">{t('bPg.loadingAnalytics', 'Loading analytics')}</span>
         <div className="space-y-2"><Skeleton className="h-3 w-28" /><Skeleton className="h-8 w-56" /></div>
         <Skeleton className="h-[330px] rounded-tile" />
       </div>
@@ -65,29 +65,29 @@ export default function BranchAnalyticsPage() {
 
   const rows = STATUS_ROWS.map((row) => ({
     key: row.key,
-    name: row.label,
+    name: t(({ pending: 'status.pending', progress: 'status.inProgress', completed: 'status.completed', cancelled: 'status.cancelled' } as Record<string, string>)[row.key], row.label),
     count: orders.filter((o) => row.match.includes(o.status)).length,
   }));
 
   return (
     <div className="space-y-3">
       <PageHeader
-        eyebrow="Branch - analytics"
+        eyebrow={t('bPg.branchAnalytics', 'Branch - analytics')}
         title={t('analytics.branchAnalytics', 'Branch analytics')}
-        lede="Counted from this branch's orders. Revenue includes completed orders only."
+        lede={t('bPg.countedFromThisBranchS', 'Counted from this branch\'s orders. Revenue includes completed orders only.')}
         facts={[
           { label: t('analytics.totalOrders', 'Orders'), value: String(all?.total ?? orders.length) },
-          { label: t('analytics.completedOrders', 'Completed'), value: completionRate === null ? 'None yet' : `${countLabel(completed.length, more)} (${completionRate}%)` },
+          { label: t('analytics.completedOrders', 'Completed'), value: completionRate === null ? t('bPg.noneYet', 'None yet') : `${countLabel(completed.length, more)} (${completionRate}%)` },
           { label: t('analytics.totalRevenue', 'Revenue'), value: more ? `${formatCurrency(revenue)}+` : formatCurrency(revenue) },
-          { label: t('analytics.avgOrderValue2', 'Average order'), value: completed.length > 0 ? formatCurrency(Math.round(average)) : 'Not recorded' },
+          { label: t('analytics.avgOrderValue2', 'Average order'), value: completed.length > 0 ? formatCurrency(Math.round(average)) : t('bPg.notRecorded', 'Not recorded') },
         ]}
       />
       <PagingNote kind="orders" loaded={orders.length} total={all?.total ?? orders.length} hasMore={more} />
 
       <Panel>
-        <PanelHeader title="Orders by status" />
+        <PanelHeader title={t('bPg.ordersByStatus', 'Orders by status')} />
         {orders.length === 0 ? (
-          <EmptyState title="No orders yet" description="The chart fills in after this branch receives its first order." />
+          <EmptyState title={t('bPg.noOrdersYet', 'No orders yet')} description={t('bPg.theChartFillsInAfter', 'The chart fills in after this branch receives its first order.')} />
         ) : (
           <div className="p-4">
             <ResponsiveContainer width="100%" height={220}>
@@ -103,7 +103,7 @@ export default function BranchAnalyticsPage() {
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
-            <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 border-t border-rule pt-3 text-[14px] sm:grid-cols-4" aria-label="Orders by status, as text">
+            <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 border-t border-rule pt-3 text-[14px] sm:grid-cols-4" aria-label={t('bPg.ordersByStatusAsText', 'Orders by status, as text')}>
               {rows.map((row) => (
                 <li key={row.key} className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2 text-muted">
@@ -114,7 +114,7 @@ export default function BranchAnalyticsPage() {
                 </li>
               ))}
             </ul>
-            <p className="mt-2 text-[12px] tabular-nums text-muted">End of statuses - {countLabel(orders.length, more)} orders counted</p>
+            <p className="mt-2 text-[12px] tabular-nums text-muted">{t('bPg.endOfStatusesCountlabelOrders', { defaultValue: 'End of statuses - {{countLabel}} orders counted', countLabel: countLabel(orders.length, more) })}</p>
           </div>
         )}
       </Panel>

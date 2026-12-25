@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
+import { roleLabel as roleLabel_ } from '@/lib/statusLabels';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '@/lib/errorHandler';
@@ -141,7 +142,7 @@ export default function StaffProfilePage() {
   const initials    = `${profile.firstName[0] ?? ''}${profile.lastName[0] ?? ''}`.toUpperCase();
   const memberSince = new Date(profile.createdAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
   const isApproved  = profile.status === 'ACTIVE';
-  const roleLabel   = profile.user.role.charAt(0) + profile.user.role.slice(1).toLowerCase();
+  const roleLabel   = roleLabel_(t, profile.user.role);
 
   const documents = [
     profile.licenseUrl ? {
@@ -177,14 +178,14 @@ export default function StaffProfilePage() {
   return (
     <div className="mx-auto max-w-5xl space-y-3">
       <PageHeader
-        eyebrow="Staff - account"
+        eyebrow={t('sPos.staffAccount', 'Staff - account')}
         title={t('profile2.myProfile', 'My profile')}
         lede={`${profile.firstName} ${profile.lastName}`}
         facts={[
-          { label: 'Role', value: roleLabel },
-          { label: 'Pharmacy', value: profile.branch.pharmacy.name },
-          { label: 'Branch', value: profile.branch.name },
-          { label: 'Status', value: isApproved ? 'Active' : profile.status },
+          { label: t('sPos.role', 'Role'), value: roleLabel },
+          { label: t('sPos.pharmacy', 'Pharmacy'), value: profile.branch.pharmacy.name },
+          { label: t('sPos.branch', 'Branch'), value: profile.branch.name },
+          { label: t('sPos.status', 'Status'), value: isApproved ? t('sPos.active', 'Active') : profile.status },
         ]}
         actions={
           isEditing ? (
@@ -216,7 +217,7 @@ export default function StaffProfilePage() {
                 <>
                   <ReadField label={t('staffPages.fullName', 'Full name')} value={`${profile.firstName} ${profile.lastName}`} />
                   <ReadField label={t('staffPages.emailAddressLabel', 'Email')} value={profile.user.email} />
-                  <ReadField label={t('staffPages.phoneNumberLabel', 'Phone')} value={profile.phone || 'Not recorded'} />
+                  <ReadField label={t('staffPages.phoneNumberLabel', 'Phone')} value={profile.phone || t('sPos.notRecorded', 'Not recorded')} />
                   <ReadField label={t('form.role', 'Role')} value={roleLabel} />
                 </>
               )}
@@ -273,10 +274,10 @@ export default function StaffProfilePage() {
 
         <div className="space-y-3">
           <Panel className="overflow-hidden p-0">
-            <div className={sectionHead}><h2 className={sectionTitle}>Settings</h2></div>
+            <div className={sectionHead}><h2 className={sectionTitle}>{t('sPos.settings', 'Settings')}</h2></div>
             <div className="space-y-3 p-4">
               <div>
-                <p className={labelCls}>Language</p>
+                <p className={labelCls}>{t('sPos.language', 'Language')}</p>
                 <div className="flex gap-1.5">
                   {SUPPORTED_LANGUAGES.map((lang) => (
                     <button
@@ -292,8 +293,8 @@ export default function StaffProfilePage() {
                 </div>
               </div>
               <div className="border-t border-rule pt-3">
-                <p className={labelCls}>Sign-in</p>
-                <p className="text-[12px] leading-relaxed text-muted">Changing your password signs out your other devices.</p>
+                <p className={labelCls}>{t('sPos.signIn', 'Sign-in')}</p>
+                <p className="text-[12px] leading-relaxed text-muted">{t('sPos.changingYourPasswordSignsOut', 'Changing your password signs out your other devices.')}</p>
                 <Link href="/staff/change-password" className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-semibold text-action underline-offset-2 hover:underline sm:min-h-0">
                   <LockClosedIcon className="h-3.5 w-3.5" aria-hidden /> {t('common.changePassword', 'Change password')}
                 </Link>

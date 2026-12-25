@@ -96,10 +96,10 @@ export default function BranchEditMedicationPage() {
   <button onClick={() => router.push('/branch/inventory')}
   className="flex items-center gap-1.5 text-[14px] font-medium hover:underline"
   style={{ color: NAVY }}>
-  <ArrowLeftIcon className="w-4 h-4" /> Back to Inventory
+  <ArrowLeftIcon className="w-4 h-4" /> {t('bPg.backToInventory', 'Back to Inventory')}
   </button>
 
-  <PageHeader eyebrow="Branch - stock" title={t('branch.editMedication')} lede={med?.name} />
+  <PageHeader eyebrow={t('bPg.branchStock', 'Branch - stock')} title={t('branch.editMedication')} lede={med?.name} />
 
   {!backendReady && (
   <div className="flex items-start gap-3 px-4 py-4 rounded-control border border-accent/30 bg-accent-wash">
@@ -120,7 +120,7 @@ export default function BranchEditMedicationPage() {
   <form onSubmit={handleSave} className="space-y-3 rounded-tile border border-rule bg-tile p-4">
 
   <div>
-  <label htmlFor="inv-name" className={labelCls}>Medication Name <span className="text-alert">*</span></label>
+  <label htmlFor="inv-name" className={labelCls}>{t('bPg.medicationName', 'Medication Name')} <span className="text-alert">*</span></label>
   <input id="inv-name" type="text" required value={form.name}
   onChange={e => setForm((f: any) => ({ ...f, name: e.target.value }))}
   className={inputCls} />
@@ -134,7 +134,7 @@ export default function BranchEditMedicationPage() {
   </div>
 
   <div>
-  <label htmlFor="inv-category" className={labelCls}>Category <span className="text-alert">*</span></label>
+  <label htmlFor="inv-category" className={labelCls}>{t('bPg.category', 'Category')} <span className="text-alert">*</span></label>
   <select id="inv-category" required value={form.category}
   onChange={e => setForm((f: any) => ({ ...f, category: e.target.value }))}
   className={inputCls}>
@@ -144,13 +144,13 @@ export default function BranchEditMedicationPage() {
 
   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
   <div>
-  <label htmlFor="inv-price" className={labelCls}>Price (RWF) <span className="text-alert">*</span></label>
+  <label htmlFor="inv-price" className={labelCls}>{t('bPg.priceRwf', 'Price (RWF)')} <span className="text-alert">*</span></label>
   <input id="inv-price" type="number" required min="0" step="any" value={form.price}
   onChange={e => setForm((f: any) => ({ ...f, price: e.target.value }))}
   className={inputCls} />
   </div>
   <div>
-  <label htmlFor="inv-qty" className={labelCls}>Quantity (units) <span className="text-alert">*</span></label>
+  <label htmlFor="inv-qty" className={labelCls}>{t('bPg.quantityUnits', 'Quantity (units)')} <span className="text-alert">*</span></label>
   <input id="inv-qty" type="number" required min="0" value={form.quantity}
   onChange={e => setForm((f: any) => ({ ...f, quantity: e.target.value }))}
   className={inputCls} />
@@ -181,7 +181,7 @@ export default function BranchEditMedicationPage() {
   <div className="flex gap-3 pt-2">
   <button type="button" onClick={() => router.push('/branch/inventory')}
   className="flex-1 min-h-10 rounded-control border border-rule text-[14px] font-semibold text-muted transition-colors hover:bg-canvas">
-  Cancel
+  {t('bPg.cancel', 'Cancel')}
   </button>
   <button type="submit" disabled={saving}
   className="flex-1 min-h-10 rounded-control text-[14px] font-semibold text-white transition-colors hover:bg-action-press disabled:opacity-50"

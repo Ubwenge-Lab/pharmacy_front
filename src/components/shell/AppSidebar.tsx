@@ -180,7 +180,7 @@ export default function AppSidebar({
             <BrandMark plate className="h-8 w-8 shrink-0 rounded-[8px]" />
             <span className={`min-w-0 leading-none ${hideWhenRail}`}>
               <span className="block truncate font-display text-[17px] tracking-[-0.01em] text-ink">E-Vuze</span>
-              <span className="mt-1 block truncate text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
+              <span className="mt-1 block break-words text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
                 {portalLabel}
               </span>
             </span>

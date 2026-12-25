@@ -88,30 +88,30 @@ export default function StaffEditMedicationPage() {
 
   const qty = Number(med?.quantity ?? 0);
   const threshold = Number(med?.lowStockThreshold ?? 10);
-  const state = qty <= 0 ? 'Out of stock' : qty <= threshold ? 'Low' : 'Healthy';
+  const state = qty <= 0 ? t('sPos.outOfStock', 'Out of stock') : qty <= threshold ? t('sPos.low', 'Low') : t('sPos.healthy', 'Healthy');
 
   return (
     <form onSubmit={handleSave} className="mx-auto max-w-3xl space-y-3">
       <button type="button" onClick={() => router.push('/staff/inventory')} className="flex min-h-[44px] items-center gap-1.5 text-[14px] text-muted transition-colors duration-100 hover:text-ink sm:min-h-0">
-        <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden /> Back to inventory
+        <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden /> {t('sPos.backToInventory', 'Back to inventory')}
       </button>
 
       <PageHeader
-        eyebrow="Staff - stock"
+        eyebrow={t('sPos.staffStock', 'Staff - stock')}
         title={med?.name ?? t('staff.editMedication', 'Edit medication')}
         lede={t('staff.editMedication', 'Edit medication')}
         facts={[
-          { label: 'Stock', value: String(qty) },
-          { label: 'Price', value: formatCurrency(Number(med?.price ?? 0)) },
-          { label: 'Reorder at', value: String(threshold) },
-          { label: 'State', value: state },
+          { label: t('sPos.stock', 'Stock'), value: String(qty) },
+          { label: t('sPos.price', 'Price'), value: formatCurrency(Number(med?.price ?? 0)) },
+          { label: t('sPos.reorderAt', 'Reorder at'), value: String(threshold) },
+          { label: t('sPos.state', 'State'), value: state },
         ]}
       />
 
       <Panel className="space-y-3 p-4">
-        <h2 className={sectionCls}>Identity</h2>
+        <h2 className={sectionCls}>{t('sPos.identity', 'Identity')}</h2>
         <div>
-          <label htmlFor="m-name" className={labelCls}>Medication name <span className="text-alert">*</span></label>
+          <label htmlFor="m-name" className={labelCls}>{t('sPos.medicationName', 'Medication name')} <span className="text-alert">*</span></label>
           <input id="m-name" type="text" required value={form.name} onChange={e => setForm((f: any) => ({ ...f, name: e.target.value }))} className={inputCls} />
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -120,7 +120,7 @@ export default function StaffEditMedicationPage() {
             <input id="m-chem" type="text" value={form.chemicalName} onChange={e => setForm((f: any) => ({ ...f, chemicalName: e.target.value }))} className={inputCls} />
           </div>
           <div>
-            <label htmlFor="m-cat" className={labelCls}>Category <span className="text-alert">*</span></label>
+            <label htmlFor="m-cat" className={labelCls}>{t('sPos.category', 'Category')} <span className="text-alert">*</span></label>
             <select id="m-cat" required value={form.category} onChange={e => setForm((f: any) => ({ ...f, category: e.target.value }))} className={inputCls}>
               {FDA_CATEGORIES.map(c => <option key={c} value={c}>{t('medicationCategories.' + c) || c}</option>)}
             </select>
@@ -133,14 +133,14 @@ export default function StaffEditMedicationPage() {
       </Panel>
 
       <Panel className="space-y-3 p-4">
-        <h2 className={sectionCls}>Stock and price</h2>
+        <h2 className={sectionCls}>{t('sPos.stockAndPrice', 'Stock and price')}</h2>
         <div className="grid gap-3 sm:grid-cols-3">
           <div>
-            <label htmlFor="m-price" className={labelCls}>Price (RWF) <span className="text-alert">*</span></label>
+            <label htmlFor="m-price" className={labelCls}>{t('sPos.priceRwf', 'Price (RWF)')} <span className="text-alert">*</span></label>
             <input id="m-price" type="number" required min="0" step="any" value={form.price} onChange={e => setForm((f: any) => ({ ...f, price: e.target.value }))} className={inputCls} />
           </div>
           <div>
-            <label htmlFor="m-qty" className={labelCls}>Quantity (units) <span className="text-alert">*</span></label>
+            <label htmlFor="m-qty" className={labelCls}>{t('sPos.quantityUnits', 'Quantity (units)')} <span className="text-alert">*</span></label>
             <input id="m-qty" type="number" required min="0" value={form.quantity} onChange={e => setForm((f: any) => ({ ...f, quantity: e.target.value }))} className={inputCls} />
           </div>
           <div>
@@ -155,7 +155,7 @@ export default function StaffEditMedicationPage() {
       </Panel>
 
       <div className="flex gap-2">
-        <Button type="button" variant="secondary" onClick={() => router.push('/staff/inventory')} className="min-h-[44px] flex-1 sm:min-h-10">Cancel</Button>
+        <Button type="button" variant="secondary" onClick={() => router.push('/staff/inventory')} className="min-h-[44px] flex-1 sm:min-h-10">{t('sPos.cancel', 'Cancel')}</Button>
         <Button type="submit" loading={saving} className="min-h-[44px] flex-1 sm:min-h-10">{saving ? t('common.saving', 'Saving') : t('common.saveChanges', 'Save changes')}</Button>
       </div>
     </form>

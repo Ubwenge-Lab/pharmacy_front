@@ -76,7 +76,7 @@ export default function BranchTransfersPage() {
   setUpdatingId(transferId);
   try {
   await api.patch(`/stock-transfers/${transferId}/status`, { status });
-  toast.success(`Transfer status updated to ${status}`);
+  toast.success(t('sTpl.transferStatusUpdatedToStatus', { defaultValue: 'Transfer status updated to {{status}}', status }));
   fetchTransfers();
   } catch (error) {
   toast.error(getErrorMessage(error));
@@ -122,14 +122,14 @@ export default function BranchTransfersPage() {
   return (
   <div className="space-y-3">
   <PageHeader
-  eyebrow="Branch - stock"
+  eyebrow={t('bPg.branchStock', 'Branch - stock')}
   title={t('transfers.stockTransfers')}
   lede={t('transfers.requestManage')}
   facts={backendState === 'ready' ? [
-  { label: 'Total', value: String(transfers.length) },
-  { label: 'Pending', value: String(transfers.filter(x => x.status === 'PENDING').length) },
-  { label: 'In transit', value: String(transfers.filter(x => x.status === 'SHIPPED').length) },
-  { label: 'Completed', value: String(transfers.filter(x => x.status === 'COMPLETED').length) },
+  { label: t('bPg.total', 'Total'), value: String(transfers.length) },
+  { label: t('bPg.pending', 'Pending'), value: String(transfers.filter(x => x.status === 'PENDING').length) },
+  { label: t('bPg.inTransit', 'In transit'), value: String(transfers.filter(x => x.status === 'SHIPPED').length) },
+  { label: t('bPg.completed', 'Completed'), value: String(transfers.filter(x => x.status === 'COMPLETED').length) },
   ] : undefined}
   actions={
   <Button size="sm" onClick={() => { setShowForm(true); fetchFormData(); }}>
@@ -142,7 +142,7 @@ export default function BranchTransfersPage() {
   {backendState === 'loading' && <div className="flex justify-center py-16"><LoadingSpinner /></div>}
 
   {backendState === 'unavailable' && (
-  <Panel><EmptyState title="Transfers are not available yet" description="Stock transfers between branches have not been enabled for this workspace." /></Panel>
+  <Panel><EmptyState title={t('bPg.transfersAreNotAvailableYet', 'Transfers are not available yet')} description={t('bPg.stockTransfersBetweenBranchesHave', 'Stock transfers between branches have not been enabled for this workspace.')} /></Panel>
   )}
 
   {backendState === 'ready' && (
@@ -164,45 +164,45 @@ export default function BranchTransfersPage() {
   <form onSubmit={handleSubmitTransfer} className="space-y-3 rounded-tile border border-rule bg-tile p-4">
   <div className="flex justify-between items-center">
   <h3 className="font-semibold text-ink">{t('transfers.newTransferRequest')}</h3>
-  <button type="button" onClick={() => setShowForm(false)} className="text-muted hover:text-muted text-sm">Cancel</button>
+  <button type="button" onClick={() => setShowForm(false)} className="text-muted hover:text-muted text-sm">{t('bPg.cancel', 'Cancel')}</button>
   </div>
   <div>
-  <label htmlFor="tr-dest" className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Destination Branch *</label>
+  <label htmlFor="tr-dest" className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('bPg.destinationBranch', 'Destination Branch *')}</label>
   {branches.length > 0
   ? <select id="tr-dest" required value={form.toBranchId} onChange={e => setForm(f => ({ ...f, toBranchId: e.target.value }))} className={inputCls}>
-  <option value="">Select branch...</option>
+  <option value="">{t('bPg.selectBranch', 'Select branch...')}</option>
   {branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
   </select>
-  : <input id="tr-dest" required value={form.toBranchId} onChange={e => setForm(f => ({ ...f, toBranchId: e.target.value }))} placeholder="Branch ID" className={inputCls} />
+  : <input id="tr-dest" required value={form.toBranchId} onChange={e => setForm(f => ({ ...f, toBranchId: e.target.value }))} placeholder={t('bPg.branchId', 'Branch ID')} className={inputCls} />
   }
   </div>
   <div>
   <div className="flex justify-between items-center mb-1">
-  <label className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Items *</label>
-  <button type="button" onClick={addItem} className="text-xs text-[var(--color-action)] hover:underline">+ Add Item</button>
+  <label className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('bPg.items', 'Items *')}</label>
+  <button type="button" onClick={addItem} className="text-xs text-[var(--color-action)] hover:underline">{t('bPg.addItem', '+ Add Item')}</button>
   </div>
   {form.items.map((item, i) => (
   <div key={i} className="flex gap-2 mb-2">
   {medications.length > 0
-  ? <select aria-label={`Medication ${i + 1}`} required value={item.medicationId} onChange={e => updateItem(i, 'medicationId', e.target.value)} className={`${inputCls} flex-1`}>
-  <option value="">Select medication...</option>
+  ? <select aria-label={t('sTpl.medicationV', { defaultValue: 'Medication {{v}}', v: i + 1 })} required value={item.medicationId} onChange={e => updateItem(i, 'medicationId', e.target.value)} className={`${inputCls} flex-1`}>
+  <option value="">{t('bPg.selectMedication', 'Select medication...')}</option>
   {medications.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
   </select>
-  : <input aria-label={`Medication ID ${i + 1}`} required value={item.medicationId} onChange={e => updateItem(i, 'medicationId', e.target.value)} placeholder="Medication ID" className={`${inputCls} flex-1`} />
+  : <input aria-label={t('sTpl.medicationIdV', { defaultValue: 'Medication ID {{v}}', v: i + 1 })} required value={item.medicationId} onChange={e => updateItem(i, 'medicationId', e.target.value)} placeholder={t('bPg.medicationId', 'Medication ID')} className={`${inputCls} flex-1`} />
   }
-  <input aria-label={`Quantity ${i + 1}`} type="number" required min="1" value={item.quantity} onChange={e => updateItem(i, 'quantity', e.target.value)} placeholder="Qty" className={`${inputCls} w-20`} />
-  {form.items.length > 1 && <button type="button" aria-label={`Remove item ${i + 1}`} onClick={() => removeItem(i)} className="min-h-11 min-w-11 text-alert hover:text-alert px-1">✕</button>}
+  <input aria-label={t('sTpl.quantityV', { defaultValue: 'Quantity {{v}}', v: i + 1 })} type="number" required min="1" value={item.quantity} onChange={e => updateItem(i, 'quantity', e.target.value)} placeholder={t('bPg.qty', 'Qty')} className={`${inputCls} w-20`} />
+  {form.items.length > 1 && <button type="button" aria-label={t('sTpl.removeItemV', { defaultValue: 'Remove item {{v}}', v: i + 1 })} onClick={() => removeItem(i)} className="min-h-11 min-w-11 text-alert hover:text-alert px-1">✕</button>}
   </div>
   ))}
   </div>
   <div>
-  <label htmlFor="tr-notes" className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Notes</label>
+  <label htmlFor="tr-notes" className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('bPg.notes', 'Notes')}</label>
   <textarea id="tr-notes" rows={2} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} className={`${inputCls} resize-none`} />
   </div>
   <div className="flex gap-3 pt-1">
-  <button type="button" onClick={() => setShowForm(false)} className="min-h-10 flex-1 rounded-control border border-rule text-[14px] font-semibold text-muted hover:bg-canvas">Cancel</button>
+  <button type="button" onClick={() => setShowForm(false)} className="min-h-10 flex-1 rounded-control border border-rule text-[14px] font-semibold text-muted hover:bg-canvas">{t('bPg.cancel', 'Cancel')}</button>
   <button type="submit" disabled={submitting} className="min-h-10 flex-1 rounded-control bg-action text-[14px] font-semibold text-white hover:bg-action-press disabled:opacity-50">
-  {submitting ? 'Submitting...' : 'Submit Request'}
+  {submitting ? t('bPg.submitting', 'Submitting...') : t('bPg.submitRequest', 'Submit Request')}
   </button>
   </div>
   </form>
@@ -215,8 +215,8 @@ export default function BranchTransfersPage() {
   <div className="flex justify-center mb-4 opacity-20">
   <svg width="48" height="48" viewBox="0 0 48 48" fill="none"><path d="M8 24 L38 24 M28 14 L38 24 L28 34" stroke="var(--color-action-press)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M40 24 L10 24 M20 14 L10 24 L20 34" stroke="var(--color-action-press)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" transform="translate(0, 4)"/></svg>
   </div>
-  <p className="font-semibold text-muted mb-1">No transfers found</p>
-  <p className="text-sm text-muted">Use the button above to request stock from another branch.</p>
+  <p className="font-semibold text-muted mb-1">{t('bPg.noTransfersFound', 'No transfers found')}</p>
+  <p className="text-sm text-muted">{t('bPg.useTheButtonAboveTo', 'Use the button above to request stock from another branch.')}</p>
   </div>
   ) : (
   <div className="space-y-3">
@@ -228,13 +228,13 @@ export default function BranchTransfersPage() {
   <p className="text-[14px] font-semibold text-ink">
   {tab === 'outgoing'
   ? `To: ${item.toBranch?.name ?? item.toBranchId}`
-  : `From: ${item.fromBranch?.name ?? item.fromBranchId}`}
+  : t('sTpl.fromV', { defaultValue: 'From: {{v}}', v: item.fromBranch?.name ?? item.fromBranchId })}
   </p>
   <span className={`px-2 py-0.5 rounded-full text-[12px] font-semibold ${STATUS_STYLES[item.status] ?? 'bg-canvas text-muted'}`}>
   {item.status}
   </span>
   </div>
-  <p className="text-[12px] text-muted">Requested: {formatDate(item.createdAt)}</p>
+  <p className="text-[12px] text-muted">{t('bPg.requestedFormatdate', { defaultValue: 'Requested: {{formatDate}}', formatDate: formatDate(item.createdAt) })}</p>
   {item.notes && <p className="text-xs text-muted italic">{item.notes}</p>}
   {item.items?.length > 0 && (
   <div className="flex flex-wrap gap-1.5 mt-1">
@@ -258,7 +258,7 @@ export default function BranchTransfersPage() {
   disabled={updatingId === item.id}
   className="min-h-8 px-3 bg-action hover:bg-action-press text-white text-[12px] font-semibold rounded-control disabled:opacity-50 transition"
   >
-  Approve
+  {t('bPg.approve', 'Approve')}
   </button>
   <button
   type="button"
@@ -266,7 +266,7 @@ export default function BranchTransfersPage() {
   disabled={updatingId === item.id}
   className="min-h-8 px-3 bg-accent hover:bg-alert text-white text-[12px] font-semibold rounded-control disabled:opacity-50 transition"
   >
-  Reject
+  {t('bPg.reject', 'Reject')}
   </button>
   </>
   )}
@@ -279,7 +279,7 @@ export default function BranchTransfersPage() {
   disabled={updatingId === item.id}
   className="min-h-8 px-3 bg-accent hover:bg-alert text-white text-[12px] font-semibold rounded-control disabled:opacity-50 transition"
   >
-  Ship Transfer
+  {t('bPg.shipTransfer', 'Ship Transfer')}
   </button>
   )}
 
@@ -291,7 +291,7 @@ export default function BranchTransfersPage() {
   disabled={updatingId === item.id}
   className="min-h-8 px-3 bg-action hover:bg-action-press text-white text-[12px] font-semibold rounded-control disabled:opacity-50 transition"
   >
-  Complete / Receive
+  {t('bPg.completeReceive', 'Complete / Receive')}
   </button>
   )}
 
@@ -303,7 +303,7 @@ export default function BranchTransfersPage() {
   disabled={updatingId === item.id}
   className="min-h-8 px-3 border border-accent/30 text-alert hover:bg-accent-wash text-[12px] font-semibold rounded-control disabled:opacity-50 transition"
   >
-  Cancel Request
+  {t('bPg.cancelRequest', 'Cancel Request')}
   </button>
   )}
   </div>

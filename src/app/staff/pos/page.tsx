@@ -15,6 +15,7 @@ import api, { unwrapData } from '@/lib/api';
 import { formatCurrency } from '@/lib/currency';
 import { getErrorMessage } from '@/lib/errorHandler';
 import { useFetch } from '@/hooks/useFetch';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Point of sale — family C for money.
@@ -64,6 +65,7 @@ const METHODS: Array<{ id: Method; label: string }> = (POS_PAYMENT_METHODS as re
 const money = (value: number) => formatCurrency(Number(value ?? 0));
 
 export default function PosPage() {
+  const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const [cart, setCart] = useState<CartLine[]>([]);
   const [method, setMethod] = useState<Method>('CASH');
@@ -148,7 +150,7 @@ export default function PosPage() {
       setCart([]);
       setReceived('');
       setPatientName('');
-      toast.success('Sale completed');
+      toast.success(t('sPos.saleCompleted', 'Sale completed'));
       refetch();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err));
@@ -160,9 +162,9 @@ export default function PosPage() {
   if (error) {
     return (
       <div className="rounded-tile border border-rule bg-tile p-6">
-        <p className="text-[14px] font-semibold text-ink">The till did not load.</p>
+        <p className="text-[14px] font-semibold text-ink">{t('sPos.theTillDidNotLoad', 'The till did not load.')}</p>
         <p className="mt-1 text-[14px] text-muted">{error}</p>
-        <Button variant="secondary" className="mt-3 min-h-12" onClick={refetch}>Try again</Button>
+        <Button variant="secondary" className="mt-3 min-h-12" onClick={refetch}>{t('sPos.tryAgain', 'Try again')}</Button>
       </div>
     );
   }
@@ -171,17 +173,17 @@ export default function PosPage() {
     <div className="flex h-[calc(100vh-104px)] min-h-[620px] flex-col">
       <div className="pb-3">
         <PageHeader
-          eyebrow="Staff · counter"
-          title="Point of sale"
-          lede={`${catalogue.length} products`}
+          eyebrow={t('sPos.staffCounter', 'Staff · counter')}
+          title={t('sPos.pointOfSale', 'Point of sale')}
+          lede={t('sTpl.lengthProducts', { defaultValue: '{{length}} products', length: catalogue.length })}
           actions={
             <label className="relative block basis-full sm:basis-auto">
-              <span className="sr-only">Search medicine</span>
+              <span className="sr-only">{t('sPos.searchMedicine', 'Search medicine')}</span>
               <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search medicine…"
+                placeholder={t('sPos.searchMedicine2', 'Search medicine…')}
                 className="min-h-12 w-full rounded-control border border-rule-strong bg-tile py-2 pl-9 pr-3 text-[14px] text-ink placeholder:text-muted focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)] sm:w-[260px]"
               />
             </label>
@@ -193,10 +195,10 @@ export default function PosPage() {
         {/* CATALOGUE */}
         <section className="flex min-h-0 flex-col overflow-hidden rounded-tile border border-rule bg-tile lg:row-span-2 xl:row-span-1">
           <div className="flex items-baseline justify-between border-b border-rule px-3 py-2">
-            <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Catalogue</span>
-            <span className="text-[12px] text-muted">tap to add</span>
+            <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('sPos.catalogue', 'Catalogue')}</span>
+            <span className="text-[12px] text-muted">{t('sPos.tapToAdd', 'tap to add')}</span>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto" role="region" tabIndex={0} aria-label="Catalogue">
+          <div className="min-h-0 flex-1 overflow-y-auto" role="region" tabIndex={0} aria-label={t('sPos.catalogue', 'Catalogue')}>
             {loading && [0, 1, 2, 3, 4, 5].map((i) => (
               <div key={i} className="flex h-14 items-center justify-between gap-3 border-b border-rule px-3">
                 <div className="flex-1 space-y-2"><Skeleton className="h-4 w-1/2" /><Skeleton className="h-3 w-1/4" /></div><Skeleton className="h-4 w-14" />
@@ -204,9 +206,9 @@ export default function PosPage() {
             ))}
             {!loading && catalogue.length === 0 && (
               <EmptyState
-                title="No medicine matches that search."
-                description="Check the spelling, or clear the search to see the whole catalogue."
-                action={search ? <Button variant="secondary" className="min-h-12" onClick={() => setSearch('')}>Clear search</Button> : undefined}
+                title={t('sPos.noMedicineMatchesThatSearch', 'No medicine matches that search.')}
+                description={t('sPos.checkTheSpellingOrClear', 'Check the spelling, or clear the search to see the whole catalogue.')}
+                action={search ? <Button variant="secondary" className="min-h-12" onClick={() => setSearch('')}>{t('sPos.clearSearch', 'Clear search')}</Button> : undefined}
               />
             )}
             {catalogue.map((medication) => {
@@ -221,7 +223,7 @@ export default function PosPage() {
                   <span className="min-w-0">
                     <span className="block truncate text-[14px] font-semibold text-ink">{medication.name}</span>
                     <span className="block text-[12px] text-muted">
-                      {out ? 'Out of stock' : `${medication.quantity} in stock`}
+                      {out ? t('sPos.outOfStock', 'Out of stock') : t('sTpl.quantityInStock', { defaultValue: '{{quantity}} in stock', quantity: medication.quantity })}
                       {medication.requiresPrescription ? ' · Rx' : ''}
                     </span>
                   </span>
@@ -235,21 +237,21 @@ export default function PosPage() {
         {/* CART */}
         <section className="flex min-h-0 flex-col overflow-hidden rounded-tile border border-rule bg-tile">
           <div className="flex items-baseline justify-between border-b border-rule px-3 py-2">
-            <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Cart</span>
-            <span className="text-[12px] tabular-nums text-muted">{cart.length} lines</span>
+            <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('sPos.cart', 'Cart')}</span>
+            <span className="text-[12px] tabular-nums text-muted">{t('sPos.lengthLines', { defaultValue: '{{length}} lines', length: cart.length })}</span>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto" role="region" tabIndex={0} aria-label="Cart">
+          <div className="min-h-0 flex-1 overflow-y-auto" role="region" tabIndex={0} aria-label={t('sPos.cart', 'Cart')}>
             {cart.length === 0 ? (
               <p className="px-3 py-8 text-center text-[14px] leading-relaxed text-muted">
-                Nothing in the cart. Pick a medicine on the left.
+                {t('sPos.nothingInTheCartPick', 'Nothing in the cart. Pick a medicine on the left.')}
               </p>
             ) : (
               cart.map((line) => (
                 <div key={line.medication.id} className="border-b border-rule px-3 py-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <p className="min-w-0 truncate text-[14px] font-semibold text-ink">{line.medication.name}</p>
-                    <button onClick={() => changeQty(line.medication.id, -line.quantity)} aria-label={`Remove ${line.medication.name}`} className="-my-2 -mr-2 flex h-12 w-12 shrink-0 items-center justify-center rounded-control text-muted hover:bg-accent-wash hover:text-alert">
+                    <button onClick={() => changeQty(line.medication.id, -line.quantity)} aria-label={t('sTpl.removeName', { defaultValue: 'Remove {{name}}', name: line.medication.name })} className="-my-2 -mr-2 flex h-12 w-12 shrink-0 items-center justify-center rounded-control text-muted hover:bg-accent-wash hover:text-alert">
                       <TrashIcon className="h-4 w-4" aria-hidden />
                     </button>
                   </div>
@@ -257,7 +259,7 @@ export default function PosPage() {
                     <div className="flex items-center gap-1.5">
                       <button
                         onClick={() => changeQty(line.medication.id, -1)}
-                        aria-label={`Remove one ${line.medication.name}`}
+                        aria-label={t('sTpl.removeOneName', { defaultValue: 'Remove one {{name}}', name: line.medication.name })}
                         className="flex h-12 w-12 items-center justify-center rounded-control border border-rule-strong text-muted transition-colors hover:bg-wash hover:text-ink"
                       >
                         <MinusIcon className="h-4 w-4" aria-hidden />
@@ -265,7 +267,7 @@ export default function PosPage() {
                       <span className="w-8 text-center text-[16px] font-semibold tabular-nums text-ink">{line.quantity}</span>
                       <button
                         onClick={() => changeQty(line.medication.id, 1)}
-                        aria-label={`Add one ${line.medication.name}`}
+                        aria-label={t('sTpl.addOneName', { defaultValue: 'Add one {{name}}', name: line.medication.name })}
                         className="flex h-12 w-12 items-center justify-center rounded-control border border-rule-strong text-muted transition-colors hover:bg-wash hover:text-ink"
                       >
                         <PlusIcon className="h-4 w-4" aria-hidden />
@@ -282,7 +284,7 @@ export default function PosPage() {
 
           <div className="border-t border-rule px-3 py-2.5">
             <div className="flex items-baseline justify-between text-[14px] font-semibold text-ink">
-              <span>Total</span>
+              <span>{t('sPos.total', 'Total')}</span>
               <span className="tabular-nums">{money(total)}</span>
             </div>
           </div>
@@ -291,13 +293,13 @@ export default function PosPage() {
         {/* PAYMENT */}
         <aside className="flex min-h-0 flex-col overflow-y-auto rounded-tile border border-rule bg-tile">
           <div className="border-b border-rule px-3 py-2">
-            <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Payment</span>
+            <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('sPos.payment', 'Payment')}</span>
           </div>
 
           <div className="flex flex-1 flex-col gap-3 p-3">
             <div>
-              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Method</p>
-              <div className="mt-1 grid grid-cols-2 gap-2" role="group" aria-label="Payment method">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('sPos.method', 'Method')}</p>
+              <div className="mt-1 grid grid-cols-2 gap-2" role="group" aria-label={t('sPos.paymentMethod', 'Payment method')}>
                 {METHODS.map((option) => (
                   <button
                     key={option.id}
@@ -307,7 +309,7 @@ export default function PosPage() {
                       method === option.id ? 'border-action bg-wash font-semibold text-action' : 'border-rule-strong text-muted hover:border-action'
                     }`}
                   >
-                    {option.label}
+                    {posMethodLabel(option.id, t)}
                   </button>
                 ))}
               </div>
@@ -315,7 +317,7 @@ export default function PosPage() {
 
             {method === 'CASH' && (
               <div>
-                <label htmlFor="pos-received" className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Received (RWF)</label>
+                <label htmlFor="pos-received" className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('sPos.receivedRwf', 'Received (RWF)')}</label>
                 <input
                   id="pos-received"
                   value={received}
@@ -325,41 +327,41 @@ export default function PosPage() {
                   className="mt-1 min-h-12 w-full rounded-control border border-rule-strong bg-tile px-3 text-[16px] tabular-nums text-ink focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)]"
                 />
                 <div className="mt-1.5 flex items-baseline justify-between text-[14px]">
-                  <span className="text-muted">Change</span>
+                  <span className="text-muted">{t('sPos.change', 'Change')}</span>
                   <span className={`tabular-nums ${change < 0 ? 'text-alert' : 'text-ink'}`}>
-                    {change < 0 ? `short ${money(Math.abs(change))}` : money(change)}
+                    {change < 0 ? t('sTpl.shortMoney', { defaultValue: 'short {{money}}', money: money(Math.abs(change)) }) : money(change)}
                   </span>
                 </div>
               </div>
             )}
 
             <div>
-              <label htmlFor="pos-walkin" className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Walk-in name (optional)</label>
+              <label htmlFor="pos-walkin" className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('sPos.walkInNameOptional', 'Walk-in name (optional)')}</label>
               <input
                 id="pos-walkin"
                 value={patientName}
                 onChange={(event) => setPatientName(event.target.value)}
-                placeholder="Not registered"
+                placeholder={t('sPos.notRegistered', 'Not registered')}
                 className="mt-1 min-h-12 w-full rounded-control border border-rule-strong bg-tile px-3 text-[14px] text-ink focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)]"
               />
             </div>
 
             <div className="sticky bottom-0 -mx-3 mt-auto flex flex-col gap-2 border-t border-rule bg-tile px-3 pb-2 pt-3">
               <Button className="min-h-14 text-[15px]" onClick={complete} disabled={!canPay || busy} loading={busy}>
-                {busy ? 'Recording…' : `Complete sale · ${money(total)}`}
+                {busy ? t('sMore.recording', 'Recording…') : t('sTpl.completeSaleMoney', { defaultValue: 'Complete sale · {{money}}', money: money(total) })}
               </Button>
               <p className="text-[12px] leading-snug text-muted">
-                Stock and totals are computed by the API; this screen only sends the lines and the payment.
+                {t('sPos.stockAndTotalsAreComputed', 'Stock and totals are computed by the API; this screen only sends the lines and the payment.')}
               </p>
             </div>
 
             {lastSale && (
               <div className="rounded-control border border-rule bg-canvas/60 p-2">
-                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Last sale</p>
+                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('sPos.lastSale', 'Last sale')}</p>
                 <p className="mt-0.5 text-[14px] text-ink">
-                  {money(lastSale.total)} · change {money(lastSale.change)}
+                  {t('sPos.moneyChangeMoney2', { defaultValue: '{{money}} · change {{money2}}', money: money(lastSale.total), money2: money(lastSale.change) })}
                 </p>
-                <p className="text-[12px] text-muted">Ref {lastSale.id.slice(-8)}</p>
+                <p className="text-[12px] text-muted">{t('sPos.refV', { defaultValue: 'Ref {{v}}', v: lastSale.id.slice(-8) })}</p>
               </div>
             )}
           </div>
@@ -371,10 +373,10 @@ export default function PosPage() {
           <div className="w-full max-w-[340px] rounded-tile border border-rule bg-tile p-4">
             <div className="flex items-start justify-between">
               <p className="flex items-center gap-2 text-[14px] font-semibold text-action-press">
-                <SuccessCheck size={24} /> Sale completed
+                <SuccessCheck size={24} /> {t('sPos.saleCompleted', 'Sale completed')}
               </p>
-              <button onClick={() => setReceipt(null)} className="-mr-2 -mt-2 flex min-h-12 items-center px-3 text-[14px] font-semibold text-muted hover:text-ink" aria-label="Close receipt">
-                Close
+              <button onClick={() => setReceipt(null)} className="-mr-2 -mt-2 flex min-h-12 items-center px-3 text-[14px] font-semibold text-muted hover:text-ink" aria-label={t('sPos.closeReceipt', 'Close receipt')}>
+                {t('sPos.close', 'Close')}
               </button>
             </div>
 
@@ -383,8 +385,8 @@ export default function PosPage() {
             </div>
 
             <div className="mt-3 flex gap-2 no-print">
-              <Button className="min-h-12 flex-1" onClick={() => window.print()}>Print</Button>
-              <Button variant="secondary" className="min-h-12 flex-1" onClick={() => setReceipt(null)}>Done</Button>
+              <Button className="min-h-12 flex-1" onClick={() => window.print()}>{t('sPos.print', 'Print')}</Button>
+              <Button variant="secondary" className="min-h-12 flex-1" onClick={() => setReceipt(null)}>{t('sPos.done', 'Done')}</Button>
             </div>
           </div>
         </div>

@@ -178,7 +178,7 @@ export default function BranchMapPage() {
   id:  managerBranch.id ?? 'my-branch',
   lat:  managerBranch.latitude,
   lng:  managerBranch.longitude,
-  label:  managerBranch.displayName ?? managerBranch.name ?? 'My Branch',
+  label:  managerBranch.displayName ?? managerBranch.name ?? t('bPg.myBranch', 'My Branch'),
   sublabel: managerBranch.address,
   type: 'own',
   status: 'My Branch',
@@ -196,7 +196,7 @@ export default function BranchMapPage() {
   label:  b.displayName ?? b.name,
   sublabel: b.address,
   type: 'sibling',
-  status:  b.distance != null ? `Sister · ${fmtKm(b.distance)}` : 'Sister Branch',
+  status:  b.distance != null ? `Sister · ${fmtKm(b.distance)}` : t('bPg.sisterBranch', 'Sister Branch'),
   meta:  { distance: b.distance },
   })
   );
@@ -213,7 +213,7 @@ export default function BranchMapPage() {
   label:  c.name,
   sublabel: c.address,
   type: 'competitor',
-  status:  c.distance != null ? `Competitor · ${fmtKm(c.distance)}` : 'Competitor',
+  status:  c.distance != null ? `Competitor · ${fmtKm(c.distance)}` : t('bPg.competitor', 'Competitor'),
   meta:  { distance: c.distance, phone: c.phone, hours: c.hours },
   })
   );
@@ -235,16 +235,16 @@ export default function BranchMapPage() {
   <div className="space-y-3">
 
   <PageHeader
-  eyebrow="Branch - network"
-  title="Network map"
-  lede="Your branch, sister branches and nearby competitors."
+  eyebrow={t('bPg.branchNetwork', 'Branch - network')}
+  title={t('bPg.networkMap', 'Network map')}
+  lede={t('bPg.yourBranchSisterBranchesAnd', 'Your branch, sister branches and nearby competitors.')}
   facts={[
-  { label: 'Sister branches', value: String(sisterBranches.length) },
-  { label: 'On map', value: String(sistersWithCoords.length) },
-  { label: 'Competitors nearby', value: String(competitorsWithCoords.length) },
+  { label: t('bPg.sisterBranches', 'Sister branches'), value: String(sisterBranches.length) },
+  { label: t('bPg.onMap', 'On map'), value: String(sistersWithCoords.length) },
+  { label: t('bPg.competitorsNearby', 'Competitors nearby'), value: String(competitorsWithCoords.length) },
   ]}
   actions={
-  <button onClick={load} disabled={loading} aria-label="Refresh map data" title="Refresh"
+  <button onClick={load} disabled={loading} aria-label={t('bPg.refreshMapData', 'Refresh map data')} title={t('bPg.refresh', 'Refresh')}
   className="grid h-8 w-8 place-items-center rounded-control border border-rule text-muted hover:bg-canvas hover:text-ink disabled:opacity-50">
   <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
   </button>
@@ -255,9 +255,9 @@ export default function BranchMapPage() {
   <div className="flex items-center justify-center h-64 rounded-tile border border-rule bg-canvas">
   <div className="text-center space-y-2">
   <AlertCircle size={28} className="mx-auto text-muted" />
-  <p className="text-sm text-muted">Failed to load map data.</p>
+  <p className="text-sm text-muted">{t('bPg.failedToLoadMapData', 'Failed to load map data.')}</p>
   <button onClick={load} className="text-xs font-medium underline" style={{ color: TEAL }}>
-  Try again
+  {t('bPg.tryAgain', 'Try again')}
   </button>
   </div>
   </div>
@@ -269,7 +269,7 @@ export default function BranchMapPage() {
 
   {/* Layer toggles */}
   <div className="flex items-center gap-2 flex-wrap">
-  <span className="text-xs font-semibold text-muted uppercase tracking-wide mr-1">Layers</span>
+  <span className="text-xs font-semibold text-muted uppercase tracking-wide mr-1">{t('bPg.layers', 'Layers')}</span>
 
   {/* Sister branches */}
   <button
@@ -282,7 +282,7 @@ export default function BranchMapPage() {
   }
   >
   {showSisters ? <Eye size={12} /> : <EyeOff size={12} />}
-  Sister Branches
+  {t('bPg.sisterBranches2', 'Sister Branches')}
   </button>
 
   {/* Competitors — now live */}
@@ -297,7 +297,7 @@ export default function BranchMapPage() {
   >
   {showCompetitors ? <Eye size={12} /> : <EyeOff size={12} />}
   <Users size={12} />
-  Competitors
+  {t('bPg.competitors', 'Competitors')}
   {competitorsWithCoords.length > 0 && (
   <span
   className="ml-1 px-1.5 py-0.5 rounded-full text-[12px] font-semibold"
@@ -318,9 +318,9 @@ export default function BranchMapPage() {
   style={{ height: '480px' }}
   >
   <MapPin size={32} className="text-muted" />
-  <p className="text-sm text-muted">No location data available.</p>
+  <p className="text-sm text-muted">{t('bPg.noLocationDataAvailable', 'No location data available.')}</p>
   <p className="text-xs text-muted text-center max-w-xs">
-  Ask your Pharmacy Owner to add coordinates to this branch.
+  {t('bPg.askYourPharmacyOwnerTo', 'Ask your Pharmacy Owner to add coordinates to this branch.')}
   </p>
   </div>
   ) : (
@@ -355,20 +355,20 @@ export default function BranchMapPage() {
   </div>
   <div>
   <p className="font-bold text-ink text-sm">{managerBranch.displayName ?? managerBranch.name}</p>
-  <p className="text-xs text-muted">My Branch</p>
+  <p className="text-xs text-muted">{t('bPg.myBranch', 'My Branch')}</p>
   </div>
   </div>
   <div className="space-y-1.5 text-xs">
   <div className="flex gap-2">
-  <span className="text-muted w-14 shrink-0">Address</span>
+  <span className="text-muted w-14 shrink-0">{t('bPg.address', 'Address')}</span>
   <span className="text-ink font-medium">{managerBranch.address || '—'}</span>
   </div>
   <div className="flex gap-2">
-  <span className="text-muted w-14 shrink-0">Coords</span>
+  <span className="text-muted w-14 shrink-0">{t('bPg.coords', 'Coords')}</span>
   <span className="font-mono text-[12px] text-muted">
   {managerBranch.latitude != null
   ? `${managerBranch.latitude.toFixed(4)}, ${managerBranch.longitude.toFixed(4)}`
-  : <span className="text-alert">Not set</span>
+  : <span className="text-alert">{t('bPg.notSet', 'Not set')}</span>
   }
   </span>
   </div>
@@ -379,7 +379,7 @@ export default function BranchMapPage() {
   {/* Sister branches list */}
   <div>
   <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-2">
-  Sister Branches ({sisterBranches.length})
+  {t('bPg.sisterBranchesLength', { defaultValue: 'Sister Branches ({{length}})', length: sisterBranches.length })}
   </p>
   <div className="space-y-2 overflow-y-auto pr-1" style={{ maxHeight: '240px' }}>
   {loading ? (
@@ -387,7 +387,7 @@ export default function BranchMapPage() {
   <div key={i} className="h-16 rounded-control bg-canvas animate-pulse" />
   ))
   ) : sisterBranches.length === 0 ? (
-  <p className="text-xs text-muted text-center py-6">No sister branches found.</p>
+  <p className="text-xs text-muted text-center py-6">{t('bPg.noSisterBranchesFound', 'No sister branches found.')}</p>
   ) : (
   sisterBranches.map(b => (
   <SisterCard
@@ -405,12 +405,12 @@ export default function BranchMapPage() {
   {showCompetitors && (
   <div>
   <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-2">
-  Nearby Competitors ({competitors.length})
+  {t('bPg.nearbyCompetitorsLength', { defaultValue: 'Nearby Competitors ({{length}})', length: competitors.length })}
   </p>
   <div className="space-y-2 overflow-y-auto pr-1" style={{ maxHeight: '200px' }}>
   {competitors.length === 0 ? (
   <p className="text-xs text-muted text-center py-4">
-  No competitor branches within 3 km.
+  {t('bPg.noCompetitorBranchesWithin3', 'No competitor branches within 3 km.')}
   </p>
   ) : (
   competitors.map(c => (
@@ -433,10 +433,10 @@ export default function BranchMapPage() {
   <AlertCircle size={14} className="text-alert mt-0.5 shrink-0" />
   <div>
   <p className="text-xs font-semibold text-alert">
-  {sistersNoCoords.length} branch{sistersNoCoords.length > 1 ? 'es' : ''} missing coordinates
+  {t('bPg.lengthBranchVMissingCoordinates', { defaultValue: '{{length}} branch{{v}} missing coordinates', length: sistersNoCoords.length, v: sistersNoCoords.length > 1 ? 'es' : '' })}
   </p>
   <p className="text-xs text-alert mt-0.5">
-  {sistersNoCoords.map(b => b.displayName ?? b.name).join(', ')} — ask the pharmacy owner to update them.
+  {t('bPg.vAskThePharmacyOwner', { defaultValue: '{{v}} - ask the pharmacy owner to update them.', v: sistersNoCoords.map(b => b.displayName ?? b.name).join(', ') })}
   </p>
   </div>
   </div>
@@ -475,10 +475,10 @@ export default function BranchMapPage() {
   </span>
   </div>
   {selectedMarker.meta?.hours && (
-  <p className="text-[12px] text-muted">Hours: {selectedMarker.meta.hours}</p>
+  <p className="text-[12px] text-muted">{t('bPg.hoursHours', { defaultValue: 'Hours: {{hours}}', hours: selectedMarker.meta.hours })}</p>
   )}
   {selectedMarker.meta?.phone && (
-  <p className="text-[12px] text-muted">Phone: {selectedMarker.meta.phone}</p>
+  <p className="text-[12px] text-muted">{t('bPg.phonePhone', { defaultValue: 'Phone: {{phone}}', phone: selectedMarker.meta.phone })}</p>
   )}
   <p className="text-[12px] font-mono text-muted">
   {selectedMarker.lat.toFixed(5)}, {selectedMarker.lng.toFixed(5)}

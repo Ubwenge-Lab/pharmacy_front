@@ -63,8 +63,8 @@ export default function CashierOrdersView({ orders, loading, hasMore = false, to
   }, [tab, orders, advancedIds]);
 
   const cashierName = user
-    ? `${user.profile?.firstName ?? ''} ${user.profile?.lastName ?? ''}`.trim() || user.email || 'Cashier'
-    : 'Cashier';
+    ? `${user.profile?.firstName ?? ''} ${user.profile?.lastName ?? ''}`.trim() || user.email || t('sPos.cashier', 'Cashier')
+    : t('sPos.cashier', 'Cashier');
 
   if (loading) {
     return (

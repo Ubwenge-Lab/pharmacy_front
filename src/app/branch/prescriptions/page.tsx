@@ -17,6 +17,7 @@ import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import axios from 'axios';
 import { useTranslation } from 'react-i18next';
+import { statusLabel } from '@/lib/statusLabels';
 import { getErrorMessage } from '@/lib/errorHandler';
 import { Button, EmptyState, SkeletonRows } from '@/components/ui';
 import {
@@ -32,6 +33,7 @@ import {
 
 /** Branch name and linked-scan chips; each renders only when the server sent it. */
 function RequestMeta({ item }: { item: { branch?: { name?: string } | null; scans?: { createdAt: string }[] | null } }) {
+  const { t } = useTranslation();
   const branchName = item.branch?.name?.trim();
   const scanCount = Array.isArray(item.scans) ? item.scans.length : 0;
   if (!branchName && scanCount === 0) return null;
@@ -44,7 +46,7 @@ function RequestMeta({ item }: { item: { branch?: { name?: string } | null; scan
       )}
       {scanCount > 0 && (
         <span data-testid="rx-scan" className="px-2.5 py-1 rounded-full text-xs font-medium bg-wash text-action">
-          {scanCount > 1 ? `Scans attached (${scanCount})` : 'Scan attached'}
+          {scanCount > 1 ? t('sTpl.scansAttachedScancount', { defaultValue: 'Scans attached ({{scanCount}})', scanCount }) : t('bPg.scanAttached', 'Scan attached')}
         </span>
       )}
     </>
@@ -166,8 +168,8 @@ export default function PrescriptionQueuePage() {
 
   const confirm = async (createOrder: boolean) => {
   if (!selected) return;
-  if (editable.length === 0) { toast.error('Add at least one medication'); return; }
-  if (editable.some((it) => !it.name.trim())) { toast.error('Every line needs a medication name'); return; }
+  if (editable.length === 0) { toast.error(t('bPg.addAtLeastOneMedication', 'Add at least one medication')); return; }
+  if (editable.some((it) => !it.name.trim())) { toast.error(t('bPg.everyLineNeedsAMedication', 'Every line needs a medication name')); return; }
 
   setSaving(true);
   if (createOrder) setCreatingOrder(true);
@@ -188,7 +190,7 @@ export default function PrescriptionQueuePage() {
   toast.success(
   createOrder
   ? `Prescription approved — order ${res.data.order?.orderNumber ?? ''} created`
-  : 'Prescription approved',
+  : t('bPg.prescriptionApproved', 'Prescription approved'),
   );
   setSelected(null);
   load();
@@ -248,9 +250,9 @@ export default function PrescriptionQueuePage() {
   return (
   <div className="mx-auto max-w-3xl space-y-3">
   <button onClick={() => setSelected(null)} className="-ml-1 flex min-h-11 items-center px-1 text-[14px] font-semibold text-action hover:text-action-press">
-  ← Back to queue
+  {t('bPg.backToQueue', '← Back to queue')}
   </button>
-  <PageHeader eyebrow="Branch - prescriptions" title="Review prescription" />
+  <PageHeader eyebrow={t('bPg.branchPrescriptions', 'Branch - prescriptions')} title={t('bPg.reviewPrescription', 'Review prescription')} />
 
   <div className="bg-tile rounded-tile border border-rule p-4">
   <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -259,7 +261,7 @@ export default function PrescriptionQueuePage() {
   </span>
   {selected.aiProcessingStatus?.trim() && (
   <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${AI_COLORS[selected.aiProcessingStatus] ?? 'bg-canvas'}`}>
-  AI: {selected.aiProcessingStatus}
+  {t('bPg.aiAiprocessingstatus', { defaultValue: 'AI: {{aiProcessingStatus}}', aiProcessingStatus: selected.aiProcessingStatus })}
   </span>
   )}
   <RequestMeta item={selected} />
@@ -271,7 +273,7 @@ export default function PrescriptionQueuePage() {
   </span>
   </div>
   {selected.aiProcessingError && (
-  <p className="text-xs text-alert mt-2">AI error: {selected.aiProcessingError}</p>
+  <p className="text-xs text-alert mt-2">{t('bPg.aiErrorAiprocessingerror', { defaultValue: 'AI error: {{aiProcessingError}}', aiProcessingError: selected.aiProcessingError })}</p>
   )}
   {selected.notes && (
   <p className="text-sm text-muted mt-2 italic">"{selected.notes}"</p>
@@ -290,12 +292,12 @@ export default function PrescriptionQueuePage() {
   {selected.fileUrl && (
   <div className="bg-tile rounded-tile border border-rule p-4">
   <h2 className="font-semibold text-ink mb-3 flex items-center gap-2">
-  <DocumentTextIcon className="w-5 h-5 text-action" /> Original prescription
+  <DocumentTextIcon className="w-5 h-5 text-action" /> {t('bPg.originalPrescription', 'Original prescription')}
   </h2>
   {selected.fileType === 'application/pdf' ? (
-  <iframe src={selected.fileUrl} title="Prescription PDF" className="w-full h-72 rounded-control border border-rule" />
+  <iframe src={selected.fileUrl} title={t('bPg.prescriptionPdf', 'Prescription PDF')} className="w-full h-72 rounded-control border border-rule" />
   ) : (
-  <img src={selected.fileUrl} alt="Prescription" className="w-full max-h-72 object-contain rounded-control border border-rule" />
+  <img src={selected.fileUrl} alt={t('bPg.prescription', 'Prescription')} className="w-full max-h-72 object-contain rounded-control border border-rule" />
   )}
   </div>
   )}
@@ -303,10 +305,10 @@ export default function PrescriptionQueuePage() {
   <div className="bg-tile rounded-tile border border-rule p-5">
   <div className="flex items-center justify-between mb-3">
   <h2 className="font-semibold text-ink">
-  Medications {selected.aiProcessingStatus === 'FAILED' && <span className="text-xs text-alert font-normal">(AI failed — enter manually)</span>}
+  {t('bPg.medications', 'Medications')} {selected.aiProcessingStatus === 'FAILED' && <span className="text-xs text-alert font-normal">{t('bPg.aiFailedEnterManually', '(AI failed - enter manually)')}</span>}
   </h2>
   <Button variant="secondary" size="sm" onClick={addRow}>
-  <PlusIcon className="w-4 h-4" /> Add line
+  <PlusIcon className="w-4 h-4" /> {t('bPg.addLine', 'Add line')}
   </Button>
   </div>
 
@@ -314,25 +316,25 @@ export default function PrescriptionQueuePage() {
   {editable.map((it, idx) => (
   <div key={idx} className="grid grid-cols-12 gap-2 items-center">
   <input
-  placeholder="Medication name *"
+  placeholder={t('bPg.medicationName2', 'Medication name *')}
   value={it.name}
   onChange={(e) => updateEditable(idx, { name: e.target.value })}
   className="col-span-4 px-3 py-2 rounded-control border border-rule bg-canvas text-sm focus:outline-none focus:ring-2 focus:ring-action"
   />
   <input
-  placeholder="Dosage"
+  placeholder={t('bPg.dosage', 'Dosage')}
   value={it.dosage ?? ''}
   onChange={(e) => updateEditable(idx, { dosage: e.target.value })}
   className="col-span-2 px-3 py-2 rounded-control border border-rule bg-canvas text-sm"
   />
   <input
-  placeholder="Frequency"
+  placeholder={t('bPg.frequency', 'Frequency')}
   value={it.frequency ?? ''}
   onChange={(e) => updateEditable(idx, { frequency: e.target.value })}
   className="col-span-2 px-3 py-2 rounded-control border border-rule bg-canvas text-sm"
   />
   <input
-  placeholder="Duration"
+  placeholder={t('bPg.duration', 'Duration')}
   value={it.duration ?? ''}
   onChange={(e) => updateEditable(idx, { duration: e.target.value })}
   className="col-span-2 px-3 py-2 rounded-control border border-rule bg-canvas text-sm"
@@ -344,14 +346,14 @@ export default function PrescriptionQueuePage() {
   onChange={(e) => updateEditable(idx, { quantity: Math.max(1, parseInt(e.target.value) || 1) })}
   className="col-span-1 min-h-11 px-2 py-2 rounded-control border border-rule-strong bg-canvas text-sm text-center focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)]"
   />
-  <button onClick={() => removeRow(idx)} aria-label="Remove line" className="col-span-1 flex min-h-11 items-center justify-center rounded-control text-alert hover:bg-accent-wash">
+  <button onClick={() => removeRow(idx)} aria-label={t('bPg.removeLine', 'Remove line')} className="col-span-1 flex min-h-11 items-center justify-center rounded-control text-alert hover:bg-accent-wash">
   <TrashIcon className="w-4 h-4" />
   </button>
   </div>
   ))}
   {editable.length === 0 && (
   <p className="text-sm text-muted text-center py-6">
-  No medications yet — AI extraction may still be running, or add them manually.
+  {t('bPg.noMedicationsYetAiExtraction', 'No medications yet - AI extraction may still be running, or add them manually.')}
   </p>
   )}
   </div>
@@ -363,7 +365,7 @@ export default function PrescriptionQueuePage() {
   className="ev-fill flex min-h-12 flex-1 items-center justify-center gap-2 rounded-control border border-transparent bg-action py-3 text-sm font-semibold text-white disabled:opacity-50"
   >
   {saving && !creatingOrder ? <ArrowPathIcon className="w-5 h-5 animate-spin" /> : <CheckCircleIcon className="w-5 h-5" />}
-  Approve (ready for POS / patient)
+  {t('bPg.approveReadyForPosPatient', 'Approve (ready for POS / patient)')}
   </button>
   <button
   onClick={() => confirm(true)}
@@ -371,7 +373,7 @@ export default function PrescriptionQueuePage() {
   className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-control border border-action-press bg-action-press py-3 text-sm font-semibold text-white transition-colors hover:bg-forest disabled:opacity-50"
   >
   {creatingOrder ? <ArrowPathIcon className="w-5 h-5 animate-spin" /> : <PlusIcon className="w-5 h-5" />}
-  Approve + Create Order
+  {t('bPg.approveCreateOrder', 'Approve + Create Order')}
   </button>
   </div>
   </div>
@@ -443,15 +445,15 @@ export default function PrescriptionQueuePage() {
   return (
   <div className="mx-auto max-w-5xl space-y-3">
   <PageHeader
-  eyebrow="Branch - prescriptions"
-  title="Prescription review queue"
-  lede="Review AI-extracted prescriptions, correct them and confirm for fulfilment."
+  eyebrow={t('bPg.branchPrescriptions', 'Branch - prescriptions')}
+  title={t('bPg.prescriptionReviewQueue', 'Prescription review queue')}
+  lede={t('bPg.reviewAiExtractedPrescriptionsCorrect', 'Review AI-extracted prescriptions, correct them and confirm for fulfilment.')}
   facts={[
-  { label: 'In this view', value: String(hasMore ? total : items.length) },
-  { label: 'Filter', value: statusFilter || 'All' },
+  { label: t('bPg.inThisView', 'In this view'), value: String(hasMore ? total : items.length) },
+  { label: t('bPg.filter', 'Filter'), value: statusFilter || t('bPg.all', 'All') },
   ]}
   actions={
-  <div className="flex gap-1.5" role="tablist" aria-label="Status">
+  <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={t('bPg.status2', 'Status')}>
   {['', 'PENDING', 'APPROVED', 'REJECTED'].map((s) => (
   <button
   key={s || 'all'}
@@ -460,7 +462,7 @@ export default function PrescriptionQueuePage() {
   onClick={() => setStatusFilter(s)}
   className={`min-h-11 rounded-full px-4 text-[14px] font-semibold transition-colors ${statusFilter === s ? 'bg-wash text-action' : 'border border-rule bg-tile text-muted hover:text-ink'}`}
   >
-  {s === 'REJECTED' ? t('rxReview.filterRejected') : s ? s.charAt(0) + s.slice(1).toLowerCase() : 'All'}
+  {s ? statusLabel(t, s) : t('bPg.all', 'All')}
   </button>
   ))}
   </div>
@@ -473,9 +475,9 @@ export default function PrescriptionQueuePage() {
   <div className="rounded-tile border border-rule bg-tile">
   <EmptyState
   icon={<XCircleIcon className="h-5 w-5" />}
-  title="No prescriptions in the queue."
-  description={statusFilter ? 'Nothing matches this filter. Try All.' : 'Prescriptions uploaded by patients or at the counter appear here for review.'}
-  action={<Link href="/branch/prescription-upload" className="inline-flex min-h-11 items-center rounded-control border border-rule-strong bg-tile px-4 text-[14px] font-semibold text-action hover:border-action hover:bg-wash">Upload a prescription</Link>}
+  title={t('bPg.noPrescriptionsInTheQueue', 'No prescriptions in the queue.')}
+  description={statusFilter ? t('bPg.nothingMatchesThisFilterTry', 'Nothing matches this filter. Try All.') : t('bPg.prescriptionsUploadedByPatientsOr', 'Prescriptions uploaded by patients or at the counter appear here for review.')}
+  action={<Link href="/branch/prescription-upload" className="inline-flex min-h-11 items-center rounded-control border border-rule-strong bg-tile px-4 text-[14px] font-semibold text-action hover:border-action hover:bg-wash">{t('bPg.uploadAPrescription', 'Upload a prescription')}</Link>}
   />
   </div>
   ) : (
@@ -492,7 +494,7 @@ export default function PrescriptionQueuePage() {
   </span>
   {item.aiProcessingStatus?.trim() && (
   <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${AI_COLORS[item.aiProcessingStatus] ?? 'bg-canvas'}`}>
-  AI: {item.aiProcessingStatus}
+  {t('bPg.aiAiprocessingstatus', { defaultValue: 'AI: {{aiProcessingStatus}}', aiProcessingStatus: item.aiProcessingStatus })}
   </span>
   )}
   <RequestMeta item={item} />
@@ -512,7 +514,7 @@ export default function PrescriptionQueuePage() {
   )}
   {item.prescriptionMedications.length > 0 && (
   <span className="text-xs text-action ml-auto">
-  {item.prescriptionMedications.length} medication(s) extracted
+  {t('bPg.lengthMedicationSExtracted', { defaultValue: '{{length}} medication(s) extracted', length: item.prescriptionMedications.length })}
   </span>
   )}
   </div>

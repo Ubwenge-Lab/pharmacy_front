@@ -176,7 +176,7 @@ export default function CashierPOSModal({
         timestamp: new Date().toLocaleString(),
         reference: reference || undefined,
       });
-      toast.success('Payment recorded');
+      toast.success(t('sPos.paymentRecorded', 'Payment recorded'));
     } catch (error: unknown) {
       toast.error(getErrorMessage(error));
     } finally {
@@ -187,7 +187,7 @@ export default function CashierPOSModal({
   const handleCloseAndAdvance = async () => {
     try {
       await api.patch(`/orders/${order.id}/status`, { status: 'COMPLETED' });
-      toast.success('Order completed');
+      toast.success(t('sPos.orderCompleted', 'Order completed'));
       onAdvance(order.id);
     } catch (error: unknown) {
       toast.error(getErrorMessage(error));
@@ -232,7 +232,7 @@ export default function CashierPOSModal({
           <button
             onClick={onClose}
             className="p-1.5 rounded-control hover:bg-canvas text-muted hover:text-muted transition-colors"
-            aria-label={t('common.close') || 'Close'}
+            aria-label={t('common.close') || t('sPos.close', 'Close')}
           >
             <XMarkIcon className="w-[18px] h-[18px]" />
           </button>
@@ -259,7 +259,7 @@ export default function CashierPOSModal({
                        [t('cashier.change'),         fmt(change)]]
                     : []),
                   ...(method === 'mtn_momo' || method === 'airtel_money'
-                    ? [[t('cashier.phoneNumber') || 'Phone', phoneNumber]]
+                    ? [[t('cashier.phoneNumber') || t('sPos.phone', 'Phone'), phoneNumber]]
                     : []),
                   ...(method === 'insurance'
                     ? [[t('cashier.insuranceProvider'), insuranceProvider],
@@ -455,12 +455,12 @@ export default function CashierPOSModal({
                   {(method === 'mtn_momo' || method === 'airtel_money') && (
                     <div className="space-y-1.5">
                       <label htmlFor="cashier-phone" className="text-sm font-medium text-ink">
-                        {t('cashier.phoneNumber') || 'Phone Number'} <span className="text-alert">*</span>
+                        {t('cashier.phoneNumber') || t('sPos.phoneNumber', 'Phone Number')} <span className="text-alert">*</span>
                       </label>
                       <input
                         id="cashier-phone"
                         type="text"
-                        placeholder="e.g. 078XXXXXXX"
+                        placeholder={t('sPos.eG078xxxxxxx', 'e.g. 078XXXXXXX')}
                         value={phoneNumber}
                         onChange={(e) => setPhoneNumber(e.target.value)}
                         className="w-full px-3 py-2.5 rounded-control border border-rule text-sm focus:outline-none focus:ring-2"
@@ -491,7 +491,7 @@ export default function CashierPOSModal({
                         <input
                           id="cashier-insurer"
                           type="text"
-                          placeholder="e.g. RSSB, MMI"
+                          placeholder={t('sPos.eGRssbMmi', 'e.g. RSSB, MMI')}
                           value={insuranceProvider}
                           onChange={(e) => setInsuranceProvider(e.target.value)}
                           className="w-full px-3 py-2.5 rounded-control border border-rule text-sm focus:outline-none focus:ring-2"

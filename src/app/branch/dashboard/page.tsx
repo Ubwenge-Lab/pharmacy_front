@@ -104,7 +104,7 @@ export default function BranchDashboardPage() {
 
   const rows: WorkRow[] = queue.slice(0, 8).map((order) => ({
     ref: ref(order),
-    title: [order.patient?.firstName, order.patient?.lastName].filter(Boolean).join(' ') || 'Patient not attached',
+    title: [order.patient?.firstName, order.patient?.lastName].filter(Boolean).join(' ') || t('bPg.patientNotAttached', 'Patient not attached'),
     sub: `${human(order.status)} · ${order.paymentMethod ? paymentMethodLabel(order.paymentMethod, t) : 'no method'}`,
     meta: formatCurrency(Number(order.total ?? 0)),
     state: { text: human(order.status), tone: 'ok' as const },
@@ -115,15 +115,15 @@ export default function BranchDashboardPage() {
   const oldest = queue[0];
   const oldestMinutes = oldest ? Math.max(0, Math.round((Date.now() - new Date(oldest.createdAt ?? Date.now()).getTime()) / 60000)) : 0;
 
-  const shift = new Date().getHours() < 17 ? 'Day shift' : 'Evening shift';
-  const branchName = (user as { branchName?: string } | null)?.branchName ?? 'Your branch';
+  const shift = new Date().getHours() < 17 ? t('bPg.dayShift', 'Day shift') : t('bPg.eveningShift', 'Evening shift');
+  const branchName = (user as { branchName?: string } | null)?.branchName ?? t('bPg.yourBranch', 'Your branch');
 
   if (error) {
     return (
       <div className="rounded-tile border border-rule bg-tile p-6">
-        <p className="text-[14px] font-semibold text-ink">The branch view did not load.</p>
+        <p className="text-[14px] font-semibold text-ink">{t('bPg.theBranchViewDidNot', 'The branch view did not load.')}</p>
         <p className="mt-1 text-[14px] text-muted">{error}</p>
-        <Button variant="secondary" className="mt-3" onClick={refetch}>Try again</Button>
+        <Button variant="secondary" className="mt-3" onClick={refetch}>{t('bPg.tryAgain', 'Try again')}</Button>
       </div>
     );
   }
@@ -132,7 +132,7 @@ export default function BranchDashboardPage() {
     return (
       <DashShell>
         <div role="status" aria-busy="true" aria-live="polite" className="flex flex-col gap-3">
-          <span className="sr-only">Loading the branch view</span>
+          <span className="sr-only">{t('bPg.loadingTheBranchView', 'Loading the branch view')}</span>
           <div className="space-y-2 pb-1"><Skeleton className="h-3 w-28 animate-pulse" /><Skeleton className="h-8 w-56" /></div>
           <DashGrid>
             <div className="col-span-12 flex h-[196px] flex-col gap-3 rounded-tile border border-rule bg-tile p-5 lg:col-span-7">
@@ -156,7 +156,7 @@ export default function BranchDashboardPage() {
 
   return (
     <DashShell>
-      <DashHeader title="Branch dashboard" scope={branchName} action="New sale" href="/branch/pos" />
+      <DashHeader title={t('bPg.branchDashboard', 'Branch dashboard')} scope={branchName} action="New sale" href="/branch/pos" />
       <HelpTourCard role="branch" />
 
       <PagingNote kind="orders" loaded={orders.length} total={data?.total ?? orders.length} hasMore={more} className="mb-2 text-[12px] text-muted" />
@@ -166,14 +166,14 @@ export default function BranchDashboardPage() {
           eyebrow={`${shift} · ${branchName}`}
           title={
             <>
-              Good {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'},{' '}
+              {t('bPg.good', 'Good')} {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'},{' '}
               <span className="italic">{(user as { firstName?: string } | null)?.firstName ?? 'manager'}.</span>
             </>
           }
           sentence={
             queue.length > 0
               ? `${queueN} ${queue.length === 1 && !more ? 'order is' : 'orders are'} open at the counter${oldest ? `, the oldest for ${ageLabel(oldestMinutes)}` : ''}.`
-              : 'Nothing is waiting. The counter is clear.'
+              : t('bPg.nothingIsWaitingTheCounter', 'Nothing is waiting. The counter is clear.')
           }
           chips={[
             { text: `${stats.attendanceCount ?? 0} on shift` },
@@ -184,39 +184,39 @@ export default function BranchDashboardPage() {
         />
 
         <Hero
-          label="This month"
+          label={t('bPg.thisMonth', 'This month')}
           badge={`${stats.orderCount ?? 0} orders`}
           value={formatCurrency(Number(stats.revenue ?? 0)).replace(' RWF', '')}
-          caption="RWF settled this month"
+          caption={t('bPg.rwfSettledThisMonth', 'RWF settled this month')}
           metrics={[
-            { label: 'Today', value: formatCurrency(todayRevenue).replace(' RWF', '') },
-            { label: 'Open', value: queueN },
-            { label: 'Low stock', value: String(stats.lowStockCount ?? 0) },
+            { label: t('bPg.today', 'Today'), value: formatCurrency(todayRevenue).replace(' RWF', '') },
+            { label: t('bPg.open', 'Open'), value: queueN },
+            { label: t('bPg.lowStock', 'Low stock'), value: String(stats.lowStockCount ?? 0) },
           ]}
         />
 
         <WorkList
-          title="Open orders"
+          title={t('bPg.openOrders', 'Open orders')}
           meta={`${queueN} waiting · ${formatCurrency(queue.reduce((s, o) => s + Number(o.total ?? 0), 0))}${more ? '+' : ''}`}
           action="View all"
           href="/branch/orders"
           columns={['Ref', 'Customer', 'Amount', 'State']}
           rows={rows}
-          emptyTitle="Nothing open at this branch."
-          emptyBody="Orders appear here as soon as a patient checks out and stay until they are dispensed."
+          emptyTitle={t('bPg.nothingOpenAtThisBranch', 'Nothing open at this branch.')}
+          emptyBody={t('bPg.ordersAppearHereAsSoon', 'Orders appear here as soon as a patient checks out and stay until they are dispensed.')}
           right
         />
 
         <RightColumn>
           <DarkCard
-            label="Oldest waiting"
+            label={t('bPg.oldestWaiting', 'Oldest waiting')}
             right={`${queueN} open`}
-            title={oldest ? [oldest.patient?.firstName, oldest.patient?.lastName].filter(Boolean).join(' ') || 'Patient not attached' : ''}
+            title={oldest ? [oldest.patient?.firstName, oldest.patient?.lastName].filter(Boolean).join(' ') || t('bPg.patientNotAttached', 'Patient not attached') : ''}
             sub={oldest ? `${ref(oldest)} · ${human(oldest.status)} · waiting ${ageLabel(oldestMinutes)}` : ''}
             cells={[
-              { label: 'Amount', value: oldest ? formatCurrency(Number(oldest.total ?? 0)).replace(' RWF', '') : '—' },
-              { label: 'Waiting', value: oldest ? ageLabel(oldestMinutes) : '—' },
-              { label: 'Staff on', value: String(stats.attendanceCount ?? 0) },
+              { label: t('bPg.amount', 'Amount'), value: oldest ? formatCurrency(Number(oldest.total ?? 0)).replace(' RWF', '') : '—' },
+              { label: t('bPg.waiting', 'Waiting'), value: oldest ? ageLabel(oldestMinutes) : '—' },
+              { label: t('bPg.staffOn', 'Staff on'), value: String(stats.attendanceCount ?? 0) },
             ]}
             cta="Open order"
             href="/branch/orders"
@@ -224,7 +224,7 @@ export default function BranchDashboardPage() {
           />
 
           <SplitCard
-            label="This month"
+            label={t('bPg.thisMonth', 'This month')}
             meta={`${stats.orderCount ?? 0} orders`}
             segments={[
               { width: 100, color: 'var(--color-action)' },
@@ -237,12 +237,12 @@ export default function BranchDashboardPage() {
           />
 
           <CheckList
-            label="Before you close"
+            label={t('bPg.beforeYouClose', 'Before you close')}
             badge={`${stats.lowStockCount ?? 0} low`}
             rows={[
-              { label: 'Staff clocked in', value: `${stats.attendanceCount ?? 0}`, done: (stats.attendanceCount ?? 0) > 0 },
-              { label: 'Low stock lines', value: String(stats.lowStockCount ?? 0), done: (stats.lowStockCount ?? 0) === 0 },
-              { label: 'Open orders', value: queueN, done: queue.length === 0 && !more },
+              { label: t('bPg.staffClockedIn', 'Staff clocked in'), value: `${stats.attendanceCount ?? 0}`, done: (stats.attendanceCount ?? 0) > 0 },
+              { label: t('bPg.lowStockLines', 'Low stock lines'), value: String(stats.lowStockCount ?? 0), done: (stats.lowStockCount ?? 0) === 0 },
+              { label: t('bPg.openOrders', 'Open orders'), value: queueN, done: queue.length === 0 && !more },
             ]}
           />
         </RightColumn>

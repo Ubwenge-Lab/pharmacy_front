@@ -14,6 +14,7 @@ import { useFetch } from '@/hooks/useFetch';
 import DataTable, { type Column } from '@/components/table/DataTable';
 import SlideOver from '@/components/overlay/SlideOver';
 import { Button, Field, Input, SuccessCheck } from '@/components/ui';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Inventory — family E1, with E3 as a mode.
@@ -59,6 +60,7 @@ const STATE_STYLE: Record<string, string> = {
 const STATE_LABEL: Record<string, string> = { healthy: 'Healthy', low: 'Low', out: 'Out' };
 
 export default function InventoryPage() {
+  const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'all' | 'healthy' | 'low' | 'out'>('all');
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -140,7 +142,7 @@ export default function InventoryPage() {
         lowStockThreshold: Number(draft.lowStockThreshold),
         price: Number(draft.price),
       });
-      toast.success(`${active.name} updated`);
+      toast.success(t('pOwn.nameUpdated', { defaultValue: '{{name}} updated', name: active.name }));
       setSavedName(active.name);
       await refetch();
       closeDrawer();
@@ -179,13 +181,13 @@ export default function InventoryPage() {
   const columns: Column<Medication>[] = [
     {
       key: 'name',
-      header: 'Medicine',
+      header: t('pOwn.medicine', 'Medicine'),
       sortValue: (med) => med.name,
       cell: (med) => (
         <span className="block">
           <span className="block text-[14px] font-semibold text-ink">{med.name}</span>
           <span className="block text-[12px] text-muted">
-            {[med.chemicalName ?? med.category ?? 'Uncategorised', med.requiresPrescription ? 'Rx' : null]
+            {[med.chemicalName ?? med.category ?? t('pOwn.uncategorised', 'Uncategorised'), med.requiresPrescription ? 'Rx' : null]
               .filter(Boolean)
               .join(' · ')}
           </span>
@@ -194,7 +196,7 @@ export default function InventoryPage() {
     },
     {
       key: 'stock',
-      header: 'Stock',
+      header: t('pOwn.stock', 'Stock'),
       width: '150px',
       sortValue: (med) => med.quantity,
       cell: (med) => {
@@ -218,7 +220,7 @@ export default function InventoryPage() {
     },
     {
       key: 'reorder',
-      header: 'Reorder',
+      header: t('pOwn.reorder', 'Reorder'),
       width: '84px',
       numeric: true,
       sortValue: (med) => med.lowStockThreshold,
@@ -226,7 +228,7 @@ export default function InventoryPage() {
     },
     {
       key: 'price',
-      header: 'Price (RWF)',
+      header: t('pOwn.priceRwf', 'Price (RWF)'),
       width: '104px',
       numeric: true,
       sortValue: (med) => med.price,
@@ -234,7 +236,7 @@ export default function InventoryPage() {
     },
     {
       key: 'state',
-      header: 'State',
+      header: t('pOwn.state', 'State'),
       width: '86px',
       numeric: true,
       sortValue: (med) => stateOf(med),
@@ -248,9 +250,9 @@ export default function InventoryPage() {
   if (error) {
     return (
       <div className="rounded-tile border border-rule bg-tile p-6">
-        <p className="text-[14px] font-semibold text-ink">Inventory did not load.</p>
+        <p className="text-[14px] font-semibold text-ink">{t('pOwn.inventoryDidNotLoad', 'Inventory did not load.')}</p>
         <p className="mt-1 text-[14px] text-muted">{error}</p>
-        <Button variant="secondary" className="mt-3" onClick={refetch}>Try again</Button>
+        <Button variant="secondary" className="mt-3" onClick={refetch}>{t('pOwn.tryAgain', 'Try again')}</Button>
       </div>
     );
   }
@@ -259,30 +261,30 @@ export default function InventoryPage() {
     <div className="flex min-h-[600px] flex-col lg:h-[calc(100vh-104px)]">
       <div className="pb-3">
         <PageHeader
-          eyebrow="Pharmacy · stock"
-          title="Inventory"
-          lede="Every line on this branch's shelf, with what needs attention first."
+          eyebrow={t('pOwn.pharmacyStock', 'Pharmacy · stock')}
+          title={t('pOwn.inventory', 'Inventory')}
+          lede={t('pOwn.everyLineOnThisBranch', 'Every line on this branch\'s shelf, with what needs attention first.')}
           facts={[
-            { label: 'Lines', value: String(counts.all) },
-            { label: 'Healthy', value: String(counts.healthy) },
-            { label: 'Low', value: String(counts.low) },
-            { label: 'Out', value: String(counts.out) },
+            { label: t('pOwn.lines', 'Lines'), value: String(counts.all) },
+            { label: t('pOwn.healthy2', 'Healthy'), value: String(counts.healthy) },
+            { label: t('pOwn.low2', 'Low'), value: String(counts.low) },
+            { label: t('pOwn.out', 'Out'), value: String(counts.out) },
           ]}
           actions={<>
         <div className="flex flex-wrap items-center gap-2">
           <label className="relative block w-full sm:w-auto">
-            <span className="sr-only">Search medicines</span>
+            <span className="sr-only">{t('pOwn.searchMedicines', 'Search medicines')}</span>
             <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search medicine…"
+              placeholder={t('pOwn.searchMedicine', 'Search medicine…')}
               className="min-h-11 w-full rounded-control border border-rule-strong bg-tile py-2 pl-9 pr-3 text-[14px] text-ink placeholder:text-muted focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)] sm:w-[220px]"
             />
           </label>
-          <Button variant="secondary" onClick={exportCsv}>Export</Button>
+          <Button variant="secondary" onClick={exportCsv}>{t('pOwn.export', 'Export')}</Button>
           <Link href="/pharmacy/inventory/add" className="ev-fill inline-flex min-h-11 items-center rounded-control border border-transparent bg-action px-4 text-[14px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action">
-            + Add medicine
+            {t('pOwn.addMedicine', '+ Add medicine')}
           </Link>
         </div>
           </>}
@@ -310,14 +312,14 @@ export default function InventoryPage() {
               </button>
             ))}
             <span role="status" aria-live="polite" className="ml-auto flex min-h-11 shrink-0 items-center gap-2 pl-3 text-[14px] font-semibold text-action-press">
-              {savedName && (<><SuccessCheck size={18} /><span className="max-w-[200px] truncate">Stock saved: {savedName}</span></>)}
+              {savedName && (<><SuccessCheck size={18} /><span className="max-w-[200px] truncate">{t('pOwn.stockSavedSavedname', { defaultValue: 'Stock saved: {{savedName}}', savedName })}</span></>)}
             </span>
           </div>
 
           {selected.size > 0 && (
             <div className="flex items-center gap-2 border-b border-rule bg-wash px-3 py-1 text-[14px] text-action">
-              <b>{selected.size} selected</b>
-              <Button size="sm" variant="secondary" onClick={exportCsv}>Export</Button>
+              <b>{t('pOwn.sizeSelected', { defaultValue: '{{size}} selected', size: selected.size })}</b>
+              <Button size="sm" variant="secondary" onClick={exportCsv}>{t('pOwn.export', 'Export')}</Button>
               <Button
                 size="sm"
                 variant="quiet"
@@ -327,7 +329,7 @@ export default function InventoryPage() {
                   setActiveId(null);
                 }}
               >
-                Clear selection
+                {t('pOwn.clearSelection', 'Clear selection')}
               </Button>
             </div>
           )}
@@ -348,13 +350,13 @@ export default function InventoryPage() {
             }}
             onRowClick={openRow}
             activeKey={activeId ?? undefined}
-            emptyTitle={filter === 'all' ? 'No medicines on this branch.' : 'Nothing in this state.'}
-            emptyBody="Add a medicine, or clear the filter to see the whole catalogue."
+            emptyTitle={filter === 'all' ? t('pOwn.noMedicinesOnThisBranch', 'No medicines on this branch.') : t('pOwn.nothingInThisState', 'Nothing in this state.')}
+            emptyBody={t('pOwn.addAMedicineOrClear', 'Add a medicine, or clear the filter to see the whole catalogue.')}
             footer={
               <div className="flex items-center justify-between text-[12px] text-muted">
-                <span>Click any row to edit stock and batch details; tick checkboxes for bulk actions.</span>
+                <span>{t('pOwn.clickAnyRowToEdit', 'Click any row to edit stock and batch details; tick checkboxes for bulk actions.')}</span>
                 <span>
-                  Showing {visible.length} of {medications.length}
+                  {t('pOwn.showingLengthOfLength2', { defaultValue: 'Showing {{length}} of {{length2}}', length: visible.length, length2: medications.length })}
                 </span>
               </div>
             }
@@ -365,23 +367,23 @@ export default function InventoryPage() {
           <SlideOver
             open
             onClose={closeDrawer}
-            label="Editing"
+            label={t('pOwn.editing', 'Editing')}
             title={active.name}
-            subtitle={[active.chemicalName ?? active.category ?? 'Uncategorised', active.branch?.name].filter(Boolean).join(' · ')}
+            subtitle={[active.chemicalName ?? active.category ?? t('pOwn.uncategorised', 'Uncategorised'), active.branch?.name].filter(Boolean).join(' · ')}
             dirty={dirty}
             footer={
               <div className="flex gap-2">
-                <Button variant="secondary" className="flex-1" onClick={closeDrawer}>Cancel</Button>
+                <Button variant="secondary" className="flex-1" onClick={closeDrawer}>{t('pOwn.cancel', 'Cancel')}</Button>
                 <Button className="flex-1" onClick={save} disabled={!dirty || saving || Object.keys(draftErrors).length > 0} loading={saving}>
-                  {saving ? 'Saving…' : 'Save changes'}
+                  {saving ? t('pOwn.saving', 'Saving…') : t('pOwn.saveChanges', 'Save changes')}
                 </Button>
               </div>
             }
           >
             <div className="flex flex-col gap-3">
               <div className="flex flex-col gap-1">
-                <label htmlFor="inv-qty" className="text-sm font-semibold text-ink">Stock on hand</label>
-                <p id="inv-qty-hint" className="text-[14px] text-muted">Units on the shelf</p>
+                <label htmlFor="inv-qty" className="text-sm font-semibold text-ink">{t('pOwn.stockOnHand', 'Stock on hand')}</label>
+                <p id="inv-qty-hint" className="text-[14px] text-muted">{t('pOwn.unitsOnTheShelf', 'Units on the shelf')}</p>
                 <div className="flex items-center gap-1.5">
                   <Input
                     id="inv-qty"
@@ -392,14 +394,14 @@ export default function InventoryPage() {
                     aria-invalid={draftErrors.quantity ? true : undefined}
                     className="tabular-nums"
                   />
-                  <Button size="sm" variant="secondary" aria-label="Remove one" onClick={() => step(-1)}>−1</Button>
-                  <Button size="sm" variant="secondary" aria-label="Add ten" onClick={() => step(10)}>+10</Button>
+                  <Button size="sm" variant="secondary" aria-label={t('pOwn.removeOne', 'Remove one')} onClick={() => step(-1)}>−1</Button>
+                  <Button size="sm" variant="secondary" aria-label={t('pOwn.addTen', 'Add ten')} onClick={() => step(10)}>+10</Button>
                 </div>
                 {draftErrors.quantity && <p id="inv-qty-error" role="alert" className="text-[14px] font-medium text-alert">{draftErrors.quantity}</p>}
               </div>
 
               <div className="grid grid-cols-2 gap-2">
-                <Field id="inv-reorder" label="Reorder at" hint="Units" error={draftErrors.lowStockThreshold}>
+                <Field id="inv-reorder" label={t('pOwn.reorderAt', 'Reorder at')} hint={t('pOwn.units2', 'Units')} error={draftErrors.lowStockThreshold}>
                   <Input
                     value={draft.lowStockThreshold}
                     onChange={(event) => setDraft({ ...draft, lowStockThreshold: event.target.value.replace(/[^0-9]/g, '') })}
@@ -407,7 +409,7 @@ export default function InventoryPage() {
                     className="tabular-nums"
                   />
                 </Field>
-                <Field id="inv-price" label="Price (RWF)" hint="Per unit" error={draftErrors.price}>
+                <Field id="inv-price" label={t('pOwn.priceRwf', 'Price (RWF)')} hint={t('pOwn.perUnit', 'Per unit')} error={draftErrors.price}>
                   <Input
                     value={draft.price}
                     onChange={(event) => setDraft({ ...draft, price: event.target.value.replace(/[^0-9.]/g, '') })}
@@ -419,24 +421,23 @@ export default function InventoryPage() {
 
               <div className="grid grid-cols-2 gap-2 border-t border-rule pt-3">
                 <div>
-                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Batch</p>
-                  <p className="mt-1 text-[14px] text-ink">{active.batchNumber ?? 'Not recorded'}</p>
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('pOwn.batch', 'Batch')}</p>
+                  <p className="mt-1 text-[14px] text-ink">{active.batchNumber ?? t('pOwn.notRecorded', 'Not recorded')}</p>
                 </div>
                 <div>
-                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Expires</p>
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('pOwn.expires', 'Expires')}</p>
                   <p className="mt-1 text-[14px] text-ink">
-                    {active.expiryDate ? new Date(active.expiryDate).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : 'Not recorded'}
+                    {active.expiryDate ? new Date(active.expiryDate).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : t('pOwn.notRecorded', 'Not recorded')}
                   </p>
                 </div>
               </div>
 
               <p className="border-t border-rule pt-3 text-[12px] leading-relaxed text-muted">
-                Batch and expiry are read-only here: the update endpoint does not accept them yet. Stock, reorder level and
-                price save straight to the branch.
+                {t('pOwn.batchAndExpiryAreRead', 'Batch and expiry are read-only here: the update endpoint does not accept them yet. Stock, reorder level and price save straight to the branch.')}
               </p>
 
               <p className="text-[12px] text-muted">
-                Current value on the shelf:{' '}
+                {t('pOwn.currentValueOnTheShelf', 'Current value on the shelf:')}{' '}
                 <b className="text-ink">{formatCurrency(Number(active.price) * active.quantity)}</b>
               </p>
             </div>

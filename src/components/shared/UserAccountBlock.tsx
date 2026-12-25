@@ -32,7 +32,7 @@ export default function UserAccountBlock() {
         {roleLabel}
       </span>
       <div className="text-right hidden md:block">
-        <p className="text-sm font-semibold text-ink">{user.email || 'Staff'}</p>
+        <p className="text-sm font-semibold text-ink">{user.email || t('shared.staff', 'Staff')}</p>
         <p className="text-xs text-muted">{roleLabel}</p>
       </div>
       <UserCircleIcon className="w-9 h-9 text-muted" />

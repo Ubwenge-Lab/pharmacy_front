@@ -11,6 +11,7 @@ import { getErrorMessage } from '@/lib/errorHandler';
 import PageHeader from '@/components/shell/PageHeader';
 import { Button, Field, Input, Panel, StickyActions } from '@/components/ui';
 import { validateBranchForm, type BranchFormValues } from '@/lib/branchForm';
+import { useTranslation } from 'react-i18next';
 
 const EMPTY: BranchFormValues = { name: '', address: '', phone: '', branchManagerEmail: '', latitude: '', longitude: '' };
 
@@ -20,6 +21,7 @@ const EMPTY: BranchFormValues = { name: '', address: '', phone: '', branchManage
  * there without a manual reload.
  */
 export default function NewBranchPage() {
+  const { t } = useTranslation();
   const router = useRouter();
   const [values, setValues] = useState<BranchFormValues>(EMPTY);
   const [touched, setTouched] = useState<Partial<Record<keyof BranchFormValues, boolean>>>({});
@@ -37,7 +39,7 @@ export default function NewBranchPage() {
 
   const useMyLocation = () => {
     if (!navigator.geolocation) {
-      toast.error('This browser cannot share a location. Enter the coordinates by hand.');
+      toast.error(t('pOwn.thisBrowserCannotShareA', 'This browser cannot share a location. Enter the coordinates by hand.'));
       return;
     }
     setLocating(true);
@@ -48,7 +50,7 @@ export default function NewBranchPage() {
       },
       () => {
         setLocating(false);
-        toast.error('Location was not shared. Enter the coordinates by hand.');
+        toast.error(t('pOwn.locationWasNotSharedEnter', 'Location was not shared. Enter the coordinates by hand.'));
       },
       { timeout: 8000 },
     );
@@ -77,7 +79,7 @@ export default function NewBranchPage() {
         latitude: Number(values.latitude),
         longitude: Number(values.longitude),
       });
-      toast.success(`${values.name.trim()} was added. Its manager has been invited.`);
+      toast.success(t('pOwn.vWasAddedItsManager', { defaultValue: '{{v}} was added. Its manager has been invited.', v: values.name.trim() }));
       router.push('/pharmacy/branches');
     } catch (error: unknown) {
       toast.error(getErrorMessage(error));
@@ -89,47 +91,47 @@ export default function NewBranchPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-3">
       <PageHeader
-        eyebrow="Pharmacy - branches"
-        title="Add a branch"
-        lede="We email the branch manager an invitation with a temporary password."
+        eyebrow={t('pOwn.pharmacyBranches', 'Pharmacy - branches')}
+        title={t('pOwn.addABranch', 'Add a branch')}
+        lede={t('pOwn.weEmailTheBranchManager', 'We email the branch manager an invitation with a temporary password.')}
         actions={
           <Link href="/pharmacy/branches" className="inline-flex min-h-11 items-center text-[14px] font-semibold text-action hover:underline">
-            Back to branches
+            {t('pOwn.backToBranches', 'Back to branches')}
           </Link>
         }
       />
       <Panel className="p-4">
         <form onSubmit={submit} noValidate className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Field id="branch-name" label="Branch name" hint="As patients will see it, for example Kimironko branch." error={shown('name')} className="sm:col-span-2">
+          <Field id="branch-name" label={t('pOwn.branchName', 'Branch name')} hint={t('pOwn.asPatientsWillSeeIt', 'As patients will see it, for example Kimironko branch.')} error={shown('name')} className="sm:col-span-2">
             <Input autoComplete="off" {...bind('name')} />
           </Field>
-          <Field id="branch-address" label="Address" error={shown('address')} className="sm:col-span-2">
+          <Field id="branch-address" label={t('pOwn.address', 'Address')} error={shown('address')} className="sm:col-span-2">
             <Input autoComplete="street-address" {...bind('address')} />
           </Field>
-          <Field id="branch-phone" label="Phone" hint="With the country code, for example +250 788 000 000." error={shown('phone')}>
+          <Field id="branch-phone" label={t('pOwn.phone', 'Phone')} hint={t('pOwn.withTheCountryCodeFor', 'With the country code, for example +250 788 000 000.')} error={shown('phone')}>
             <Input type="tel" autoComplete="tel" placeholder="+250" {...bind('phone')} />
           </Field>
-          <Field id="branch-manager" label="Manager email" hint="The invitation is sent here." error={shown('branchManagerEmail')}>
+          <Field id="branch-manager" label={t('pOwn.managerEmail', 'Manager email')} hint={t('pOwn.theInvitationIsSentHere', 'The invitation is sent here.')} error={shown('branchManagerEmail')}>
             <Input type="email" autoComplete="off" {...bind('branchManagerEmail')} />
           </Field>
-          <Field id="branch-lat" label="Latitude" hint="Degrees, between -90 and 90" error={shown('latitude')}>
+          <Field id="branch-lat" label={t('pOwn.latitude', 'Latitude')} hint={t('pOwn.degreesBetween90And90', 'Degrees, between -90 and 90')} error={shown('latitude')}>
             <Input inputMode="decimal" {...bind('latitude')} />
           </Field>
-          <Field id="branch-lng" label="Longitude" hint="Degrees, between -180 and 180" error={shown('longitude')}>
+          <Field id="branch-lng" label={t('pOwn.longitude', 'Longitude')} hint={t('pOwn.degreesBetween180And180', 'Degrees, between -180 and 180')} error={shown('longitude')}>
             <Input inputMode="decimal" {...bind('longitude')} />
           </Field>
           <div className="sm:col-span-2">
             <Button type="button" variant="secondary" size="sm" onClick={useMyLocation} loading={locating}>
-              Use my current location
+              {t('pOwn.useMyCurrentLocation', 'Use my current location')}
             </Button>
           </div>
           <div className="sm:col-span-2">
             <StickyActions>
               <Button type="button" variant="quiet" onClick={() => router.push('/pharmacy/branches')}>
-                Cancel
+                {t('pOwn.cancel', 'Cancel')}
               </Button>
               <Button type="submit" loading={saving}>
-                Add branch
+                {t('pOwn.addBranch', 'Add branch')}
               </Button>
             </StickyActions>
           </div>

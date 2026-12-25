@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import api from '@/lib/api';
 import { notifyError, notifySuccess } from '@/lib/notify';
+import { useTranslation } from 'react-i18next';
 
 interface ScanRow {
   id: string;
@@ -24,6 +25,7 @@ export default function PrescriptionScanPanel({
   prescriptionId: string;
   canUpload?: boolean;
 }) {
+  const { t } = useTranslation();
   const [scans, setScans] = useState<ScanRow[] | null>(null);
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -93,9 +95,9 @@ export default function PrescriptionScanPanel({
   return (
     <div className="space-y-1.5 text-[14px]">
       {scans === null ? (
-        <span className="text-muted">Loading scan...</span>
+        <span className="text-muted">{t('shared.loadingScan', 'Loading scan...')}</span>
       ) : scans.length === 0 ? (
-        <span className="text-muted">No scan uploaded</span>
+        <span className="text-muted">{t('shared.noScanUploaded', 'No scan uploaded')}</span>
       ) : (
         scans.map((s, i) => (
           <div key={s.id} className="flex items-center gap-3">
@@ -104,7 +106,7 @@ export default function PrescriptionScanPanel({
               onClick={() => void open(s.id)}
               className="text-action underline-offset-2 hover:underline"
             >
-              {`View scan${scans.length > 1 ? ` ${i + 1}` : ''}`}
+              {t('shared.viewScan', 'View scan')}{scans.length > 1 ? ` ${i + 1}` : ''}
             </button>
             {canUpload && (
               <button
@@ -112,7 +114,7 @@ export default function PrescriptionScanPanel({
                 onClick={() => void remove(s.id)}
                 className="text-muted underline-offset-2 hover:underline"
               >
-                Delete
+                {t('shared.delete', 'Delete')}
               </button>
             )}
           </div>
@@ -132,7 +134,7 @@ export default function PrescriptionScanPanel({
             htmlFor={`scan-${prescriptionId}`}
             className={`inline-block cursor-pointer rounded-control border border-action px-2.5 py-1 font-semibold text-action ${busy ? 'pointer-events-none opacity-60' : ''}`}
           >
-            {busy ? 'Uploading...' : scans && scans.length ? 'Add another scan' : 'Upload scan'}
+            {busy ? t('shared.uploading', 'Uploading...') : scans && scans.length ? t('shared.addAnotherScan', 'Add another scan') : t('shared.uploadScan', 'Upload scan')}
           </label>
         </div>
       )}

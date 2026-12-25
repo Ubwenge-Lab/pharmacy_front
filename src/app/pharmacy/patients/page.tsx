@@ -236,7 +236,7 @@ export default function PharmacyPatientsPage() {
       <div className="space-y-6">
         <div className="flex items-center text-sm mb-6">
           <button onClick={() => setSelectedPatient(null)} className="text-action font-semibold hover:underline">
-            {t('patientPageUI.patientList') || 'Patient List'}
+            {t('patientPageUI.patientList') || t('pOwn.patientList', 'Patient List')}
           </button>
           <ChevronRightIcon className="w-4 h-4 mx-2 text-muted" />
           <span className="text-muted">{selectedPatient.firstName} {selectedPatient.lastName}</span>
@@ -257,11 +257,11 @@ export default function PharmacyPatientsPage() {
             <div className="flex justify-center gap-12 border-t border-rule pt-6">
               <div>
                 <p className="text-2xl font-semibold text-ink">{selectedPatient.totalOrders}</p>
-                <p className="text-sm text-muted">{t('patientPageUI.orders') || 'Orders'}</p>
+                <p className="text-sm text-muted">{t('patientPageUI.orders') || t('pOwn.orders', 'Orders')}</p>
               </div>
               <div>
                 <p className="text-2xl font-semibold text-ink">{selectedPatient.memberStatus === 'VIP' ? 'VIP' : '-'}</p>
-                <p className="text-sm text-muted">{t('patientPageUI.status') || 'Status'}</p>
+                <p className="text-sm text-muted">{t('patientPageUI.status') || t('pOwn.status', 'Status')}</p>
               </div>
             </div>
           </div>
@@ -270,42 +270,42 @@ export default function PharmacyPatientsPage() {
           <div className="lg:col-span-7 xl:col-span-8 bg-tile rounded-tile border border-rule p-8">
             <div className="grid grid-cols-2 md:grid-cols-3 gap-y-10 gap-x-6">
               <div>
-                <p className="text-xs text-muted mb-2 uppercase font-semibold">{t('patientPageUI.gender') || 'Gender'}</p>
+                <p className="text-xs text-muted mb-2 uppercase font-semibold">{t('patientPageUI.gender') || t('pOwn.gender', 'Gender')}</p>
                 <p className="text-ink font-bold">{selectedPatient.gender}</p>
               </div>
               <div>
-                <p className="text-xs text-muted mb-2 uppercase font-semibold">{t('patientPageUI.birthday') || 'Birthday'}</p>
+                <p className="text-xs text-muted mb-2 uppercase font-semibold">{t('patientPageUI.birthday') || t('pOwn.birthday', 'Birthday')}</p>
                 <p className="text-ink font-bold">{selectedPatient.dateOfBirth}</p>
               </div>
               <div>
-                <p className="text-xs text-muted mb-2 uppercase font-semibold">{t('patientPageUI.phoneNumber') || 'Phone Number'}</p>
+                <p className="text-xs text-muted mb-2 uppercase font-semibold">{t('patientPageUI.phoneNumber') || t('pOwn.phoneNumber', 'Phone Number')}</p>
                 <p className="text-ink font-bold">{selectedPatient.phone}</p>
               </div>
               <div>
-                <p className="text-xs text-muted mb-2 uppercase font-semibold">{t('patientPageUI.streetAddress') || 'Street Address'}</p>
+                <p className="text-xs text-muted mb-2 uppercase font-semibold">{t('patientPageUI.streetAddress') || t('pOwn.streetAddress', 'Street Address')}</p>
                 <p className="text-ink font-bold">{selectedPatient.address}</p>
               </div>
               <div>
-                <p className="text-xs text-muted mb-2 uppercase font-semibold">{t('patientPageUI.city') || 'City'}</p>
+                <p className="text-xs text-muted mb-2 uppercase font-semibold">{t('patientPageUI.city') || t('pOwn.city', 'City')}</p>
                 <p className="text-ink font-bold">{selectedPatient.city}</p>
               </div>
               <div>
-                <p className="text-xs text-muted mb-2 uppercase font-semibold">{t('patientPageUI.postalCode') || 'Postal Code'}</p>
+                <p className="text-xs text-muted mb-2 uppercase font-semibold">{t('patientPageUI.postalCode') || t('pOwn.postalCode', 'Postal Code')}</p>
                 <p className="text-ink font-bold">{selectedPatient.postalCode}</p>
               </div>
               <div>
-                <p className="text-xs text-muted mb-2 uppercase font-semibold">{t('patientPageUI.memberStatus') || 'Member Status'}</p>
+                <p className="text-xs text-muted mb-2 uppercase font-semibold">{t('patientPageUI.memberStatus') || t('pOwn.memberStatus', 'Member Status')}</p>
                 <div className="flex items-center gap-2">
                   <div className={`w-2.5 h-2.5 rounded-full ${selectedPatient.memberStatus === 'VIP' ? 'bg-action' : 'bg-muted'}`}></div>
-                  <p className="text-ink font-bold">{selectedPatient.memberStatus === 'VIP' ? 'VIP Member' : t('patientPageUI.activeMember') || 'Active Member'}</p>
+                  <p className="text-ink font-bold">{selectedPatient.memberStatus === 'VIP' ? t('pOwn.vipMember', 'VIP Member') : t('patientPageUI.activeMember') || t('pOwn.activeMember', 'Active Member')}</p>
                 </div>
               </div>
               <div>
-                <p className="text-xs text-muted mb-2 uppercase font-semibold">{t('patientPageUI.registeredDate') || 'Registered Date'}</p>
+                <p className="text-xs text-muted mb-2 uppercase font-semibold">{t('patientPageUI.registeredDate') || t('pOwn.registeredDate', 'Registered Date')}</p>
                 <p className="text-ink font-bold">{selectedPatient.registeredDate}</p>
               </div>
               <div>
-                <p className="text-xs text-muted mb-2 uppercase font-semibold">{t('patientPageUI.preferredBranch') || 'Preferred Branch'}</p>
+                <p className="text-xs text-muted mb-2 uppercase font-semibold">{t('patientPageUI.preferredBranch') || t('pOwn.preferredBranch', 'Preferred Branch')}</p>
                 <p className="text-ink font-bold">{selectedPatient.preferredBranch}</p>
               </div>
             </div>
@@ -320,14 +320,14 @@ export default function PharmacyPatientsPage() {
                 className={`pb-4 text-sm transition-colors relative ${activeTab === 'orders' ? 'text-action font-semibold' : 'text-muted font-semibold hover:text-ink'}`}
                 onClick={() => setActiveTab('orders')}
               >
-                {t('patientPageUI.orderHistory') || 'Order History'}
+                {t('patientPageUI.orderHistory') || t('pOwn.orderHistory', 'Order History')}
                 {activeTab === 'orders' && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-action"></div>}
               </button>
               <button 
                 className={`pb-4 text-sm transition-colors relative ${activeTab === 'prescriptions' ? 'text-action font-semibold' : 'text-muted font-semibold hover:text-ink'}`}
                 onClick={() => setActiveTab('prescriptions')}
               >
-                {t('patientPageUI.prescriptionsTab') || 'Prescriptions'}
+                {t('patientPageUI.prescriptionsTab') || t('pOwn.prescriptions', 'Prescriptions')}
                 {activeTab === 'prescriptions' && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-action"></div>}
               </button>
             </div>
@@ -338,7 +338,7 @@ export default function PharmacyPatientsPage() {
                   <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted" />
                   <input
                     type="text"
-                    placeholder="Search orders..."
+                    placeholder={t('pOwn.searchOrders', 'Search orders...')}
                     value={orderSearchTerm}
                     onChange={(e) => setOrderSearchTerm(e.target.value)}
                     className="pl-9 pr-4 py-2 border border-rule rounded-tile text-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30 w-full sm:w-64"
@@ -355,16 +355,16 @@ export default function PharmacyPatientsPage() {
                     className="flex items-center justify-center gap-2 px-4 py-2 border border-rule rounded-tile text-ink text-sm font-bold hover:bg-canvas transition-colors whitespace-nowrap"
                   >
                     <AdjustmentsHorizontalIcon className="w-4 h-4" />
-                    Filter
+                    {t('pOwn.filter', 'Filter')}
                     {orderFilterStatus !== 'all' && <span className="ml-1 w-2 h-2 rounded-full bg-action"></span>}
                   </button>
                   {showOrderFilterMenu && (
                     <div className="absolute right-0 mt-2 w-40 bg-tile border border-rule rounded-tile shadow-sm z-50 overflow-hidden">
                       <div className="p-2">
-                        <button onClick={() => { setOrderFilterStatus('all'); setShowOrderFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control ${orderFilterStatus === 'all' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>All</button>
-                        <button onClick={() => { setOrderFilterStatus('PENDING'); setShowOrderFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control ${orderFilterStatus === 'PENDING' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Pending</button>
-                        <button onClick={() => { setOrderFilterStatus('ACCEPTED'); setShowOrderFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control ${orderFilterStatus === 'ACCEPTED' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Accepted</button>
-                        <button onClick={() => { setOrderFilterStatus('COMPLETED'); setShowOrderFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control ${orderFilterStatus === 'COMPLETED' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Completed</button>
+                        <button onClick={() => { setOrderFilterStatus('all'); setShowOrderFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control ${orderFilterStatus === 'all' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>{t('pOwn.all', 'All')}</button>
+                        <button onClick={() => { setOrderFilterStatus('PENDING'); setShowOrderFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control ${orderFilterStatus === 'PENDING' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>{t('pOwn.pending', 'Pending')}</button>
+                        <button onClick={() => { setOrderFilterStatus('ACCEPTED'); setShowOrderFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control ${orderFilterStatus === 'ACCEPTED' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>{t('pOwn.accepted', 'Accepted')}</button>
+                        <button onClick={() => { setOrderFilterStatus('COMPLETED'); setShowOrderFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control ${orderFilterStatus === 'COMPLETED' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>{t('pOwn.completed', 'Completed')}</button>
                       </div>
                     </div>
                   )}
@@ -380,15 +380,15 @@ export default function PharmacyPatientsPage() {
                     className="flex items-center justify-center gap-2 px-4 py-2 border border-rule rounded-tile text-ink text-sm font-bold hover:bg-canvas transition-colors whitespace-nowrap"
                   >
                     <Bars3BottomRightIcon className="w-4 h-4" />
-                    Sort: {orderSortOrder === 'recent' ? 'Recent' : orderSortOrder === 'oldest' ? 'Oldest' : orderSortOrder === 'highest' ? 'Highest' : 'Lowest'}
+                    {t('pOwn.sort', 'Sort:')} {orderSortOrder === 'recent' ? t('pOwn.recent', 'Recent') : orderSortOrder === 'oldest' ? t('pOwn.oldest', 'Oldest') : orderSortOrder === 'highest' ? t('pOwn.highest', 'Highest') : t('pOwn.lowest', 'Lowest')}
                   </button>
                   {showOrderSortMenu && (
                     <div className="absolute right-0 mt-2 w-44 bg-tile border border-rule rounded-tile shadow-sm z-50 overflow-hidden">
                       <div className="p-2">
-                        <button onClick={() => { setOrderSortOrder('recent'); setShowOrderSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control ${orderSortOrder === 'recent' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Recent</button>
-                        <button onClick={() => { setOrderSortOrder('oldest'); setShowOrderSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control ${orderSortOrder === 'oldest' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Oldest</button>
-                        <button onClick={() => { setOrderSortOrder('highest'); setShowOrderSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control ${orderSortOrder === 'highest' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Highest Spent</button>
-                        <button onClick={() => { setOrderSortOrder('lowest'); setShowOrderSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control ${orderSortOrder === 'lowest' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Lowest Spent</button>
+                        <button onClick={() => { setOrderSortOrder('recent'); setShowOrderSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control ${orderSortOrder === 'recent' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>{t('pOwn.recent', 'Recent')}</button>
+                        <button onClick={() => { setOrderSortOrder('oldest'); setShowOrderSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control ${orderSortOrder === 'oldest' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>{t('pOwn.oldest', 'Oldest')}</button>
+                        <button onClick={() => { setOrderSortOrder('highest'); setShowOrderSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control ${orderSortOrder === 'highest' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>{t('pOwn.highestSpent', 'Highest Spent')}</button>
+                        <button onClick={() => { setOrderSortOrder('lowest'); setShowOrderSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control ${orderSortOrder === 'lowest' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>{t('pOwn.lowestSpent', 'Lowest Spent')}</button>
                       </div>
                     </div>
                   )}
@@ -422,16 +422,16 @@ export default function PharmacyPatientsPage() {
                   <p className="font-semibold text-ink mb-2 text-lg">{order.total.toLocaleString()} <span className="text-sm font-bold">RWF</span></p>
                   <StatusBadge
                     status={order.status}
-                    label={order.status === 'COMPLETED' ? t('patientPageUI.completed') || 'Completed' :
-                           order.status === 'ACCEPTED' ? t('patientPageUI.accepted') || 'Accepted' :
-                           t('patientPageUI.pending') || 'Pending'}
+                    label={order.status === 'COMPLETED' ? t('patientPageUI.completed') || t('pOwn.completed', 'Completed') :
+                           order.status === 'ACCEPTED' ? t('patientPageUI.accepted') || t('pOwn.accepted', 'Accepted') :
+                           t('patientPageUI.pending') || t('pOwn.pending', 'Pending')}
                   />
                 </div>
               </div>
             ))}
 
             {activeTab === 'orders' && getFilteredSortedOrders().length === 0 && (
-              <p className="text-muted py-4 text-center">{t('common.noData') || 'No data found'}</p>
+              <p className="text-muted py-4 text-center">{t('common.noData') || t('pOwn.noDataFound', 'No data found')}</p>
             )}
             
             {activeTab === 'prescriptions' && selectedPatient.prescriptions.map(rx => (
@@ -442,7 +442,7 @@ export default function PharmacyPatientsPage() {
                   </div>
                   <div>
                     <h4 className="font-semibold text-ink text-lg">{rx.rxNumber}</h4>
-                    <p className="text-sm text-muted mt-1">{t('patientPageUI.uploaded') || 'Uploaded:'} {rx.uploadedDate}</p>
+                    <p className="text-sm text-muted mt-1">{t('patientPageUI.uploaded') || t('pOwn.uploaded', 'Uploaded:')} {rx.uploadedDate}</p>
                   </div>
                 </div>
                 <button 
@@ -450,13 +450,13 @@ export default function PharmacyPatientsPage() {
                   className="flex items-center gap-2 px-6 py-2.5 border border-action/30 text-action rounded-full text-sm font-semibold hover:bg-wash transition-colors"
                 >
                   <EyeIcon className="w-4 h-4" />
-                  {t('patientPageUI.viewBtn') || 'View'}
+                  {t('patientPageUI.viewBtn') || t('pOwn.view2', 'View')}
                 </button>
               </div>
             ))}
 
             {activeTab === 'prescriptions' && selectedPatient.prescriptions.length === 0 && (
-              <p className="text-muted py-4 text-center">{t('common.noData') || 'No data found'}</p>
+              <p className="text-muted py-4 text-center">{t('common.noData') || t('pOwn.noDataFound', 'No data found')}</p>
             )}
           </div>
         </div>
@@ -465,10 +465,10 @@ export default function PharmacyPatientsPage() {
         <Dialog
           open={Boolean(viewingPrescription)}
           onClose={() => setViewingPrescription(null)}
-          title={viewingPrescription?.rxNumber ?? 'Prescription'}
+          title={viewingPrescription?.rxNumber ?? t('pOwn.prescription2', 'Prescription')}
           description={
             viewingPrescription
-              ? `Uploaded ${viewingPrescription.uploadedDate}`
+              ? t('pOwn.uploadedUploadeddate', { defaultValue: 'Uploaded {{uploadedDate}}', uploadedDate: viewingPrescription.uploadedDate })
               : undefined
           }
           footer={
@@ -512,13 +512,13 @@ export default function PharmacyPatientsPage() {
   return (
     <div className="space-y-3">
       <PageHeader
-        eyebrow="Pharmacy - patients"
+        eyebrow={t('pOwn.pharmacyPatients', 'Pharmacy - patients')}
         title={t('patients.patientsAndCustomers', 'Patients')}
         lede={t('patientPageUI.browseAllPatients', 'Browse all patients who ordered from your pharmacy.')}
         facts={[
-          { label: t('patients.totalPatients') || 'Patients', value: String(totalPatients) },
-          { label: t('patients.totalOrders') || 'Orders (lifetime)', value: String(patients.reduce((sum, p) => sum + p.totalOrders, 0)) },
-          { label: t('patients.totalRevenue') || 'Revenue (lifetime)', value: `${patients.reduce((sum, p) => sum + p.totalSpent, 0).toLocaleString()} RWF` },
+          { label: t('patients.totalPatients') || t('pOwn.patients', 'Patients'), value: String(totalPatients) },
+          { label: t('patients.totalOrders') || t('pOwn.ordersLifetime', 'Orders (lifetime)'), value: String(patients.reduce((sum, p) => sum + p.totalOrders, 0)) },
+          { label: t('patients.totalRevenue') || t('pOwn.revenueLifetime', 'Revenue (lifetime)'), value: `${patients.reduce((sum, p) => sum + p.totalSpent, 0).toLocaleString()} RWF` },
         ]}
       />
 
@@ -528,7 +528,7 @@ export default function PharmacyPatientsPage() {
           <MagnifyingGlassIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
           <input
             type="text"
-            placeholder={t('patients.searchPlaceholder') || 'Search patients by name, email or phone...'}
+            placeholder={t('patients.searchPlaceholder') || t('pOwn.searchPatientsByNameEmail', 'Search patients by name, email or phone...')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full min-h-11 pl-10 pr-3 bg-tile border border-rule rounded-control focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action/30 text-[14px] font-medium"
@@ -545,17 +545,17 @@ export default function PharmacyPatientsPage() {
               className="flex items-center justify-center gap-2 px-3 min-h-11 border border-rule rounded-control text-ink text-[14px] font-semibold hover:bg-canvas w-full sm:w-auto transition-colors"
             >
               <AdjustmentsHorizontalIcon className="w-5 h-5" />
-              {t('patientPageUI.filter') || 'Filter'}
+              {t('patientPageUI.filter') || t('pOwn.filter', 'Filter')}
               {filterStatus !== 'all' && <span className="ml-1 w-2 h-2 rounded-full bg-action"></span>}
             </button>
             {showFilterMenu && (
               <div className="absolute right-0 sm:left-0 sm:right-auto mt-2 w-48 bg-tile border border-rule rounded-tile shadow-sm z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
                 <div className="p-2">
-                  <div className="text-xs font-bold text-muted uppercase px-3 py-2">Member Status</div>
-                  <button onClick={() => { setFilterStatus('all'); setShowFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control transition-colors ${filterStatus === 'all' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>All Statuses</button>
-                  <button onClick={() => { setFilterStatus('VIP'); setShowFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control transition-colors ${filterStatus === 'VIP' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>VIP Members</button>
-                  <button onClick={() => { setFilterStatus('ACTIVE'); setShowFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control transition-colors ${filterStatus === 'ACTIVE' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Active Members</button>
-                  <button onClick={() => { setFilterStatus('NEW'); setShowFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control transition-colors ${filterStatus === 'NEW' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>New Members</button>
+                  <div className="text-xs font-bold text-muted uppercase px-3 py-2">{t('pOwn.memberStatus', 'Member Status')}</div>
+                  <button onClick={() => { setFilterStatus('all'); setShowFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control transition-colors ${filterStatus === 'all' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>{t('pOwn.allStatuses', 'All Statuses')}</button>
+                  <button onClick={() => { setFilterStatus('VIP'); setShowFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control transition-colors ${filterStatus === 'VIP' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>{t('pOwn.vipMembers', 'VIP Members')}</button>
+                  <button onClick={() => { setFilterStatus('ACTIVE'); setShowFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control transition-colors ${filterStatus === 'ACTIVE' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>{t('pOwn.activeMembers', 'Active Members')}</button>
+                  <button onClick={() => { setFilterStatus('NEW'); setShowFilterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control transition-colors ${filterStatus === 'NEW' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>{t('pOwn.newMembers', 'New Members')}</button>
                 </div>
               </div>
             )}
@@ -576,12 +576,12 @@ export default function PharmacyPatientsPage() {
             {showSortMenu && (
               <div className="absolute right-0 mt-2 w-48 bg-tile border border-rule rounded-tile shadow-sm z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
                 <div className="p-2">
-                  <div className="text-xs font-bold text-muted uppercase px-3 py-2">Sort By</div>
-                  <button onClick={() => { setSortOrder('recent'); setShowSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control transition-colors ${sortOrder === 'recent' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Most Recent</button>
-                  <button onClick={() => { setSortOrder('oldest'); setShowSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control transition-colors ${sortOrder === 'oldest' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Oldest</button>
-                  <button onClick={() => { setSortOrder('spent-high'); setShowSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control transition-colors ${sortOrder === 'spent-high' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Highest Spent</button>
-                  <button onClick={() => { setSortOrder('spent-low'); setShowSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control transition-colors ${sortOrder === 'spent-low' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Lowest Spent</button>
-                  <button onClick={() => { setSortOrder('orders-high'); setShowSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control transition-colors ${sortOrder === 'orders-high' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>Most Orders</button>
+                  <div className="text-xs font-bold text-muted uppercase px-3 py-2">{t('pOwn.sortBy', 'Sort By')}</div>
+                  <button onClick={() => { setSortOrder('recent'); setShowSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control transition-colors ${sortOrder === 'recent' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>{t('pOwn.mostRecent', 'Most Recent')}</button>
+                  <button onClick={() => { setSortOrder('oldest'); setShowSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control transition-colors ${sortOrder === 'oldest' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>{t('pOwn.oldest', 'Oldest')}</button>
+                  <button onClick={() => { setSortOrder('spent-high'); setShowSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control transition-colors ${sortOrder === 'spent-high' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>{t('pOwn.highestSpent', 'Highest Spent')}</button>
+                  <button onClick={() => { setSortOrder('spent-low'); setShowSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control transition-colors ${sortOrder === 'spent-low' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>{t('pOwn.lowestSpent', 'Lowest Spent')}</button>
+                  <button onClick={() => { setSortOrder('orders-high'); setShowSortMenu(false); }} className={`w-full text-left px-3 py-2 text-sm font-semibold rounded-control transition-colors ${sortOrder === 'orders-high' ? 'bg-wash text-action' : 'text-ink hover:bg-canvas'}`}>{t('pOwn.mostOrders', 'Most Orders')}</button>
                 </div>
               </div>
             )}
@@ -598,8 +598,8 @@ export default function PharmacyPatientsPage() {
                 <th className="px-3 py-2">{t('patientPageUI.patient') || 'PATIENT'}</th>
                 <th className="px-3 py-2">{t('patientPageUI.contact') || 'CONTACT'}</th>
                 <th className="px-3 py-2">{t('patientPageUI.orders') || 'ORDERS'}</th>
-                <th className="px-3 py-2">{t('patientPageUI.lastOrder') || 'LAST ORDER'}</th>
-                <th className="px-3 py-2">{t('patientPageUI.totalSpentTable') || 'TOTAL SPENT (RWF)'}</th>
+                <th className="px-3 py-2">{t('patientPageUI.lastOrder') || t('pOwn.lastOrder', 'LAST ORDER')}</th>
+                <th className="px-3 py-2">{t('patientPageUI.totalSpentTable') || t('pOwn.totalSpentRwf', 'TOTAL SPENT (RWF)')}</th>
                 <th className="px-3 py-2">{t('patientPageUI.details') || 'DETAILS'}</th>
               </tr>
             </thead>
@@ -623,27 +623,27 @@ export default function PharmacyPatientsPage() {
                             </span>
                           ) : patient.memberStatus === 'NEW' ? (
                             <span className="text-[12px] px-2 py-0.5 rounded-full bg-wash border border-action/30 text-action font-bold">
-                              {t('patientPageUI.statusNew') || 'New'}
+                              {t('patientPageUI.statusNew') || t('pOwn.new', 'New')}
                             </span>
                           ) : null}
                           
                           <span className="text-[12px] px-2 py-0.5 rounded-full bg-wash border border-action/30 text-action-press font-bold">
-                            {t('patientPageUI.statusActive') || 'Active'}
+                            {t('patientPageUI.statusActive') || t('pOwn.active2', 'Active')}
                           </span>
                         </div>
                       </div>
                     </div>
                   </td>
-                  <td data-label={t('patientPageUI.contact') || 'Contact'} className="px-3 py-2.5 text-muted font-semibold">{patient.phone}</td>
-                  <td data-label={t('patientPageUI.orders') || 'Orders'} className="px-3 py-2.5 font-semibold text-ink text-[14px]">{patient.totalOrders}</td>
-                  <td data-label={t('patientPageUI.lastOrder') || 'Last order'} className="px-3 py-2.5 text-ink font-bold">{patient.lastOrderDate ? (new Date(patient.lastOrderDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) ) : ('—')} </td>
-                  <td data-label={t('patientPageUI.totalSpentTable') || 'Total spent (RWF)'} className="px-3 py-2.5 font-semibold text-action-press text-[14px]">{patient.totalSpent.toLocaleString()}</td>
+                  <td data-label={t('patientPageUI.contact') || t('pOwn.contact', 'Contact')} className="px-3 py-2.5 text-muted font-semibold">{patient.phone}</td>
+                  <td data-label={t('patientPageUI.orders') || t('pOwn.orders', 'Orders')} className="px-3 py-2.5 font-semibold text-ink text-[14px]">{patient.totalOrders}</td>
+                  <td data-label={t('patientPageUI.lastOrder') || t('pOwn.lastOrder2', 'Last order')} className="px-3 py-2.5 text-ink font-bold">{patient.lastOrderDate ? (new Date(patient.lastOrderDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) ) : ('—')} </td>
+                  <td data-label={t('patientPageUI.totalSpentTable') || t('pOwn.totalSpentRwf2', 'Total spent (RWF)')} className="px-3 py-2.5 font-semibold text-action-press text-[14px]">{patient.totalSpent.toLocaleString()}</td>
                   <td data-label="" className="px-3 py-2.5">
                     <button 
                       onClick={() => setSelectedPatient(patient)}
                       className="ml-auto flex min-h-11 items-center gap-1 rounded-full border border-action/30 bg-wash px-4 font-bold text-action transition-colors hover:border-action md:ml-0"
                     >
-                      {t('patientPageUI.viewDetailsTable') || 'View Details'}
+                      {t('patientPageUI.viewDetailsTable') || t('pOwn.viewDetails', 'View Details')}
                       <ChevronRightIcon className="w-3 h-3" />
                     </button>
                   </td>
@@ -653,7 +653,7 @@ export default function PharmacyPatientsPage() {
               {filteredPatients.length === 0 && (
                 <tr>
                   <td colSpan={6} data-label="" className="px-6 py-8 text-center text-muted">
-                    {t('common.noData') || 'No patients found'}
+                    {t('common.noData') || t('pOwn.noPatientsFound', 'No patients found')}
                   </td>
                 </tr>
               )}
@@ -665,15 +665,15 @@ export default function PharmacyPatientsPage() {
         {filteredPatients.length > 0 && (
           <div className="px-3 py-2 border-t border-rule flex items-center justify-between text-sm">
             <p className="text-muted">
-              {t('patientPageUI.showing') || 'Showing'} <span className="font-bold text-ink">1-{filteredPatients.length}</span> {t('patientPageUI.of') || 'of'} <span className="font-bold text-ink">{patients.length}</span> patients
+              {t('patientPageUI.showing') || t('pOwn.showing', 'Showing')} <span className="font-bold text-ink">1-{filteredPatients.length}</span> {t('patientPageUI.of') || 'of'} <span className="font-bold text-ink">{patients.length}</span> {t('pOwn.patients2', 'patients')}
             </p>
             <div className="flex items-center gap-2">
               <button className="px-4 py-2 border border-rule rounded-tile text-muted hover:bg-canvas font-bold transition-colors">
-                {t('patientPageUI.previous') || 'Previous'}
+                {t('patientPageUI.previous') || t('pOwn.previous', 'Previous')}
               </button>
               <button className="px-4 py-2 border border-action bg-wash text-action rounded-tile font-semibold transition-colors">1</button>
               <button className="px-4 py-2 border border-rule rounded-tile text-muted hover:bg-canvas font-bold transition-colors">
-                {t('patientPageUI.next') || 'Next'}
+                {t('patientPageUI.next') || t('pOwn.next', 'Next')}
               </button>
             </div>
           </div>

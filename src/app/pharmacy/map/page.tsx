@@ -25,11 +25,11 @@ const BaseMap = dynamic(() => import('@/components/map/BaseMap'), { ssr: false }
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
-function statusBadge(status: string) {
+function statusBadge(status: string, t: (key: string, def: string) => string) {
   switch (status) {
-    case 'APPROVED': return { cls: 'bg-wash text-action-press',   label: 'Active',           icon: CheckCircleIcon };
-    case 'INVITED':  return { cls: 'bg-accent-wash text-alert',  label: 'Pending Setup',    icon: ClockIcon };
-    case 'PENDING':  return { cls: 'bg-canvas text-muted',        label: 'Pending Approval', icon: ClockIcon };
+    case 'APPROVED': return { cls: 'bg-wash text-action-press',   label: t('pOwn.mapActive', 'Active'),           icon: CheckCircleIcon };
+    case 'INVITED':  return { cls: 'bg-accent-wash text-alert',  label: t('pOwn.mapPendingSetup', 'Pending Setup'),    icon: ClockIcon };
+    case 'PENDING':  return { cls: 'bg-canvas text-muted',        label: t('pOwn.mapPendingApproval', 'Pending Approval'), icon: ClockIcon };
     default:         return { cls: 'bg-canvas text-muted',        label: status ?? '—',      icon: ExclamationCircleIcon };
   }
 }
@@ -37,7 +37,8 @@ function statusBadge(status: string) {
 // ── Branch Info Card ───────────────────────────────────────────────────────
 
 function BranchCard({ branch, active, onClick }: { branch: any; active: boolean; onClick: () => void }) {
-  const st = statusBadge(branch.branchStatus);
+  const { t } = useTranslation();
+  const st = statusBadge(branch.branchStatus, t);
   const StatusIcon = st.icon;
   const hasCoords = branch.latitude != null && branch.longitude != null;
 
@@ -74,7 +75,7 @@ function BranchCard({ branch, active, onClick }: { branch: any; active: boolean;
       {!hasCoords && (
         <p className="mt-2 flex items-center gap-1 text-[12px] text-alert">
           <ExclamationCircleIcon className="w-[11px] h-[11px]" />
-          No coordinates — won&apos;t appear on map
+          {t('pOwn.noCoordinatesWonTAppear', 'No coordinates - won\'t appear on map')}
         </p>
       )}
     </button>
@@ -122,7 +123,7 @@ export default function PharmacyMapPage() {
     label:    b.name,
     sublabel: b.address,
     type:     'own',
-    status:   statusBadge(b.branchStatus).label,
+    status:   statusBadge(b.branchStatus, t).label,
   }));
 
   const filteredList = branches.filter(b =>
@@ -146,19 +147,19 @@ export default function PharmacyMapPage() {
         <p className="text-[14px] text-muted">
           <span className="font-semibold text-ink">{branches.length}</span>{' '}
           {branches.length === 1 ? 'branch' : 'branches'} ·{' '}
-          <span className="font-semibold text-ink">{totalActive}</span> active
+          <span className="font-semibold text-ink">{totalActive}</span> {t('pOwn.active', 'active')}
           {totalPending > 0 && (
             <>
               {' · '}
-              <span className="font-semibold text-alert">{totalPending}</span> pending setup
+              <span className="font-semibold text-alert">{totalPending}</span> {t('pOwn.pendingSetup', 'pending setup')}
             </>
           )}
           {' · '}
-          <span className="font-semibold text-ink">{totalMapped}</span> on the map
+          <span className="font-semibold text-ink">{totalMapped}</span> {t('pOwn.onTheMap', 'on the map')}
         </p>
         <Button size="sm" variant="secondary" onClick={load} loading={loading}>
           <ArrowPathIcon className="h-3.5 w-3.5" aria-hidden />
-          Refresh
+          {t('pOwn.refresh', 'Refresh')}
         </Button>
       </div>
 
@@ -166,8 +167,8 @@ export default function PharmacyMapPage() {
         <div className="flex items-center justify-center h-64 rounded-tile border border-rule bg-canvas">
           <div className="text-center space-y-2">
             <ExclamationCircleIcon className="w-7 h-7 mx-auto text-muted" />
-            <p className="text-sm text-muted">Failed to load branches.</p>
-            <button onClick={load} className="text-xs font-medium underline text-action">Try again</button>
+            <p className="text-sm text-muted">{t('pOwn.failedToLoadBranches', 'Failed to load branches.')}</p>
+            <button onClick={load} className="text-xs font-medium underline text-action">{t('pOwn.tryAgain', 'Try again')}</button>
           </div>
         </div>
       ) : (
@@ -187,7 +188,7 @@ export default function PharmacyMapPage() {
                       (filterStatus === s ? 'bg-tile text-ink shadow-sm' : 'text-muted')
                     }
                   >
-                    {s === 'ALL' ? 'All' : s === 'APPROVED' ? 'Active' : s === 'INVITED' ? 'Invited' : 'Pending'}
+                    {s === 'ALL' ? t('pOwn.all', 'All') : s === 'APPROVED' ? t('pOwn.active2', 'Active') : s === 'INVITED' ? t('pOwn.invited', 'Invited') : t('pOwn.pending', 'Pending')}
                   </button>
                 ))}
               </div>
@@ -201,7 +202,7 @@ export default function PharmacyMapPage() {
                 }
               >
                 <BuildingOffice2Icon className="w-[13px] h-[13px]" />
-                Triangulation {triangulate ? 'On' : 'Off'}
+                {t('pOwn.triangulation', 'Triangulation')} {triangulate ? 'On' : t('pOwn.off', 'Off')}
               </button>
             </div>
 
@@ -214,8 +215,8 @@ export default function PharmacyMapPage() {
                 style={{ height: '520px' }}
               >
                 <MapPinIcon className="w-8 h-8 text-muted" />
-                <p className="text-sm text-muted">No branches with coordinates to display.</p>
-                <p className="text-xs text-muted">Add latitude/longitude when creating branches.</p>
+                <p className="text-sm text-muted">{t('pOwn.noBranchesWithCoordinatesTo', 'No branches with coordinates to display.')}</p>
+                <p className="text-xs text-muted">{t('pOwn.addLatitudeLongitudeWhenCreating', 'Add latitude/longitude when creating branches.')}</p>
               </div>
             ) : (
               <BaseMap
@@ -232,14 +233,14 @@ export default function PharmacyMapPage() {
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <p className="text-xs font-semibold text-muted uppercase tracking-wide">
-                {filteredList.length} Branch{filteredList.length !== 1 ? 'es' : ''}
+                {t(filteredList.length === 1 ? 'pOwn.branchCountOne' : 'pOwn.branchCountMany', { count: filteredList.length })}
               </p>
               {selectedBranch && (
                 <button
                   onClick={() => setSelectedBranch(null)}
                   className="text-xs text-muted hover:text-muted"
                 >
-                  Clear selection
+                  {t('pOwn.clearSelection', 'Clear selection')}
                 </button>
               )}
             </div>
@@ -250,7 +251,7 @@ export default function PharmacyMapPage() {
                   <div key={i} className="h-24 rounded-tile bg-canvas animate-pulse" />
                 ))
               ) : filteredList.length === 0 ? (
-                <p className="text-sm text-muted text-center py-8">No branches found.</p>
+                <p className="text-sm text-muted text-center py-8">{t('pOwn.noBranchesFound', 'No branches found.')}</p>
               ) : (
                 filteredList.map(b => (
                   <BranchCard
@@ -274,23 +275,23 @@ export default function PharmacyMapPage() {
                 </div>
                 <div className="space-y-1.5 text-xs">
                   <div className="flex gap-2">
-                    <span className="text-muted w-16 shrink-0">Address</span>
+                    <span className="text-muted w-16 shrink-0">{t('pOwn.address', 'Address')}</span>
                     <span className="text-ink font-medium">{selectedBranch.address || '—'}</span>
                   </div>
                   <div className="flex gap-2">
-                    <span className="text-muted w-16 shrink-0">Manager</span>
-                    <span className="font-medium truncate text-ink">{selectedBranch.manager?.email || 'Unassigned'}</span>
+                    <span className="text-muted w-16 shrink-0">{t('pOwn.manager', 'Manager')}</span>
+                    <span className="font-medium truncate text-ink">{selectedBranch.manager?.email || t('pOwn.unassigned', 'Unassigned')}</span>
                   </div>
                   <div className="flex gap-2">
-                    <span className="text-muted w-16 shrink-0">Phone</span>
+                    <span className="text-muted w-16 shrink-0">{t('pOwn.phone', 'Phone')}</span>
                     <span className="text-ink font-medium">{selectedBranch.phone || '—'}</span>
                   </div>
                   <div className="flex gap-2">
-                    <span className="text-muted w-16 shrink-0">Coords</span>
+                    <span className="text-muted w-16 shrink-0">{t('pOwn.coords', 'Coords')}</span>
                     <span className="text-muted font-mono text-[12px]">
                       {selectedBranch.latitude != null
                         ? `${selectedBranch.latitude.toFixed(4)}, ${selectedBranch.longitude.toFixed(4)}`
-                        : 'Not set'}
+                        : t('pOwn.notSet', 'Not set')}
                     </span>
                   </div>
                 </div>

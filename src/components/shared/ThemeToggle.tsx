@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { MoonIcon, SunIcon } from '@heroicons/react/24/outline';
+import { useTranslation } from 'react-i18next';
 
 type Theme = 'light' | 'dark';
 
@@ -13,6 +14,7 @@ type Theme = 'light' | 'dark';
  * surface gains dark mode as it moves onto the design system.
  */
 export default function ThemeToggle() {
+  const { t } = useTranslation();
   const [theme, setTheme] = useState<Theme>('light');
   const [ready, setReady] = useState(false);
 
@@ -38,7 +40,7 @@ export default function ThemeToggle() {
     <button
       onClick={toggle}
       className="grid h-9 w-9 pointer-coarse:h-11 pointer-coarse:w-11 place-items-center rounded-control text-muted transition-colors hover:bg-canvas hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
-      aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+      aria-label={theme === 'dark' ? t('shared.switchToLightTheme', 'Switch to light theme') : t('shared.switchToDarkTheme', 'Switch to dark theme')}
       aria-pressed={theme === 'dark'}
     >
       {ready && theme === 'dark' ? (

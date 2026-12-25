@@ -13,6 +13,7 @@ import { useFetch } from '@/hooks/useFetch';
 import SlideOver from '@/components/overlay/SlideOver';
 import PageHeader from '@/components/shell/PageHeader';
 import { Button, EmptyState, Skeleton, Tag } from '@/components/ui';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Branch management.
@@ -69,6 +70,7 @@ const SETTLED = ['COMPLETED', 'DELIVERED'];
 const statusOf = (branch: Branch) => (branch.branchStatus ?? (branch.isActive ? 'APPROVED' : 'INACTIVE')).toUpperCase();
 
 export default function BranchManagementPage() {
+  const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const [activeId, setActiveId] = useState<string | null>(null);
 
@@ -175,9 +177,9 @@ export default function BranchManagementPage() {
   if (error) {
     return (
       <div className="rounded-tile border border-rule bg-tile p-6">
-        <p className="text-[14px] font-semibold text-ink">Branches did not load.</p>
+        <p className="text-[14px] font-semibold text-ink">{t('pOwn.branchesDidNotLoad', 'Branches did not load.')}</p>
         <p className="mt-1 text-[14px] text-muted">{error}</p>
-        <Button variant="secondary" className="mt-3" onClick={refetch}>Try again</Button>
+        <Button variant="secondary" className="mt-3" onClick={refetch}>{t('pOwn.tryAgain', 'Try again')}</Button>
       </div>
     );
   }
@@ -186,23 +188,23 @@ export default function BranchManagementPage() {
     <div className="flex w-full min-h-[640px] gap-3">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto pr-1">
         <PageHeader
-          eyebrow="Pharmacy · branches"
-          title="Branch Management"
+          eyebrow={t('pOwn.pharmacyBranches2', 'Pharmacy · branches')}
+          title={t('pOwn.branchManagement', 'Branch Management')}
           facts={[
-            { label: 'Branches', value: loading ? '-' : String(branches.length) },
-            { label: 'Approved', value: loading ? '-' : String(branches.filter((b) => statusOf(b) === 'APPROVED').length) },
-            { label: 'Waiting orders', value: loading ? '-' : countLabel(totals.waiting, more) },
-            { label: 'Stock lines low', value: loading ? '-' : String(totals.low) },
+            { label: t('pOwn.branches', 'Branches'), value: loading ? '-' : String(branches.length) },
+            { label: t('pOwn.approved', 'Approved'), value: loading ? '-' : String(branches.filter((b) => statusOf(b) === 'APPROVED').length) },
+            { label: t('pOwn.waitingOrders', 'Waiting orders'), value: loading ? '-' : countLabel(totals.waiting, more) },
+            { label: t('pOwn.stockLinesLow', 'Stock lines low'), value: loading ? '-' : String(totals.low) },
           ]}
           actions={
             <>
               <label className="relative block">
-                <span className="sr-only">Search branches</span>
+                <span className="sr-only">{t('pOwn.searchBranches', 'Search branches')}</span>
                 <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
                 <input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search branch…"
+                  placeholder={t('pOwn.searchBranch', 'Search branch…')}
                   className="min-h-11 w-full rounded-control border border-rule-strong bg-tile py-2 pl-9 pr-3 text-[14px] text-ink placeholder:text-muted focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)] sm:w-[220px]"
                 />
               </label>
@@ -210,7 +212,7 @@ export default function BranchManagementPage() {
                 href="/pharmacy/branches/new"
                 className="ev-fill inline-flex min-h-11 items-center rounded-control border border-transparent bg-action px-4 text-[14px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
               >
-                + Add branch
+                {t('pOwn.addBranch2', '+ Add branch')}
               </Link>
             </>
           }
@@ -221,7 +223,7 @@ export default function BranchManagementPage() {
           {loading &&
             [0, 1].map((i) => (
               <div key={i} className="h-[190px] rounded-tile border border-rule bg-tile p-4" role="status" aria-busy="true">
-                <span className="sr-only">Loading branch</span>
+                <span className="sr-only">{t('pOwn.loadingBranch', 'Loading branch')}</span>
                 <Skeleton className="h-3 w-24" /><Skeleton className="mt-3 h-5 w-2/3" /><Skeleton className="mt-2 h-3 w-1/2" />
                 <div className="mt-5 grid grid-cols-3 gap-3"><Skeleton className="h-10" /><Skeleton className="h-10" /><Skeleton className="h-10" /></div>
               </div>
@@ -230,13 +232,13 @@ export default function BranchManagementPage() {
           {!loading && visible.length === 0 && (
             <div className="rounded-tile border border-rule bg-tile md:col-span-2">
               <EmptyState
-                title={branches.length === 0 ? 'No branches yet' : 'No branch matches that search'}
-                description={branches.length === 0 ? 'Add your first branch and invite its manager. It appears here as soon as it is created.' : 'Check the spelling or clear the search.'}
+                title={branches.length === 0 ? t('pOwn.noBranchesYet', 'No branches yet') : t('pOwn.noBranchMatchesThatSearch', 'No branch matches that search')}
+                description={branches.length === 0 ? t('pOwn.addYourFirstBranchAnd', 'Add your first branch and invite its manager. It appears here as soon as it is created.') : t('pOwn.checkTheSpellingOrClear', 'Check the spelling or clear the search.')}
                 action={
                   branches.length === 0 ? (
-                    <Link href="/pharmacy/branches/new" className="ev-fill inline-flex min-h-11 items-center rounded-control border border-transparent bg-action px-4 text-[14px] font-semibold text-white">Add a branch</Link>
+                    <Link href="/pharmacy/branches/new" className="ev-fill inline-flex min-h-11 items-center rounded-control border border-transparent bg-action px-4 text-[14px] font-semibold text-white">{t('pOwn.addABranch', 'Add a branch')}</Link>
                   ) : (
-                    <Button variant="secondary" onClick={() => setSearch('')}>Clear search</Button>
+                    <Button variant="secondary" onClick={() => setSearch('')}>{t('pOwn.clearSearch', 'Clear search')}</Button>
                   )
                 }
               />
@@ -250,7 +252,7 @@ export default function BranchManagementPage() {
                 <button
                   key={branch.id}
                   onClick={() => setActiveId(branch.id)}
-                  aria-label={`Open ${branch.name}`}
+                  aria-label={t('pOwn.openName', { defaultValue: 'Open {{name}}', name: branch.name })}
                   className={`ev-card ev-card--link p-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action ${
                     activeId === branch.id ? '!border-action' : ''
                   }`}
@@ -264,26 +266,26 @@ export default function BranchManagementPage() {
                     </Tag>
                   </div>
                   <p className="mt-1 font-display text-[15px] leading-snug text-ink">{branch.name}</p>
-                  <p className="mt-0.5 text-[12px] text-muted">{branch.address ?? 'No address recorded'}</p>
+                  <p className="mt-0.5 text-[12px] text-muted">{branch.address ?? t('pOwn.noAddressRecorded', 'No address recorded')}</p>
 
                   <div className="mt-3 grid grid-cols-3 gap-2 border-t border-rule pt-2">
                     <div>
-                      <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">Takings</p>
+                      <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{t('pOwn.takings', 'Takings')}</p>
                       <p className="text-[14px] font-semibold tabular-nums text-ink">{formatCurrency(row?.takings ?? 0)}</p>
-                      <p className="text-[12px] text-muted">{row?.orders ?? 0} today</p>
+                      <p className="text-[12px] text-muted">{t('pOwn.vToday', { defaultValue: '{{v}} today', v: row?.orders ?? 0 })}</p>
                     </div>
                     <div>
-                      <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">Orders</p>
+                      <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{t('pOwn.orders', 'Orders')}</p>
                       <p className="text-[14px] font-semibold tabular-nums text-ink">{countLabel(row?.waiting ?? 0, more)}</p>
-                      <p className="text-[12px] text-muted">waiting</p>
+                      <p className="text-[12px] text-muted">{t('pOwn.waiting', 'waiting')}</p>
                     </div>
                     <div>
-                      <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">Staff</p>
+                      <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{t('pOwn.staff', 'Staff')}</p>
                       <p className="text-[14px] font-semibold tabular-nums text-ink">{branch.staff?.length ?? 0}</p>
-                      <p className="text-[12px] text-muted">on record</p>
+                      <p className="text-[12px] text-muted">{t('pOwn.onRecord', 'on record')}</p>
                     </div>
                   </div>
-                  <p className="mt-2 truncate text-[12px] text-muted">{branch.manager?.email ?? branch.branchManagerEmail ?? 'No manager'}</p>
+                  <p className="mt-2 truncate text-[12px] text-muted">{branch.manager?.email ?? branch.branchManagerEmail ?? t('pOwn.noManager', 'No manager')}</p>
                 </button>
               );
             })}
@@ -294,23 +296,23 @@ export default function BranchManagementPage() {
           <section className="rounded-tile border border-rule bg-tile p-4">
             <div className="flex items-baseline justify-between">
               <div>
-                <p className="font-display text-[14px] text-ink">Today&apos;s branch comparison</p>
-                <p className="text-[12px] text-muted">Live shift performance across Kigali locations</p>
+                <p className="font-display text-[14px] text-ink">{t('pOwn.todaySBranchComparison', 'Today\'s branch comparison')}</p>
+                <p className="text-[12px] text-muted">{t('pOwn.liveShiftPerformanceAcrossKigali', 'Live shift performance across Kigali locations')}</p>
               </div>
               <span className="rounded-full bg-canvas px-2 py-0.5 text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">
-                {new Date().getHours() < 17 ? 'Day shift' : 'Evening shift'}
+                {new Date().getHours() < 17 ? t('pOwn.dayShift', 'Day shift') : t('pOwn.eveningShift', 'Evening shift')}
               </span>
             </div>
 
             <div className="mt-3 overflow-x-auto" data-allow-scroll>
             <table className="w-full">
-              <caption className="sr-only">Today&apos;s figures for each branch</caption>
+              <caption className="sr-only">{t('pOwn.todaySFiguresForEach', 'Today\'s figures for each branch')}</caption>
               <thead>
                 <tr>
-                  <th className="pb-2 text-left text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">Metric</th>
+                  <th className="pb-2 text-left text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{t('pOwn.metric', 'Metric')}</th>
                   {visible.map((branch) => (
                     <th key={branch.id} className="pb-2 text-right text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">
-                      {branch.name.split(' - ').slice(-1)[0]?.replace(' Branch', '') ?? 'Branch'}
+                      {branch.name.split(' - ').slice(-1)[0]?.replace(' Branch', '') ?? t('pOwn.branch', 'Branch')}
                     </th>
                   ))}
                 </tr>
@@ -341,11 +343,11 @@ export default function BranchManagementPage() {
           <section className="rounded-tile border border-rule bg-tile p-4">
             <div className="flex items-baseline justify-between">
               <div>
-                <p className="font-display text-[14px] text-ink">Coverage</p>
-                <p className="text-[12px] text-muted">{branches.length} locations</p>
+                <p className="font-display text-[14px] text-ink">{t('pOwn.coverage', 'Coverage')}</p>
+                <p className="text-[12px] text-muted">{t('pOwn.lengthLocations', { defaultValue: '{{length}} locations', length: branches.length })}</p>
               </div>
               <Link href="/pharmacy/map" className="inline-flex min-h-11 items-center text-[14px] font-semibold text-action">
-                Open map
+                {t('pOwn.openMap', 'Open map')}
               </Link>
             </div>
 
@@ -363,7 +365,7 @@ export default function BranchManagementPage() {
               </svg>
               {points.length === 0 && (
                 <p className="absolute inset-0 grid place-items-center px-6 text-center text-[12px] text-muted">
-                  No coordinates recorded for these branches.
+                  {t('pOwn.noCoordinatesRecordedForThese', 'No coordinates recorded for these branches.')}
                 </p>
               )}
             </div>
@@ -382,7 +384,7 @@ export default function BranchManagementPage() {
 
         <PagingNote kind="orders" loaded={orders.length} total={data?.ordersTotal ?? orders.length} hasMore={more} className="text-[12px] text-muted" />
         <p className="text-[12px] text-muted">
-          {formatCurrency(totals.takings)} taken today · {countLabel(totals.waiting, more)} orders waiting · {totals.low} stock lines low or out.
+          {t('pOwn.formatcurrencyTakenTodayCountlabelOrders', { defaultValue: '{{formatCurrency}} taken today · {{countLabel}} orders waiting · {{low}} stock lines low or out.', formatCurrency: formatCurrency(totals.takings), countLabel: countLabel(totals.waiting, more), low: totals.low })}
         </p>
       </div>
 
@@ -390,7 +392,7 @@ export default function BranchManagementPage() {
         <SlideOver
           open
           onClose={() => setActiveId(null)}
-          label="Branch details"
+          label={t('pOwn.branchDetails', 'Branch details')}
           title={active.name}
           subtitle={active.address ?? undefined}
           footer={
@@ -399,53 +401,53 @@ export default function BranchManagementPage() {
                 href={`/pharmacy/branches/${active.id}`}
                 className="ev-fill inline-flex min-h-11 items-center justify-center rounded-control border border-transparent bg-action px-3 text-center text-[14px] font-semibold text-white"
               >
-                Open full branch page
+                {t('pOwn.openFullBranchPage', 'Open full branch page')}
               </Link>
               <Link
                 href="/pharmacy/map"
                 className="inline-flex min-h-11 items-center justify-center rounded-control border border-rule-strong bg-tile px-3 text-center text-[14px] font-semibold text-action hover:border-action hover:bg-wash"
               >
-                View on branch map
+                {t('pOwn.viewOnBranchMap', 'View on branch map')}
               </Link>
             </div>
           }
         >
           <div className="flex flex-col gap-3">
             <div className="grid grid-cols-2 gap-2">
-              <Field label="State" value={statusOf(active).toLowerCase()} badge />
-              <Field label="Phone" value={active.phone ?? '—'} />
-              <Field label="Manager" value={active.manager?.email ?? active.branchManagerEmail ?? 'Unassigned'} />
+              <Field label={t('pOwn.state', 'State')} value={statusOf(active).toLowerCase()} badge />
+              <Field label={t('pOwn.phone', 'Phone')} value={active.phone ?? '—'} />
+              <Field label={t('pOwn.manager', 'Manager')} value={active.manager?.email ?? active.branchManagerEmail ?? t('pOwn.unassigned', 'Unassigned')} />
               <Field
-                label="Opened"
+                label={t('pOwn.opened', 'Opened')}
                 value={active.createdAt ? new Date(active.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
               />
             </div>
 
             <div className="border-t border-rule pt-3">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Coordinates</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('pOwn.coordinates', 'Coordinates')}</p>
               <p className="mt-1 text-[12px] tabular-nums text-ink">
                 {active.latitude !== undefined ? Number(active.latitude).toFixed(3) : '—'}, {active.longitude !== undefined ? Number(active.longitude).toFixed(3) : '—'}
               </p>
             </div>
 
             <div className="border-t border-rule pt-3">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Staff on record</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('pOwn.staffOnRecord', 'Staff on record')}</p>
               {active.staff && active.staff.length > 0 ? (
                 <div className="mt-1 flex flex-col gap-1">
                   {active.staff.map((person) => (
                     <div key={person.id} className="flex items-baseline justify-between gap-2 text-[12px]">
                       <span className="truncate text-ink">
-                        {[person.firstName, person.lastName].filter(Boolean).join(' ') || 'Staff member'}
+                        {[person.firstName, person.lastName].filter(Boolean).join(' ') || t('pOwn.staffMember', 'Staff member')}
                       </span>
                       <span className="shrink-0 text-muted">{person.role ? person.role.toLowerCase() : '—'}</span>
                     </div>
                   ))}
                 </div>
               ) : (
-                <p className="mt-1 text-[12px] text-muted">No staff recorded on this branch.</p>
+                <p className="mt-1 text-[12px] text-muted">{t('pOwn.noStaffRecordedOnThis', 'No staff recorded on this branch.')}</p>
               )}
               <p className="mt-2 text-[12px] leading-snug text-muted">
-                Who is currently clocked in is recorded per person, not aggregated by branch — so this lists the roster, not the shift.
+                {t('pOwn.whoIsCurrentlyClockedIn', 'Who is currently clocked in is recorded per person, not aggregated by branch - so this lists the roster, not the shift.')}
               </p>
             </div>
           </div>

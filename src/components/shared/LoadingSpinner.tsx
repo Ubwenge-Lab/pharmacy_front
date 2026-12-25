@@ -5,6 +5,7 @@
 
 import Image from 'next/image';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { useTranslation } from 'react-i18next';
 
 const RING: Record<string, string> = {
   sm: 'h-8 w-8',
@@ -31,9 +32,10 @@ export default function LoadingSpinner({
   size?: 'sm' | 'md' | 'lg';
   variant?: 'page' | 'gate';
 }) {
+  const { t } = useTranslation();
   if (variant === 'page' && size !== 'sm') {
     return (
-      <div role="status" aria-label="Loading" aria-busy="true" className="w-full max-w-[960px]">
+      <div role="status" aria-label={t('shared.loading', 'Loading')} aria-busy="true" className="w-full max-w-[960px]">
         <Skeleton className="h-3 w-24" />
         <Skeleton className="mt-3 h-8 w-2/5" />
         <Skeleton className="mt-2 h-4 w-3/5" />
@@ -54,7 +56,7 @@ export default function LoadingSpinner({
   }
 
   return (
-    <div className="flex items-center justify-center" role="status" aria-label="Loading">
+    <div className="flex items-center justify-center" role="status" aria-label={t('shared.loading', 'Loading')}>
       <div className={`relative ${RING[size]}`}>
         {/* Spinning brand ring */}
         <div className="absolute inset-0 rounded-full animate-spin border-2 border-action/20 border-t-action" />

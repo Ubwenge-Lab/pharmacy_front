@@ -18,6 +18,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MapPinIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import type { Map as LeafletMap, Marker as LeafletMarker } from 'leaflet';
+import { useTranslation } from 'react-i18next';
 
 interface LocationPickerProps {
   latitude?: number;
@@ -54,6 +55,7 @@ export default function LocationPicker({
   height = '300px',
   lazy = false,
 }: LocationPickerProps) {
+  const { t } = useTranslation();
   const mapRef = useRef<HTMLDivElement>(null);
   // In lazy mode the map stays a placeholder until the user asks for it
   const [mapActive, setMapActive] = useState(!lazy || (latitude !== undefined && longitude !== undefined));
@@ -259,7 +261,7 @@ export default function LocationPicker({
             {gpsLoading
               ? <ArrowPathIcon className="w-3.5 h-3.5 animate-spin" />
               : <MapPinIcon className="w-3.5 h-3.5" />}
-            {gpsLoading ? 'Getting location…' : 'Use My Location'}
+            {gpsLoading ? t('shared.gettingLocation', 'Getting location…') : t('shared.useMyLocation', 'Use My Location')}
           </button>
         )}
       </div>
@@ -267,8 +269,8 @@ export default function LocationPicker({
       {/* Instruction */}
       <p className="text-xs text-muted">
         {readOnly
-          ? 'Read-only: the pin shows what the applicant submitted and cannot be moved.'
-          : 'Click on the map to pin your exact location, or drag the pin to adjust.'}
+          ? t('shared.readOnlyThePinShows', 'Read-only: the pin shows what the applicant submitted and cannot be moved.')
+          : t('shared.clickOnTheMapTo', 'Click on the map to pin your exact location, or drag the pin to adjust.')}
       </p>
 
       {/* Map container (a same-size placeholder until opened, in lazy mode) */}
@@ -285,7 +287,7 @@ export default function LocationPicker({
           className="w-full flex flex-col items-center justify-center gap-2 rounded-control border-2 border-dashed border-rule bg-canvas text-sm font-medium text-action hover:bg-wash transition-all"
         >
           <MapPinIcon className="w-6 h-6" />
-          Tap to open the map
+          {t('shared.tapToOpenTheMap', 'Tap to open the map')}
         </button>
       )}
 
@@ -294,7 +296,7 @@ export default function LocationPicker({
         <div className="flex items-center gap-2 px-3 py-2 bg-wash border border-action/30 rounded-control">
           <MapPinIcon className="w-4 h-4 text-action shrink-0" />
           <span className="text-xs text-action font-medium">
-            Lat: {latitude?.toFixed(6)} &nbsp;|&nbsp; Lng: {longitude?.toFixed(6)}
+            {t('shared.latVLngV2', { defaultValue: 'Lat: {{v}} | Lng: {{v2}}', v: latitude?.toFixed(6), v2: longitude?.toFixed(6) })}
           </span>
           <span className="ml-auto text-xs text-action">
             {readOnly ? 'submitted pin' : '✓ Location pinned'}
@@ -303,7 +305,7 @@ export default function LocationPicker({
       ) : (
         <div className="flex items-center gap-2 px-3 py-2 bg-accent-wash border border-accent/30 rounded-control">
           <MapPinIcon className="w-4 h-4 text-alert shrink-0" />
-          <span className="text-xs text-alert">No location pinned yet — click the map above</span>
+          <span className="text-xs text-alert">{t('shared.noLocationPinnedYetClick', 'No location pinned yet - click the map above')}</span>
         </div>
       )}
 

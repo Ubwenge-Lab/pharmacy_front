@@ -292,7 +292,7 @@ export default function EditMedicationPage() {
 
         <div className="space-y-2.5">
           <Panel className="p-3.5">
-            <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Stock</h2>
+            <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('pOwn.stock', 'Stock')}</h2>
 
             <div className="mt-2.5 space-y-2.5">
               <Field id="med-qty" label={t('inventory.quantityInStock', 'On hand')}>
@@ -305,7 +305,7 @@ export default function EditMedicationPage() {
                   />
                 ) : (
                   <p className="text-[15px] font-semibold tabular-nums text-ink">
-                    {qty} <span className="text-[12px] font-normal text-muted">units</span>
+                    {qty} <span className="text-[12px] font-normal text-muted">{t('pOwn.units', 'units')}</span>
                   </p>
                 )}
               </Field>
@@ -320,7 +320,7 @@ export default function EditMedicationPage() {
                   />
                 ) : (
                   <p className="text-[14px] tabular-nums text-ink">
-                    {threshold} <span className="text-[12px] text-muted">units</span>
+                    {threshold} <span className="text-[12px] text-muted">{t('pOwn.units', 'units')}</span>
                   </p>
                 )}
               </Field>

@@ -1,181 +1,230 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import api from '@/lib/api';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui';
+import { Button, EmptyState, Field, Input, SkeletonRows, Tag, inputClasses } from '@/components/ui';
 import PageHeader from '@/components/shell/PageHeader';
-import DataTable, { type Column } from '@/components/table/DataTable';
+import { ENTITY_TYPES, EMPTY_FILTERS, fetchAuditPage, type AuditFilters, type AuditRow } from '@/lib/auditLogs';
 
-interface AuditEntry {
-  id: string;
-  actorId?: string | null;
-  actorRole?: string | null;
-  actorEmail?: string | null;
-  targetId?: string | null;
-  targetType?: string | null;
-  action?: string | null;
-  outcome?: string | null;
-  ip?: string | null;
-  correlationId?: string | null;
-  metadata?: Record<string, unknown> | null;
-  createdAt: string;
-}
-
-export default function AuditLogsPage() {
-  const { t } = useTranslation();
-  const [logs, setLogs] = useState<AuditEntry[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [outcomeFilter, setOutcomeFilter] = useState('');
-  const [limit, setLimit] = useState(50);
-
-  const fetchLogs = useCallback(async () => {
-  setLoading(true);
-  setError(null);
+/** Kigali is the working time zone (see docs/TIMEZONE.md on the back-end). */
+const stamp = (iso: string | null, lang: string) => {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '-';
+  const locale = lang === 'fr' ? 'fr-RW' : lang === 'rw' ? 'rw-RW' : 'en-GB';
   try {
-  const res = await api.get('/audit/logs', {
-  params: { limit, offset: 0, ...(outcomeFilter ? { outcome: outcomeFilter } : {}) },
-  });
-  setLogs(res.data.items || []);
-  setTotal(res.data.total || 0);
-  } catch (e: any) {
-  setError(e?.response?.data?.message || 'Failed to load audit logs. Check that you are SYSTEM_ADMIN.');
-  console.error('Failed to fetch audit logs', e);
-  } finally {
-  setLoading(false);
-  }
-  }, [outcomeFilter, limit]);
-
-  useEffect(() => { fetchLogs(); }, [fetchLogs]);
-
-  // Active/live mode: re-poll every 15s while the tab is visible, so new
-  // errors (500s, failed logins) surface without a manual refresh.
-  useEffect(() => {
-  const id = setInterval(() => {
-  if (document.visibilityState === 'visible') fetchLogs();
-  }, 15000);
-  return () => clearInterval(id);
-  }, [fetchLogs]);
-
-  const actionColor = (action?: string | null) => {
-  if (!action) return 'bg-canvas text-muted';
-  if (action.includes('FAILURE') || action === 'HTTP_500') return 'bg-accent-wash text-alert';
-  if (action.includes('SUCCESS') || action === 'POS_SALE') return 'bg-wash text-action';
-  if (action.includes('LOGIN')) return 'bg-wash text-action';
-  return 'bg-wash text-action';
-  };
-
-  const prettyMetadata = (m?: Record<string, unknown> | null) => {
-  if (!m) return '-';
-  try {
-  return JSON.stringify(m);
+    return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Kigali' }).format(d);
   } catch {
-  return String(m);
+    return new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Kigali' }).format(d);
   }
+};
+
+export default function SystemAdminAuditLogsPage() {
+  const { t, i18n } = useTranslation();
+  const lang = (i18n.language || 'en').split('-')[0];
+  const [draft, setDraft] = useState<AuditFilters>(EMPTY_FILTERS);
+  const [applied, setApplied] = useState<AuditFilters>(EMPTY_FILTERS);
+  const [rows, setRows] = useState<AuditRow[]>([]);
+  const [total, setTotal] = useState(0);
+  const [next, setNext] = useState<string | null>(null);
+  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [more, setMore] = useState(false);
+  const [moreError, setMoreError] = useState(false);
+  const run = useRef(0);
+
+  const load = useCallback(async (filters: AuditFilters) => {
+    const id = ++run.current;
+    setState('loading');
+    try {
+      const page = await fetchAuditPage(filters, null);
+      if (id !== run.current) return;
+      setRows(page.rows);
+      setTotal(page.total);
+      setNext(page.next);
+      setState('ready');
+    } catch {
+      if (id !== run.current) return;
+      setState('error');
+    }
+  }, []);
+
+  useEffect(() => {
+    void load(applied);
+  }, [applied, load]);
+
+  const loadMore = async () => {
+    if (!next || more) return;
+    const id = run.current;
+    setMore(true);
+    setMoreError(false);
+    try {
+      const page = await fetchAuditPage(applied, next);
+      if (id !== run.current) return;
+      setRows((prev) => {
+        const seen = new Set(prev.map((r) => r.id));
+        return [...prev, ...page.rows.filter((r) => !seen.has(r.id))];
+      });
+      setTotal(page.total);
+      setNext(page.next);
+    } catch {
+      setMoreError(true);
+    } finally {
+      setMore(false);
+    }
   };
 
-  const SELECT =
-    'min-h-11 rounded-control border border-rule-strong bg-tile px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action';
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setApplied({ ...draft });
+  };
+  const reset = () => {
+    setDraft(EMPTY_FILTERS);
+    setApplied(EMPTY_FILTERS);
+  };
+  const filtered = Object.values(applied).some(Boolean);
+  const set = (k: keyof AuditFilters) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setDraft((d) => ({ ...d, [k]: e.target.value }));
 
-  const columns: Column<AuditEntry>[] = [
-    {
-      key: 'ts',
-      header: 'Timestamp',
-      cell: (log) => <span className="whitespace-nowrap tabular-nums text-muted">{new Date(log.createdAt).toLocaleString()}</span>,
-    },
-    {
-      key: 'action',
-      header: 'Action',
-      cell: (log) => (
-        <div className="flex flex-col gap-1">
-          <span className={`w-fit rounded-md px-2.5 py-1 text-[12px] font-medium ${actionColor(log.action)}`}>{log.action}</span>
-          {log.outcome && (
-            <span className={`text-[12px] font-semibold ${log.outcome === 'SUCCESS' ? 'text-action' : 'text-alert'}`}>{log.outcome}</span>
-          )}
-        </div>
-      ),
-    },
-    {
-      key: 'entity',
-      header: 'Entity',
-      cell: (log) => (
-        <span className="font-medium text-ink">
-          {log.targetType} <span className="text-[12px] font-normal text-muted">({(log.targetId ?? '-').slice(0, 12)})</span>
-        </span>
-      ),
-    },
-    {
-      key: 'actor',
-      header: 'Actor',
-      cell: (log) => (
-        <div className="flex flex-col">
-          <span className="break-all text-muted">{log.actorEmail ?? log.actorId ?? '-'}</span>
-          {log.actorRole && <span className="text-[12px] text-muted">{log.actorRole}</span>}
-        </div>
-      ),
-    },
-    {
-      key: 'details',
-      header: 'Details',
-      hideMdToXl: true,
-      cell: (log) => (
-        <div className="max-w-xs">
-          <p className="truncate font-mono text-[12px] text-muted" title={prettyMetadata(log.metadata)}>
-            {prettyMetadata(log.metadata)}
-          </p>
-          {log.correlationId && <p className="mt-0.5 text-[12px] text-muted">corr: {log.correlationId.slice(0, 12)}</p>}
-        </div>
-      ),
-    },
-  ];
+  const outcomeTag = (r: AuditRow) =>
+    r.outcome ? <Tag tone={r.outcome === 'SUCCESS' ? 'positive' : 'alert'}>{r.outcome === 'SUCCESS' ? t('sysAdmin.audit.success') : t('sysAdmin.audit.failure')}</Tag> : null;
+  const entityLabel = (r: AuditRow) => `${r.entityType ?? '-'}${r.entityId ? ` (${r.entityId.slice(0, 8)})` : ''}`;
+  const actorLabel = (r: AuditRow) => r.actorEmail ?? '-';
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        eyebrow="Platform"
-        title="System audit logs"
-        lede={`Monitor all critical actions across the platform (${total} records).`}
-        actions={
-          <>
-            <span className="flex items-center gap-1.5 text-[12px] text-muted" title="Refreshes every 15 seconds while this tab is visible">
-              <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-action" />
-              Live
-            </span>
-            <select aria-label="Filter by outcome" value={outcomeFilter} onChange={(e) => setOutcomeFilter(e.target.value)} className={SELECT}>
-              <option value="">All outcomes</option>
-              <option value="SUCCESS">Success</option>
-              <option value="FAILURE">Failure</option>
-            </select>
-            <select aria-label="Rows per page" value={limit} onChange={(e) => setLimit(parseInt(e.target.value))} className={SELECT}>
-              <option value={50}>50 rows</option>
-              <option value={100}>100 rows</option>
-              <option value={200}>200 rows</option>
-            </select>
-            <Button onClick={fetchLogs} loading={loading && logs.length > 0}>
-              Refresh
-            </Button>
-          </>
-        }
-      />
+      <PageHeader title={t('sysAdmin.audit.title')} lede={t('sysAdmin.audit.lede')} />
 
-      {error && (
-        <div role="alert" className="rounded-control border border-accent/30 bg-accent-wash px-4 py-3 text-sm text-alert">
-          {error}
+      <form onSubmit={submit} aria-label={t('sysAdmin.audit.filters')} className="rounded-tile border border-rule bg-tile p-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <Field id="al-action" label={t('sysAdmin.audit.action')}>
+            <Input id="al-action" value={draft.action} onChange={set('action')} placeholder={t('sysAdmin.audit.actionPh')} maxLength={60} />
+          </Field>
+          <Field id="al-actor" label={t('sysAdmin.audit.actor')}>
+            <Input id="al-actor" value={draft.actor} onChange={set('actor')} placeholder={t('sysAdmin.audit.actorPh')} maxLength={80} />
+          </Field>
+          <Field id="al-entity" label={t('sysAdmin.audit.entity')}>
+            <select id="al-entity" value={draft.entity} onChange={set('entity')} className={inputClasses}>
+              <option value="">{t('sysAdmin.audit.entityAll')}</option>
+              {ENTITY_TYPES.map((e) => (
+                <option key={e} value={e}>
+                  {e}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field id="al-from" label={t('sysAdmin.audit.from')}>
+            <Input id="al-from" type="date" value={draft.from} max={draft.to || undefined} onChange={set('from')} />
+          </Field>
+          <Field id="al-to" label={t('sysAdmin.audit.to')}>
+            <Input id="al-to" type="date" value={draft.to} min={draft.from || undefined} onChange={set('to')} />
+          </Field>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Button type="submit">{t('sysAdmin.audit.apply')}</Button>
+          <Button type="button" variant="quiet" onClick={reset} disabled={!filtered && !Object.values(draft).some(Boolean)}>
+            {t('sysAdmin.audit.reset')}
+          </Button>
+          <span className="ml-auto text-[12px] text-muted">{t('sysAdmin.audit.kigali')}</span>
+        </div>
+      </form>
+
+      {state === 'loading' && <SkeletonRows rows={6} />}
+
+      {state === 'error' && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-accent/30 bg-accent-wash px-4 py-3 text-[14px] text-alert">
+          <span>{t('sysAdmin.audit.error')}</span>
+          <Button variant="secondary" onClick={() => void load(applied)}>
+            {t('sysAdmin.audit.retry')}
+          </Button>
         </div>
       )}
 
-      <div className="overflow-hidden rounded-tile border border-rule bg-tile">
-        <DataTable
-          columns={columns}
-          rows={logs}
-          rowKey={(l) => l.id}
-          loading={loading && logs.length === 0}
-          emptyTitle="No audit logs found"
-          emptyBody={`${outcomeFilter ? `Nothing with outcome "${outcomeFilter}". ` : ''}Logins, POS sales and 500 errors are recorded here.`}
-        />
-      </div>
+      {state === 'ready' && rows.length === 0 && (
+        <div className="rounded-tile border border-rule bg-tile">
+          <EmptyState
+            title={filtered ? t('sysAdmin.audit.emptyTitle') : t('sysAdmin.audit.noneTitle')}
+            description={filtered ? t('sysAdmin.audit.emptyBody') : t('sysAdmin.audit.noneBody')}
+            action={
+              filtered ? (
+                <Button variant="secondary" onClick={reset}>
+                  {t('sysAdmin.audit.reset')}
+                </Button>
+              ) : undefined
+            }
+          />
+        </div>
+      )}
+
+      {state === 'ready' && rows.length > 0 && (
+        <>
+          {/* Phones: one card per entry. */}
+          <ul aria-label={t('sysAdmin.audit.list')} className="flex flex-col gap-3 md:hidden">
+            {rows.map((r) => (
+              <li key={r.id} className="rounded-tile border border-rule bg-tile p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="min-w-0 break-words font-mono text-[12px] font-semibold text-ink">{r.action}</p>
+                  {outcomeTag(r)}
+                </div>
+                <p className="mt-1 text-[14px] text-muted tabular-nums">{stamp(r.createdAt, lang)}</p>
+                <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[14px]">
+                  <dt className="text-muted">{t('sysAdmin.audit.who')}</dt>
+                  <dd className="min-w-0 break-all text-ink">
+                    {actorLabel(r)}
+                    {r.actorRole && <span className="block text-[12px] text-muted">{r.actorRole}</span>}
+                  </dd>
+                  <dt className="text-muted">{t('sysAdmin.audit.entityCol')}</dt>
+                  <dd className="min-w-0 break-all text-ink">{entityLabel(r)}</dd>
+                </dl>
+              </li>
+            ))}
+          </ul>
+
+          {/* Tablet and up: a table. */}
+          <div className="hidden overflow-x-auto rounded-tile border border-rule bg-tile md:block">
+            <table className="w-full text-left text-[14px]">
+              <caption className="sr-only">{t('sysAdmin.audit.list')}</caption>
+              <thead className="border-b border-rule bg-canvas text-[12px] uppercase tracking-[0.08em] text-muted">
+                <tr>
+                  <th scope="col" className="px-3 py-2.5 font-semibold">{t('sysAdmin.audit.when')}</th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold">{t('sysAdmin.audit.what')}</th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold">{t('sysAdmin.audit.who')}</th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold">{t('sysAdmin.audit.entityCol')}</th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold">{t('sysAdmin.audit.outcome')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-rule">
+                {rows.map((r) => (
+                  <tr key={r.id} className="align-top">
+                    <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-muted">{stamp(r.createdAt, lang)}</td>
+                    <td className="px-3 py-2.5 font-mono text-[12px] font-semibold text-ink">{r.action}</td>
+                    <td className="px-3 py-2.5">
+                      <span className="break-all text-ink">{actorLabel(r)}</span>
+                      {r.actorRole && <span className="block text-[12px] text-muted">{r.actorRole}</span>}
+                    </td>
+                    <td className="px-3 py-2.5 text-ink">{entityLabel(r)}</td>
+                    <td className="px-3 py-2.5">{outcomeTag(r)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="flex flex-col items-center gap-2 pb-2">
+            <p role="status" className="text-[14px] text-muted">
+              {t('sysAdmin.audit.showing', { shown: rows.length, total: Math.max(total, rows.length) })}
+            </p>
+            {moreError && (
+              <p role="alert" className="text-[14px] text-alert">
+                {t('sysAdmin.audit.error')}
+              </p>
+            )}
+            {next && (
+              <Button variant="secondary" onClick={() => void loadMore()} loading={more}>
+                {moreError ? t('sysAdmin.audit.retry') : t('sysAdmin.audit.loadMore')}
+              </Button>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }

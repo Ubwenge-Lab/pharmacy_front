@@ -241,6 +241,26 @@ describe('lobby', () => {
   });
 });
 
+describe('slow joins', () => {
+  test('the connecting cover goes away after a while so the video service can show its own prompts', async () => {
+    jest.useFakeTimers();
+    mockGet.mockResolvedValue({ data: PUBLIC_ROOM });
+    await renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Join the consultation' }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    await act(async () => {
+      (document.querySelector('script[src*="external_api"]') as any).onload();
+    });
+    expect(screen.getByText('Connecting to the room…')).toBeInTheDocument();
+    act(() => {
+      jest.advanceTimersByTime(8100);
+    });
+    expect(screen.queryByText('Connecting to the room…')).not.toBeInTheDocument();
+  });
+});
+
 describe('window and errors', () => {
   const notOpen = (opensAt: string) => ({
     response: { status: 403, data: { code: 'TELEMEDICINE_NOT_OPEN', opensAt, closesAt: '2026-12-28T10:30:00.000Z' } },

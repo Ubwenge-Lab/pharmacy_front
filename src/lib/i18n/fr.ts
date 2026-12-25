@@ -1922,6 +1922,11 @@ export const fr = {
       doctorTitle: 'Vous avez quitté l’appel',
       doctorBody: 'La consultation est toujours ouverte. Rejoignez l’appel, ou terminez la consultation quand vous avez fini.',
     },
+    visit: {
+      join: 'Rejoindre la visite vidéo',
+      opensIn: 'Ouvre dans',
+      open: 'Votre médecin est attendu. La salle est ouverte.',
+    },
   },
   booking: {
     stepHospital: 'Hôpital',

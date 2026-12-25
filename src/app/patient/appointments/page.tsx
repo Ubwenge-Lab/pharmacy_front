@@ -6,6 +6,7 @@ import { notifyError, notifySuccess } from '@/lib/notify';
 import PageHeader from '@/components/shell/PageHeader';
 import BookAppointmentDrawer from '@/components/patient/BookAppointmentDrawer';
 import { Button, Dialog, EmptyState, Panel, PanelHeader, SkeletonRows, Tag, type TagTone } from '@/components/ui';
+import JoinVideoButton from '@/components/patient/JoinVideoButton';
 import { CalendarDaysIcon } from '@heroicons/react/24/outline';
 import {
   appointmentStatusLabel,
@@ -147,6 +148,7 @@ export default function PatientAppointmentsPage() {
                       {a.doctor?.specialization && <p className="text-[14px] text-muted">{a.doctor.specialization}</p>}
                       <p className="mt-1 text-[14px] text-muted">{a.hospital?.name ?? 'Hospital'}{a.hospital?.address ? ` · ${a.hospital.address}` : ''}</p>
                       {a.reason && <p className="mt-1.5 max-w-[60ch] text-[14px] text-ink">{a.reason}</p>}
+                      {a.type === 'ONLINE' && <JoinVideoButton appointmentId={a.id} date={a.date} />}
                     </div>
                     {canCancel(a) && (
                       <Button variant="quiet" size="sm" onClick={() => setCancelTarget(a)}>Cancel</Button>

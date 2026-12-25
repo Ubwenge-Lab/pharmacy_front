@@ -22,6 +22,7 @@ import { paymentMethodLabel } from '@/lib/paymentLabel';
 import { useFetch } from '@/hooks/useFetch';
 import { fetchStaffProfile } from '@/services/staffProfile';
 import HelpTourCard from '@/components/help/HelpTourCard';
+import { cleanOrders, humanize, normalizeAttendance, normalizeStaffProfile } from '@/lib/dashboardSafe';
 
 /**
  * The counter's home.
@@ -65,7 +66,7 @@ interface StaffProfile {
 const OPEN = ['PENDING', 'ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'READY_FOR_CHECKOUT', 'OUT_FOR_DELIVERY'];
 const SETTLED = ['COMPLETED', 'DELIVERED'];
 
-const human = (s: string) => s.toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+const human = (s?: string | null) => humanize(s);
 
 
 const minutesSince = (iso?: string) =>
@@ -75,7 +76,7 @@ const ageLabel = (mins: number) =>
   mins < 60 ? `${mins}m` : mins < 2880 ? `${Math.round(mins / 60)}h` : `${Math.round(mins / 1440)}d`;
 
 const shortRef = (o: { orderNumber?: string | null; id: string }) =>
-  (o.orderNumber ?? o.id).replace(/[^A-Za-z0-9]/g, '').slice(-4).toUpperCase();
+  (o.orderNumber ?? o.id ?? '').replace(/[^A-Za-z0-9]/g, '').slice(-4).toUpperCase();
 
 export default function StaffDashboardPage() {
   const { t } = useTranslation();
@@ -90,11 +91,11 @@ export default function StaffDashboardPage() {
       fetchStaffProfile<StaffProfile>().catch(() => null),
     ]);
     return {
-      attendance: (att.data ?? null) as Attendance | null,
-      orders: orders.items,
+      attendance: normalizeAttendance(att.data) as Attendance | null,
+      orders: cleanOrders<OrderRow>(orders.items),
       more: orders.hasMore,
       total: orders.total,
-      profile: prof,
+      profile: normalizeStaffProfile(prof) as StaffProfile | null,
     };
   }, []);
 

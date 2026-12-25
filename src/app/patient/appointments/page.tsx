@@ -5,9 +5,10 @@ import api from '@/lib/api';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import PageHeader from '@/components/shell/PageHeader';
 import BookAppointmentDrawer from '@/components/patient/BookAppointmentDrawer';
+import { useTranslation } from 'react-i18next';
 import { Button, Dialog, EmptyState, Panel, PanelHeader, SkeletonRows, Tag, type TagTone } from '@/components/ui';
 import JoinVideoButton from '@/components/patient/JoinVideoButton';
-import { CalendarDaysIcon } from '@heroicons/react/24/outline';
+import { CalendarDaysIcon, VideoCameraIcon } from '@heroicons/react/24/outline';
 import {
   appointmentStatusLabel,
   appointmentStatusTone,
@@ -29,6 +30,7 @@ function tagTone(status: string): { tone: TagTone; className?: string } {
 }
 
 function AppointmentMeta({ item }: { item: PatientAppointment }) {
+  const { t } = useTranslation();
   const when = formatAppointmentWhen(item.date);
   const tag = tagTone(item.status);
   return (
@@ -37,6 +39,14 @@ function AppointmentMeta({ item }: { item: PatientAppointment }) {
       <p className="mt-0.5 font-display text-[20px] leading-tight tracking-[-0.01em] text-ink tabular-nums">{when.time}</p>
       <p className="text-[14px] text-muted tabular-nums">{when.day}</p>
       <div className="mt-2"><Tag tone={tag.tone} className={tag.className}>{appointmentStatusLabel(item.status)}</Tag></div>
+      {item.type === 'ONLINE' && (
+        <div className="mt-1.5">
+          <Tag tone="positive" className="gap-1 whitespace-nowrap px-2 text-[12px]">
+            <VideoCameraIcon className="h-3.5 w-3.5" aria-hidden="true" />
+            {t('booking.videoVisit', 'Video visit')}
+          </Tag>
+        </div>
+      )}
     </div>
   );
 }
@@ -148,7 +158,7 @@ export default function PatientAppointmentsPage() {
                       {a.doctor?.specialization && <p className="text-[14px] text-muted">{a.doctor.specialization}</p>}
                       <p className="mt-1 text-[14px] text-muted">{a.hospital?.name ?? 'Hospital'}{a.hospital?.address ? ` · ${a.hospital.address}` : ''}</p>
                       {a.reason && <p className="mt-1.5 max-w-[60ch] text-[14px] text-ink">{a.reason}</p>}
-                      {a.type === 'ONLINE' && <JoinVideoButton appointmentId={a.id} date={a.date} />}
+                      {a.type === 'ONLINE' && <JoinVideoButton appointmentId={a.id} date={a.date} telemedicine={a.telemedicine} />}
                     </div>
                     {canCancel(a) && (
                       <Button variant="quiet" size="sm" onClick={() => setCancelTarget(a)}>Cancel</Button>

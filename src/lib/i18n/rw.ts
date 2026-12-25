@@ -2019,6 +2019,11 @@ export const rw = {
     },
   },
   booking: {
+    visitType: 'Ubwoko bw\'isura',
+    inPerson: 'Imbonankubone',
+    videoVisit: 'Isura ya videwo',
+    summaryTitle: 'Isura yawe',
+    onlineNote: 'Uzinjira uhereye kuri Gahunda igihe icyumba gifunguye, hafi iminota 15 mbere.',
     stepHospital: 'Ibitaro',
     stepDoctor: 'Muganga',
     stepTime: 'Isaha',

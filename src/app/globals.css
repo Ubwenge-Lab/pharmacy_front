@@ -538,20 +538,3 @@ body {
   .vf-rise, .vf-pending-dot { animation: none; }
   .vf-chip, .vf-bar { transition: none; }
 }
-
-/* ── System-admin maintenance pages: subtle motion, all of it off under reduced motion ── */
-@keyframes sa-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes sa-pulse { 0% { box-shadow: 0 0 0 0 rgba(176, 138, 62, 0.55); } 100% { box-shadow: 0 0 0 8px rgba(176, 138, 62, 0); } }
-@keyframes sa-shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
-.sa-rise { animation: sa-rise 360ms cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 60ms); }
-.sa-pulse { animation: sa-pulse 900ms ease-out 1; }
-.sa-skeleton {
-  background: linear-gradient(90deg, #EFEADF 25%, #F7F3EA 50%, #EFEADF 75%);
-  background-size: 200% 100%;
-  animation: sa-shimmer 1.4s linear infinite;
-}
-.sa-chip { transition: background-color 240ms ease, color 240ms ease, border-color 240ms ease; }
-@media (prefers-reduced-motion: reduce) {
-  .sa-rise, .sa-pulse, .sa-skeleton { animation: none; }
-  .sa-chip { transition: none; }
-}

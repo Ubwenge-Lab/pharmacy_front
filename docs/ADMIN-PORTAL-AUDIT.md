@@ -17,7 +17,7 @@ Method: every admin page opened with the mocked-API runner (`scripts/qa-pages.mj
 
 | # | Finding | Fix |
 |---|---|---|
-| P1 | System admin pages use a private kit (`system-admin/kit.tsx`: `PageHead`, `Card`, `Tile`, `StatusChip`, `Skeleton`, hand-made buttons) instead of `PageHeader`, `Panel`, `Kpi`, `Tag`, `Button`, `Skeleton`. Title 28 px with no eyebrow, a raw `#B08A3E` in class names, its own `sa-*` animation classes. | Kit becomes a thin layer over the shared components; same header, cards, tags, buttons |
+| P1 | (fixed in the system admin PR) System admin pages use a private kit (`system-admin/kit.tsx`: `PageHead`, `Card`, `Tile`, `StatusChip`, `Skeleton`, hand-made buttons) instead of `PageHeader`, `Panel`, `Kpi`, `Tag`, `Button`, `Skeleton`. Title 28 px with no eyebrow, a raw `#B08A3E` in class names, its own `sa-*` animation classes. | Kit becomes a thin layer over the shared components; same header, cards, tags, buttons |
 | P2 | System admin dashboard: three ad hoc icon cards and one quick link; health summary is three chips. | Rebuilt as "is the platform healthy" |
 | P3 | Super admin dashboard is the generic DashKit with "Platform" as a title, a tenant list, and system error counts read from `/system-admin/stats` (a system admin endpoint; breaks the super/system separation). | Rebuilt as "what needs me today" from the pending queues |
 | P4 | Setup check: one long "Services" list, no summary, no grouping, no way to copy the variable name, "Not set up" shown for required items inconsistently. | Summary header, Required / Recommended / Optional groups, copyable variable names, Re-check with last-checked time |

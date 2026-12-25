@@ -50,10 +50,12 @@ const hadmin = u('u-ha', 'HOSPITAL_ADMIN', { hospitalId: M.HOSPITAL_ID, hospital
 
 const SAP = ['/super-admin/dashboard', '/super-admin/pharmacies', '/super-admin/pharmacies?filter=pending', '/super-admin/hospitals', '/super-admin/branches', '/super-admin/verification', '/super-admin/patients', '/super-admin/analytics', '/super-admin/map', '/super-admin/notifications', '/super-admin/profile'];
 const SYP = ['/system-admin/dashboard', '/system-admin/health', '/system-admin/setup-check', '/system-admin/usage', '/system-admin/errors', '/system-admin/audit-logs', '/system-admin/users', '/system-admin/settings'];
+const setupBad = { ...setup, database: true, redis: false, documentStorage: false, emailProvider: false, otlp: false, videoProvider: { name: 'jaas', configured: false }, jwt: { accessSecretOk: true, refreshSecretOk: false, secretsDiffer: true }, flags: { ...setup.flags, aiPrescriptionReading: true } };
 const nm = (p) => p.replace(/^\//, '').replace(/[/?=]/g, '_');
 export const CASES = [
   ...SAP.map((path) => ({ name: nm(path), role: 'SUPER_ADMIN', user: SA, path, api: saApi })),
   ...SYP.map((path) => ({ name: nm(path), role: 'SYSTEM_ADMIN', user: SY, path, api: syApi })),
+  { name: 'system-admin_setup-check-attention', role: 'SYSTEM_ADMIN', user: SY, path: '/system-admin/setup-check', api: [[/system-admin\/setup-check/, setupBad], ...syApi] },
   { name: 'ref_pharmacy_dashboard', role: 'PHARMACY', user: owner, path: '/pharmacy/dashboard', api: [[/notifications/, []]] },
   { name: 'ref_hospital_admin_dashboard', role: 'HOSPITAL_ADMIN', user: hadmin, path: '/hospital/admin/dashboard', api: [[/notifications/, []]] },
 ];

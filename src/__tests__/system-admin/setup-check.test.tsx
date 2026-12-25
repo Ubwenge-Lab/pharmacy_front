@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within, fireEvent } from '@testing-library/react';
 import { api } from '@/lib/api';
 import SetupPage from '@/app/system-admin/setup-check/page';
 import { initI18n, apiErr } from './kit';
@@ -18,19 +18,53 @@ const good = {
 };
 
 describe('setup check page', () => {
-  it('shows ready/not-set-up rows with plain guidance only for false items', async () => {
+  it('summarises "N of M ready", groups rows and shows guidance only for items that are not ready', async () => {
     get.mockResolvedValue({ data: good });
     render(<SetupPage />);
     expect(await screen.findByText('Redis cache')).toBeInTheDocument();
-    expect(screen.getAllByText('Ready').length).toBeGreaterThanOrEqual(5);
-    expect(screen.getAllByText('Not set up').length).toBe(2); // redis, otlp
+    expect(screen.getByTestId('setup-summary')).toHaveTextContent('6 of 10 ready');
+    expect(screen.getByText('Needs attention', { selector: '[data-testid="setup-summary"] ~ div span' })).toBeInTheDocument();
+    for (const g of ['Required', 'Recommended', 'Optional']) expect(screen.getByRole('heading', { name: g })).toBeInTheDocument();
+    // redis and log shipping are optional, the AI service is recommended: all "Not set up"
+    expect(screen.getAllByText('Not set up').length).toBe(3);
     expect(screen.getByText(/Add the Redis connection setting/)).toBeInTheDocument();
     expect(screen.queryByText(/Check the database connection setting/)).not.toBeInTheDocument();
-    // jwt refresh weak → required styling & guidance
-    expect(screen.getByText('Needs attention')).toBeInTheDocument();
-    expect(screen.getByText(/different long random value/)).toBeInTheDocument();
+    // the weak refresh secret is required: alert pill and guidance
+    const row = screen.getByTestId('setup-jwtRefresh');
+    expect(within(row).getByText('Needs attention')).toBeInTheDocument();
+    expect(within(row).getByText(/different long random value/)).toBeInTheDocument();
     expect(screen.getByText(/scans will fail/)).toBeInTheDocument();
     expect(screen.getByText('staging')).toBeInTheDocument();
+  });
+
+  it('puts the setting NAME next to each open item, copies it, and never prints a value', async () => {
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    get.mockResolvedValue({ data: { ...good, variables: { redis: ['REDIS_URL'], otlp: ['not a name', 'super-secret-value-123'] } } });
+    render(<SetupPage />);
+    const redis = await screen.findByTestId('setup-redis');
+    expect(within(redis).getByText('REDIS_URL')).toBeInTheDocument();
+    fireEvent.click(within(redis).getByRole('button', { name: 'Copy the setting name REDIS_URL' }));
+    expect(writeText).toHaveBeenCalledWith('REDIS_URL');
+    expect(await within(redis).findByText('Copied')).toBeInTheDocument();
+    // names the server sent that are not setting names are dropped; the built-in name is used instead
+    const otlp = screen.getByTestId('setup-otlp');
+    expect(within(otlp).getByText('OTEL_EXPORTER_OTLP_ENDPOINT')).toBeInTheDocument();
+    expect(screen.queryByText(/super-secret-value-123/)).not.toBeInTheDocument();
+    expect(screen.getByText('Only setting names are shown. Values are never displayed.')).toBeInTheDocument();
+  });
+
+  it('adds a video row when the server reports its provider, and the Re-check button reloads', async () => {
+    get.mockResolvedValue({ data: { ...good, videoProvider: { name: 'jaas', configured: false } } });
+    render(<SetupPage />);
+    const video = await screen.findByTestId('setup-video');
+    expect(within(video).getByText('Not set up')).toBeInTheDocument();
+    expect(within(video).getByText('JAAS_APP_ID')).toBeInTheDocument();
+    expect(screen.getByTestId('setup-summary')).toHaveTextContent('6 of 11 ready');
+    expect(screen.getByText(/Last checked/)).toBeInTheDocument();
+    const before = get.mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Re-check' }));
+    expect(get.mock.calls.length).toBe(before + 1);
   });
 
   it('tolerates a payload with missing sections', async () => {

@@ -62,9 +62,15 @@ export function normalizeHealth(raw: unknown): Health {
 
 export interface SetupCheck {
   checks: Record<'database' | 'redis' | 'documentStorage' | 'emailProvider' | 'sentry' | 'otlp', boolean | null>;
+  /** Video provider the server asked for and whether it is fully configured; null when the server does not report it. */
+  video: { name: string; configured: boolean | null } | null;
+  /** Setting NAMES (never values) the server says each item needs, when it says so. */
+  variables: Record<string, string[]>;
   jwt: { accessSecretOk: boolean | null; refreshSecretOk: boolean | null; secretsDiffer: boolean | null };
   flags: { appEnv: string | null; enforceVerificationDocs: boolean | null; aiPrescriptionReading: boolean | null; geminiConfigured: boolean | null };
 }
+/** A setting name such as DATABASE_URL. Anything else (a value, a sentence) is dropped. */
+export const ENV_NAME_RE = /^[A-Z][A-Z0-9_]{1,63}$/;
 export const SETUP_KEYS = ['database', 'redis', 'documentStorage', 'emailProvider', 'sentry', 'otlp'] as const;
 
 export function normalizeSetup(raw: unknown): SetupCheck {
@@ -73,8 +79,18 @@ export function normalizeSetup(raw: unknown): SetupCheck {
   const f = obj(r.flags);
   const checks = {} as SetupCheck['checks'];
   SETUP_KEYS.forEach((k) => (checks[k] = bool(r[k])));
+  const v = obj(r.videoProvider);
+  const vName = str(v.name);
+  const variables: Record<string, string[]> = {};
+  Object.entries(obj(r.variables)).forEach(([k, list]) => {
+    if (!Array.isArray(list)) return;
+    const names = list.filter((n): n is string => typeof n === 'string' && ENV_NAME_RE.test(n));
+    if (names.length) variables[k] = names;
+  });
   return {
     checks,
+    video: vName ? { name: vName, configured: bool(v.configured) } : null,
+    variables,
     jwt: { accessSecretOk: bool(j.accessSecretOk), refreshSecretOk: bool(j.refreshSecretOk), secretsDiffer: bool(j.secretsDiffer) },
     flags: {
       appEnv: str(f.appEnv),

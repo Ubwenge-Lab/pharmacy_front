@@ -14,22 +14,24 @@ export default function SystemAdminLayout({ children }: { children: React.ReactN
   const nav = useSystemAdminNav();
 
   useEffect(() => {
-  if (!loading && (!user || user.role !== 'SYSTEM_ADMIN')) {
-  router.push('/login');
-  }
+    if (!loading && (!user || user.role !== 'SYSTEM_ADMIN')) {
+      router.push('/login');
+    }
   }, [user, loading, router]);
 
   if (loading) return (
-  <div className="min-h-screen flex items-center justify-center bg-canvas">
-  <LoadingSpinner variant="gate" />
-  </div>
+    <div className="flex min-h-screen items-center justify-center bg-canvas">
+      <LoadingSpinner variant="gate" />
+    </div>
   );
 
   if (!user || user.role !== 'SYSTEM_ADMIN') return null;
 
   return (
-    <AppShell nav={nav} contentClassName="mx-auto max-w-7xl" topbar={(openMenu) => <SystemAdminTopbar onMenuClick={openMenu} />}>
-      {children}
-    </AppShell>
+    <div data-theme-scope>
+      <AppShell nav={nav} contentClassName="mx-auto max-w-7xl" topbar={(openMenu) => <SystemAdminTopbar onMenuClick={openMenu} />}>
+        {children}
+      </AppShell>
+    </div>
   );
 }

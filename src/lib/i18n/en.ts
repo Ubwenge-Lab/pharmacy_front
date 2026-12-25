@@ -3370,6 +3370,17 @@ export const en = {
   time: {
     kigali: "Kigali time",
   },
+  adminShell: {
+    overview: 'Overview',
+    platform: 'Platform',
+    account: 'Account',
+    dashboard: 'Dashboard',
+    superPortal: 'Super admin portal',
+    systemPortal: 'System admin portal',
+    roleSuper: 'Super admin',
+    roleSystem: 'System admin',
+    viewAll: 'View all',
+  },
   sysAdmin: {
     audit: {
       title: "Audit logs",

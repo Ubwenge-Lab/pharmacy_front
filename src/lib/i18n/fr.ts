@@ -3354,6 +3354,17 @@ export const fr = {
   time: {
     kigali: "heure de Kigali",
   },
+  adminShell: {
+    overview: 'Vue d\'ensemble',
+    platform: 'Plateforme',
+    account: 'Compte',
+    dashboard: 'Tableau de bord',
+    superPortal: 'Portail super administrateur',
+    systemPortal: 'Portail administrateur système',
+    roleSuper: 'Super administrateur',
+    roleSystem: 'Administrateur système',
+    viewAll: 'Tout voir',
+  },
   sysAdmin: {
     audit: {
       title: "Journal d’audit",

@@ -263,9 +263,9 @@ export function useSuperAdminNav(): SidebarNav {
   const { user, logout } = useAuth();
   const { t } = useTranslation();
   const groups: NavGroup[] = [
-    { title: 'Overview', items: [{ href: '/super-admin/dashboard', label: t('superAdmin.dashboard'), icon: Squares2X2Icon }] },
+    { title: t('adminShell.overview', 'Overview'), items: [{ href: '/super-admin/dashboard', label: t('adminShell.dashboard', 'Dashboard'), icon: Squares2X2Icon }] },
     {
-      title: 'Platform',
+      title: t('adminShell.platform', 'Platform'),
       items: [
         { href: '/super-admin/pharmacies', label: t('superAdmin.pharmacies'), icon: BuildingStorefrontIcon },
         { href: '/super-admin/hospitals', label: t('pendingApps.navHospitals', 'Hospitals'), icon: BuildingOffice2Icon },
@@ -277,7 +277,7 @@ export function useSuperAdminNav(): SidebarNav {
       ],
     },
     {
-      title: 'Account',
+      title: t('adminShell.account', 'Account'),
       items: [
         { href: '/super-admin/notifications', label: t('common.notifications'), icon: BellIcon },
         { href: '/super-admin/profile', label: t('common.profile'), icon: UserCircleIcon },
@@ -285,10 +285,10 @@ export function useSuperAdminNav(): SidebarNav {
     },
   ];
   return {
-    portalLabel: t('superAdmin.portal', 'Super admin'),
+    portalLabel: t('adminShell.roleSuper', 'Super admin'),
     homeHref: '/super-admin/dashboard',
     groups,
-    identity: identityOf(user, 'Super admin'),
+    identity: identityOf(user, t('adminShell.roleSuper', 'Super admin')),
     onSignOut: logout,
     signOutLabel: t('common.logout', 'Sign out'),
   };
@@ -298,7 +298,7 @@ export function useSystemAdminNav(): SidebarNav {
   const { user, logout } = useAuth();
   const { t } = useTranslation();
   const groups: NavGroup[] = [
-    { title: 'Overview', items: [{ href: '/system-admin/dashboard', label: 'Dashboard', icon: Squares2X2Icon }] },
+    { title: t('adminShell.overview', 'Overview'), items: [{ href: '/system-admin/dashboard', label: t('adminShell.dashboard', 'Dashboard'), icon: Squares2X2Icon }] },
     {
       title: t('sysAdmin.nav.maintenance', 'Maintenance'),
       items: [
@@ -309,19 +309,19 @@ export function useSystemAdminNav(): SidebarNav {
       ],
     },
     {
-      title: 'Platform',
+      title: t('adminShell.platform', 'Platform'),
       items: [
         { href: '/system-admin/audit-logs', label: t('sysAdmin.nav.audit', 'Audit logs'), icon: ShieldCheckIcon },
-        { href: '/system-admin/users', label: 'User management', icon: UsersIcon },
+        { href: '/system-admin/users', label: t('sysAdmin.nav.users', 'User management'), icon: UsersIcon },
       ],
     },
-    { title: 'Account', items: [{ href: '/system-admin/settings', label: 'Settings', icon: Cog6ToothIcon }] },
+    { title: t('adminShell.account', 'Account'), items: [{ href: '/system-admin/settings', label: t('sysAdmin.nav.settings', 'Settings'), icon: Cog6ToothIcon }] },
   ];
   return {
-    portalLabel: 'Engineer portal',
+    portalLabel: t('adminShell.roleSystem', 'System admin'),
     homeHref: '/system-admin/dashboard',
     groups,
-    identity: identityOf(user, 'System admin'),
+    identity: identityOf(user, t('adminShell.roleSystem', 'System admin')),
     onSignOut: logout,
     signOutLabel: t('common.logout', 'Sign out'),
   };

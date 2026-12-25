@@ -3,7 +3,7 @@ import { siteBase } from '@/lib/siteMeta';
 
 // Public, indexable: the landing page, the guest medicine search and legal pages.
 // Everything signed-in, staff-only or auth/utility stays disallowed.
-export const PUBLIC_ALLOW = ['/', '/find', '/find/branch/', '/privacy', '/terms'];
+export const PUBLIC_ALLOW = ['/', '/find', '/find/branch/', '/how-it-works', '/privacy', '/terms'];
 
 export const PRIVATE_DISALLOW = [
   '/api',

@@ -13,6 +13,7 @@ import { prefersReducedMotion } from '@/hooks/useReveal';
 import { useScrollReveal } from '@/hooks/useScrollReveal';
 import FindDemo from '@/components/landing/FindDemo';
 import SmoothScroll from '@/components/landing/SmoothScroll';
+import HowItWorks from '@/components/landing/HowItWorks';
 import { SiteHeader, SiteFooter } from '@/components/landing/SiteChrome';
 import { BETA_REQUEST_URL } from '@/lib/constants';
 import { SEARCH_RADIUS_KM } from '@/lib/publicFind';
@@ -246,6 +247,13 @@ export default function Home() {
                 </li>
               ))}
             </ol>
+          </div>
+        </section>
+
+        {/* 2b · Interactive guide (also at /how-it-works) */}
+        <section className="lv-section lv-tutorial" id="tutorial" aria-labelledby="lv-tut">
+          <div className="lv-wrap">
+            <HowItWorks compact headingId="lv-tut" />
           </div>
         </section>
 

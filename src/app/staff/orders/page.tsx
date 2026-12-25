@@ -24,6 +24,7 @@ import PermissionGate from '@/components/shared/PermissionGate';
 import CashierOrdersView from '@/components/staff/CashierOrdersView';
 import { Order, OrderStatus } from '@/types';
 import PageHeader from '@/components/shell/PageHeader';
+import { Button } from '@/components/ui';
 
 const NEXT_STATUSES: Partial<Record<OrderStatus, OrderStatus[]>> = {
   PENDING:          ['ACCEPTED'],
@@ -229,37 +230,33 @@ export default function StaffOrdersPage() {
                           <PermissionGate permission="UPDATE_ORDER_STATUS" showLocked lockedMessage="No status update access">
                             <>
                               {nextStatuses.map((s, i) => (
-                                <button
+                                <Button
                                   key={s}
+                                  variant={i === 0 ? 'primary' : 'secondary'}
                                   onClick={() => handleStatusUpdate(order.id, s)}
                                   disabled={isUpdating}
-                                  className={`px-4 py-2 rounded-control text-sm font-medium transition-all disabled:opacity-50 ${
-                                    i === 0
-                                      ? 'text-white'
-                                      : 'bg-tile border border-rule text-ink hover:bg-canvas'
-                                  }`}
-                                  
+                                  loading={isUpdating}
                                 >
                                   {isUpdating
                                     ? t('orders2.updating')
                                     : `${t('orders2.markAs')} ${s.replace(/_/g, ' ').toLowerCase()}`}
-                                </button>
+                                </Button>
                               ))}
                             </>
                           </PermissionGate>
                           {['PENDING', 'ACCEPTED', 'PREPARING'].includes(order.status) && (
                             <PermissionGate permission="CANCEL_ORDERS" showLocked lockedMessage="No cancel access">
-                              <button
+                              <Button
+                                variant="danger"
                                 onClick={() => {
                                   setRejectingOrderId(order.id);
                                   setRejectReason('');
                                   setShowRejectModal(true);
                                 }}
                                 disabled={isUpdating}
-                                className="px-4 py-2 rounded-control text-sm font-medium text-white bg-accent-wash hover:bg-accent-wash transition-all disabled:opacity-50"
                               >
                                 {t('orders2.rejectOrder', 'Reject / Cancel Order')}
-                              </button>
+                              </Button>
                             </PermissionGate>
                           )}
                         </div>
@@ -288,19 +285,21 @@ export default function StaffOrdersPage() {
               className="w-full px-4 py-3 border border-rule rounded-control text-sm focus:ring-2 focus:ring-accent focus:border-transparent outline-none resize-none"
             />
             <div className="flex gap-3 mt-4">
-              <button
+              <Button
+                variant="secondary"
+                className="flex-1"
                 onClick={() => { setShowRejectModal(false); setRejectingOrderId(null); setRejectReason(''); }}
-                className="flex-1 py-2.5 border border-rule text-ink rounded-control text-sm font-medium"
               >
                 {t('common.cancel')}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="danger"
+                className="flex-1"
                 onClick={handleRejectOrder}
                 disabled={!!updatingId || !rejectReason.trim()}
-                className="flex-1 py-2.5 bg-accent-wash hover:bg-accent-wash text-white rounded-control text-sm font-medium disabled:opacity-50"
               >
                 {t('staffPages.confirmRejection')}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

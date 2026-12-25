@@ -1,6 +1,8 @@
 // src/lib/i18n/fr.ts
 export const fr = {
   payLabel: {
+    cashAtPickupTitle: 'Payez en espèces au retrait',
+    cashAtPickupNote: "Aucun paiement en ligne n'est nécessaire. Vous payez la pharmacie au comptoir lors du retrait.",
     findMedicineCta: 'Trouver un médicament',
     online: 'Paiement en ligne',
     cash: 'Espèces au retrait',

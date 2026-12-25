@@ -48,7 +48,7 @@ CSS building blocks live in `src/app/motion.css`: `.ev-card`, `.ev-fill`, `.ev-r
 ## 5. Do / don't
 
 Do: use tokens (`bg-tile`, `text-muted`, `border-rule`), `Button` / `Panel` / `Tag`, a skeleton for lists, an empty state with an action, a visible focus ring, a sticky action bar on long forms, `text-alert` for error text.
-Don't: write brand hex in JSX, add blue / indigo / purple / pink, use brass for text, use `text-accent` for small text on light backgrounds, animate layout (width / height / top), add a spinner where the shape is known, name a payment provider (cash only).
+Don't: write brand hex in JSX, add blue / indigo / purple / pink, use brass for text, use `text-accent` for small text on light backgrounds, animate layout (width / height / top), add a spinner where the shape is known, name a payment provider (cash only). The counter till offers Cash only (`POS_PAYMENT_METHODS` in `src/lib/payments.ts`); patient online-payment screens are behind `ONLINE_PAYMENTS_ENABLED` (env `NEXT_PUBLIC_ENABLE_ONLINE_PAYMENTS`, default off); old orders and receipts with other method values still render through `paymentMethodLabel` / `posMethodLabel`.
 
 ## 6. Video visit (telemedicine room)
 

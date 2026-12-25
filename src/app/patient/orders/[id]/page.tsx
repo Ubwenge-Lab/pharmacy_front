@@ -16,6 +16,7 @@ import toast from 'react-hot-toast';
 import { ArrowLeftIcon, MapPinIcon, PhoneIcon } from '@heroicons/react/24/outline';
 import PageHeader from '@/components/shell/PageHeader';
 import { paymentMethodLabel } from '@/lib/paymentLabel';
+import { ONLINE_PAYMENTS_ENABLED } from '@/lib/payments';
 import { Button, Panel, SuccessCheck, Tag } from '@/components/ui';
 
 const STATUS_LABEL_KEYS: Record<string, string> = {
@@ -316,7 +317,14 @@ export default function OrderDetailsPage() {
             </div>
           </dl>
 
-          {order.paymentStatus === 'PENDING' && order.status !== 'CANCELLED' && (
+          {order.paymentStatus === 'PENDING' && order.status !== 'CANCELLED' && !ONLINE_PAYMENTS_ENABLED && (
+            <div className="space-y-1 border-t border-rule pt-3" data-testid="cash-at-pickup">
+              <h3 className="text-[14px] font-semibold text-ink">{t('payLabel.cashAtPickupTitle', 'Pay with cash at pickup')}</h3>
+              <p className="text-[14px] text-muted">{t('payLabel.cashAtPickupNote', 'No online payment is needed. You pay the pharmacy at the counter when you collect.')}</p>
+            </div>
+          )}
+
+          {order.paymentStatus === 'PENDING' && order.status !== 'CANCELLED' && ONLINE_PAYMENTS_ENABLED && (
             <div className="space-y-2.5 border-t border-rule pt-3">
               <h3 className="text-[14px] font-semibold text-ink">{t('orders2.completeYourPayment', 'Complete your payment')}</h3>
               {!showOtpInput ? (

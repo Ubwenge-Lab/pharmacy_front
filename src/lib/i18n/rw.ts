@@ -1,6 +1,8 @@
 ﻿// src/lib/i18n/rw.ts
 export const rw = {
   payLabel: {
+    cashAtPickupTitle: 'Ishyura amafaranga ufashe umuti',
+    cashAtPickupNote: 'Nta kwishyura kuri interineti bikenewe. Wishyura muri farumasi ku kabati ufata umuti.',
     findMedicineCta: 'Shaka umuti',
     online: 'Kwishyura kuri interineti',
     cash: 'Amafaranga ufashe umuti',

@@ -7,6 +7,7 @@
  * and complete the sale. A printable receipt is shown on completion.
  */
 
+import { POS_PAYMENT_METHODS } from '@/lib/payments';
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import api from '@/lib/api';
@@ -571,7 +572,7 @@ export default function POSPage() {
 
   {/* Payment method */}
   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="Payment method">
-  {(Object.entries(PM_LABELS) as [PaymentMethod, string][]).map(([pm, label]) => (
+  {(Object.entries(PM_LABELS) as [PaymentMethod, string][]).filter(([pm]) => (POS_PAYMENT_METHODS as readonly string[]).includes(pm)).map(([pm, label]) => (
   <button
   key={pm}
   onClick={() => setPaymentMethod(pm)}

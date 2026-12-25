@@ -2,6 +2,7 @@
 
 'use client';
 
+import { POS_PAYMENT_METHODS } from '@/lib/payments';
 import type { RawReceiptItem } from '@/lib/posReceipt';
 import { Button, Skeleton, EmptyState, SuccessCheck } from '@/components/ui';
 import PageHeader from '@/components/shell/PageHeader';
@@ -55,7 +56,7 @@ interface Receipt {
 
 type Method = 'MTN_MOMO' | 'AIRTEL_MONEY' | 'CARD' | 'INSURANCE' | 'CASH';
 
-const METHODS: Array<{ id: Method; label: string }> = (['CASH', 'MTN_MOMO', 'AIRTEL_MONEY', 'CARD', 'INSURANCE'] as Method[]).map((id) => ({
+const METHODS: Array<{ id: Method; label: string }> = (POS_PAYMENT_METHODS as readonly Method[]).map((id) => ({
   id,
   label: posMethodLabel(id),
 }));

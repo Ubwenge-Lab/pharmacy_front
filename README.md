@@ -75,6 +75,7 @@ Open: http://localhost:3000
 |----------|--------|---------|
 | NEXT_PUBLIC_API_URL | localhost API | Backend base URL |
 | NEXT_PUBLIC_ENABLE_PATIENT_FEATURES | on (unset) | Patient portal kill switch: only `false` disables it |
+| NEXT_PUBLIC_ENABLE_ONLINE_PAYMENTS | off (unset) | Patient online-payment screens; only `true` shows them. Default: pay with cash at pickup |
 | NEXT_PUBLIC_SUPPORT_EMAIL | info@ubwengelab.rw | Support contact |
 
 ### Backend API environments

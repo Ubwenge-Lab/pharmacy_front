@@ -11,6 +11,7 @@ import { getErrorMessage } from '@/lib/errorHandler';
 import { buildProfilePayload } from '@/lib/profilePayload';
 import { BellIcon, EyeIcon, EyeSlashIcon, LockClosedIcon, UserCircleIcon } from '@heroicons/react/24/outline';
 import { PageHeading } from '@/components/patient/PatientShell';
+import LinkedHospitals from '@/components/patient/LinkedHospitals';
 import PatientAccountActions from '@/components/patient/PatientAccountActions';
 import PageHeader from '@/components/shell/PageHeader';
 import { Button, Field, Input, Panel, Tabs, Textarea, Skeleton, StickyActions } from '@/components/ui';
@@ -31,7 +32,7 @@ import { Button, Field, Input, Panel, Tabs, Textarea, Skeleton, StickyActions } 
  *  4. `res.data` was read directly; the profile endpoint wraps its payload.
  */
 
-type Tab = 'profile' | 'security' | 'notifications';
+type Tab = 'profile' | 'security' | 'notifications' | 'hospitals';
 
 const EMPTY_PROFILE = {
   firstName: '',
@@ -173,6 +174,7 @@ export default function PatientProfilePage() {
         items={[
           { id: 'profile', label: t('common.profileInfo', 'Details') },
           { id: 'security', label: t('common.security', 'Security') },
+          { id: 'hospitals', label: t('consent.linked.tab', 'Hospitals') },
           { id: 'notifications', label: t('notifications2.notifications', 'Alerts') },
         ]}
         value={tab}
@@ -294,6 +296,8 @@ export default function PatientProfilePage() {
           </StickyActions>
         </form>
       )}
+
+      {tab === 'hospitals' && <LinkedHospitals />}
 
       {tab === 'security' && (
         <form onSubmit={handleChangePassword} className="space-y-2.5">

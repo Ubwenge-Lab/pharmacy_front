@@ -7,6 +7,7 @@ import toast from 'react-hot-toast';
 import { formatCurrency } from '@/lib/currency';
 import { Button, Panel, PanelBody, PanelHeader, Skeleton, SkeletonCards, Tag } from '@/components/ui';
 import PageHeader from '@/components/shell/PageHeader';
+import RevenueTrend from '@/components/super-admin/RevenueTrend';
 
 /**
  * Analytics used to draw four charts. Three of them were invented:
@@ -21,9 +22,8 @@ import PageHeader from '@/components/shell/PageHeader';
  * the trend lines were decoration. They are gone.
  *
  * What the API actually returns is a set of aggregates (/super-admin/analytics) and a
- * revenue summary whose per-date series is currently malformed - it comes back as one
- * concatenated string of numbers rather than a date -> amount map - so there is no
- * honest time series to draw yet. Everything below is a real field.
+ * per-day revenue map (/super-admin/revenue, drawn by RevenueTrend). Amounts the server
+ * sends in an unreadable form are left out rather than guessed. Everything below is a real field.
  */
 
 interface Analytics {
@@ -208,7 +208,7 @@ export default function SuperAdminAnalyticsPage() {
       <PageHeader
         eyebrow="Platform"
         title={t('analytics.title', 'Analytics')}
-        lede="Platform totals across every organisation. All-time, not a period."
+        lede="Platform totals across every organisation. The cards are all-time; the trend chart follows the period you pick."
         actions={
           <Button size="sm" variant="secondary" onClick={load}>
             Refresh
@@ -263,18 +263,7 @@ export default function SuperAdminAnalyticsPage() {
           </PanelBody>
         </Panel>
 
-        <Panel>
-          <PanelHeader title="Over time" />
-          <PanelBody className="pt-2">
-            <p className="text-[14px] leading-relaxed text-muted">
-              A trend line needs more than one day of recorded activity. Until then this page shows
-              all-time totals only, so nothing here is estimated or drawn from a guess.
-            </p>
-            <p className="mt-2 text-[14px] leading-relaxed text-muted">
-              When enough days exist, the growth chart will appear in this panel.
-            </p>
-          </PanelBody>
-        </Panel>
+        <RevenueTrend />
       </div>
     </div>
   );

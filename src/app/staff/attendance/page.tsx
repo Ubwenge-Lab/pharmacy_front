@@ -64,7 +64,7 @@ export default function StaffAttendancePage() {
   return (
     <div className="mx-auto max-w-3xl space-y-3">
       <PageHeader
-        eyebrow="Staff - attendance"
+        eyebrow={t('sPos.staffAttendance', 'Staff - attendance')}
         title={t('attendance.myAttendance', 'My attendance')}
         lede={t('attendance.yourShiftHistory', 'Your shift history')}
         facts={[
@@ -110,7 +110,7 @@ export default function StaffAttendancePage() {
               </div>
             ))}
           </div>
-          <p className="border-t border-rule px-4 py-2 text-[12px] tabular-nums text-muted">End of records - {records.length} of {records.length}</p>
+          <p className="border-t border-rule px-4 py-2 text-[12px] tabular-nums text-muted">{t('sPos.endOfRecordsLengthOf', { defaultValue: 'End of records - {{length}} of {{length2}}', length: records.length, length2: records.length })}</p>
         </Panel>
       )}
     </div>

@@ -40,7 +40,7 @@ export default function BranchTopbar({ pharmacyName = 'E-Vuze Pharmacy', onMenuC
 
         <HelpButton role="branch" />
         <Link href="/branch/notifications">
-          <button className="relative p-2 rounded-full hover:bg-canvas" aria-label="Notifications">
+          <button className="relative p-2 rounded-full hover:bg-canvas" aria-label={t('bPg.notifications', 'Notifications')}>
             <BellIcon className="w-[18px] h-[18px] text-muted" />
             {unreadCount > 0 && (
               <span className="absolute top-1 right-1 w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--color-accent)' }} />

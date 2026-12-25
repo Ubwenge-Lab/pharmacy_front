@@ -69,3 +69,27 @@ export function statusLabel(t: Translate, value?: string | null, fallback?: stri
   if (key) return String(t(key, humanizeStatus(value)));
   return value ? humanizeStatus(value) : (fallback ?? '');
 }
+
+const ROLE_KEYS: Readonly<Record<string, string>> = {
+  PHARMACIST: 'role.pharmacist',
+  CASHIER: 'role.cashier',
+  STAFF: 'role.staff',
+  BRANCH_MANAGER: 'role.branchManager',
+  PHARMACY: 'role.pharmacy',
+  PHARMACY_OWNER: 'role.pharmacy',
+  DOCTOR: 'role.doctor',
+  NURSE: 'role.nurse',
+  RECEPTIONIST: 'role.receptionist',
+  HOSPITAL_ADMIN: 'role.hospitalAdmin',
+  PATIENT: 'role.patient',
+  SUPER_ADMIN: 'role.superAdmin',
+  SYSTEM_ADMIN: 'role.systemAdmin',
+};
+
+/** Display label for a raw role value (the value itself is logic and is never changed). */
+export function roleLabel(t: Translate, value?: string | null, fallback = ''): string {
+  const raw = (value ?? '').toString().trim().toUpperCase().replace(/[\s-]+/g, '_');
+  const key = ROLE_KEYS[raw];
+  if (key) return String(t(key, humanizeStatus(raw)));
+  return raw ? humanizeStatus(raw) : fallback;
+}

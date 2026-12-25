@@ -51,14 +51,14 @@ export default function StaffLeavePage() {
   return (
     <div className="mx-auto max-w-4xl space-y-3">
       <PageHeader
-        eyebrow="Staff - leave"
+        eyebrow={t('sPos.staffLeave', 'Staff - leave')}
         title={t('leave.pageTitle', 'Leave')}
         lede={t('leave.pageSubtitle', 'Request time off and follow your requests.')}
         facts={[
-          { label: 'Annual left', value: annual ? `${annual.remainingDays} of ${annual.allocatedDays} days` : 'Not recorded' },
-          { label: 'Pending', value: loadingRequests ? '-' : String(count('PENDING')) },
-          { label: 'Approved', value: loadingRequests ? '-' : String(count('APPROVED')) },
-          { label: 'Rejected', value: loadingRequests ? '-' : String(count('REJECTED')) },
+          { label: t('sPos.annualLeft', 'Annual left'), value: annual ? `${annual.remainingDays} of ${annual.allocatedDays} days` : t('sPos.notRecorded', 'Not recorded') },
+          { label: t('sPos.pending', 'Pending'), value: loadingRequests ? '-' : String(count('PENDING')) },
+          { label: t('sPos.approved', 'Approved'), value: loadingRequests ? '-' : String(count('APPROVED')) },
+          { label: t('sPos.rejected', 'Rejected'), value: loadingRequests ? '-' : String(count('REJECTED')) },
         ]}
       />
 

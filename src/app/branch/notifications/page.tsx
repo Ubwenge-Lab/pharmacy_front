@@ -166,15 +166,15 @@ export default function BranchNotificationsPage() {
   return (
     <div className="space-y-3">
       <PageHeader
-        eyebrow="Branch - alerts"
+        eyebrow={t('bPg.branchAlerts', 'Branch - alerts')}
         title={t('notifications2.notifications', 'Notifications')}
         lede={
           <>
-            {unread > 0 ? `${unread} unread of ${notifications.length}` : `All ${notifications.length} read`}
+            {unread > 0 ? t('sTpl.unreadUnreadOfLength', { defaultValue: '{{unread}} unread of {{length}}', unread, length: notifications.length }) : t('sTpl.allLengthRead', { defaultValue: 'All {{length}} read', length: notifications.length })}
             {lastUpdated && (
               <span className="ml-2 inline-flex items-center gap-1 text-[12px]">
                 <ArrowPathIcon className={refreshing ? 'h-3 w-3 animate-spin' : 'h-3 w-3'} aria-hidden />
-                {refreshing ? 'refreshing…' : `updated ${formatTime(lastUpdated.toISOString())}`}
+                {refreshing ? 'refreshing…' : t('sTpl.updatedFormattime', { defaultValue: 'updated {{formatTime}}', formatTime: formatTime(lastUpdated.toISOString()) })}
               </span>
             )}
           </>
@@ -205,8 +205,8 @@ export default function BranchNotificationsPage() {
           title={t('notifications2.noNotificationsYet', 'Nothing here yet')}
           description={
             filter === 'ALL'
-              ? 'Order and stock alerts land here as they happen.'
-              : 'No notification of this kind has arrived.'
+              ? t('bPg.orderAndStockAlertsLand', 'Order and stock alerts land here as they happen.')
+              : t('bPg.noNotificationOfThisKind', 'No notification of this kind has arrived.')
           }
         />
       ) : (
@@ -253,7 +253,7 @@ export default function BranchNotificationsPage() {
                   <span className="mt-0.5 block text-[12px] text-muted">{formatTime(n.createdAt)}</span>
                 </span>
 
-                {clickable && <span className="mt-1 text-[12px] text-action">view</span>}
+                {clickable && <span className="mt-1 text-[12px] text-action">{t('bPg.view', 'view')}</span>}
               </button>
             );
           })}

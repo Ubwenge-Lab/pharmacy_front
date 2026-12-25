@@ -98,7 +98,7 @@ export default function POSPage() {
   return (Array.isArray(res.data) ? res.data : res.data?.data ?? []) as Medication[];
   }, []);
   const { data: meds, loading: medsLoading, error: medsError } = useFetch<Medication[]>(fetchMedications, []);
-  useEffect(() => { if (medsError) toast.error('Failed to load inventory'); }, [medsError]);
+  useEffect(() => { if (medsError) toast.error(t('sPos.failedToLoadInventory', 'Failed to load inventory')); }, [medsError]);
 
   // Summary
   const [summary, setSummary] = useState<DailySummary | null>(null);
@@ -150,7 +150,7 @@ export default function POSPage() {
   const existing = prev.find(i => i.medication.id === med.id);
   if (existing) {
   if (existing.qty >= med.quantity) {
-  toast.error(`Only ${med.quantity} units available`);
+  toast.error(t('sPos.onlyUnitsAvailable', { defaultValue: 'Only {{count}} units available', count: med.quantity }));
   return prev;
   }
   return prev.map(i => i.medication.id === med.id ? { ...i, qty: i.qty + 1 } : i);
@@ -166,7 +166,7 @@ export default function POSPage() {
   const newQty = i.qty + delta;
   if (newQty <= 0) return [];
   if (newQty > i.medication.quantity) {
-  toast.error(`Only ${i.medication.quantity} units available`);
+  toast.error(t('sPos.onlyUnitsAvailable', { defaultValue: 'Only {{count}} units available', count: i.medication.quantity }));
   return [i];
   }
   return [{ ...i, qty: newQty }];
@@ -189,13 +189,13 @@ export default function POSPage() {
 
   const handleScanRx = async () => {
   const input = scanInput.trim();
-  if (!input) { toast.error('Paste the prescription ID or QR payload'); return; }
+  if (!input) { toast.error(t('sPos.pasteThePrescriptionIdOr', 'Paste the prescription ID or QR payload')); return; }
   setScanning(true);
   try {
   const res = await api.post('/prescriptions/verify', { qrCodePayload: input });
   const rx = res.data;
   if (rx.status !== 'APPROVED') {
-  toast.error(`Prescription is ${rx.status} — only APPROVED prescriptions can be dispensed`);
+  toast.error(t('sTpl.prescriptionIsStatusOnlyApproved', { defaultValue: 'Prescription is {{status}}. only APPROVED prescriptions can be dispensed', status: rx.status }));
   return;
   }
   const meds = (rx.prescriptionMedications ?? [])
@@ -212,14 +212,14 @@ export default function POSPage() {
   qty: m.quantity,
   }));
   if (meds.length === 0) {
-  toast.error('No matched medications on this prescription');
+  toast.error(t('sPos.noMatchedMedicationsOnThis', 'No matched medications on this prescription'));
   return;
   }
   setCart(meds);
   setPrescriptionId(rx.id);
   setScanModal(false);
   setScanInput('');
-  toast.success(`Prescription ${rx.id.slice(0, 8)}… loaded (${meds.length} item(s))`);
+  toast.success(t('sTpl.prescriptionVLoadedLengthItem', { defaultValue: 'Prescription {{v}}… loaded ({{length}} item(s))', v: rx.id.slice(0, 8), length: meds.length }));
   } catch (e) {
   toast.error(getErrorMessage(e));
   } finally {
@@ -235,7 +235,7 @@ export default function POSPage() {
   setQrLoading(true);
   try {
   const branchId = summary?.branchId;
-  if (!branchId) { toast.error('Branch not resolved — check the daily summary'); return; }
+  if (!branchId) { toast.error(t('sPos.branchNotResolvedCheckThe', 'Branch not resolved. check the daily summary')); return; }
   const res = await api.get(`/branches/${branchId}/qr`);
   setQrData(res.data);
   } catch (e) {
@@ -248,10 +248,10 @@ export default function POSPage() {
   // ── Process sale ─────────────────────────────────────────────────────────
 
   const handleSale = async () => {
-  if (cart.length === 0) { toast.error('Cart is empty'); return; }
+  if (cart.length === 0) { toast.error(t('sPos.cartIsEmpty', 'Cart is empty')); return; }
   const received = parseFloat(amountReceived || '0');
   if (received < discountedTotal) {
-  toast.error(`Amount received (${received.toLocaleString()}) is less than total (${discountedTotal.toLocaleString()})`);
+  toast.error(t('sTpl.amountReceivedVIsLess', { defaultValue: 'Amount received ({{v}}) is less than total ({{v2}})', v: received.toLocaleString(), v2: discountedTotal.toLocaleString() }));
   return;
   }
   setProcessing(true);
@@ -267,7 +267,7 @@ export default function POSPage() {
   notes: notes || undefined,
   });
   setReceipt(res.data.receipt);
-  toast.success(`Sale ${res.data.saleNumber} completed!`);
+  toast.success(t('sTpl.saleSalenumberCompleted', { defaultValue: 'Sale {{saleNumber}} completed!', saleNumber: res.data.saleNumber }));
   loadSummary();
   } catch (e) {
   toast.error(getErrorMessage(e));
@@ -310,7 +310,7 @@ export default function POSPage() {
   <div className="bg-wash border border-action/30 rounded-tile p-6 mb-6 flex items-center gap-3">
   <SuccessCheck size={36} />
   <div>
-  <p className="font-semibold text-action">Sale Completed</p>
+  <p className="font-semibold text-action">{t('sPos.saleCompleted2', 'Sale Completed')}</p>
   <p className="text-action text-sm">{receipt.receiptNumber}</p>
   </div>
   </div>
@@ -322,21 +322,21 @@ export default function POSPage() {
   <p className="text-center text-xs text-muted">{receipt.pharmacy.phone}</p>
   <hr className="my-3 border-dashed" />
   <div className="text-xs text-muted mb-1 flex justify-between">
-  <span>Receipt: <b>{receipt.receiptNumber}</b></span>
-  <span className="font-bold text-action">WALK-IN POS</span>
+  <span>{t('sPos.receipt', 'Receipt:')} <b>{receipt.receiptNumber}</b></span>
+  <span className="font-bold text-action">{t('sPos.walkInPos', 'WALK-IN POS')}</span>
   </div>
-  <div className="text-xs text-muted mb-1">Date: {new Date(receipt.date).toLocaleString()}</div>
+  <div className="text-xs text-muted mb-1">{t('sPos.dateV', { defaultValue: 'Date: {{v}}', v: new Date(receipt.date).toLocaleString() })}</div>
   {receipt.customer.name && receipt.customer.name !== 'Walk-in Customer' && (
-  <div className="text-xs text-muted">Customer: {receipt.customer.name} {receipt.customer.phone}</div>
+  <div className="text-xs text-muted">{t('sPos.customerNamePhone', { defaultValue: 'Customer: {{name}} {{phone}}', name: receipt.customer.name, phone: receipt.customer.phone })}</div>
   )}
   <hr className="my-3 border-dashed" />
   <table className="w-full text-xs">
   <thead>
   <tr className="border-b border-dashed">
-  <th className="text-left py-1">Item</th>
-  <th className="text-right">Qty</th>
-  <th className="text-right">Price</th>
-  <th className="text-right">Total</th>
+  <th className="text-left py-1">{t('sPos.item', 'Item')}</th>
+  <th className="text-right">{t('sPos.qty', 'Qty')}</th>
+  <th className="text-right">{t('sPos.price', 'Price')}</th>
+  <th className="text-right">{t('sPos.total', 'Total')}</th>
   </tr>
   </thead>
   <tbody>
@@ -351,33 +351,33 @@ export default function POSPage() {
   </tbody>
   </table>
   <hr className="my-3 border-dashed" />
-  <div className="flex justify-between"><span>Subtotal</span><span>{receipt.subtotal.toLocaleString()}</span></div>
+  <div className="flex justify-between"><span>{t('sPos.subtotal', 'Subtotal')}</span><span>{receipt.subtotal.toLocaleString()}</span></div>
   {receipt.discount > 0 && (
-  <div className="flex justify-between text-action"><span>Discount</span><span>-{receipt.discount.toLocaleString()}</span></div>
+  <div className="flex justify-between text-action"><span>{t('sPos.discount', 'Discount')}</span><span>-{receipt.discount.toLocaleString()}</span></div>
   )}
-  <div className="flex justify-between font-bold text-base mt-1"><span>TOTAL</span><span>{receipt.total.toLocaleString()} RWF</span></div>
+  <div className="flex justify-between font-bold text-base mt-1"><span>{t('sPos.total2', 'TOTAL')}</span><span>{receipt.total.toLocaleString()} RWF</span></div>
   {(receipt.taxAmount ?? 0) > 0 && (
   <div className="flex justify-between text-xs text-muted">
-  <span>incl. Tax ({(receipt.taxRate ?? 0) * 100}%)</span><span>{receipt.taxAmount!.toLocaleString()}</span>
+  <span>{t('sPos.inclTax', { defaultValue: 'incl. Tax ({{rate}}%)', rate: (receipt.taxRate ?? 0) * 100 })}</span><span>{receipt.taxAmount!.toLocaleString()}</span>
   </div>
   )}
-  <div className="flex justify-between mt-1"><span>Payment</span><span>{PM_LABELS[receipt.paymentMethod as PaymentMethod] ?? receipt.paymentMethod}</span></div>
-  <div className="flex justify-between"><span>Received</span><span>{receipt.amountReceived.toLocaleString()}</span></div>
+  <div className="flex justify-between mt-1"><span>{t('sPos.payment', 'Payment')}</span><span>{posMethodLabel(receipt.paymentMethod, t)}</span></div>
+  <div className="flex justify-between"><span>{t('sPos.received', 'Received')}</span><span>{receipt.amountReceived.toLocaleString()}</span></div>
   {receipt.change > 0 && (
-  <div className="flex justify-between font-semibold text-action"><span>Change</span><span>{receipt.change.toLocaleString()}</span></div>
+  <div className="flex justify-between font-semibold text-action"><span>{t('sPos.change', 'Change')}</span><span>{receipt.change.toLocaleString()}</span></div>
   )}
   <hr className="my-3 border-dashed" />
-  <p className="text-center text-xs text-muted">Thank you for your purchase!</p>
+  <p className="text-center text-xs text-muted">{t('sPos.thankYouForYourPurchase', 'Thank you for your purchase!')}</p>
   </div>
 
   <div className="flex gap-3">
   <button onClick={handlePrint}
   className="flex-1 flex items-center justify-center gap-2 bg-ink hover:bg-action-press text-white py-3 rounded-control font-medium transition-colors">
-  <PrinterIcon className="w-5 h-5" /> Print Receipt
+  <PrinterIcon className="w-5 h-5" /> {t('sPos.printReceipt', 'Print Receipt')}
   </button>
   <button onClick={clearCart}
   className="flex-1 flex items-center justify-center gap-2 bg-action hover:bg-action/90 text-white py-3 rounded-control font-medium transition-colors">
-  <ArrowPathIcon className="w-5 h-5" /> New Sale
+  <ArrowPathIcon className="w-5 h-5" /> {t('sPos.newSale', 'New Sale')}
   </button>
   </div>
   </div>
@@ -394,31 +394,31 @@ export default function POSPage() {
   {/* Header + summary */}
   <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
   <div>
-  <p className="ev-eyebrow">Branch · counter</p>
-  <h1 className="mt-1.5 font-display text-[26px] leading-[1.15] tracking-[-0.022em] text-ink sm:text-[30px]">Point of Sale</h1>
+  <p className="ev-eyebrow">{t('sPos.branchCounter', 'Branch · counter')}</p>
+  <h1 className="mt-1.5 font-display text-[26px] leading-[1.15] tracking-[-0.022em] text-ink sm:text-[30px]">{t('sPos.pointOfSale2', 'Point of Sale')}</h1>
   {summary && !Array.isArray(summary) && (
   <p className="mt-1 text-[14px] text-muted">
-  Today: <b>{Number(summary.totalTransactions ?? 0)}</b> sales · <b>{Number(summary.totalRevenue ?? 0).toLocaleString()} RWF</b>
+  {t('sPos.todayColon', 'Today:')} <b>{Number(summary.totalTransactions ?? 0)}</b> {t('sPos.salesDot', 'sales ·')} <b>{Number(summary.totalRevenue ?? 0).toLocaleString()} RWF</b>
   </p>
   )}
   </div>
   <div className="flex gap-2">
   {prescriptionId && (
   <span className="text-xs bg-wash text-action px-2.5 py-1.5 rounded-full flex items-center gap-1">
-  Rx {prescriptionId.slice(0, 8)}… <button onClick={() => setPrescriptionId(null)} aria-label="Remove prescription" className="flex h-12 w-12 items-center justify-center"><XMarkIcon className="w-4 h-4" /></button>
+  {t('sPos.rx', 'Rx')} {prescriptionId.slice(0, 8)}… <button onClick={() => setPrescriptionId(null)} aria-label={t('sPos.removePrescription', 'Remove prescription')} className="flex h-12 w-12 items-center justify-center"><XMarkIcon className="w-4 h-4" /></button>
   </span>
   )}
   <button
   onClick={() => setScanModal(true)}
   className="flex min-h-12 items-center gap-1.5 rounded-control border border-action px-4 text-[14px] font-semibold text-action transition-colors hover:bg-wash"
   >
-  <HashtagIcon className="w-4 h-4" /> Scan Rx
+  <HashtagIcon className="w-4 h-4" /> {t('sPos.scanRx', 'Scan Rx')}
   </button>
   <button
   onClick={handleShowQr}
   className="flex min-h-12 items-center gap-1.5 rounded-control border border-rule-strong px-4 text-[14px] font-semibold text-muted transition-colors hover:border-action hover:text-action"
   >
-  <QrCodeIcon className="w-4 h-4" /> Branch QR
+  <QrCodeIcon className="w-4 h-4" /> {t('sPos.branchQr', 'Branch QR')}
   </button>
   </div>
   </div>
@@ -428,7 +428,7 @@ export default function POSPage() {
   <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted" />
   <input
   type="text"
-  placeholder="Search medications..."
+  placeholder={t('sPos.searchMedications', 'Search medications...')}
   value={search}
   onChange={e => setSearch(e.target.value)}
   className="min-h-12 w-full rounded-control border border-rule-strong bg-tile pl-10 pr-4 text-[14px] focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)]"
@@ -437,11 +437,11 @@ export default function POSPage() {
 
   {/* Medication grid */}
   {medsLoading ? (
-  <div className="grid flex-1 grid-cols-2 content-start gap-3 md:grid-cols-3 xl:grid-cols-4" role="status" aria-busy="true"><span className="sr-only">Loading medications</span>{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-[96px] rounded-control" />)}</div>
+  <div className="grid flex-1 grid-cols-2 content-start gap-3 md:grid-cols-3 xl:grid-cols-4" role="status" aria-busy="true"><span className="sr-only">{t('sPos.loadingMedications', 'Loading medications')}</span>{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-[96px] rounded-control" />)}</div>
   ) : (
-  <div role="region" aria-label="Medications" tabIndex={0} className="flex-1 overflow-y-auto grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 content-start focus-visible:outline-2 focus-visible:outline-action">
+  <div role="region" aria-label={t('sPos.medications', 'Medications')} tabIndex={0} className="flex-1 overflow-y-auto grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 content-start focus-visible:outline-2 focus-visible:outline-action">
   {filtered.length === 0 ? (
-  <div className="col-span-full text-center text-muted py-16">No medications found</div>
+  <div className="col-span-full text-center text-muted py-16">{t('sPos.noMedicationsFound', 'No medications found')}</div>
   ) : filtered.map(med => (
   <button
   key={med.id}
@@ -453,11 +453,11 @@ export default function POSPage() {
   <div className="flex items-center justify-between mt-2">
   <span className="text-sm font-bold text-action">{med.price.toLocaleString()} RWF</span>
   <span className={`text-xs ${med.quantity <= 5 ? 'text-alert' : 'text-muted'}`}>
-  {med.quantity} left
+  {t('sPos.quantityLeft', { defaultValue: '{{quantity}} left', quantity: med.quantity })}
   </span>
   </div>
   {med.requiresPrescription && (
-  <span className="text-xs bg-accent-wash text-alert px-1.5 py-0.5 rounded mt-1 inline-block">Rx</span>
+  <span className="text-xs bg-accent-wash text-alert px-1.5 py-0.5 rounded mt-1 inline-block">{t('sPos.rx', 'Rx')}</span>
   )}
   </button>
   ))}
@@ -472,7 +472,7 @@ export default function POSPage() {
   <div className="flex items-center justify-between px-5 py-4 border-b border-rule">
   <div className="flex items-center gap-2">
   <ShoppingCartIcon className="w-5 h-5 text-action" />
-  <span className="font-semibold text-ink">Cart</span>
+  <span className="font-semibold text-ink">{t('sPos.cart', 'Cart')}</span>
   {cart.length > 0 && (
   <span className="bg-action text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
   {cart.reduce((s, i) => s + i.qty, 0)}
@@ -481,17 +481,17 @@ export default function POSPage() {
   </div>
   {cart.length > 0 && (
   <button onClick={clearCart} className="flex min-h-12 items-center gap-1 px-2 text-[14px] font-semibold text-alert hover:bg-accent-wash rounded-control">
-  <TrashIcon className="w-4 h-4" /> Clear
+  <TrashIcon className="w-4 h-4" /> {t('sPos.clear', 'Clear')}
   </button>
   )}
   </div>
 
   {/* Cart items */}
-  <div role="region" aria-label="Cart items" tabIndex={0} className="flex-1 overflow-y-auto focus-visible:outline-2 focus-visible:outline-action">
+  <div role="region" aria-label={t('sPos.cartItems', 'Cart items')} tabIndex={0} className="flex-1 overflow-y-auto focus-visible:outline-2 focus-visible:outline-action">
   {cart.length === 0 ? (
   <div className="flex flex-col items-center justify-center h-32 text-muted">
   <ShoppingCartIcon className="w-10 h-10 mb-2" />
-  <p className="text-sm">Tap a medication to add</p>
+  <p className="text-sm">{t('sPos.tapAMedicationToAdd', 'Tap a medication to add')}</p>
   </div>
   ) : (
   <div className="divide-y divide-rule">
@@ -499,15 +499,15 @@ export default function POSPage() {
   <div key={med.id} className="px-4 py-3 flex items-center gap-3">
   <div className="flex-1 min-w-0">
   <p className="text-sm font-medium text-ink truncate">{med.name}</p>
-  <p className="text-xs text-muted">{med.price.toLocaleString()} RWF each</p>
+  <p className="text-xs text-muted">{t('sPos.vRwfEach', { defaultValue: '{{v}} RWF each', v: med.price.toLocaleString() })}</p>
   </div>
   <div className="flex items-center gap-1.5">
-  <button onClick={() => updateQty(med.id, -1)} aria-label={`Remove one ${med.name}`}
+  <button onClick={() => updateQty(med.id, -1)} aria-label={t('sTpl.removeOneName', { defaultValue: 'Remove one {{name}}', name: med.name })}
   className="flex h-12 w-12 items-center justify-center rounded-full bg-canvas transition-colors hover:bg-rule">
   <MinusIcon className="w-3.5 h-3.5 text-muted" />
   </button>
   <span className="text-sm font-semibold w-6 text-center">{qty}</span>
-  <button onClick={() => updateQty(med.id, 1)} aria-label={`Add one ${med.name}`}
+  <button onClick={() => updateQty(med.id, 1)} aria-label={t('sTpl.addOneName', { defaultValue: 'Add one {{name}}', name: med.name })}
   className="flex h-12 w-12 items-center justify-center rounded-full bg-canvas transition-colors hover:bg-rule">
   <PlusIcon className="w-3.5 h-3.5 text-muted" />
   </button>
@@ -525,15 +525,15 @@ export default function POSPage() {
   <div className="border-t border-rule px-5 py-4 space-y-3">
 
   {/* Customer (optional) */}
-  <div className="grid grid-cols-2 gap-2">
+  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
   <input
-  placeholder="Customer name (opt.)"
+  placeholder={t('sPos.customerNameOpt', 'Customer name (opt.)')}
   value={patientName}
   onChange={e => setPatientName(e.target.value)}
   className="min-h-12 rounded-control border border-rule-strong bg-canvas px-3 text-[14px] text-ink focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)]"
   />
   <input
-  placeholder="Phone (opt.)"
+  placeholder={t('sPos.phoneOpt', 'Phone (opt.)')}
   value={patientPhone}
   onChange={e => setPatientPhone(e.target.value)}
   className="min-h-12 rounded-control border border-rule-strong bg-canvas px-3 text-[14px] text-ink focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)]"
@@ -542,7 +542,7 @@ export default function POSPage() {
 
   {/* Discount */}
   <div className="flex items-center gap-2">
-  <label htmlFor="pos-discount" className="w-16 shrink-0 text-[14px] text-muted">Discount</label>
+  <label htmlFor="pos-discount" className="min-w-16 max-w-[45%] shrink-0 text-[14px] leading-tight text-muted">{t('sPos.discount', 'Discount')}</label>
   <input
   id="pos-discount"
   type="number"
@@ -558,32 +558,32 @@ export default function POSPage() {
   {/* Totals */}
   <div className="bg-canvas rounded-control p-3 space-y-1">
   <div className="flex justify-between text-sm text-muted">
-  <span>Subtotal</span><span>{subtotal.toLocaleString()} RWF</span>
+  <span>{t('sPos.subtotal', 'Subtotal')}</span><span>{subtotal.toLocaleString()} RWF</span>
   </div>
   {discount > 0 && (
   <div className="flex justify-between text-sm text-action">
-  <span>Discount</span><span>-{discount.toLocaleString()} RWF</span>
+  <span>{t('sPos.discount', 'Discount')}</span><span>-{discount.toLocaleString()} RWF</span>
   </div>
   )}
   <div className="flex justify-between text-base font-bold text-ink pt-1 border-t border-rule">
-  <span>Total</span><span>{discountedTotal.toLocaleString()} RWF</span>
+  <span>{t('sPos.total', 'Total')}</span><span>{discountedTotal.toLocaleString()} RWF</span>
   </div>
   </div>
 
   {/* Payment method */}
-  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="Payment method">
-  {(Object.entries(PM_LABELS) as [PaymentMethod, string][]).filter(([pm]) => (POS_PAYMENT_METHODS as readonly string[]).includes(pm)).map(([pm, label]) => (
+  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" role="group" aria-label={t('sPos.paymentMethod', 'Payment method')}>
+  {(Object.entries(PM_LABELS) as [PaymentMethod, string][]).filter(([pm]) => (POS_PAYMENT_METHODS as readonly string[]).includes(pm)).map(([pm]) => (
   <button
   key={pm}
   onClick={() => setPaymentMethod(pm)}
   aria-pressed={paymentMethod === pm}
-  className={`min-h-12 rounded-control px-2 text-[14px] font-semibold transition-colors duration-150 ${
+  className={`min-h-12 rounded-control px-2 py-1.5 text-[14px] font-semibold leading-tight transition-colors duration-150 ${
   paymentMethod === pm
   ? 'bg-action text-white'
   : 'bg-canvas text-muted hover:bg-rule'
   }`}
   >
-  {label}
+  {posMethodLabel(pm, t)}
   </button>
   ))}
   </div>
@@ -594,8 +594,8 @@ export default function POSPage() {
   <input
   type="number"
   min="0"
-  aria-label="Amount received"
-  placeholder="Amount received"
+  aria-label={t('sPos.amountReceived', 'Amount received')}
+  placeholder={t('sPos.amountReceived', 'Amount received')}
   value={amountReceived}
   onChange={e => setAmountReceived(e.target.value)}
   className="min-h-12 flex-1 rounded-control border border-rule-strong bg-tile px-3 text-[14px] font-semibold text-ink focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)]"
@@ -604,7 +604,7 @@ export default function POSPage() {
 
   {change > 0 && (
   <div className="bg-wash border border-action/30 rounded-control px-4 py-2.5 flex justify-between">
-  <span className="text-sm text-action">Change</span>
+  <span className="text-sm text-action">{t('sPos.change', 'Change')}</span>
   <span className="text-sm font-bold text-action">{change.toLocaleString()} RWF</span>
   </div>
   )}
@@ -617,11 +617,11 @@ export default function POSPage() {
   >
   {processing ? (
   <>
-  <ArrowPathIcon className="w-5 h-5 animate-spin" /> Processing...
+  <ArrowPathIcon className="w-5 h-5 animate-spin" /> {t('sPos.processing', 'Processing...')}
   </>
   ) : (
   <>
-  <CheckCircleIcon className="w-5 h-5" /> Complete Sale
+  <CheckCircleIcon className="w-5 h-5" /> {t('sPos.completeSale', 'Complete Sale')}
   </>
   )}
   </button>
@@ -634,18 +634,18 @@ export default function POSPage() {
   <div className="bg-tile rounded-tile p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
   <div className="flex items-center justify-between mb-4">
   <h2 className="font-semibold text-ink flex items-center gap-2">
-  <HashtagIcon className="w-5 h-5 text-action" /> Scan Prescription
+  <HashtagIcon className="w-5 h-5 text-action" /> {t('sPos.scanPrescription', 'Scan Prescription')}
   </h2>
-  <button onClick={() => setScanModal(false)} aria-label="Close" className="flex h-12 w-12 items-center justify-center rounded-control text-muted hover:bg-canvas hover:text-ink"><XMarkIcon className="w-5 h-5" /></button>
+  <button onClick={() => setScanModal(false)} aria-label={t('sPos.close', 'Close')} className="flex h-12 w-12 items-center justify-center rounded-control text-muted hover:bg-canvas hover:text-ink"><XMarkIcon className="w-5 h-5" /></button>
   </div>
   <p className="text-xs text-muted mb-3">
-  Paste the prescription ID or the scanned QR payload. Only APPROVED prescriptions can be dispensed.
+  {t('sPos.pasteThePrescriptionIdOr2', 'Paste the prescription ID or the scanned QR payload. Only APPROVED prescriptions can be dispensed.')}
   </p>
   <textarea
   rows={3}
   value={scanInput}
   onChange={e => setScanInput(e.target.value)}
-  placeholder='{"id":"…","hash":"…"} or prescription id'
+  placeholder={t('sPos.idHashOrPrescriptionId', '{"id":"…","hash":"…"} or prescription id')}
   className="w-full px-3 py-2 rounded-control border border-rule bg-canvas text-sm font-mono focus:outline-none focus:ring-2 focus:ring-action"
   />
   <button
@@ -654,7 +654,7 @@ export default function POSPage() {
   className="ev-fill mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-control border border-transparent bg-action text-sm font-semibold text-white disabled:opacity-50"
   >
   {scanning ? <ArrowPathIcon className="w-5 h-5 animate-spin" /> : <HashtagIcon className="w-5 h-5" />}
-  Load into Cart
+  {t('sPos.loadIntoCart', 'Load into Cart')}
   </button>
   </div>
   </div>
@@ -666,23 +666,23 @@ export default function POSPage() {
   <div className="bg-tile rounded-tile p-6 w-full max-w-sm text-center" onClick={e => e.stopPropagation()}>
   <div className="flex items-center justify-between mb-3">
   <h2 className="font-semibold text-ink flex items-center gap-2">
-  <QrCodeIcon className="w-5 h-5 text-action" /> Branch QR
+  <QrCodeIcon className="w-5 h-5 text-action" /> {t('sPos.branchQr', 'Branch QR')}
   </h2>
-  <button onClick={() => setQrModal(false)} aria-label="Close" className="flex h-12 w-12 items-center justify-center rounded-control text-muted hover:bg-canvas hover:text-ink"><XMarkIcon className="w-5 h-5" /></button>
+  <button onClick={() => setQrModal(false)} aria-label={t('sPos.close', 'Close')} className="flex h-12 w-12 items-center justify-center rounded-control text-muted hover:bg-canvas hover:text-ink"><XMarkIcon className="w-5 h-5" /></button>
   </div>
   {qrLoading ? (
   <div className="flex justify-center py-10"><LoadingSpinner /></div>
   ) : qrData ? (
   <>
-  <img src={qrData.qrDataUrl} alt="Branch QR" className="mx-auto w-48 h-48 rounded-control border border-rule" />
+  <img src={qrData.qrDataUrl} alt={t('sPos.branchQr', 'Branch QR')} className="mx-auto w-48 h-48 rounded-control border border-rule" />
   <p className="text-sm font-medium text-ink mt-3">{qrData.branchName}</p>
   <p className="text-xs text-muted mt-1 break-all">{qrData.deepLink}</p>
   <p className="text-xs text-muted mt-2">
-  Patient scans to open this branch and order — print it and place it at the counter.
+  {t('sPos.patientScansToOpenThis', 'Patient scans to open this branch and order. print it and place it at the counter.')}
   </p>
   </>
   ) : (
-  <p className="text-sm text-muted py-8">Could not load the QR code.</p>
+  <p className="text-sm text-muted py-8">{t('sPos.couldNotLoadTheQr', 'Could not load the QR code.')}</p>
   )}
   </div>
   </div>

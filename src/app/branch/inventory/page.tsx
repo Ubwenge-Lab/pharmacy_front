@@ -56,7 +56,7 @@ export default function BranchInventoryPage() {
   if (loading) {
     return (
       <div className="space-y-3" role="status" aria-busy="true" aria-live="polite">
-        <span className="sr-only">Loading inventory</span>
+        <span className="sr-only">{t('bPg.loadingInventory', 'Loading inventory')}</span>
         <div className="space-y-2"><Skeleton className="h-3 w-28" /><Skeleton className="h-8 w-44" /></div>
         <Skeleton className="h-11 w-full max-w-[480px]" />
         <SkeletonRows rows={6} />
@@ -69,14 +69,14 @@ export default function BranchInventoryPage() {
   return (
     <div className="space-y-3">
       <PageHeader
-        eyebrow="Branch - stock"
+        eyebrow={t('bPg.branchStock', 'Branch - stock')}
         title={t('branch.inventory', 'Inventory')}
         lede={t('inventory.viewAndManage')}
         facts={[
-          { label: 'Lines', value: String(meds.length) },
-          { label: 'Categories', value: String(categories.length) },
-          { label: 'Low', value: String(lowStockCount) },
-          { label: 'Out', value: String(outOfStock) },
+          { label: t('bPg.lines', 'Lines'), value: String(meds.length) },
+          { label: t('bPg.categories', 'Categories'), value: String(categories.length) },
+          { label: t('bPg.low', 'Low'), value: String(lowStockCount) },
+          { label: t('bPg.out', 'Out'), value: String(outOfStock) },
         ]}
         actions={
           <Button size="sm" onClick={() => router.push('/branch/inventory/add')}>
@@ -98,11 +98,11 @@ export default function BranchInventoryPage() {
             className={`${inputCls} w-full pl-9 sm:w-56`}
           />
         </div>
-        <select value={catFilter} onChange={(e) => setCatFilter(e.target.value)} aria-label="Category" className={inputCls}>
-          <option>All Categories</option>
+        <select value={catFilter} onChange={(e) => setCatFilter(e.target.value)} aria-label={t('bPg.category', 'Category')} className={inputCls}>
+          <option>{t('bPg.allCategories', 'All Categories')}</option>
           {FDA_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
         </select>
-        <div className="flex gap-1.5" role="tablist" aria-label="Stock level">
+        <div className="flex gap-1.5" role="tablist" aria-label={t('bPg.stockLevel', 'Stock level')}>
           {(['all', 'low', 'high'] as const).map((f) => (
             <button
               key={f}
@@ -113,7 +113,7 @@ export default function BranchInventoryPage() {
                 stockFilter === f ? 'bg-wash text-action' : 'border border-rule bg-tile text-muted hover:text-ink'
               }`}
             >
-              {f === 'all' ? 'All' : f === 'low' ? 'Low stock' : 'Healthy'}
+              {f === 'all' ? t('bPg.all', 'All') : f === 'low' ? t('bPg.lowStock', 'Low stock') : t('bPg.healthy', 'Healthy')}
             </button>
           ))}
         </div>
@@ -143,9 +143,9 @@ export default function BranchInventoryPage() {
                       <Td data-label="Price (RWF)" className="text-[14px] tabular-nums text-ink">{m.price.toLocaleString()}</Td>
                       <Td data-label="Stock" className="text-[14px] font-semibold tabular-nums text-ink">{m.quantity}</Td>
                       <Td data-label="Reorder at" className="text-[14px] tabular-nums text-muted">{m.lowStockThreshold}</Td>
-                      <Td data-label="Rx" className="text-[14px] text-muted">{m.requiresPrescription ? 'Yes' : 'No'}</Td>
+                      <Td data-label="Rx" className="text-[14px] text-muted">{m.requiresPrescription ? t('bPg.yes', 'Yes') : 'No'}</Td>
                       <Td data-label="Status">
-                        <Tag tone={isOut ? 'alert' : isLow ? 'caution' : 'positive'}>{isOut ? 'Out of stock' : isLow ? 'Low stock' : 'Healthy'}</Tag>
+                        <Tag tone={isOut ? 'alert' : isLow ? 'caution' : 'positive'}>{isOut ? t('bPg.outOfStock', 'Out of stock') : isLow ? t('bPg.lowStock', 'Low stock') : t('bPg.healthy', 'Healthy')}</Tag>
                       </Td>
                       <Td data-label="">
                         <Button
@@ -156,7 +156,7 @@ export default function BranchInventoryPage() {
                             router.push(`/branch/inventory/${m.id}`);
                           }}
                         >
-                          Edit
+                          {t('bPg.edit', 'Edit')}
                         </Button>
                       </Td>
                     </Tr>
@@ -164,7 +164,7 @@ export default function BranchInventoryPage() {
                 })}
               </tbody>
             </Table>
-            <p className="border-t border-rule px-4 py-2 text-[12px] tabular-nums text-muted">End of medications - {filtered.length} of {meds.length}</p>
+            <p className="border-t border-rule px-4 py-2 text-[12px] tabular-nums text-muted">{t('bPg.endOfMedicationsLengthOf', { defaultValue: 'End of medications - {{length}} of {{length2}}', length: filtered.length, length2: meds.length })}</p>
           </>
         )}
       </Panel>

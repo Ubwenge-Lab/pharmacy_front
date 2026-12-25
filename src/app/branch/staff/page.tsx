@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { roleLabel } from '@/lib/statusLabels';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import api from '@/lib/api';
@@ -47,7 +48,7 @@ export default function BranchStaffPage() {
   setDeletingId(id);
   try {
   await api.delete(`/staff/${id}`);
-  toast.success(`${name} removed`);
+  toast.success(t('sTpl.nameRemoved', { defaultValue: '{{name}} removed', name }));
   refetch();
   } catch (err: unknown) {
   toast.error(getErrorMessage(err));
@@ -65,13 +66,13 @@ export default function BranchStaffPage() {
   return (
     <div className="space-y-3">
       <PageHeader
-        eyebrow="Branch - team"
+        eyebrow={t('bPg.branchTeam', 'Branch - team')}
         title={t('staffMgmt.staffManagement')}
-        lede="Add staff, review their permissions and remove people who have left the branch."
+        lede={t('bPg.addStaffReviewTheirPermissions', 'Add staff, review their permissions and remove people who have left the branch.')}
         facts={[
-          { label: 'Members', value: String(list.length) },
-          { label: 'Active', value: String(activeCount) },
-          { label: 'Inactive', value: String(list.length - activeCount) },
+          { label: t('bPg.members', 'Members'), value: String(list.length) },
+          { label: t('bPg.active', 'Active'), value: String(activeCount) },
+          { label: t('bPg.inactive', 'Inactive'), value: String(list.length - activeCount) },
         ]}
         actions={
           <Button size="sm" onClick={() => router.push('/branch/staff/new')}>
@@ -106,13 +107,13 @@ export default function BranchStaffPage() {
                       </Td>
                       <Td>
                         <span className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${ROLE_COLORS[s.user.role] ?? 'bg-canvas text-muted'}`}>
-                          {s.user.role.charAt(0) + s.user.role.slice(1).toLowerCase()}
+                          {roleLabel(t, s.user.role)}
                         </span>
                       </Td>
                       <Td className="text-[14px] text-muted">{s.phone ?? '—'}</Td>
                       <Td className="text-[14px] tabular-nums text-muted">{permCount}</Td>
                       <Td>
-                        <Tag tone={s.status === 'ACTIVE' ? 'positive' : 'neutral'}>{s.status === 'ACTIVE' ? 'Active' : 'Inactive'}</Tag>
+                        <Tag tone={s.status === 'ACTIVE' ? 'positive' : 'neutral'}>{s.status === 'ACTIVE' ? t('bPg.active', 'Active') : t('bPg.inactive', 'Inactive')}</Tag>
                       </Td>
                       <Td>
                         <div className="flex items-center gap-1.5">
@@ -120,7 +121,7 @@ export default function BranchStaffPage() {
                             onClick={() => router.push(`/branch/staff/${s.id}`)}
                             className="grid h-8 w-8 place-items-center rounded-control border border-rule text-action hover:bg-wash"
                             title={t('common.view')}
-                            aria-label={`View ${name}`}
+                            aria-label={t('sTpl.viewName', { defaultValue: 'View {{name}}', name })}
                           >
                             <EyeIcon className="h-4 w-4" />
                           </button>
@@ -128,7 +129,7 @@ export default function BranchStaffPage() {
                             onClick={() => router.push(`/branch/staff/${s.id}`)}
                             className="grid h-8 w-8 place-items-center rounded-control border border-rule text-muted hover:bg-canvas"
                             title={t('staffMgmt.resetPassword')}
-                            aria-label={`Reset password for ${name}`}
+                            aria-label={t('sTpl.resetPasswordForName', { defaultValue: 'Reset password for {{name}}', name })}
                           >
                             <ArrowPathIcon className="h-4 w-4" />
                           </button>
@@ -137,7 +138,7 @@ export default function BranchStaffPage() {
                             disabled={deletingId === s.id}
                             className="grid h-8 w-8 place-items-center rounded-control border border-rule text-alert hover:bg-accent-wash disabled:opacity-50"
                             title={t('staffMgmt.remove')}
-                            aria-label={`Remove ${name}`}
+                            aria-label={t('sTpl.removeName', { defaultValue: 'Remove {{name}}', name })}
                           >
                             <TrashIcon className="h-4 w-4" />
                           </button>
@@ -148,7 +149,7 @@ export default function BranchStaffPage() {
                 })}
               </tbody>
             </Table>
-            <p className="border-t border-rule px-4 py-2 text-[12px] tabular-nums text-muted">End of staff - {list.length} of {list.length}</p>
+            <p className="border-t border-rule px-4 py-2 text-[12px] tabular-nums text-muted">{t('bPg.endOfStaffLengthOf', { defaultValue: 'End of staff - {{length}} of {{length2}}', length: list.length, length2: list.length })}</p>
           </>
         )}
       </Panel>

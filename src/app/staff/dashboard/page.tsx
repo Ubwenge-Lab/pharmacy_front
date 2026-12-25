@@ -81,7 +81,7 @@ const shortRef = (o: { orderNumber?: string | null; id: string }) =>
 export default function StaffDashboardPage() {
   const { t } = useTranslation();
   const human = (value?: string | null) => statusLabel(t, value);
-  const method = (m?: string | null) => (paymentMethodLabel(m, t) || 'No method recorded');
+  const method = (m?: string | null) => (paymentMethodLabel(m, t) || t('sPos.noMethodRecorded', 'No method recorded'));
   const [actionLoading, setActionLoading] = useState(false);
 
   const load = useCallback(async (signal: AbortSignal) => {
@@ -138,7 +138,7 @@ export default function StaffDashboardPage() {
   const pharmacyName = profile?.branch?.pharmacy?.name ?? '';
 
   const hour = new Date().getHours();
-  const partOfDay = hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
+  const greeting = hour < 12 ? t('sMore.goodMorning', 'Good morning,') : hour < 17 ? t('sMore.goodAfternoon', 'Good afternoon,') : t('sMore.goodEvening', 'Good evening,');
 
   const act = async (kind: 'in' | 'out') => {
     setActionLoading(true);
@@ -156,9 +156,9 @@ export default function StaffDashboardPage() {
   if (error) {
     return (
       <div className="rounded-tile border border-rule bg-tile p-6">
-        <p className="text-[14px] font-semibold text-ink">The counter view did not load.</p>
+        <p className="text-[14px] font-semibold text-ink">{t('sPos.theCounterViewDidNot', 'The counter view did not load.')}</p>
         <p className="mt-1 text-[14px] text-muted">{error}</p>
-        <Button variant="secondary" className="mt-3" onClick={refetch}>Try again</Button>
+        <Button variant="secondary" className="mt-3" onClick={refetch}>{t('sPos.tryAgain', 'Try again')}</Button>
       </div>
     );
   }
@@ -167,7 +167,7 @@ export default function StaffDashboardPage() {
     // same grid and heights as the loaded page: nothing moves when the data arrives
     return (
       <div className="flex flex-col gap-3" role="status" aria-busy="true" aria-live="polite">
-        <span className="sr-only">Loading the counter view</span>
+        <span className="sr-only">{t('sPos.loadingTheCounterView', 'Loading the counter view')}</span>
         <div className="space-y-2 pb-1"><Skeleton className="h-3 w-28 animate-pulse" /><Skeleton className="h-8 w-64" /></div>
         <div className="grid grid-cols-12 gap-3">
           <div className="col-span-12 flex h-[196px] flex-col gap-3 rounded-tile border border-rule bg-tile p-5 lg:col-span-7">
@@ -194,9 +194,9 @@ export default function StaffDashboardPage() {
     <div className="flex flex-col gap-3">
       <HelpTourCard role="staff" />
       <PageHeader
-        eyebrow="Staff · counter"
-        title="Today at the counter"
-        lede="What is waiting on you, and what has already moved."
+        eyebrow={t('sPos.staffCounter', 'Staff · counter')}
+        title={t('sPos.todayAtTheCounter', 'Today at the counter')}
+        lede={t('sPos.whatIsWaitingOnYou', 'What is waiting on you, and what has already moved.')}
       />
       <PagingNote kind="orders" loaded={data?.orders.length ?? 0} total={data?.total ?? 0} hasMore={more} />
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -206,7 +206,7 @@ export default function StaffDashboardPage() {
             href="/staff/orders"
             className="ev-fill inline-flex min-h-11 items-center gap-1.5 rounded-control border border-transparent bg-action px-4 text-[14px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
           >
-            Open queue <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden />
+            {t('sPos.openQueue', 'Open queue')} <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden />
           </Link>
         </div>
       </div>
@@ -219,44 +219,45 @@ export default function StaffDashboardPage() {
               : branchName}
           </p>
           <h2 className="mt-2 font-display text-[30px] leading-[1.15] tracking-[-0.02em] text-ink">
-            Good {partOfDay}, <span className="italic">{firstName}.</span>
+            {greeting} <span className="italic">{firstName}.</span>
           </h2>
           <p className="mt-2 max-w-[52ch] text-[14px] leading-relaxed text-muted">
             {queue.length > 0
-              ? `${queueN} ${queue.length === 1 && !more ? 'order is' : 'orders are'} waiting at the counter${
-                  oldest ? `, the oldest for ${ageLabel(oldestMinutes)}` : ''
-                }.`
-              : 'Nothing is waiting. The queue is clear.'}
+              ? t(
+                  `sMore.${queue.length === 1 && !more ? 'waitingOne' : 'waitingMany'}${oldest ? 'Oldest' : ''}`,
+                  { count: queueN, age: oldest ? ageLabel(oldestMinutes) : '' },
+                )
+              : t('sPos.nothingIsWaitingTheQueue', 'Nothing is waiting. The queue is clear.')}
           </p>
           <div className="mt-4 flex flex-wrap gap-2 border-t border-rule pt-3">
-            <Chip tone="ok">{queueN} to dispense</Chip>
-            <Chip tone={onShift ? 'ok' : 'wt'}>{onShift ? 'On shift' : 'Not clocked in'}</Chip>
-            <Chip tone="wt">{countLabel(handledToday, more)} handled today</Chip>
-            {oldestMinutes >= 30 && <Chip tone="al">oldest {ageLabel(oldestMinutes)}</Chip>}
+            <Chip tone="ok">{t('sPos.queuenToDispense', { defaultValue: '{{queueN}} to dispense', queueN })}</Chip>
+            <Chip tone={onShift ? 'ok' : 'wt'}>{onShift ? t('sPos.onShift', 'On shift') : t('sPos.notClockedIn', 'Not clocked in')}</Chip>
+            <Chip tone="wt">{t('sPos.countlabelHandledToday', { defaultValue: '{{countLabel}} handled today', countLabel: countLabel(handledToday, more) })}</Chip>
+            {oldestMinutes >= 30 && <Chip tone="al">{t('sPos.oldestAgelabel', { defaultValue: 'oldest {{ageLabel}}', ageLabel: ageLabel(oldestMinutes) })}</Chip>}
           </div>
         </section>
 
         <section className="col-span-12 rounded-tile border border-rule bg-tile p-5 lg:col-span-5">
           <div className="flex items-start justify-between">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Handled today</p>
-            <span className="rounded-full bg-wash px-2 py-0.5 text-[12px] font-semibold text-action">{queueN} open</span>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('sPos.handledToday', 'Handled today')}</p>
+            <span className="rounded-full bg-wash px-2 py-0.5 text-[12px] font-semibold text-action">{t('sPos.queuenOpen', { defaultValue: '{{queueN}} open', queueN })}</span>
           </div>
           <div className="mt-2 flex items-end justify-between gap-4">
             <div>
               <p className="font-display text-[36px] leading-none tracking-[-0.02em] tabular-nums text-ink">{countLabel(handledToday, more)}</p>
-              <p className="mt-1 text-[12px] text-muted">orders settled today</p>
+              <p className="mt-1 text-[12px] text-muted">{t('sPos.ordersSettledToday', 'orders settled today')}</p>
             </div>
             <div className="text-right">
               <p className="font-display text-[22px] leading-none tabular-nums text-ink">
                 {oldest ? ageLabel(oldestMinutes) : '—'}
               </p>
-              <p className="mt-1 text-[12px] text-muted">oldest waiting</p>
+              <p className="mt-1 text-[12px] text-muted">{t('sPos.oldestWaiting', 'oldest waiting')}</p>
             </div>
           </div>
           <div className="mt-4 grid grid-cols-3 gap-2 border-t border-rule pt-3">
-            <Metric label="Open" value={queueN} />
-            <Metric label="Settled" value={countLabel(handledToday, more)} />
-            <Metric label="Since" value={onShift && clockedInAt ? clockedInAt : '—'} />
+            <Metric label={t('sPos.open', 'Open')} value={queueN} />
+            <Metric label={t('sPos.settled', 'Settled')} value={countLabel(handledToday, more)} />
+            <Metric label={t('sPos.since', 'Since')} value={onShift && clockedInAt ? clockedInAt : '—'} />
           </div>
         </section>
       </div>
@@ -265,31 +266,31 @@ export default function StaffDashboardPage() {
         <section className="col-span-12 overflow-hidden rounded-tile border border-rule bg-tile lg:col-span-7">
           <div className="flex items-baseline justify-between border-b border-rule px-4 py-3">
             <div className="flex flex-wrap items-baseline gap-2">
-              <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">To dispense</span>
+              <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('sPos.toDispense', 'To dispense')}</span>
               <span className="text-[12px] text-muted">
-                {queueN} open · {formatCurrency(queue.reduce((s, o) => s + Number(o.total ?? 0), 0))}{more ? '+' : ''}
+                {t('sPos.queuenOpenFormatcurrencyV', { defaultValue: '{{queueN}} open · {{formatCurrency}}{{v}}', queueN, formatCurrency: formatCurrency(queue.reduce((s, o) => s + Number(o.total ?? 0), 0)), v: more ? '+' : '' })}
               </span>
             </div>
             <Link href="/staff/orders" className="-my-2 flex min-h-11 items-center gap-1 text-[14px] font-semibold text-action">
-              View all <ArrowRightIcon className="h-3 w-3" aria-hidden />
+              {t('sPos.viewAll', 'View all')} <ArrowRightIcon className="h-3 w-3" aria-hidden />
             </Link>
           </div>
 
           {queue.length === 0 ? (
             <EmptyState
               icon={<ClipboardDocumentListIcon className="h-5 w-5" />}
-              title="Nothing waiting at the counter."
-              description="Orders appear here as soon as a patient checks out, and stay until they are dispensed."
-              action={<Link href="/staff/orders" className="inline-flex min-h-11 items-center rounded-control border border-rule-strong bg-tile px-4 text-[14px] font-semibold text-action hover:border-action hover:bg-wash">See all orders</Link>}
+              title={t('sPos.nothingWaitingAtTheCounter', 'Nothing waiting at the counter.')}
+              description={t('sPos.ordersAppearHereAsSoon', 'Orders appear here as soon as a patient checks out, and stay until they are dispensed.')}
+              action={<Link href="/staff/orders" className="inline-flex min-h-11 items-center rounded-control border border-rule-strong bg-tile px-4 text-[14px] font-semibold text-action hover:border-action hover:bg-wash">{t('sPos.seeAllOrders', 'See all orders')}</Link>}
             />
           ) : (
             <table className="ev-ticket w-full">
               <thead>
                 <tr>
-                  <Th w="76px">Ref</Th>
-                  <Th>Patient &amp; payment</Th>
-                  <Th w="66px">Age</Th>
-                  <Th right w="104px">Amount</Th>
+                  <Th w="76px">{t('sPos.ref', 'Ref')}</Th>
+                  <Th>{t('sPos.patientPayment', 'Patient & payment')}</Th>
+                  <Th w="66px">{t('sPos.age', 'Age')}</Th>
+                  <Th right w="104px">{t('sPos.amount', 'Amount')}</Th>
                 </tr>
               </thead>
               <tbody>
@@ -300,7 +301,7 @@ export default function StaffDashboardPage() {
                     </Td>
                     <Td>
                       <span className="block text-[14px] font-semibold text-ink">
-                        {[o.patient?.firstName, o.patient?.lastName].filter(Boolean).join(' ') || 'Patient not attached'}
+                        {[o.patient?.firstName, o.patient?.lastName].filter(Boolean).join(' ') || t('sPos.patientNotAttached', 'Patient not attached')}
                       </span>
                       <span className="block text-[12px] text-muted">
                         {human(o.status)} ·{' '}
@@ -323,13 +324,13 @@ export default function StaffDashboardPage() {
         <div className="col-span-12 flex flex-col gap-3 lg:col-span-5">
           <section className="rounded-tile border border-action bg-action p-4 text-white">
             <div className="flex items-center justify-between">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-white/75">Next to dispense</p>
-              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-white/75">{queueN} open</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-white/75">{t('sPos.nextToDispense', 'Next to dispense')}</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-white/75">{t('sPos.queuenOpen', { defaultValue: '{{queueN}} open', queueN })}</p>
             </div>
             {oldest ? (
               <>
                 <p className="mt-2 font-display text-[22px] leading-tight">
-                  {[oldest.patient?.firstName, oldest.patient?.lastName].filter(Boolean).join(' ') || 'Patient not attached'}
+                  {[oldest.patient?.firstName, oldest.patient?.lastName].filter(Boolean).join(' ') || t('sPos.patientNotAttached', 'Patient not attached')}
                 </p>
                 <p className="mt-0.5 text-[14px] text-white/75">
                   #{shortRef(oldest)} ·{' '}
@@ -337,31 +338,31 @@ export default function StaffDashboardPage() {
                   {human(oldest.status)}
                 </p>
                 <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/15 pt-3">
-                  <Cell label="Total" value={formatCurrency(Number(oldest.total ?? 0)).replace(' RWF', '')} />
-                  <Cell label="Waiting" value={ageLabel(oldestMinutes)} />
-                  <Cell label="Branch" value={branchName.split(' ')[0]} />
+                  <Cell label={t('sPos.total', 'Total')} value={formatCurrency(Number(oldest.total ?? 0)).replace(' RWF', '')} />
+                  <Cell label={t('sPos.waiting', 'Waiting')} value={ageLabel(oldestMinutes)} />
+                  <Cell label={t('sPos.branch', 'Branch')} value={branchName.split(' ')[0]} />
                 </div>
                 <Link
                   href="/staff/orders"
                   className="mt-3 block min-h-11 rounded-control bg-tile px-3 py-3 text-center text-[14px] font-semibold text-action transition-colors hover:bg-wash"
                 >
-                  Open order
+                  {t('sPos.openOrder', 'Open order')}
                 </Link>
               </>
             ) : (
               <p className="mt-3 text-[14px] leading-relaxed text-white/80">
-                Nothing waiting. The next order will appear here.
+                {t('sPos.nothingWaitingTheNextOrder', 'Nothing waiting. The next order will appear here.')}
               </p>
             )}
           </section>
 
           <section className="rounded-tile border border-rule bg-tile p-4">
             <div className="flex items-baseline justify-between">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Queue by state</p>
-              <p className="text-[12px] text-muted">{data?.total ?? data?.orders?.length ?? 0} orders</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('sPos.queueByState', 'Queue by state')}</p>
+              <p className="text-[12px] text-muted">{t('sPos.vOrders', { defaultValue: '{{v}} orders', v: data?.total ?? data?.orders?.length ?? 0 })}</p>
             </div>
             {statusSplit.length === 0 ? (
-              <p className="mt-2 text-[14px] text-muted">No orders recorded.</p>
+              <p className="mt-2 text-[14px] text-muted">{t('sPos.noOrdersRecorded', 'No orders recorded.')}</p>
             ) : (
               <div className="mt-2.5 flex flex-col gap-1.5">
                 {statusSplit.map(([status, count]) => (
@@ -378,7 +379,7 @@ export default function StaffDashboardPage() {
 
           <section className="rounded-tile border border-rule bg-tile p-4">
             <div className="flex items-center justify-between">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">My shift</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('sPos.myShift', 'My shift')}</p>
               <span
                 className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${
                   onShift ? 'bg-wash text-action' : 'bg-canvas text-muted'
@@ -392,19 +393,19 @@ export default function StaffDashboardPage() {
               <div className="mt-2.5 flex items-start gap-2 text-[14px] text-muted">
                 <ClockIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
                 <p>
-                  Clocked in at <b className="font-semibold text-ink">{clockedInAt ?? '—'}</b>
+                  {t('sPos.clockedInAt', 'Clocked in at')} <b className="font-semibold text-ink">{clockedInAt ?? '—'}</b>
                   {attendance.clockOutTime
-                    ? `, out at ${new Date(attendance.clockOutTime).toLocaleTimeString('en-GB', {
+                    ? t('sTpl.outAtV', { defaultValue: ', out at {{v}}', v: new Date(attendance.clockOutTime).toLocaleTimeString('en-GB', {
                         hour: '2-digit',
                         minute: '2-digit',
-                      })}`
+                      }) })
                     : ', still on the floor'}
                   .
                 </p>
               </div>
             ) : (
               <p className="mt-2.5 text-[14px] leading-relaxed text-muted">
-                No attendance record today. Clock in to start the shift.
+                {t('sPos.noAttendanceRecordTodayClock', 'No attendance record today. Clock in to start the shift.')}
               </p>
             )}
 
@@ -421,7 +422,7 @@ export default function StaffDashboardPage() {
       </div>
 
       <p className="text-[12px] text-muted">
-        Handled today counts orders that reached a settled state today; it is not a target, and no target is assumed.
+        {t('sPos.handledTodayCountsOrdersThat', 'Handled today counts orders that reached a settled state today; it is not a target, and no target is assumed.')}
       </p>
     </div>
   );

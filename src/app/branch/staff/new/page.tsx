@@ -124,7 +124,7 @@ export default function NewStaffPage() {
   <div className="flex items-center gap-3">
   <button
   onClick={() => router.back()}
-  aria-label="Back"
+  aria-label={t('bPg.back', 'Back')}
   className="flex h-11 w-11 items-center justify-center rounded-control transition-colors hover:bg-canvas"
   >
   <ArrowLeftIcon className="w-5 h-5 text-muted" />
@@ -143,19 +143,19 @@ export default function NewStaffPage() {
   <div>
   <label htmlFor="firstName" className="mb-1 block text-[14px] font-semibold text-ink">{t('signup.firstName')} *</label>
   <input id="firstName" required value={form.firstName} onChange={e => setForm(p => ({...p, firstName: e.target.value}))}
-  placeholder= "e.g. John"
+  placeholder= {t('bPg.eGJohn', 'e.g. John')}
   className="min-h-[44px] w-full rounded-control border border-rule-strong bg-tile px-3 py-2 text-[14px] outline-none focus:border-action focus:ring-2 focus:ring-action/30 sm:min-h-9" />
   </div>
   <div>
   <label htmlFor="lastName" className="mb-1 block text-[14px] font-semibold text-ink">{t('signup.lastName')} *</label>
   <input id="lastName" required value={form.lastName} onChange={e => setForm(p => ({...p, lastName: e.target.value}))}
-  placeholder= "e.g. Doe"
+  placeholder= {t('bPg.eGDoe', 'e.g. Doe')}
   className="min-h-[44px] w-full rounded-control border border-rule-strong bg-tile px-3 py-2 text-[14px] outline-none focus:border-action focus:ring-2 focus:ring-action/30 sm:min-h-9" />
   </div>
   <div>
   <label htmlFor="email" className="mb-1 block text-[14px] font-semibold text-ink">{t('form.email')} *</label>
   <input id="email" required type="email" value={form.email} onChange={e => setForm(p => ({...p, email: e.target.value}))}
-  placeholder= "e.g. john.doe@example.com"
+  placeholder= {t('bPg.eGJohnDoeExample', 'e.g. john.doe@example.com')}
   className="min-h-[44px] w-full rounded-control border border-rule-strong bg-tile px-3 py-2 text-[14px] outline-none focus:border-action focus:ring-2 focus:ring-action/30 sm:min-h-9" />
   </div>
   <div>
@@ -166,7 +166,7 @@ export default function NewStaffPage() {
   <div>
   <label htmlFor="nationalId" className="mb-1 block text-[14px] font-semibold text-ink">{t('form.nationalId')}</label>
   <input id="nationalId" value={form.nationalId} onChange={e => setForm(p => ({...p, nationalId: e.target.value}))}
-  placeholder= "e.g. PP123456789" className="min-h-[44px] w-full rounded-control border border-rule-strong bg-tile px-3 py-2 text-[14px] outline-none focus:border-action focus:ring-2 focus:ring-action/30 sm:min-h-9" />
+  placeholder= {t('bPg.eGPp123456789', 'e.g. PP123456789')} className="min-h-[44px] w-full rounded-control border border-rule-strong bg-tile px-3 py-2 text-[14px] outline-none focus:border-action focus:ring-2 focus:ring-action/30 sm:min-h-9" />
   </div>
   <div>
   <label htmlFor="gender" className="mb-1 block text-[14px] font-semibold text-ink">{t('form.gender')}</label>

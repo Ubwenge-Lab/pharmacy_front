@@ -67,7 +67,7 @@ export default function ReceiptSlip({ receipt }: { receipt: SaleReceipt }) {
         )}
         <Row label={t('counter.total', 'Total')} value={money(receipt.total)} strong />
         <div className="mt-1">
-          <Row label={receipt.paymentMethod ? posMethodLabel(receipt.paymentMethod) : t('counter.cash', 'Cash')} value={money(receipt.amountReceived)} />
+          <Row label={receipt.paymentMethod ? posMethodLabel(receipt.paymentMethod, t) : t('counter.cash', 'Cash')} value={money(receipt.amountReceived)} />
           <Row label={t('counter.change', 'Change')} value={money(receipt.change)} />
         </div>
       </div>

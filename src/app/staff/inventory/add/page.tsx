@@ -36,10 +36,10 @@ export default function StaffAddMedicationPage() {
     <div className="space-y-6 max-w-2xl mx-auto">
       <button onClick={() => router.push('/staff/inventory')}
         className="flex items-center gap-2 text-sm font-medium hover:underline text-ink">
-        <ArrowLeftIcon className="w-4 h-4" /> Back to Inventory
+        <ArrowLeftIcon className="w-4 h-4" /> {t('sPos.backToInventory2', 'Back to Inventory')}
       </button>
 
-      <PageHeader eyebrow="Staff - stock" title={t('staff.addMedication', 'Add medication')} lede={t('inventory.addMedicationBranchSubtitle', 'Adds to your assigned branch.')} />
+      <PageHeader eyebrow={t('sPos.staffStock', 'Staff - stock')} title={t('staff.addMedication', 'Add medication')} lede={t('inventory.addMedicationBranchSubtitle', 'Adds to your assigned branch.')} />
 
       {profileLoading ? (
         <div className="flex justify-center py-10"><LoadingSpinner /></div>
@@ -47,27 +47,27 @@ export default function StaffAddMedicationPage() {
         <form onSubmit={handleSubmit} className="bg-tile rounded-tile p-6 border border-rule space-y-5">
           <div>
             <label htmlFor="med-1" className={labelCls}>{t('form.branch')}</label>
-            <input id="med-1" type="text" readOnly value={branchName || 'Your branch'}
+            <input id="med-1" type="text" readOnly value={branchName || t('sPos.yourBranch', 'Your branch')}
               className={`${inputCls} bg-canvas text-muted`} />
             <p className="text-xs text-muted mt-1">{t('inventory.medicationAddedToAssignedBranch')}</p>
           </div>
 
           <div>
-            <label htmlFor="med-2" className={labelCls}>Medication Name <span className="text-alert">*</span></label>
+            <label htmlFor="med-2" className={labelCls}>{t('sPos.medicationName2', 'Medication Name')} <span className="text-alert">*</span></label>
             <input id="med-2" type="text" required value={form.name}
               onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-              placeholder="e.g. Amoxicillin 500mg" className={inputCls} />
+              placeholder={t('sPos.eGAmoxicillin500mg', 'e.g. Amoxicillin 500mg')} className={inputCls} />
           </div>
 
           <div>
             <label htmlFor="med-3" className={labelCls}>{t('inventory.chemicalName')}</label>
             <input id="med-3" type="text" value={form.chemicalName}
               onChange={e => setForm(f => ({ ...f, chemicalName: e.target.value }))}
-              placeholder="e.g. Amoxicillin trihydrate" className={inputCls} />
+              placeholder={t('sPos.eGAmoxicillinTrihydrate', 'e.g. Amoxicillin trihydrate')} className={inputCls} />
           </div>
 
           <div>
-            <label htmlFor="med-4" className={labelCls}>Category <span className="text-alert">*</span></label>
+            <label htmlFor="med-4" className={labelCls}>{t('sPos.category', 'Category')} <span className="text-alert">*</span></label>
             <select id="med-4" required value={form.category}
               onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
               className={inputCls}>
@@ -77,13 +77,13 @@ export default function StaffAddMedicationPage() {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label htmlFor="med-5" className={labelCls}>Price (RWF) <span className="text-alert">*</span></label>
+              <label htmlFor="med-5" className={labelCls}>{t('sPos.priceRwf', 'Price (RWF)')} <span className="text-alert">*</span></label>
               <input id="med-5" type="number" required min="0" step="any" value={form.price}
                 onChange={e => setForm(f => ({ ...f, price: e.target.value }))}
                 placeholder="e.g. 1500" className={inputCls} />
             </div>
             <div>
-              <label htmlFor="med-6" className={labelCls}>Quantity (units) <span className="text-alert">*</span></label>
+              <label htmlFor="med-6" className={labelCls}>{t('sPos.quantityUnits', 'Quantity (units)')} <span className="text-alert">*</span></label>
               <input id="med-6" type="number" required min="0" value={form.quantity}
                 onChange={e => setForm(f => ({ ...f, quantity: e.target.value }))}
                 placeholder="e.g. 100" className={inputCls} />
@@ -116,7 +116,7 @@ export default function StaffAddMedicationPage() {
           <div className="flex gap-3 pt-2">
             <button type="button" onClick={() => router.push('/staff/inventory')}
               className="flex-1 py-2.5 rounded-control text-sm font-semibold border border-rule text-muted hover:bg-canvas">
-              Cancel
+              {t('sPos.cancel', 'Cancel')}
             </button>
             <button type="submit" disabled={loading}
               className="flex-1 py-2.5 rounded-control text-sm font-semibold text-white disabled:opacity-50 bg-action">

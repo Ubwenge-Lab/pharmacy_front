@@ -6,6 +6,7 @@ import { countLabel } from '@/lib/paging';
 import LoadMore from '@/components/shared/LoadMore';
 import { usePagedList } from '@/hooks/usePagedList';
 import { useTranslation } from 'react-i18next';
+import { statusLabel } from '@/lib/statusLabels';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '@/lib/errorHandler';
@@ -63,7 +64,7 @@ export default function StaffOrdersPage() {
     try {
       await api.patch(`/orders/${orderId}/status`, { status: newStatus });
       setOrders(prev => prev.map(o => o.id === orderId ? ({ ...o, status: newStatus } as Order) : o));
-      toast.success(`Order marked as ${newStatus.replace(/_/g, ' ').toLowerCase()}`);
+      toast.success(t('sPos.orderMarkedAs', { defaultValue: 'Order marked as {{status}}', status: statusLabel(t, newStatus).toLowerCase() }));
     } catch (error: unknown) {
       toast.error(getErrorMessage(error));
     } finally { setUpdatingId(null); }
@@ -106,7 +107,7 @@ export default function StaffOrdersPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-3">
       <PageHeader
-        eyebrow="Staff - orders"
+        eyebrow={t('sPos.staffOrders', 'Staff - orders')}
         title={t('staffPages.orderOverview')}
         lede={t('staffPages.orderOverviewSubtitle')}
         facts={[
@@ -154,7 +155,7 @@ export default function StaffOrdersPage() {
                   className="w-full flex items-center justify-between px-5 py-4 hover:bg-canvas transition-colors text-left"
                   onClick={() => setExpanded(isExpanded ? null : order.id)}
                   aria-expanded={isExpanded}
-                  aria-label={`${isExpanded ? 'Collapse' : 'Expand'} order for ${order.patient.firstName} ${order.patient.lastName}`}
+                  aria-label={t('sTpl.vOrderForFirstnameLastname', { defaultValue: '{{v}} order for {{firstName}} {{lastName}}', v: isExpanded ? t('sPos.collapse', 'Collapse') : t('sPos.expand', 'Expand'), firstName: order.patient.firstName, lastName: order.patient.lastName })}
                 >
                   <div className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-wash">
@@ -165,7 +166,7 @@ export default function StaffOrdersPage() {
                         {order.patient.firstName} {order.patient.lastName}
                       </p>
                       <p className="text-xs text-muted mt-0.5">
-                        {formatDate(order.createdAt)} · {order.type} · {(order.orderItems ?? []).length} item{(order.orderItems ?? []).length !== 1 ? 's' : ''}
+                        {formatDate(order.createdAt)} · {statusLabel(t, order.type)} · {t('sPos.itemsCount', { defaultValue: 'Items: {{count}}', count: (order.orderItems ?? []).length })}
                       </p>
                     </div>
                   </div>

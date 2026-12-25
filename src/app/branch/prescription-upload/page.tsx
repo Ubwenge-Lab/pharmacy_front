@@ -21,6 +21,7 @@ import {
   XMarkIcon,
   CameraIcon,
 } from '@heroicons/react/24/outline';
+import { useTranslation } from 'react-i18next';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -43,6 +44,7 @@ interface PrescriptionResult {
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export default function DirectPrescriptionUploadPage() {
+  const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Patient search
@@ -92,9 +94,9 @@ export default function DirectPrescriptionUploadPage() {
   // ── File handling ─────────────────────────────────────────────────────────
 
   const handleFile = (f: File) => {
-  if (f.size > 10 * 1024 * 1024) { toast.error('File must be under 10MB'); return; }
+  if (f.size > 10 * 1024 * 1024) { toast.error(t('bPg.fileMustBeUnder10mb', 'File must be under 10MB')); return; }
   const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf'];
-  if (!allowed.includes(f.type)) { toast.error('Only JPG, PNG, or PDF files accepted'); return; }
+  if (!allowed.includes(f.type)) { toast.error(t('bPg.onlyJpgPngOrPdf', 'Only JPG, PNG, or PDF files accepted')); return; }
   setFile(f);
   if (f.type.startsWith('image/')) {
   const reader = new FileReader();
@@ -119,9 +121,9 @@ export default function DirectPrescriptionUploadPage() {
   // ── Submit ────────────────────────────────────────────────────────────────
 
   const handleSubmit = async () => {
-  if (!file) { toast.error('Please select a prescription file'); return; }
-  if (!selectedPatient && !walkInMode) { toast.error('Please select a patient or enable walk-in mode'); return; }
-  if (walkInMode && !walkInName.trim()) { toast.error('Please enter the patient name'); return; }
+  if (!file) { toast.error(t('bPg.pleaseSelectAPrescriptionFile', 'Please select a prescription file')); return; }
+  if (!selectedPatient && !walkInMode) { toast.error(t('bPg.pleaseSelectAPatientOr', 'Please select a patient or enable walk-in mode')); return; }
+  if (walkInMode && !walkInName.trim()) { toast.error(t('bPg.pleaseEnterThePatientName', 'Please enter the patient name')); return; }
 
   setUploading(true);
   try {
@@ -145,7 +147,7 @@ export default function DirectPrescriptionUploadPage() {
   });
 
   setResult(prescriptionRes.data.prescription);
-  toast.success('Prescription uploaded and queued for review!');
+  toast.success(t('bPg.prescriptionUploadedAndQueuedFor', 'Prescription uploaded and queued for review!'));
   } catch (e) {
   toast.error(getErrorMessage(e));
   } finally {
@@ -174,24 +176,24 @@ export default function DirectPrescriptionUploadPage() {
   <div className="mx-auto max-w-lg py-6">
   <div className="rounded-tile border border-rule bg-tile p-6 text-center">
   <CheckCircleIcon className="mx-auto mb-3 h-9 w-9 text-action" />
-  <h2 className="mb-2 font-display text-[19px] text-ink">Prescription submitted</h2>
+  <h2 className="mb-2 font-display text-[19px] text-ink">{t('bPg.prescriptionSubmitted', 'Prescription submitted')}</h2>
   <p className="mb-1 text-[14px] text-ink">
-  File: <span className="font-medium">{result.fileName}</span>
+  {t('bPg.file', 'File:')} <span className="font-medium">{result.fileName}</span>
   </p>
   <p className="mb-1 text-[14px] text-ink">
-  Status: <span className="font-medium">{result.status}</span>
+  {t('bPg.status', 'Status:')} <span className="font-medium">{result.status}</span>
   </p>
   <p className="mt-2 text-[12px] text-muted">
   {result.aiProcessingStatus === 'PROCESSING' || result.aiProcessingStatus === 'PENDING'
-  ? 'AI is extracting medications from the prescription. A pharmacist will review shortly.'
-  : 'Prescription queued for pharmacist review.'}
+  ? t('bPg.aiIsExtractingMedicationsFrom', 'AI is extracting medications from the prescription. A pharmacist will review shortly.')
+  : t('bPg.prescriptionQueuedForPharmacistReview', 'Prescription queued for pharmacist review.')}
   </p>
   <div className="mt-6 flex gap-3 justify-center">
   <button
   onClick={reset}
   className="px-6 py-2.5 bg-action text-white rounded-control font-medium text-sm hover:bg-action/90 transition-colors"
   >
-  Upload Another
+  {t('bPg.uploadAnother', 'Upload Another')}
   </button>
   </div>
   </div>
@@ -204,9 +206,9 @@ export default function DirectPrescriptionUploadPage() {
   return (
   <div className="mx-auto max-w-2xl space-y-3">
   <PageHeader
-  eyebrow="Branch - prescriptions"
-  title="Upload physical prescription"
-  lede="Scan or photograph the patient's prescription. AI extracts the medications for pharmacist review."
+  eyebrow={t('bPg.branchPrescriptions', 'Branch - prescriptions')}
+  title={t('bPg.uploadPhysicalPrescription', 'Upload physical prescription')}
+  lede={t('bPg.scanOrPhotographThePatient', 'Scan or photograph the patient\'s prescription. AI extracts the medications for pharmacist review.')}
   />
 
   <div className="space-y-3">
@@ -214,12 +216,12 @@ export default function DirectPrescriptionUploadPage() {
   {/* Patient selection */}
   <div className="bg-tile rounded-tile border border-rule p-4">
   <div className="flex items-center justify-between mb-3">
-  <h2 className="font-display text-[15px] text-ink">1. Select Patient</h2>
+  <h2 className="font-display text-[15px] text-ink">{t('bPg.n1SelectPatient', '1. Select Patient')}</h2>
   <button
   onClick={() => { setWalkInMode(v => !v); setSelectedPatient(null); setPatientSearch(''); }}
   className={`text-xs font-medium px-3 py-1.5 rounded-full border transition-colors ${walkInMode ? 'bg-action text-white border-action' : 'text-muted border-rule-strong hover:border-action hover:text-action'}`}
   >
-  {walkInMode ? 'Registered patient' : 'Walk-in patient'}
+  {walkInMode ? t('bPg.registeredPatient', 'Registered patient') : t('bPg.walkInPatient', 'Walk-in patient')}
   </button>
   </div>
 
@@ -227,20 +229,20 @@ export default function DirectPrescriptionUploadPage() {
   <div className="space-y-3">
   <input
   type="text"
-  placeholder="Patient name (e.g., John Mugisha)"
+  placeholder={t('bPg.patientNameEGJohn', 'Patient name (e.g., John Mugisha)')}
   value={walkInName}
   onChange={e => setWalkInName(e.target.value)}
   className="w-full min-h-10 px-3 py-2 rounded-control border border-rule bg-tile text-[14px] text-ink focus:outline-none focus:ring-2 focus:ring-action"
   />
   <input
   type="tel"
-  placeholder="Phone (e.g., 2567XXXXXXXX) — optional"
+  placeholder={t('bPg.phoneEG2567xxxxxxxxOptional', 'Phone (e.g., 2567XXXXXXXX) - optional')}
   value={walkInPhone}
   onChange={e => setWalkInPhone(e.target.value)}
   className="w-full min-h-10 px-3 py-2 rounded-control border border-rule bg-tile text-[14px] text-ink focus:outline-none focus:ring-2 focus:ring-action"
   />
   <p className="text-xs text-muted">
-  A guest patient record is created automatically — no registration needed.
+  {t('bPg.aGuestPatientRecordIs', 'A guest patient record is created automatically - no registration needed.')}
   </p>
   </div>
   ) : selectedPatient ? (
@@ -263,7 +265,7 @@ export default function DirectPrescriptionUploadPage() {
   {searching && <ArrowPathIcon className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted animate-spin" />}
   <input
   type="text"
-  placeholder="Search by name, phone, or MRN..."
+  placeholder={t('bPg.searchByNamePhoneOr', 'Search by name, phone, or MRN...')}
   value={patientSearch}
   onChange={e => handleSearchChange(e.target.value)}
   className="w-full pl-9 pr-4 py-2.5 rounded-control border border-rule bg-canvas text-sm text-ink focus:outline-none focus:ring-2 focus:ring-action"
@@ -284,7 +286,7 @@ export default function DirectPrescriptionUploadPage() {
   </div>
   )}
   {patientSearch.length >= 2 && searchResults.length === 0 && !searching && (
-  <p className="text-xs text-muted mt-2">No patients found. Register the patient first if needed.</p>
+  <p className="text-xs text-muted mt-2">{t('bPg.noPatientsFoundRegisterThe', 'No patients found. Register the patient first if needed.')}</p>
   )}
   </div>
   )}
@@ -292,12 +294,12 @@ export default function DirectPrescriptionUploadPage() {
 
   {/* File upload */}
   <div className="bg-tile rounded-tile border border-rule p-4">
-  <h2 className="font-semibold text-ink mb-3">2. Upload Prescription</h2>
+  <h2 className="font-semibold text-ink mb-3">{t('bPg.n2UploadPrescription', '2. Upload Prescription')}</h2>
 
   {file ? (
   <div className="flex items-start gap-4">
   {preview ? (
-  <img src={preview} alt="Prescription preview" className="w-28 h-28 object-cover rounded-control border border-rule" />
+  <img src={preview} alt={t('bPg.prescriptionPreview', 'Prescription preview')} className="w-28 h-28 object-cover rounded-control border border-rule" />
   ) : (
   <div className="w-28 h-28 bg-canvas rounded-control flex items-center justify-center">
   <DocumentTextIcon className="w-10 h-10 text-muted" />
@@ -305,12 +307,12 @@ export default function DirectPrescriptionUploadPage() {
   )}
   <div className="flex-1 min-w-0">
   <p className="font-medium text-ink truncate">{file.name}</p>
-  <p className="text-xs text-muted mt-0.5">{(file.size / 1024).toFixed(1)} KB · {file.type}</p>
+  <p className="text-xs text-muted mt-0.5">{t('bPg.vKbType', { defaultValue: '{{v}} KB · {{type}}', v: (file.size / 1024).toFixed(1), type: file.type })}</p>
   <button
   onClick={() => { setFile(null); setPreview(null); if (fileInputRef.current) fileInputRef.current.value = ''; }}
   className="mt-3 text-xs text-alert hover:text-alert flex items-center gap-1"
   >
-  <XMarkIcon className="w-4 h-4" /> Remove
+  <XMarkIcon className="w-4 h-4" /> {t('bPg.remove', 'Remove')}
   </button>
   </div>
   </div>
@@ -326,9 +328,9 @@ export default function DirectPrescriptionUploadPage() {
   <CameraIcon className="w-8 h-8 text-muted" />
   </div>
   <p className="text-sm font-medium text-muted">
-  Click to upload or drag & drop
+  {t('bPg.clickToUploadOrDrag', 'Click to upload or drag & drop')}
   </p>
-  <p className="text-xs text-muted mt-1">JPG, PNG, or PDF · Max 10MB</p>
+  <p className="text-xs text-muted mt-1">{t('bPg.jpgPngOrPdfMax', 'JPG, PNG, or PDF · Max 10MB')}</p>
   </div>
   )}
 
@@ -343,10 +345,10 @@ export default function DirectPrescriptionUploadPage() {
 
   {/* Notes */}
   <div className="bg-tile rounded-tile border border-rule p-4">
-  <h2 className="font-semibold text-ink mb-3">3. Notes <span className="text-muted font-normal text-sm">(optional)</span></h2>
+  <h2 className="font-semibold text-ink mb-3">{t('bPg.n3Notes', '3. Notes')} <span className="text-muted font-normal text-sm">{t('bPg.optional', '(optional)')}</span></h2>
   <textarea
   rows={3}
-  placeholder="E.g., patient presents with fever, doctor's name, date of prescription..."
+  placeholder={t('bPg.eGPatientPresentsWith', 'E.g., patient presents with fever, doctor\'s name, date of prescription...')}
   value={notes}
   onChange={e => setNotes(e.target.value)}
   className="w-full px-4 py-3 rounded-control border border-rule bg-canvas text-sm text-ink resize-none focus:outline-none focus:ring-2 focus:ring-action"
@@ -361,11 +363,11 @@ export default function DirectPrescriptionUploadPage() {
   >
   {uploading ? (
   <>
-  <ArrowPathIcon className="w-5 h-5 animate-spin" /> Uploading...
+  <ArrowPathIcon className="w-5 h-5 animate-spin" /> {t('bPg.uploading', 'Uploading...')}
   </>
   ) : (
   <>
-  <ArrowUpTrayIcon className="w-5 h-5" /> Submit Prescription
+  <ArrowUpTrayIcon className="w-5 h-5" /> {t('bPg.submitPrescription', 'Submit Prescription')}
   </>
   )}
   </button>

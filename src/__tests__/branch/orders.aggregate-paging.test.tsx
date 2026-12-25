@@ -7,9 +7,10 @@ import { render, screen, waitFor } from '@testing-library/react';
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string, dv?: string | Record<string, unknown>, opts?: Record<string, unknown>) => {
-      if (typeof dv !== 'string') return key;
-      return dv.replace(/\{\{(\w+)\}\}/g, (_m, k) => String(opts?.[k] ?? ''));
+    t: (key: string, opts?: string | Record<string, unknown>, extra?: Record<string, unknown>) => {
+      const { translate } = jest.requireActual('../helpers/i18nMock');
+      if (typeof opts === 'string') return translate(key, { defaultValue: opts, ...(extra ?? {}) });
+      return translate(key, opts);
     },
   }),
 }));

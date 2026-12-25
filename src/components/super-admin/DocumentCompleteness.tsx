@@ -15,10 +15,13 @@ export default function DocumentCompleteness({
   value,
   subjectType,
   subjectId,
+  showLink = true,
 }: {
   value: unknown;
   subjectType: SubjectType;
   subjectId: string;
+  /** Hide the link when the row has its own "Review documents" action. */
+  showLink?: boolean;
 }) {
   const { t } = useTranslation();
   const c = readCompleteness(value);
@@ -35,13 +38,13 @@ export default function DocumentCompleteness({
         {t('verification.completeness.chip', '{{done}}/{{total}} documents', { done: c.requiredAccepted, total: c.requiredTotal })}
       </Tag>
       <p className="max-w-[26ch] text-[12px] leading-snug text-muted">{parts.join('; ')}</p>
-      <Link
+      {showLink && <Link
         href={`/super-admin/verification/${subjectType}/${subjectId}`}
         onClick={(e) => e.stopPropagation()}
         className="inline-flex min-h-11 items-center text-[12px] font-semibold text-action underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
       >
         {t('verification.completeness.review', 'Review documents')}
-      </Link>
+      </Link>}
     </div>
   );
 }

@@ -217,6 +217,22 @@ export const fr = {
     backToDashboard: "Retour à mon tableau de bord",
     tapHere: "Touchez ici",
     steps: {
+      adminQueue: {
+        t: 'Voir ce qui attend',
+        b: 'Ouvrez le tableau de bord. Les pharmacies, hôpitaux et succursales en attente de vérification sont listés avec leur durée d\'attente et le nombre de documents reçus.',
+      },
+      adminReview: {
+        t: 'Vérifier les documents',
+        b: 'Ouvrez une demande, contrôlez chaque document puis acceptez-le ou refusez-le avec un court motif. Le demandeur voit le motif.',
+      },
+      adminHealth: {
+        t: 'Vérifier que la plateforme va bien',
+        b: 'Ouvrez le tableau de bord. Une ligne indique si la plateforme est en bonne santé, avec les services et les tâches planifiées dessous.',
+      },
+      adminSetup: {
+        t: 'Corriger ce qui n\'est pas configuré',
+        b: 'Ouvrez la vérification de configuration. Chaque point ouvert indique quoi faire et le nom du réglage à copier. Appuyez sur Revérifier ensuite. Les valeurs ne sont jamais affichées.',
+      },
       find: { t: "Saisissez le médicament", b: "Ouvrez Trouver un médicament et tapez le nom. Aucun compte n’est nécessaire pour consulter.", a: "La page Trouver un médicament avec Amoxicilline saisi dans la zone de recherche." },
       compare: { t: "Comparez les pharmacies", b: "Voyez quelles pharmacies l’ont en stock, le prix dans chacune et l’adresse.", a: "Résultats de recherche avec trois pharmacies d’exemple, leurs prix et la mention En stock." },
       reserve: { t: "Réservez-le", b: "Connectez-vous, ajoutez-le au panier et passez la commande. Vous le retirez à la pharmacie et payez en espèces.", a: "Le panier avec un médicament, le total et le bouton pour passer au paiement." },
@@ -3453,6 +3469,12 @@ export const fr = {
     lookupGo: 'Rechercher',
     auditBody: 'Voyez qui a fait quoi sur la plateforme, du plus récent au plus ancien.',
     auditOpen: 'Ouvrir le journal d\'audit',
+  },
+  adminGuide: {
+    title: 'Guide administrateur',
+    lede: 'Quatre courtes étapes pour les portails super administrateur et administrateur système. Texte seul, car ces écrans affichent de vraies données de la plateforme.',
+    open: 'Ouvrir cette page',
+    others: 'Les autres guides montrent ce que voit chaque côté :',
   },
   sysAdmin: {
     audit: {

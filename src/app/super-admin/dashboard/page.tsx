@@ -15,6 +15,7 @@ import api from '@/lib/api';
 import { useFetch } from '@/hooks/useFetch';
 import { Button, EmptyState, Kpi, Panel, PanelHeader, Skeleton, Tag } from '@/components/ui';
 import PageHeader from '@/components/shell/PageHeader';
+import HelpTourCard from '@/components/help/HelpTourCard';
 import DocumentCompleteness from '@/components/super-admin/DocumentCompleteness';
 import { readRows } from '@/lib/pendingApplications';
 import { REVIEW_TARGET_DAYS, ageInDays, oldestWaitDays, recentDecisions, type Decision } from '@/lib/superAdminHome';
@@ -182,6 +183,7 @@ export default function SuperAdminDashboardPage() {
   return (
     <div className="space-y-4">
       {header}
+      <HelpTourCard role="superAdmin" />
 
       {loading || !data ? (
         <div role="status" aria-busy="true" className="space-y-4">

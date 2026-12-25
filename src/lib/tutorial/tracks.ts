@@ -9,6 +9,9 @@ import sizes from './shotSizes.json';
  * /how-it-works?track=<track>#<step>).
  */
 export type TrackId = 'patient' | 'pharmacy' | 'hospital';
+/** The animated guides are TrackId. The admin guide is text only (no screenshots), so it is not a tab on the public page. */
+export type GuideId = TrackId | 'admin';
+export const ADMIN_STEP_IDS = ['adminQueue', 'adminReview', 'adminHealth', 'adminSetup'] as const;
 export const TRACK_IDS: TrackId[] = ['patient', 'pharmacy', 'hospital'];
 export type Lang = 'en' | 'fr' | 'rw';
 
@@ -60,9 +63,10 @@ export const TRACKS: Record<TrackId, TutorialStep[]> = Object.fromEntries(
   ]),
 ) as Record<TrackId, TutorialStep[]>;
 
-export const STEP_TRACK: Record<string, TrackId> = Object.fromEntries(
-  TRACK_IDS.flatMap((track) => TRACKS[track].map((s) => [s.id, track])),
-);
+export const STEP_TRACK: Record<string, GuideId> = Object.fromEntries([
+  ...TRACK_IDS.flatMap((track) => TRACKS[track].map((s): [string, GuideId] => [s.id, track])),
+  ...ADMIN_STEP_IDS.map((id): [string, GuideId] => [id, 'admin']),
+]);
 
 export function normaliseLang(raw?: string | null): Lang {
   const l = (raw || 'en').split('-')[0];

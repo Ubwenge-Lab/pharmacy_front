@@ -1,18 +1,19 @@
-import type { TrackId } from '@/lib/tutorial/tracks';
+import type { GuideId } from '@/lib/tutorial/tracks';
 
 /** Portals that show the Help button and the first-visit tour card. */
-export type HelpRole = 'patient' | 'pharmacy' | 'branch' | 'staff' | 'cashier' | 'hospital' | 'admin';
+export type HelpRole = 'patient' | 'pharmacy' | 'branch' | 'staff' | 'cashier' | 'hospital' | 'superAdmin' | 'systemAdmin';
 
 export interface HelpConfig {
   /** Which guide the "60 second tour" opens. */
-  track: TrackId;
+  track: GuideId;
   /** Step ids (see src/lib/tutorial/tracks.ts) shown as the role's key tasks. Titles come from howto.steps.<id>.t */
-  tasks: { id: string; track: TrackId }[];
+  tasks: { id: string; track: GuideId }[];
 }
 
-const P = (id: string): { id: string; track: TrackId } => ({ id, track: 'patient' });
-const M = (id: string): { id: string; track: TrackId } => ({ id, track: 'pharmacy' });
-const H = (id: string): { id: string; track: TrackId } => ({ id, track: 'hospital' });
+const P = (id: string): { id: string; track: GuideId } => ({ id, track: 'patient' });
+const M = (id: string): { id: string; track: GuideId } => ({ id, track: 'pharmacy' });
+const H = (id: string): { id: string; track: GuideId } => ({ id, track: 'hospital' });
+const A = (id: string): { id: string; track: GuideId } => ({ id, track: 'admin' });
 
 export const HELP: Record<HelpRole, HelpConfig> = {
   patient: { track: 'patient', tasks: [P('find'), P('reserve'), P('book'), P('join')] },
@@ -21,8 +22,8 @@ export const HELP: Record<HelpRole, HelpConfig> = {
   staff: { track: 'pharmacy', tasks: [M('order'), M('status'), M('till'), M('receipt')] },
   cashier: { track: 'pharmacy', tasks: [M('till'), M('receipt')] },
   hospital: { track: 'hospital', tasks: [H('checkin'), H('consult'), H('prescribe'), H('issued')] },
-  // Admins have no guide of their own yet: they can see what each side sees.
-  admin: { track: 'patient', tasks: [P('find'), M('order'), H('checkin')] },
+  superAdmin: { track: 'admin', tasks: [A('adminQueue'), A('adminReview')] },
+  systemAdmin: { track: 'admin', tasks: [A('adminHealth'), A('adminSetup')] },
 };
 
 export const tourHref = (role: HelpRole): string => {
@@ -31,7 +32,7 @@ export const tourHref = (role: HelpRole): string => {
   return `/how-it-works?track=${first.track}#${first.id}`;
 };
 
-export const taskHref = (t: { id: string; track: TrackId }): string => `/how-it-works?track=${t.track}#${t.id}`;
+export const taskHref = (t: { id: string; track: GuideId }): string => `/how-it-works?track=${t.track}#${t.id}`;
 
 export const TOPICS = ['find', 'reserve', 'book', 'order', 'till', 'checkin', 'prescribe', 'other'] as const;
 export type Topic = (typeof TOPICS)[number];

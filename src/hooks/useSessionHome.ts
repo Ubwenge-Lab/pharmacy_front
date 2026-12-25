@@ -3,7 +3,7 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { getUserFromToken } from '@/lib/auth';
 import { roleHome, roleTrack, type HomeUser } from '@/lib/roleHome';
-import type { TrackId } from '@/lib/tutorial/tracks';
+import type { GuideId } from '@/lib/tutorial/tracks';
 
 const noop = () => () => {};
 const server = () => '';
@@ -18,7 +18,7 @@ const client = () => {
  * signed-out answer; the browser then reads the existing session cookies once. Nothing is fetched and nothing
  * sensitive is rendered: only the role's home path and guide track.
  */
-export function useSessionHome(): { home: string; track: TrackId } | null {
+export function useSessionHome(): { home: string; track: GuideId } | null {
   const raw = useSyncExternalStore(noop, client, server);
   return useMemo(() => {
     if (!raw) return null;

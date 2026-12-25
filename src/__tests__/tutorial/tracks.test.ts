@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { TRACKS, TRACK_IDS, STEP_TRACK, shotSrc, normaliseLang, type Lang } from '@/lib/tutorial/tracks';
+import { TRACKS, TRACK_IDS, ADMIN_STEP_IDS, STEP_TRACK, shotSrc, normaliseLang, type Lang } from '@/lib/tutorial/tracks';
 import { en } from '@/lib/i18n/en';
 import { fr } from '@/lib/i18n/fr';
 import { rw } from '@/lib/i18n/rw';
@@ -55,6 +55,17 @@ describe('tutorial tracks', () => {
       }
     }
     expect(total).toBeLessThanOrEqual(900 * 1024);
+  });
+
+  test.each(LANGS)('the admin guide has four text-only steps with captions in %s and needs no screenshot', (lang) => {
+    expect(ADMIN_STEP_IDS).toHaveLength(4);
+    const dict = DICTS[lang].howto as unknown as { steps: Record<string, { t: string; b: string }> };
+    for (const id of ADMIN_STEP_IDS) {
+      expect(STEP_TRACK[id]).toBe('admin');
+      expect(dict.steps[id].t.length).toBeGreaterThan(2);
+      expect(dict.steps[id].b.length).toBeGreaterThan(20);
+    }
+    expect(Object.keys(TRACKS)).not.toContain('admin');
   });
 
   test('copy has no em dashes, never names a payment provider, and fr/rw have every key', () => {

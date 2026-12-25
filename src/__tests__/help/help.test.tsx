@@ -38,7 +38,7 @@ describe('help tasks data', () => {
     expect(tasks.length).toBeGreaterThanOrEqual(2);
     expect(tasks.length).toBeLessThanOrEqual(4);
     for (const t of tasks) expect(STEP_TRACK[t.id]).toBe(t.track);
-    expect(tourHref(role)).toMatch(/^\/how-it-works\?track=(patient|pharmacy|hospital)#\w+$/);
+    expect(tourHref(role)).toMatch(/^\/how-it-works\?track=(patient|pharmacy|hospital|admin)#\w+$/);
   });
 
   test('every topic has a label in every language, and the copy has no em dashes', () => {
@@ -120,5 +120,24 @@ describe('HelpTourCard', () => {
     localStorage.setItem(TOUR_KEY('patient'), 'done');
     render(<HelpTourCard role="staff" />);
     expect(screen.getByRole('heading', { name: /60 second tour/ })).toBeInTheDocument();
+  });
+});
+
+describe('admin help', () => {
+  test('super admin and system admin each open their own two admin steps', () => {
+    expect(HELP.superAdmin.tasks.map((t) => t.id)).toEqual(['adminQueue', 'adminReview']);
+    expect(HELP.systemAdmin.tasks.map((t) => t.id)).toEqual(['adminHealth', 'adminSetup']);
+    expect(tourHref('superAdmin')).toBe('/how-it-works?track=admin#adminQueue');
+    expect(tourHref('systemAdmin')).toBe('/how-it-works?track=admin#adminHealth');
+    expect(TOUR_KEY('superAdmin')).not.toBe(TOUR_KEY('systemAdmin'));
+  });
+
+  test('the tour card links to the admin guide and is remembered per portal', () => {
+    render(<HelpTourCard role="systemAdmin" />);
+    const start = screen.getByRole('link', { name: en.help.tourStart });
+    expect(start).toHaveAttribute('href', '/how-it-works?track=admin#adminHealth');
+    fireEvent.click(screen.getByRole('button', { name: en.help.tourDismiss }));
+    expect(localStorage.getItem(TOUR_KEY('systemAdmin'))).toBe('done');
+    expect(localStorage.getItem(TOUR_KEY('superAdmin'))).toBeNull();
   });
 });

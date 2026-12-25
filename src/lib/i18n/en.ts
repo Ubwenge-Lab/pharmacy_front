@@ -216,6 +216,22 @@ export const en = {
     backToDashboard: "Back to my dashboard",
     tapHere: "Tap here",
     steps: {
+      adminQueue: {
+        t: 'See what is waiting',
+        b: 'Open the dashboard. Pharmacies, hospitals and branches waiting for review are listed with how long they have waited and how many documents are in.',
+      },
+      adminReview: {
+        t: 'Review the documents',
+        b: 'Open an application, check each document and accept it or reject it with a short reason. The applicant sees the reason.',
+      },
+      adminHealth: {
+        t: 'Check the platform is healthy',
+        b: 'Open the dashboard. One line says whether the platform is healthy, with the services and scheduled jobs under it.',
+      },
+      adminSetup: {
+        t: 'Fix what is not set up',
+        b: 'Open the setup check. Each open item says what to do and shows the setting name to copy. Press Re-check when done. Values are never shown.',
+      },
       find: { t: "Type the medicine", b: "Open Find a medicine and type the name. You do not need an account to look.", a: "The Find a medicine page with Amoxicillin typed in the search box." },
       compare: { t: "Compare pharmacies", b: "See which pharmacies have it in stock, the price at each one and the address.", a: "Search results listing three sample pharmacies with prices and In stock labels." },
       reserve: { t: "Reserve it", b: "Sign in, add it to your cart and place the order. You collect it at the pharmacy and pay in cash.", a: "The cart with one medicine, the total and the Proceed to checkout button." },
@@ -3469,6 +3485,12 @@ export const en = {
     lookupGo: 'Look up',
     auditBody: 'See who did what across the platform, newest first.',
     auditOpen: 'Open audit logs',
+  },
+  adminGuide: {
+    title: 'Admin guide',
+    lede: 'Four short steps for the super admin and system admin portals. Text only, because these screens show real platform data.',
+    open: 'Open this page',
+    others: 'The other guides show what each side sees:',
   },
   sysAdmin: {
     audit: {

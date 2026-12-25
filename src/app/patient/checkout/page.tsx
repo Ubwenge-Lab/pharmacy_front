@@ -12,6 +12,7 @@ import { getErrorMessage } from '@/lib/errorHandler';
 import { ArrowLeftIcon, CheckCircleIcon, DocumentTextIcon, MapPinIcon } from '@heroicons/react/24/outline';
 import { PaymentMethod } from '@/types';
 import { paymentMethodLabel } from '@/lib/paymentLabel';
+import { ONLINE_PAYMENTS_ENABLED } from '@/lib/payments';
 import { formatCurrency } from '@/lib/currency';
 import { DELIVERY_FEE_ESTIMATE_RWF } from '@/lib/constants';
 import { fetchDeliveryFee } from '@/lib/deliveryQuote';
@@ -42,7 +43,7 @@ export default function CheckoutPage() {
 
   const [orderType, setOrderType] = useState<'DELIVERY' | 'PICKUP'>('PICKUP');
   const [deliveryAddress, setDeliveryAddress] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('MTN_MOMO');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(ONLINE_PAYMENTS_ENABLED ? 'MTN_MOMO' : 'CASH');
 
   const [prescriptionFile, setPrescriptionFile] = useState<File | null>(null);
   const [prescriptionId, setPrescriptionId] = useState<string | null>(null);
@@ -332,6 +333,12 @@ export default function CheckoutPage() {
             <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
               {t('checkout2.paymentMethod', 'Payment')}
             </h2>
+            {!ONLINE_PAYMENTS_ENABLED ? (
+              <div className="mt-2 rounded-control border border-action bg-wash px-2.5 py-2.5" data-testid="cash-only-note">
+                <p className="text-[14px] font-semibold text-action">{t('payLabel.cashAtPickupTitle', 'Pay with cash at pickup')}</p>
+                <p className="mt-0.5 text-[14px] text-muted">{t('payLabel.cashAtPickupNote', 'No online payment is needed. You pay the pharmacy at the counter when you collect.')}</p>
+              </div>
+            ) : (
             <div className="mt-2 space-y-1.5">
               {[
                 { value: 'MTN_MOMO', label: paymentMethodLabel('MTN_MOMO', t) },
@@ -360,6 +367,7 @@ export default function CheckoutPage() {
                 );
               })}
             </div>
+            )}
           </Panel>
         </div>
 

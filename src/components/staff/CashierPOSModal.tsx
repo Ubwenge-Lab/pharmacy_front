@@ -417,18 +417,15 @@ export default function CashierPOSModal({
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-sm font-medium text-ink">{t('cashier.paymentMethod')}</label>
+                    <label htmlFor="cashier-method" className="text-sm font-medium text-ink">{t('cashier.paymentMethod')}</label>
                     <select
+                      id="cashier-method"
                       value={method}
                       onChange={(e) => setMethod(e.target.value as PaymentMethod)}
                       className="w-full px-3 py-2.5 rounded-control border border-rule text-sm focus:outline-none focus:ring-2 bg-tile"
                       style={{ '--tw-ring-color': 'var(--color-action)' } as React.CSSProperties}
                     >
                       <option value="cash">{t('cashier.method_cash')}</option>
-                      <option value="card">{t('cashier.method_card')}</option>
-                      <option value="mtn_momo">{t('cashier.method_online')}</option>
-                      <option value="airtel_money">{t('cashier.method_other_online')}</option>
-                      <option value="insurance">{t('cashier.method_insurance')}</option>
                     </select>
                   </div>
 

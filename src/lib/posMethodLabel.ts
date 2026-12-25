@@ -5,6 +5,9 @@ export function posMethodLabel(method?: string | null): string {
     case 'CASH':
       return 'Cash';
     case 'MTN_MOMO':
+    case 'MOBILE_MONEY':
+    case 'FLUTTERWAVE':
+    case 'ONLINE':
       return 'Online payment';
     case 'AIRTEL_MONEY':
       return 'Other online payment';

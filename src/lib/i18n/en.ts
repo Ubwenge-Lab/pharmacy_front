@@ -2,6 +2,8 @@
 // src/lib/i18n/en.ts
 export const en = {
   payLabel: {
+    cashAtPickupTitle: 'Pay with cash at pickup',
+    cashAtPickupNote: 'No online payment is needed. You pay the pharmacy at the counter when you collect.',
     findMedicineCta: 'Find medicine',
     online: 'Online payment',
     cash: 'Cash at pickup',

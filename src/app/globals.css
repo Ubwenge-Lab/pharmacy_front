@@ -488,6 +488,12 @@ body {
   }
 }
 
+/* Leaflet panes and controls use z-index 400-1000. Without their own stacking context they compete with
+   the page, so a map painted on top of the Help sheet, drawers and dialogs. Every map is its own stacking
+   context at z 0: the whole map (panes, controls, legends) now sits below every overlay (z-40 and up). */
+.leaflet-container,
+.map-shell { isolation: isolate; z-index: 0; }
+
 /* Leaflet ships a blue attribution link and a blue flag glyph; the locked
    palette has no blue, so both follow the action colour (or are hidden). */
 .leaflet-container a,

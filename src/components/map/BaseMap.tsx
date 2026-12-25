@@ -279,7 +279,7 @@ export default function BaseMap({
   }
 
   return (
-    <div className={`relative rounded-tile overflow-hidden border border-rule ${className}`} style={{ height }}>
+    <div className={`map-shell relative rounded-tile overflow-hidden border border-rule ${className}`} style={{ height }}>
       {/* Leaflet container */}
       <div ref={containerRef} className="w-full h-full" />
 
@@ -317,7 +317,7 @@ export default function BaseMap({
 
       {/* Legend */}
       {ready && markers.length > 0 && (
-        <div className="absolute bottom-10 left-3 z-1000 bg-tile/95 backdrop-blur-sm rounded-control border border-rule shadow-sm px-3 py-2 space-y-1.5">
+        <div className="absolute bottom-10 left-3 z-10 bg-tile/95 backdrop-blur-sm rounded-control border border-rule shadow-sm px-3 py-2 space-y-1.5">
           {(Object.keys(MARKER_COLORS) as MapMarker['type'][]).map((type) => {
             if (!markers.some(m => m.type === type)) return null;
             return (

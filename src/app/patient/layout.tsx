@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import AppShell from '@/components/shell/AppShell';
 import { usePatientNav } from '@/components/shell/portalNav';
+import ConsentCodeListener from '@/components/patient/ConsentCodeListener';
 import PatientTopbar from '@/components/patient/PatientTopbar';
 
 export default function PatientLayout({ children }: { children: React.ReactNode }) {
@@ -28,5 +29,10 @@ export default function PatientLayout({ children }: { children: React.ReactNode 
 
   if (!user || user.role !== 'PATIENT') return null;
 
-  return <AppShell nav={nav} topbar={(openMenu) => <PatientTopbar onMenuClick={openMenu} />}>{children}</AppShell>;
+  return (
+    <>
+      <AppShell nav={nav} topbar={(openMenu) => <PatientTopbar onMenuClick={openMenu} />}>{children}</AppShell>
+      <ConsentCodeListener />
+    </>
+  );
 }

@@ -35,6 +35,11 @@ export interface FoundPatient {
   nationalId: string;
   dateOfBirth: string;
   gender: string;
+  /**
+   * false = the API returned only a masked match (first name + last initial, ***123 phone):
+   * the patient exists but is not linked to this hospital, so consent is needed to register them.
+   */
+  registered: boolean;
 }
 
 export function mapFoundPatient(raw: any): FoundPatient | null {
@@ -46,6 +51,7 @@ export function mapFoundPatient(raw: any): FoundPatient | null {
     nationalId: String(raw.nationalId ?? ''),
     dateOfBirth: raw.dateOfBirth ? String(raw.dateOfBirth).slice(0, 10) : '',
     gender: String(raw.gender ?? ''),
+    registered: raw.registered !== false,
   };
 }
 

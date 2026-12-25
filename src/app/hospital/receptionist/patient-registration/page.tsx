@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import Link from 'next/link';
 import api from '@/lib/api';
 import { notifyError, notifySuccess } from '@/lib/notify';
@@ -9,6 +10,8 @@ import type { FoundPatient } from '@/lib/hospitalPortal';
 import PageHeader from '@/components/shell/PageHeader';
 import { Panel } from '@/components/ui';
 import PatientFinder from '@/components/hospital/PatientFinder';
+import ConsentDialog from '@/components/hospital/ConsentDialog';
+import { parseConsentError, secondsUntil, type ConsentGrant } from '@/lib/patientConsent';
 import NewPatientDrawer, { type CreatedPatient } from '@/components/hospital/NewPatientDrawer';
 import { btnGhost, btnPrimary, label } from '@/components/hospital/portalKit';
 
@@ -18,16 +21,51 @@ export default function PatientRegistrationPage() {
   const [registering, setRegistering] = useState(false);
   const [mrn, setMrn] = useState<string | null>(null);
   const [newOpen, setNewOpen] = useState(false);
+  const { t } = useTranslation();
+  const [consentOpen, setConsentOpen] = useState(false);
+  // The consent token lives in this state only: never localStorage, a cookie, the URL or a log.
+  const [grant, setGrant] = useState<ConsentGrant | null>(null);
+  const [consentNote, setConsentNote] = useState('');
+
+  const unlinked = !!patient && !patient.registered;
+  const hasGrant = !!patient && grant?.patientId === patient.id;
+
+  // The approval is single-use and valid for 24 h: drop it the moment it runs out.
+  useEffect(() => {
+    if (!grant) return;
+    const ms = secondsUntil(grant.grantExpiresAt, Date.now()) * 1000;
+    const id = setTimeout(() => {
+      setGrant(null);
+      setConsentNote(t('consent.grantExpired'));
+    }, Math.min(ms, 2 ** 31 - 1));
+    return () => clearTimeout(id);
+  }, [grant, t]);
+
+  const closeConsent = useCallback(() => setConsentOpen(false), []);
+  const onGranted = useCallback((g: ConsentGrant) => { setGrant(g); setConsentNote(''); }, []);
+  const onAlreadyLinked = useCallback(() => {
+    setConsentOpen(false);
+    setPatient((p) => (p ? { ...p, registered: true } : p));
+    setConsentNote(t('consent.alreadyLinked'));
+  }, [t]);
 
   async function register() {
     if (!patient || !hospitalId) return;
     setRegistering(true);
     try {
-      const res = await api.post(`/hospitals/${hospitalId}/patients/register`, { patientId: patient.id });
+      const body = hasGrant && grant ? { patientId: patient.id, consentToken: grant.consentToken } : { patientId: patient.id };
+      const res = await api.post(`/hospitals/${hospitalId}/patients/register`, body);
+      setGrant(null);
+      setConsentNote('');
       setMrn(String(res.data?.mrn ?? res.data?.registration?.mrn ?? '') || 'registered');
       notifySuccess(`${patient.name} is registered at this hospital`);
     } catch (err) {
-      notifyError(err, 'Patient could not be registered');
+      if (parseConsentError(err).code === 'CONSENT_REQUIRED') {
+        setGrant(null);
+        setConsentNote(t('consent.required'));
+      } else {
+        notifyError(err, 'Patient could not be registered');
+      }
     } finally {
       setRegistering(false);
     }
@@ -54,7 +92,12 @@ export default function PatientRegistrationPage() {
       />
 
       <Panel className="p-4">
-        <PatientFinder selected={patient} onSelect={(p) => { setPatient(p); setMrn(null); }} onClear={() => { setPatient(null); setMrn(null); }} />
+        <PatientFinder
+          allowUnregistered
+          selected={patient}
+          onSelect={(p) => { setPatient(p); setMrn(null); setGrant(null); setConsentNote(''); }}
+          onClear={() => { setPatient(null); setMrn(null); setGrant(null); setConsentNote(''); }}
+        />
 
         {!patient && !mrn && (
           <p className="mt-3 border-t border-rule pt-3 text-[12px] text-muted">
@@ -64,21 +107,41 @@ export default function PatientRegistrationPage() {
 
         {patient && (
           <div className="mt-4 border-t border-rule pt-3">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {detail('Phone', patient.phone)}
-              {detail('National ID', patient.nationalId)}
-              {detail('Date of birth', patient.dateOfBirth)}
-              {detail('Gender', patient.gender)}
-            </div>
+            {unlinked ? (
+              <div className="space-y-2">
+                <div className="grid grid-cols-2 gap-3">
+                  {detail(t('consent.maskedPhone'), patient.phone)}
+                  {detail(t('consent.patient'), patient.name)}
+                </div>
+                <p className="text-[14px] text-muted">{t('consent.maskedNote')}</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {detail('Phone', patient.phone)}
+                {detail('National ID', patient.nationalId)}
+                {detail('Date of birth', patient.dateOfBirth)}
+                {detail('Gender', patient.gender)}
+              </div>
+            )}
+            {unlinked && !mrn && (
+              <p role="status" className="mt-3 rounded-control border border-brass/40 bg-wash px-3 py-2 text-[14px] text-ink">
+                {hasGrant ? t('consent.granted') : consentNote || t('consent.needsConsent')}
+              </p>
+            )}
+            {!unlinked && consentNote && <p role="status" className="mt-3 text-[14px] text-ink">{consentNote}</p>}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-3">
               <p className="text-[12px] text-muted">
-                {mrn ? 'Registered. Record number is shown on the patient list.' : 'Registration links this patient to the hospital. It is safe to repeat.'}
+                {mrn ? 'Registered. Record number is shown on the patient list.' : unlinked ? '' : 'Registration links this patient to the hospital. It is safe to repeat.'}
               </p>
               {mrn ? (
                 <div className="flex gap-2">
                   <Link href="/hospital/receptionist/patient-list" className={btnGhost}>Patient list</Link>
                   <Link href="/hospital/receptionist/walkin-registration" className={btnPrimary}>Register a walk-in</Link>
                 </div>
+              ) : unlinked && !hasGrant ? (
+                <button onClick={() => setConsentOpen(true)} disabled={!hospitalId} className={btnPrimary}>
+                  {t('consent.request')}
+                </button>
               ) : (
                 <button onClick={register} disabled={registering} className={btnPrimary}>
                   {registering ? 'Registering...' : 'Register at this hospital'}
@@ -88,6 +151,16 @@ export default function PatientRegistrationPage() {
           </div>
         )}
       </Panel>
+
+      {consentOpen && patient && hospitalId && (
+        <ConsentDialog
+          hospitalId={hospitalId}
+          patient={{ id: patient.id, name: patient.name, phone: patient.phone }}
+          onClose={closeConsent}
+          onGranted={onGranted}
+          onAlreadyLinked={onAlreadyLinked}
+        />
+      )}
 
       <NewPatientDrawer
         open={newOpen}

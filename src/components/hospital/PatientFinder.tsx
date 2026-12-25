@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
+import { useTranslation } from 'react-i18next';
 import api from '@/lib/api';
 import { useHospitalId } from '@/lib/hospital';
 import { notifyError } from '@/lib/notify';
@@ -16,11 +18,20 @@ export default function PatientFinder({
   selected,
   onSelect,
   onClear,
+  allowUnregistered = false,
 }: {
   selected: FoundPatient | null;
   onSelect: (patient: FoundPatient) => void;
   onClear: () => void;
+  /**
+   * A patient with no link to this hospital comes back masked (`registered: false`). Only the
+   * registration screen can act on that (it asks for consent); everywhere else the result is
+   * refused and the user is sent there.
+   */
+  allowUnregistered?: boolean;
 }) {
+  const { t } = useTranslation();
+  const [unlinked, setUnlinked] = useState(false);
   const hospitalId = useHospitalId();
   const [query, setQuery] = useState('');
   const [searching, setSearching] = useState(false);
@@ -31,11 +42,13 @@ export default function PatientFinder({
     if (!identifier || !hospitalId) return;
     setSearching(true);
     setMissed(false);
+    setUnlinked(false);
     try {
       const res = await api.post(`/hospitals/${hospitalId}/patients/search`, { identifier });
       const found = mapFoundPatient(res.data);
-      if (found) onSelect(found);
-      else setMissed(true);
+      if (!found) setMissed(true);
+      else if (!found.registered && !allowUnregistered) setUnlinked(true);
+      else onSelect(found);
     } catch (err: any) {
       if (err?.response?.status === 404) setMissed(true);
       else notifyError(err, 'Patient search failed');
@@ -50,10 +63,10 @@ export default function PatientFinder({
         <div className="min-w-0">
           <p className="truncate text-[14px] font-semibold text-ink">{selected.name}</p>
           <p className="truncate text-[12px] text-muted">
-            {[selected.phone, selected.nationalId && `ID ${selected.nationalId}`, selected.gender].filter(Boolean).join(' - ')}
+            {[selected.phone, selected.nationalId && `ID ${selected.nationalId}`, selected.gender].filter(Boolean).join(' - ') || t('consent.maskedNote')}
           </p>
         </div>
-        <button onClick={() => { onClear(); setQuery(''); setMissed(false); }} className="min-h-[44px] shrink-0 text-[12px] font-semibold text-action hover:underline sm:min-h-0">
+        <button onClick={() => { onClear(); setQuery(''); setMissed(false); setUnlinked(false); }} className="min-h-[44px] shrink-0 text-[12px] font-semibold text-action hover:underline sm:min-h-0">
           Change
         </button>
       </div>
@@ -79,6 +92,14 @@ export default function PatientFinder({
       {missed && (
         <p role="status" className="mt-2 text-[12px] text-muted">
           No patient matches that identifier. Patients create their own record in the patient app; once they have, search again.
+        </p>
+      )}
+      {unlinked && (
+        <p role="status" className="mt-2 text-[14px] text-ink">
+          {t('consent.notRegisteredHere')}{' '}
+          <Link href="/hospital/receptionist/patient-registration" className="font-semibold text-action underline underline-offset-2">
+            {t('consent.openRegistration')}
+          </Link>
         </p>
       )}
     </div>

@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Tag } from '@/components/ui';
+import { readAudioOnly, saveAudioOnly, shouldSuggestAudioOnly, type JoinChoices } from '@/lib/telemedicine';
 import { deviceStateFromError, levelFromSamples, type DeviceState } from '@/lib/mediaCheck';
 
 type Props = {
   patientName: string;
   doctorName: string;
-  onJoin: () => void;
+  onJoin: (choices: JoinChoices) => void;
+  joining?: boolean;
   onBack: () => void;
 };
 
@@ -26,7 +28,29 @@ const TONE: Record<DeviceState, 'neutral' | 'positive' | 'caution' | 'alert'> = 
  * Device check shown before the video room opens. Nothing is requested until the person presses
  * the test button; the preview stops as soon as they join or leave, so the room gets the devices.
  */
-export default function PreJoinCheck({ patientName, doctorName, onJoin, onBack }: Props) {
+function Switch({ checked, onChange, label, hint }: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) {
+  return (
+    <li>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-action"
+      >
+        <span className="min-w-0">
+          <span className="block text-[14px] text-ink">{label}</span>
+          {hint && <span className="block text-[12px] text-muted">{hint}</span>}
+        </span>
+        <span aria-hidden className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors motion-reduce:transition-none ${checked ? 'border-action bg-action' : 'border-rule-strong bg-canvas'}`}>
+          <span className={`absolute top-0.5 h-4 w-4 rounded-full transition-[left] motion-reduce:transition-none ${checked ? 'left-[22px] bg-white' : 'left-0.5 bg-muted'}`} />
+        </span>
+      </button>
+    </li>
+  );
+}
+
+export default function PreJoinCheck({ patientName, doctorName, onJoin, joining, onBack }: Props) {
   const { t } = useTranslation();
   const [state, setState] = useState<DeviceState>('idle');
   const [level, setLevel] = useState(0);
@@ -35,6 +59,18 @@ export default function PreJoinCheck({ patientName, doctorName, onJoin, onBack }
   const rafRef = useRef(0);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const [online, setOnline] = useState(true);
+  const [micOn, setMicOn] = useState(true);
+  const [camOn, setCamOn] = useState(true);
+  const [audioOnly, setAudioOnly] = useState(false);
+  const [slow, setSlow] = useState(false);
+
+  // Slow network or data saver: suggest audio only (never forced). The session choice wins if there is one.
+  useEffect(() => {
+    const suggest = shouldSuggestAudioOnly();
+    setSlow(suggest);
+    const saved = readAudioOnly();
+    setAudioOnly(saved ?? suggest);
+  }, []);
 
   const stop = useCallback(() => {
     cancelAnimationFrame(rafRef.current);
@@ -87,7 +123,8 @@ export default function PreJoinCheck({ patientName, doctorName, onJoin, onBack }
 
   const join = () => {
     stop();
-    onJoin();
+    saveAudioOnly(audioOnly);
+    onJoin({ audioMuted: !micOn, videoMuted: !camOn || audioOnly, audioOnly });
   };
 
   const back = () => {
@@ -144,11 +181,21 @@ export default function PreJoinCheck({ patientName, doctorName, onJoin, onBack }
           )}
           {!supported && <p className="text-[14px] text-muted">{t('room.unsupported')}</p>}
 
+          <ul className="divide-y divide-rule rounded-control border border-rule" aria-label={t('room.startWith')}>
+            <Switch checked={micOn} onChange={setMicOn} label={t('room.micOn')} />
+            <Switch checked={camOn && !audioOnly} onChange={(v) => { setCamOn(v); if (v) setAudioOnly(false); }} label={t('room.camOn')} />
+            <Switch checked={audioOnly} onChange={setAudioOnly} label={t('room.audioOnly')} hint={slow ? t('room.audioOnlySuggested') : t('room.audioOnlyHint')} />
+          </ul>
+          <p className="flex items-start gap-2 text-[14px] text-muted">
+            <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brass" />
+            {t('room.notRecorded')}
+          </p>
+
           <div className="mt-auto flex flex-col gap-2">
             <Button variant="secondary" onClick={test} loading={state === 'checking'} disabled={!supported}>
               {state === 'ready' ? t('room.testAgain') : t('room.test')}
             </Button>
-            <Button onClick={join} disabled={!online}>{t('room.join')}</Button>
+            <Button onClick={join} disabled={!online} loading={joining}>{t('room.join')}</Button>
             <Button variant="quiet" onClick={back}>{t('room.back')}</Button>
           </div>
         </div>

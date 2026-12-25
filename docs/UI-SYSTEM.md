@@ -49,3 +49,12 @@ CSS building blocks live in `src/app/motion.css`: `.ev-card`, `.ev-fill`, `.ev-r
 
 Do: use tokens (`bg-tile`, `text-muted`, `border-rule`), `Button` / `Panel` / `Tag`, a skeleton for lists, an empty state with an action, a visible focus ring, a sticky action bar on long forms, `text-alert` for error text.
 Don't: write brand hex in JSX, add blue / indigo / purple / pink, use brass for text, use `text-accent` for small text on light backgrounds, animate layout (width / height / top), add a spinner where the shape is known, name a payment provider (cash only).
+
+## 6. Video visit (telemedicine room)
+
+- One shared room component (`components/consultation/ConsultationRoom`) serves `/hospital/consultation/[id]` (doctor, with the consultation file) and `/patient/consultation/[id]` (patient, no clinical side panel).
+- Flow: load room, device check (mic/camera/audio-only switches, slow-network suggestion), fresh room + token on every join, IFrame API from `meet.jit.si` or `8x8.vc/<appId>`.
+- Window: a countdown (local time, UTC in the tooltip and in small text) that opens the room by itself; closed, signed-out and offline states are plain cards with one next step.
+- Lobby: the doctor's client turns on the waiting room and answers knocks from an in-app Admit / Deny bar; the patient sees "Waiting for your doctor to let you in". If the service refuses, the doctor gets a calm note and the call carries on.
+- No record, livestream, invite or security buttons; a brass-dot notice says the call is not recorded. Leave call (confirmed) is separate from Complete consultation.
+- Audio only is a switch before and during the call; the choice is kept for the session only.

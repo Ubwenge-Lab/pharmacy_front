@@ -25,6 +25,8 @@ interface Props {
   compact?: boolean;
   /** Id of the heading, for aria-labelledby on the surrounding section. */
   headingId?: string;
+  /** Guide to show when the link names none (the signed-in person's own role). ?track= and #step still win. */
+  defaultTrack?: TrackId;
 }
 
 const TRACK_STATUS: Record<TrackId, 'beta' | 'dev'> = {
@@ -63,7 +65,7 @@ function Shot({
   );
 }
 
-export default function HowItWorks({ headingLevel = 'h2', compact = false, headingId }: Props) {
+export default function HowItWorks({ headingLevel = 'h2', compact = false, headingId, defaultTrack }: Props) {
   const { t, i18n } = useTranslation();
   const lang = normaliseLang(i18n.language);
   const uid = useId();
@@ -88,8 +90,10 @@ export default function HowItWorks({ headingLevel = 'h2', compact = false, headi
     if (next) {
       setTrack(next);
       if (fromHash) pendingHash.current = hash;
+    } else if (defaultTrack) {
+      setTrack(defaultTrack);
     }
-  }, []);
+  }, [defaultTrack]);
 
   // After a deep link switches the track, scroll to the step once it is in the DOM.
   useEffect(() => {

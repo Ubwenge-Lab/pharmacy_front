@@ -23,7 +23,9 @@ export default function LanguageSwitcher({ touch = false }: { touch?: boolean })
   // Load saved language and set mounted on client
   useEffect(() => {
     setMounted(true);
-    const savedLang = localStorage.getItem('language');
+    // The detector already chose from 'i18nextLng' (set by every switcher in the app). Only fall back to the
+    // older 'language' key when that one is missing, so a stale value cannot override the user's latest choice.
+    const savedLang = localStorage.getItem('i18nextLng') ? null : localStorage.getItem('language');
     if (savedLang && ['en', 'fr', 'rw'].includes(savedLang)) {
       i18n.changeLanguage(savedLang);
     }

@@ -99,4 +99,6 @@
 
 .hw-page { padding-block: clamp(36px, 6vw, 72px) clamp(40px, 6vw, 80px); }
 .hw-back { margin-top: 28px; }
+.hw-back--top { margin: 16px 0 0; }
+.hw-back--top .lv-link { display: inline-flex; align-items: center; min-height: 44px; }
 .lv-tutorial { background: linear-gradient(var(--color-canvas), var(--color-tile)); }

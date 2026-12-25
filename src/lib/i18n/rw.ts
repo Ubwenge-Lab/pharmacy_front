@@ -3355,6 +3355,17 @@ export const rw = {
   time: {
     kigali: "isaha ya Kigali",
   },
+  adminShell: {
+    overview: 'Incamake',
+    platform: 'Urubuga',
+    account: 'Konti',
+    dashboard: 'Ikibaho',
+    superPortal: 'Urubuga rwa Super Admin',
+    systemPortal: 'Urubuga rwa System Admin',
+    roleSuper: 'Super Admin',
+    roleSystem: 'System Admin',
+    viewAll: 'Reba byose',
+  },
   sysAdmin: {
     audit: {
       title: "Amateka y’ibikorwa",

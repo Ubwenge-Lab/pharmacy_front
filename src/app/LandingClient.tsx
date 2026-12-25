@@ -2,90 +2,88 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+import { useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/context/AuthContext';
 import { removeAuthTokens, clearUserCache } from '@/lib/auth';
 import { isPatientEnabled, checkAndSetDevMode } from '@/lib/features';
+import { prefersReducedMotion } from '@/hooks/useReveal';
+import { useScrollReveal } from '@/hooks/useScrollReveal';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { BrandMark } from '@/components/brand/BrandMark';
+import FindDemo from '@/components/landing/FindDemo';
+import CountUp from '@/components/landing/CountUp';
+import SmoothScroll from '@/components/landing/SmoothScroll';
 import { SUPPORT_EMAIL, BETA_REQUEST_URL } from '@/lib/constants';
+import { SEARCH_RADIUS_KM } from '@/lib/publicFind';
 
 /**
  * Public landing page.
  *
- * Same language as the auth screens: warm canvas, Fraunces for the headline,
- * hairlines instead of cards-on-cards, and the prescription record doing the
- * explaining. No stock photography, no invented customer counts or quotes.
- *
- * The record in the hero and the three views is illustrative copy, not live
- * data — the same card that appears on the sign-in panel, labelled as
- * illustrative in the preview window. One prescription (RX-4082) runs through
- * all three views so the "one record" claim is shown, not just stated.
+ * Warm canvas, Fraunces headlines, one dark forest chapter, honest status chips. No stock photography, no invented
+ * counts, quotes or partners. Motion is CSS first (scroll timelines with an IntersectionObserver fallback), the
+ * pointer effects run on fine pointers only, and Lenis smooth scroll is lazy-loaded for desktop only.
+ * Every string comes from the i18n dictionaries (landing.*).
  */
 
-type ViewKey = 'patients' | 'pharmacy' | 'hospital';
+const FAQ_KEYS = ['1', '2', '3', '4', '5'] as const;
+const STEP_KEYS = ['1', '2', '3'] as const;
 
-interface RowItem {
-  title: string;
-  sub: string;
-  tag: string;
-  tone: 'ok' | 'plain' | 'warn';
-  detail: string;
+type StatusKind = 'beta' | 'dev' | 'planned';
+
+function Chip({ kind, label }: { kind: StatusKind; label: string }) {
+  return (
+    <span className={`lv-chip is-${kind}`}>
+      <i aria-hidden="true" />
+      {label}
+    </span>
+  );
 }
 
-const VIEW_ORDER: ViewKey[] = ['patients', 'pharmacy', 'hospital'];
-
-const VIEW_META: Record<ViewKey, { title: string; scope: string }> = {
-  patients: { title: 'E-Vuze — Patient portal', scope: 'Personal record' },
-  pharmacy: { title: 'E-Vuze — Pharmacy workbench', scope: 'Sample Dispensary' },
-  hospital: { title: 'E-Vuze — Hospital portal', scope: 'Sample Hospital · Cardiology' },
-};
-
-const VIEW_LABEL: Record<ViewKey, { name: string; role: string; line: string }> = {
-  patients: { name: 'Patients', role: 'Personal', line: 'Know what is ready before leaving home.' },
-  pharmacy: { name: 'Pharmacy', role: 'Dispensary', line: 'Verify, dispense and move the shelf count.' },
-  hospital: { name: 'Hospital', role: 'Ward & clinic', line: 'Prescribe, then see it come back dispensed.' },
-};
-
-const PANEL: Record<ViewKey, { heading: string; meta: string; link: string; href: string; foot: string }> = {
-  patients: { heading: 'My prescriptions', meta: '3 recent · 2 active', link: 'Create a patient account', href: '/signup', foot: 'Free account' },
-  pharmacy: { heading: 'Dispensary queue', meta: 'Today · 3 shown', link: 'Register a pharmacy', href: '/signup?type=pharmacy', foot: 'Sample Pharmacy' },
-  hospital: { heading: 'Hand-offs from the ward', meta: 'Today · 3 shown', link: 'Register a hospital', href: '/signup?type=hospital', foot: 'Sample Hospital · Cardiology' },
-};
-
-const ROWS: Record<ViewKey, RowItem[]> = {
-  patients: [
-    { title: 'Amoxicillin 500mg', sub: 'RX-4082 · Sample Pharmacy', tag: 'Ready', tone: 'ok', detail: 'RX-4082 · Amoxicillin 500mg · 21 capsules · Ready at Sample Pharmacy · cash on collection' },
-    { title: 'Metformin 500mg', sub: 'RX-4077 · Sample Clinic', tag: 'Verified', tone: 'plain', detail: 'RX-4077 · Metformin 500mg · 30 tablets · Verified at Sample Clinic · pack being prepared' },
-    { title: 'Salbutamol inhaler', sub: 'RX-4061 · Second Sample Pharmacy', tag: 'Needs stock', tone: 'warn', detail: 'RX-4061 · Salbutamol inhaler · out of stock at Second Sample Pharmacy · 6 units at Sample Pharmacy' },
-  ],
-  pharmacy: [
-    { title: 'RX-4082 · Patient A', sub: 'Amoxicillin 500mg · 21 caps · Lot AM-209', tag: 'Ready', tone: 'ok', detail: 'RX-4082 · Patient A · Amoxicillin 500mg · 21 capsules · lot AM-209' },
-    { title: 'RX-4081 · Patient B', sub: 'Losartan 50mg · 30 tabs', tag: 'Verifying', tone: 'plain', detail: 'RX-4081 · Patient B · Losartan 50mg · 30 tablets · checking dose' },
-    { title: 'RX-4079 · Patient C', sub: 'Insulin Glargine · 2 pens · cold chain', tag: 'Low stock', tone: 'warn', detail: 'RX-4079 · Patient C · Insulin Glargine · 2 pens · cold chain · low stock' },
-  ],
-  hospital: [
-    { title: 'RX-4082 · Dr. A', sub: 'Sent to Sample Pharmacy', tag: 'Dispensed', tone: 'ok', detail: 'RX-4082 · Dr. A · Cardiology · sent to Sample Pharmacy · dispensed' },
-    { title: 'RX-4077 · Dr. B', sub: 'Internal Medicine · insurance co-pay', tag: 'Verified', tone: 'plain', detail: 'RX-4077 · Dr. B · Internal Medicine · verified · insurance co-pay recorded' },
-    { title: 'RX-4073 · Dr. C', sub: 'Paediatrics · awaiting guardian pickup', tag: 'Prescribed', tone: 'plain', detail: 'RX-4073 · Dr. C · Paediatrics · prescribed · awaiting guardian pickup' },
-  ],
-};
-
-const INITIAL_DETAIL: Record<ViewKey, string> = {
-  patients: ROWS.patients[0].detail,
-  pharmacy: ROWS.pharmacy[0].detail,
-  hospital: ROWS.hospital[0].detail,
-};
+/** Tilt toward the pointer on `.lv-tilt` cards: fine pointers only, rAF-throttled, passive. */
+function usePointerTilt() {
+  useEffect(() => {
+    const fine = window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
+    if (!fine || prefersReducedMotion()) return;
+    let frame = 0;
+    let last: HTMLElement | null = null;
+    const reset = (el: HTMLElement | null) => {
+      el?.style.removeProperty('--rx');
+      el?.style.removeProperty('--ry');
+    };
+    const onMove = (e: PointerEvent) => {
+      if (frame) return;
+      const { clientX, clientY, target } = e;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const card = target instanceof Element ? target.closest<HTMLElement>('.lv-tilt') : null;
+        if (last && last !== card) reset(last);
+        last = card;
+        if (!card) return;
+        const r = card.getBoundingClientRect();
+        const px = (clientX - r.left) / r.width - 0.5;
+        const py = (clientY - r.top) / r.height - 0.5;
+        card.style.setProperty('--ry', `${(px * 5).toFixed(2)}deg`);
+        card.style.setProperty('--rx', `${(-py * 5).toFixed(2)}deg`);
+      });
+    };
+    document.addEventListener('pointermove', onMove, { passive: true });
+    return () => {
+      document.removeEventListener('pointermove', onMove);
+      if (frame) cancelAnimationFrame(frame);
+      reset(last);
+    };
+  }, []);
+}
 
 export default function Home() {
   const router = useRouter();
   const { user, loading } = useAuth();
-  const [view, setView] = useState<ViewKey>('patients');
-  const [row, setRow] = useState<Record<ViewKey, number>>({ patients: 0, pharmacy: 0, hospital: 0 });
-  const [detail, setDetail] = useState<Record<ViewKey, string>>(INITIAL_DETAIL);
+  const { t, i18n } = useTranslation();
+  const rootRef = useScrollReveal<HTMLDivElement>();
+  usePointerTilt();
 
   useEffect(() => {
     if (loading || !user) return;
@@ -126,395 +124,325 @@ export default function Home() {
     checkAndSetDevMode();
   }, []);
 
+  // Keep the document language in step with the language switcher (screen readers, hyphenation, translation prompts).
+  useEffect(() => {
+    const lang = (i18n.language || 'en').split('-')[0];
+    if (['en', 'fr', 'rw'].includes(lang)) document.documentElement.lang = lang;
+  }, [i18n.language]);
+
   const patientEnabled = isPatientEnabled();
 
-  function onRailKey(e: KeyboardEvent<HTMLButtonElement>, v: ViewKey) {
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-    e.preventDefault();
-    const i = VIEW_ORDER.indexOf(v);
-    const n = VIEW_ORDER[(i + (e.key === 'ArrowDown' ? 1 : VIEW_ORDER.length - 1)) % VIEW_ORDER.length];
-    setView(n);
-    document.getElementById(`lp-tab-${n}`)?.focus();
-  }
+  const statusItems: { key: string; label: string; kind: StatusKind }[] = [
+    { key: 'patient', label: t('landing.stPatient'), kind: 'beta' },
+    { key: 'pharmacy', label: t('landing.stPharmacy'), kind: 'dev' },
+    { key: 'hospital', label: t('landing.stHospital'), kind: 'dev' },
+    { key: 'sharing', label: t('landing.stSharing'), kind: 'dev' },
+    { key: 'admin', label: t('landing.stAdmin'), kind: 'planned' },
+    { key: 'ai', label: t('landing.stAi'), kind: 'planned' },
+  ];
+  const kindLabel = (k: StatusKind) => (k === 'beta' ? t('landing.statusBeta') : k === 'dev' ? t('landing.statusDev') : t('landing.statusPlanned'));
 
   return (
-    <div className="lp">
-      <header className="lp-top">
-        <div className="lp-wrap lp-nav">
-          <Link className="lp-brand" href="/">
-            <BrandMark plate className="lp-mark" />
+    <div className="lv" ref={rootRef}>
+      <a className="lv-skip" href="#main">
+        {t('landing.skip')}
+      </a>
+      <SmoothScroll />
+
+      <header className="lv-top">
+        <div className="lv-wrap lv-nav">
+          <Link className="lv-brand" href="/">
+            <BrandMark plate className="lv-mark" />
             <b>E-Vuze</b>
-            <span>Healthcare platform</span>
+            <span>{t('landing.brandTagline')}</span>
           </Link>
-
-          <nav className="lp-links" aria-label="Primary">
-            <a href="#views">The record</a>
-            <a href="#flow">How it works</a>
-            <a href="#trust">Trust</a>
+          <nav className="lv-links" aria-label={t('landing.navLabel')}>
+            <a href="#how">{t('landing.navHow')}</a>
+            <a href="#who">{t('landing.navWho')}</a>
+            <a href="#trust">{t('landing.navTrust')}</a>
+            <a href="#faq">{t('landing.navFaq')}</a>
           </nav>
-
-          <div className="lp-actions">
-            <span className="lp-lang">
-              <LanguageSwitcher />
+          <div className="lv-actions">
+            <span className="lv-lang">
+              <LanguageSwitcher touch />
             </span>
-            <Link className="lp-btn is-plain" href="/login">
-              Sign in
+            <Link className="ev-btn ev-btn--ghost lv-signin" href="/login">
+              {t('landing.login')}
             </Link>
-            <Link className="lp-btn is-solid" href="/signup">
-              Create account
+            <Link className="ev-btn ev-btn--primary lv-signup" href="/signup" data-magnet>
+              {t('landing.signUp')}
             </Link>
           </div>
         </div>
       </header>
 
-      <main>
-        {/* 1 · Hero: inset deep panel */}
-        <section className="lp-hero-sec lp-deep">
-          <div className="lp-wrap">
-            <div className="lp-hero-panel">
-              <div className="lp-hero">
-                <div>
-                  <p className="lp-kicker">
-                    <i aria-hidden="true" />
-                    Kigali · Rwanda
-                  </p>
-                  <h1 className="lp-h1">
-                    Every prescription, <em>in the right hands.</em>
-                  </h1>
-                  <p className="lp-lede">
-                    Pharmacies, hospitals and patients share one record — stock, orders, ward and billing in the same place, so a
-                    script never waits in the wrong queue.
-                  </p>
-                  <div className="lp-cta">
-                    <Link className="lp-btn is-light is-big" href="/find" data-testid="cta-find-medicine">
-                      Find medicine near you
-                    </Link>
-                    <Link className="lp-btn is-line-dark is-big" href="/signup">
-                      Create an account
-                    </Link>
-                    <Link className="lp-btn is-line-dark is-big" href="/login">
-                      Sign in
-                    </Link>
-                  </div>
-                  <p className="lp-beta" data-testid="no-account-line">
-                    No account needed to look.
-                  </p>
-                  <p className="lp-beta">
-                    <a className="lp-link" href={BETA_REQUEST_URL} data-testid="cta-android-beta">
-                      Get the Android beta
-                    </a>{' '}
-                    · private beta by invitation, request access by email.
-                  </p>
-                  <p className="lp-note">
-                    <b>Staff accounts are verified</b> before they can prescribe, dispense or bill.
-                  </p>
-                </div>
-
-                <div className="lp-record" aria-hidden>
-                  <div className="lp-record-head">
-                    <span>One shared record</span>
-                    <span className="lp-chip">Ready for pickup</span>
-                  </div>
-                  <div className="lp-rec-body">
-                    <p className="lp-rec-patient">Patient A · Sample Hospital</p>
-                    <p className="lp-rec-drug">
-                      Amoxicillin 500mg<span className="lp-nw">&nbsp;· 21 capsules</span>
-                    </p>
-                    <p className="lp-rec-meta">RX-4082 · Sample Pharmacy</p>
-                    <div className="lp-steps">
-                      <div className="lp-step is-done">
-                        <span>Prescribed</span>
-                      </div>
-                      <div className="lp-step is-done">
-                        <span>Verified</span>
-                      </div>
-                      <div className="lp-step is-active">
-                        <span>Dispensed</span>
-                      </div>
-                    </div>
-                    <div className="lp-rec-foot">
-                      <span>Prescribed 14:06 · Dr. A</span>
-                      <b>Today</b>
-                    </div>
-                  </div>
-                  <div className="lp-rec-stock">
-                    <div className="lp-rec-stock-top">
-                      <span>Nearby stock</span>
-                      <span>Dispensary count</span>
-                    </div>
-                    <div className="lp-stock-rows">
-                      <div className="lp-stock-row">
-                        <b>Sample Pharmacy</b>
-                        <span className="ok lp-num">21 packs</span>
-                      </div>
-                      <div className="lp-stock-row">
-                        <b>Sample Clinic</b>
-                        <span className="low lp-num">4 packs</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+      <main id="main">
+        {/* 1 · Hero */}
+        <section className="lv-hero" aria-labelledby="lv-h1">
+          <svg className="lv-hero-art" viewBox="0 0 96 96" aria-hidden="true" focusable="false">
+            <path d="M20 76C20 40 44 20 76 20C76 52 56 76 20 76Z" />
+            <path d="M20 76C34 58 50 42 70 26" />
+          </svg>
+          <div className="lv-wrap lv-hero-grid">
+            <div className="lv-hero-copy">
+              <p className="ev-eyebrow lv-in" style={{ ['--d' as string]: 0 }}>
+                {t('landing.eyebrow')}
+              </p>
+              <h1 id="lv-h1" className="lv-h1 lv-in" style={{ ['--d' as string]: 1 }}>
+                {t('landing.heroTitlePre')} <em>{t('landing.heroTitleEm')}</em>
+              </h1>
+              <p className="lv-lede lv-in" style={{ ['--d' as string]: 2 }}>
+                {t('landing.heroLede')}
+              </p>
+              <div className="lv-cta lv-in" style={{ ['--d' as string]: 3 }}>
+                <Link className="ev-btn ev-btn--primary ev-btn--lg" href="/find" data-testid="cta-find-medicine" data-magnet>
+                  {t('landing.ctaFind')}
+                </Link>
+                <Link className="ev-btn ev-btn--ghost ev-btn--lg" href="/signup" data-magnet>
+                  {t('landing.ctaCreate')}
+                </Link>
               </div>
-
-              <div className="lp-gov">
-                <p>Kigali &amp; nationwide · Working towards Rwanda MOH and Rwanda FDA alignment · Hospital, pharmacy &amp; patient portals</p>
-                <span>One facility · One scope</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 2 · One record, three views: view rail + screen */}
-        <section className="lp-wrap lp-section" id="views">
-          <div className="lp-views-head">
-            <div>
-              <span className="lp-eyebrow">Interactive portal preview</span>
-              <h2 className="lp-h2">
-                One record, <em>three views.</em>
-              </h2>
-            </div>
-            <p>
-              Same prescription, RX-4082. Switch roles to see what the patient, the pharmacy and the hospital each see — and what
-              each one did to it.
-            </p>
-          </div>
-
-          <div className="lp-views-grid">
-            <div className="lp-rail" role="tablist" aria-label="Which view" aria-orientation="vertical">
-              {VIEW_ORDER.map((v) => (
-                <button
-                  key={v}
-                  id={`lp-tab-${v}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={view === v}
-                  aria-controls={`lp-panel-${v}`}
-                  tabIndex={view === v ? 0 : -1}
-                  onClick={() => setView(v)}
-                  onKeyDown={(e) => onRailKey(e, v)}
-                >
-                  <span className="lp-r-role">
-                    <b>{VIEW_LABEL[v].name}</b>
-                    <span>{VIEW_LABEL[v].role}</span>
-                  </span>
-                  <span className="lp-r-line">{VIEW_LABEL[v].line}</span>
-                </button>
-              ))}
-              <p className="lp-rail-cap">One login per role. One record underneath.</p>
-            </div>
-
-            <div className="lp-window">
-              <div className="lp-win-bar">
-                <div className="lp-wb-left">
-                  <i aria-hidden="true" />
-                  <b>{VIEW_META[view].title}</b>
-                </div>
-                <div className="lp-wb-right">
-                  <span>{VIEW_META[view].scope}</span>
-                  <span className="illus" aria-hidden="true">
-                    Illustrative screens · figures not live
-                  </span>
-                </div>
-              </div>
-
-              {VIEW_ORDER.map((v) => (
-                <div
-                  key={v}
-                  className={`lp-panel${view === v ? ' is-on' : ''}`}
-                  id={`lp-panel-${v}`}
-                  role="tabpanel"
-                  aria-labelledby={`lp-tab-${v}`}
-                >
-                  <div className="lp-p-head">
-                    <h3>{PANEL[v].heading}</h3>
-                    <span>{PANEL[v].meta}</span>
-                  </div>
-                  <div className="lp-rows">
-                    {ROWS[v].map((r, i) => (
-                      <button
-                        key={r.title}
-                        type="button"
-                        className="lp-row-btn"
-                        aria-pressed={row[v] === i}
-                        onClick={() => {
-                          setRow((prev) => ({ ...prev, [v]: i }));
-                          setDetail((prev) => ({ ...prev, [v]: r.detail }));
-                        }}
-                      >
-                        <div>
-                          <span className="t">{r.title}</span>
-                          <span className="s">{r.sub}</span>
-                        </div>
-                        <span className={`lp-tag ${r.tone}`}>{r.tag}</span>
-                      </button>
-                    ))}
-                  </div>
-                  <div className="lp-detail">
-                    <span className="dot" aria-hidden="true" />
-                    <p>{detail[v]}</p>
-                  </div>
-                  <div className="lp-p-foot">
-                    {v === 'patients' && !patientEnabled ? (
-                      <span className="meta">Patient accounts are coming soon</span>
-                    ) : (
-                      <Link className="lp-link" href={PANEL[v].href}>
-                        {PANEL[v].link} <span className="arw">→</span>
-                      </Link>
-                    )}
-                    <span className="meta">{PANEL[v].foot}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* 3 · Flow on a wash panel */}
-        <div className="lp-wrap lp-flow-wrap" id="flow">
-          <section className="lp-flow-panel">
-            <div className="lp-flow-head">
-              <h2 className="lp-h2">
-                How a script <em>moves.</em>
-              </h2>
-              <p>Four steps, one record. Every hand-off leaves a name and a time.</p>
-            </div>
-            <div className="lp-flow">
-              <div>
-                <span className="dot" aria-hidden="true" />
-                <b>Prescribed</b>
-                <p>A clinician writes it during the consultation, not on a slip.</p>
-              </div>
-              <div>
-                <span className="dot" aria-hidden="true" />
-                <b>Verified</b>
-                <p>The pharmacy checks dose and stock before anything is dispensed.</p>
-              </div>
-              <div>
-                <span className="dot" aria-hidden="true" />
-                <b>Dispensed</b>
-                <p>Stock moves, the sale is recorded, the patient gets a receipt.</p>
-              </div>
-              <div>
-                <span className="dot" aria-hidden="true" />
-                <b>Recorded</b>
-                <p>The encounter closes back into the patient&apos;s history.</p>
-              </div>
-            </div>
-          </section>
-        </div>
-
-        {/* 4 · Trust */}
-        <section className="lp-wrap lp-trust" id="trust">
-          <div className="lp-trust-grid">
-            <div>
-              <h2 className="lp-h2">
-                Built for how Rwandan care <em>actually runs.</em>
-              </h2>
-              <p>
-                One facility, one login, one scope. A pharmacist never reads a ward note; a receptionist never sees the
-                dispensary ledger.
+              <p className="lv-fine lv-in" style={{ ['--d' as string]: 4 }} data-testid="no-account-line">
+                {t('landing.noAccount')}
+              </p>
+              <p className="lv-fine lv-in" style={{ ['--d' as string]: 4 }}>
+                {t('landing.haveAccount')}{' '}
+                <Link className="lv-link" href="/login">
+                  {t('landing.login')}
+                </Link>
+                <span aria-hidden="true"> · </span>
+                <a className="lv-link" href={BETA_REQUEST_URL} data-testid="cta-android-beta">
+                  {t('landing.betaLink')}
+                </a>
+              </p>
+              <p className="lv-fine lv-in" style={{ ['--d' as string]: 5 }}>
+                {t('landing.betaLine')}
               </p>
             </div>
-            <div className="lp-tiles">
-              <div className="lp-tile">
-                <span className="ico" aria-hidden="true">
-                  <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
-                    <path d="M7.5 2v11M2 7.5h11" />
-                  </svg>
-                </span>
-                <b>Working towards Rwanda MOH and Rwanda FDA alignment</b>
-                <span>Facility registration details are kept with each account</span>
+            <div className="lv-hero-demo lv-in" style={{ ['--d' as string]: 2 }}>
+              <FindDemo />
+            </div>
+          </div>
+          <div className="lv-wrap">
+            <dl className="lv-facts">
+              <div>
+                <dt>{t('landing.factLanguages')}</dt>
+                <dd>
+                  <CountUp to={3} />
+                </dd>
               </div>
-              <div className="lp-tile">
-                <span className="ico" aria-hidden="true">
-                  <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" strokeWidth="1.6">
-                    <circle cx="7.5" cy="7.5" r="5.2" />
-                    <circle cx="7.5" cy="7.5" r="1.6" fill="currentColor" stroke="none" />
-                  </svg>
-                </span>
-                <b>Role-scoped access</b>
-                <span>Staff see their facility, not the network</span>
+              <div>
+                <dt>{t('landing.factPortals')}</dt>
+                <dd>
+                  <CountUp to={3} />
+                </dd>
               </div>
-              <div className="lp-tile">
-                <span className="ico" aria-hidden="true">
-                  <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M2.8 7.8l3 3 6.4-7" />
-                  </svg>
-                </span>
-                <b>Email-verified accounts</b>
-                <span>No account acts before the inbox is confirmed</span>
+              <div>
+                <dt>{t('landing.factRadius')}</dt>
+                <dd>
+                  <CountUp to={SEARCH_RADIUS_KM} />
+                </dd>
               </div>
-              <div className="lp-tile">
-                <span className="ico" aria-hidden="true">
-                  <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
-                    <circle cx="7.5" cy="8" r="5" />
-                    <path d="M7.5 5.4V8l1.8 1.2M5.8 1.6h3.4" />
-                  </svg>
-                </span>
-                <b>Every hand-off stamped</b>
-                <span>Who prescribed, verified and dispensed</span>
-              </div>
+            </dl>
+          </div>
+        </section>
+
+        {/* 2 · How it works */}
+        <section className="lv-section" id="how" aria-labelledby="lv-how">
+          <div className="lv-wrap">
+            <header className="lv-head lv-r">
+              <p className="ev-eyebrow">{t('landing.howEyebrow')}</p>
+              <h2 id="lv-how" className="lv-h2">
+                {t('landing.howTitle')}
+              </h2>
+              <p className="lv-sub">{t('landing.howLede')}</p>
+            </header>
+            <ol className="lv-steps">
+              <span className="lv-steps-line" aria-hidden="true" />
+              {STEP_KEYS.map((n) => (
+                <li key={n} className="lv-step lv-r">
+                  <span className="lv-step-n" aria-hidden="true">
+                    {n}
+                  </span>
+                  <div>
+                    <h3>
+                      <span className="lv-sr">
+                        {t('landing.stepLabel')} {n}:{' '}
+                      </span>
+                      {t(`landing.step${n}Title`)}
+                    </h3>
+                    <p>{t(`landing.step${n}Body`)}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* 3 · Who it is for */}
+        <section className="lv-section lv-who" id="who" aria-labelledby="lv-who">
+          <div className="lv-wrap">
+            <header className="lv-head lv-r">
+              <p className="ev-eyebrow">{t('landing.whoEyebrow')}</p>
+              <h2 id="lv-who" className="lv-h2">
+                {t('landing.whoTitle')}
+              </h2>
+              <p className="lv-sub">{t('landing.whoLede')}</p>
+            </header>
+            <ul className="lv-cards">
+              <li className="lv-card ev-card ev-sweep lv-tilt lv-r">
+                <Chip kind="beta" label={t('landing.statusBeta')} />
+                <h3>{t('landing.patients')}</h3>
+                <p>{t('landing.patientsBody')}</p>
+                <div className="lv-card-links">
+                  <Link className="lv-link" href="/find">
+                    {t('landing.linkPatients')} <span aria-hidden="true">→</span>
+                  </Link>
+                  {patientEnabled ? (
+                    <Link className="lv-link" href="/signup">
+                      {t('landing.linkPatientsCreate')} <span aria-hidden="true">→</span>
+                    </Link>
+                  ) : (
+                    <span className="lv-meta">{t('landing.patientsSoon')}</span>
+                  )}
+                </div>
+              </li>
+              <li className="lv-card ev-card ev-sweep lv-tilt lv-r">
+                <Chip kind="dev" label={t('landing.statusDev')} />
+                <h3>{t('landing.pharmacies')}</h3>
+                <p>{t('landing.pharmaciesBody')}</p>
+                <div className="lv-card-links">
+                  <Link className="lv-link" href="/signup?type=pharmacy">
+                    {t('landing.linkPharmacies')} <span aria-hidden="true">→</span>
+                  </Link>
+                </div>
+              </li>
+              <li className="lv-card ev-card ev-sweep lv-tilt lv-r">
+                <Chip kind="dev" label={t('landing.statusDev')} />
+                <h3>{t('landing.hospitals')}</h3>
+                <p>{t('landing.hospitalsBody')}</p>
+                <div className="lv-card-links">
+                  <Link className="lv-link" href="/signup?type=hospital">
+                    {t('landing.linkHospitals')} <span aria-hidden="true">→</span>
+                  </Link>
+                </div>
+              </li>
+            </ul>
+
+            <div className="lv-status lv-r" role="group" aria-labelledby="lv-status-t">
+              <h3 id="lv-status-t">{t('landing.statusTitle')}</h3>
+              <ul>
+                {statusItems.map((s) => (
+                  <li key={s.key}>
+                    <span>{s.label}</span>
+                    <Chip kind={s.kind} label={kindLabel(s.kind)} />
+                  </li>
+                ))}
+              </ul>
+              <p className="lv-meta">{t('landing.statusNote')}</p>
             </div>
           </div>
         </section>
 
-        {/* 5 · Closing */}
-        <div className="lp-wrap lp-close-wrap lp-deep">
-          <section className="lp-close">
-            <h2 className="lp-h2">
-              Bring your facility onto <em>one record.</em>
+        {/* 4 · Trust: the one dark chapter */}
+        <section className="lv-chapter" id="trust" aria-labelledby="lv-trust">
+          <div className="lv-wrap">
+            <header className="lv-head lv-r">
+              <p className="ev-eyebrow">{t('landing.trustEyebrow')}</p>
+              <h2 id="lv-trust" className="lv-h2">
+                {t('landing.trustTitle')}
+              </h2>
+              <p className="lv-sub">{t('landing.trustLede')}</p>
+            </header>
+            <ul className="lv-trust">
+              {(['1', '2', '3', '4'] as const).map((n) => (
+                <li key={n} className="lv-trust-item lv-r">
+                  <span className="lv-trust-n" aria-hidden="true">
+                    {n}
+                  </span>
+                  <h3>{t(`landing.trust${n}Title`)}</h3>
+                  <p>{t(`landing.trust${n}Body`)}</p>
+                </li>
+              ))}
+            </ul>
+            <p className="lv-reg lv-r">{t('landing.regulatory')}</p>
+          </div>
+        </section>
+
+        {/* 5 · FAQ */}
+        <section className="lv-section" id="faq" aria-labelledby="lv-faq">
+          <div className="lv-wrap lv-faq-wrap">
+            <header className="lv-head lv-r">
+              <p className="ev-eyebrow">{t('landing.faqEyebrow')}</p>
+              <h2 id="lv-faq" className="lv-h2">
+                {t('landing.faqTitle')}
+              </h2>
+            </header>
+            <div className="lv-faq lv-r">
+              {FAQ_KEYS.map((n) => (
+                <details key={n} className="lv-q">
+                  <summary>{t(`landing.q${n}`)}</summary>
+                  <p>{t(`landing.a${n}`)}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 6 · Closing */}
+        <section className="lv-close" aria-labelledby="lv-close">
+          <div className="lv-wrap lv-close-box lv-r">
+            <h2 id="lv-close" className="lv-h2">
+              {t('landing.closeTitle')}
             </h2>
-            <p>Free to create an account. Staff are verified before their first dispense or consultation.</p>
-            <div className="lp-cta">
-              <Link className="lp-btn is-light is-big" href="/signup">
-                Create an account
+            <p className="lv-sub">{t('landing.closeBody')}</p>
+            <div className="lv-cta">
+              <Link className="ev-btn ev-btn--primary ev-btn--lg" href="/find" data-magnet>
+                {t('landing.ctaFind')}
               </Link>
-              <Link className="lp-btn is-line-dark is-big" href="/login">
-                Sign in
+              <Link className="ev-btn ev-btn--ghost ev-btn--lg" href="/signup" data-magnet>
+                {t('landing.ctaCreate')}
               </Link>
             </div>
-            <p className="fine">Kigali, Rwanda · Cash on collection for now</p>
-          </section>
-        </div>
+          </div>
+        </section>
       </main>
 
-      <footer className="lp-wrap lp-footer">
-        <Link className="lp-brand" href="/">
-          <BrandMark plate className="lp-mark" />
-          <span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.15 }}>
-            <b>E-Vuze</b>
-            <span style={{ fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--color-muted, #5B6670)' }}>
-              Healthcare platform
-            </span>
-          </span>
-        </Link>
-
-        <div className="lp-cols">
+      <footer className="lv-footer">
+        <div className="lv-wrap lv-foot-grid">
           <div>
-            <h4>Product</h4>
-            <a href="#views">The record</a>
-            <a href="#views">For pharmacy</a>
-            <a href="#views">For hospital</a>
-            <a href="#views">For patients</a>
+            <Link className="lv-brand" href="/">
+              <BrandMark plate className="lv-mark" />
+              <b>E-Vuze</b>
+            </Link>
+            <p className="lv-meta">{t('landing.brandTagline')}</p>
+            <div className="lv-foot-lang">
+              <span>{t('landing.footLang')}</span>
+              <LanguageSwitcher touch />
+            </div>
           </div>
+          <nav aria-label={t('landing.footProduct')}>
+            <h2>{t('landing.footProduct')}</h2>
+            <a href="#how">{t('landing.navHow')}</a>
+            <a href="#who">{t('landing.navWho')}</a>
+            <Link href="/find">{t('landing.ctaFind')}</Link>
+          </nav>
+          <nav aria-label={t('landing.footAccount')}>
+            <h2>{t('landing.footAccount')}</h2>
+            <Link href="/login">{t('landing.login')}</Link>
+            <Link href="/signup">{t('landing.signUp')}</Link>
+          </nav>
+          <nav aria-label={t('landing.footLegal')}>
+            <h2>{t('landing.footLegal')}</h2>
+            <Link href="/privacy">{t('landing.privacy')}</Link>
+            <Link href="/terms">{t('landing.terms')}</Link>
+          </nav>
           <div>
-            <h4>Company</h4>
-            <Link href="/login">Sign in</Link>
-            <Link href="/signup">Create account</Link>
-            <a href={`mailto:${SUPPORT_EMAIL}`}>Contact</a>
-          </div>
-          <div>
-            <h4>Legal</h4>
-            <Link href="/privacy">Privacy policy</Link>
-            <Link href="/terms">Terms of use</Link>
+            <h2>{t('landing.footContact')}</h2>
+            <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
           </div>
         </div>
-
-        <div className="lp-base">
-          © 2026 E-Vuze
-          <br />
-          Kigali, Rwanda
-        </div>
+        <p className="lv-wrap lv-copy">{t('landing.copyright')}</p>
       </footer>
     </div>
   );

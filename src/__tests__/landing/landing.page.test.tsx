@@ -1,19 +1,25 @@
 import React from 'react';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    i18n: { language: 'en', changeLanguage: jest.fn() },
-    t: (key: string, v?: string | Record<string, unknown>) => (typeof v === 'string' ? v : key),
-  }),
-}));
-jest.mock('@/context/AuthContext', () => ({
-  useAuth: () => ({ user: null, loading: false }),
-}));
-jest.mock('@/lib/features', () => ({
-  isPatientEnabled: jest.fn(),
-  checkAndSetDevMode: jest.fn(),
-}));
+jest.mock('react-i18next', () => {
+  // Resolve against the real English dictionary so the test reads like the page.
+  const { en } = jest.requireActual('@/lib/i18n/en');
+  const get = (key: string) => key.split('.').reduce<any>((o, k) => (o == null ? o : o[k]), en);
+  return {
+    useTranslation: () => ({
+      i18n: { language: 'en', changeLanguage: jest.fn() },
+      t: (key: string) => (typeof get(key) === 'string' ? get(key) : key),
+    }),
+  };
+});
+const mockPush = jest.fn();
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush }) }));
+const mockAuth = jest.fn();
+jest.mock('@/context/AuthContext', () => ({ useAuth: () => mockAuth() }));
+jest.mock('@/lib/features', () => ({ isPatientEnabled: jest.fn(), checkAndSetDevMode: jest.fn() }));
+jest.mock('@/lib/auth', () => ({ removeAuthTokens: jest.fn(), clearUserCache: jest.fn() }));
+jest.mock('@/components/shared/LanguageSwitcher', () => ({ __esModule: true, default: () => <div data-testid="lang" /> }));
+jest.mock('@/components/landing/SmoothScroll', () => ({ __esModule: true, default: () => null }));
 jest.mock('next/link', () => ({
   __esModule: true,
   default: ({ href, children, ...rest }: any) => (
@@ -25,92 +31,90 @@ jest.mock('next/link', () => ({
 
 import { isPatientEnabled } from '@/lib/features';
 import Home from '@/app/page';
-import { BETA_REQUEST_URL } from '@/lib/constants';
+import { BETA_REQUEST_URL, SUPPORT_EMAIL } from '@/lib/constants';
 
 const mockPatientEnabled = isPatientEnabled as jest.Mock;
 
 beforeEach(() => {
   jest.clearAllMocks();
   mockPatientEnabled.mockReturnValue(true);
+  mockAuth.mockReturnValue({ user: null, loading: false });
 });
 
 describe('Landing page', () => {
-  test('renders the hero headline and the one-record-three-views section', () => {
+  test('has one h1, a skip link, a main landmark and structured h2 sections', () => {
     render(<Home />);
-    expect(screen.getByRole('heading', { level: 1, name: /Every prescription, in the right hands\./i })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: /One record, three views\./i })).toBeInTheDocument();
-    expect(screen.getByText(/Illustrative screens/i)).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Find your medicine before you leave home\./);
+    expect(screen.getByRole('link', { name: /skip to content/i })).toHaveAttribute('href', '#main');
+    expect(screen.getByRole('main')).toHaveAttribute('id', 'main');
+    for (const name of [/Three steps, no sign-up/, /One platform, three kinds of people/, /Careful with health information/, /Short answers/, /Start with a search/]) {
+      expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
+    }
   });
 
-  test('the same prescription RX-4082 appears in all three view panels', () => {
+  test('hero offers Find a medicine, Create an account and Sign in, plus the beta request link', () => {
     render(<Home />);
-    const patients = document.getElementById('lp-panel-patients')!;
-    const pharmacy = document.getElementById('lp-panel-pharmacy')!;
-    const hospital = document.getElementById('lp-panel-hospital')!;
-    expect(within(patients).getAllByText(/RX-4082/).length).toBeGreaterThan(0);
-    expect(within(pharmacy).getAllByText(/RX-4082/).length).toBeGreaterThan(0);
-    expect(within(hospital).getAllByText(/RX-4082/).length).toBeGreaterThan(0);
+    expect(screen.getByTestId('cta-find-medicine')).toHaveAttribute('href', '/find');
+    expect(screen.getAllByRole('link', { name: 'Create an account' })[0]).toHaveAttribute('href', '/signup');
+    expect(screen.getAllByRole('link', { name: 'Sign in' })[0]).toHaveAttribute('href', '/login');
+    expect(screen.getByTestId('no-account-line')).toBeInTheDocument();
+    expect(screen.getByTestId('cta-android-beta')).toHaveAttribute('href', BETA_REQUEST_URL);
   });
 
-  test('selecting a role switches the visible panel and the window chrome', () => {
+  test('the find demo is labelled illustrative and links to the real search', () => {
     render(<Home />);
-    expect(document.getElementById('lp-panel-patients')).toHaveClass('is-on');
-    expect(document.getElementById('lp-panel-pharmacy')).not.toHaveClass('is-on');
-
-    fireEvent.click(screen.getByRole('tab', { name: /Pharmacy/i }));
-
-    expect(document.getElementById('lp-panel-pharmacy')).toHaveClass('is-on');
-    expect(document.getElementById('lp-panel-patients')).not.toHaveClass('is-on');
-    expect(screen.getByText('E-Vuze — Pharmacy workbench')).toBeInTheDocument();
-    expect(screen.getByText('Sample Dispensary')).toBeInTheDocument();
+    const demo = screen.getByTestId('find-demo');
+    expect(within(demo).getByText(/Illustrative example/i)).toBeInTheDocument();
+    expect(screen.getByTestId('demo-find-link')).toHaveAttribute('href', '/find');
   });
 
-  test('clicking a row selects it and updates the detail strip', () => {
+  test('status chips are honest: nothing is Live, patients Beta, pharmacy and hospital In development, admin and AI Planned', () => {
     render(<Home />);
-    const panel = document.getElementById('lp-panel-patients')!;
-    const rows = within(panel).getAllByRole('button');
-    expect(rows[0]).toHaveAttribute('aria-pressed', 'true');
-    expect(within(panel).getByText(/Ready at Sample Pharmacy/i)).toBeInTheDocument();
-
-    fireEvent.click(rows[1]);
-
-    expect(rows[1]).toHaveAttribute('aria-pressed', 'true');
-    expect(rows[0]).toHaveAttribute('aria-pressed', 'false');
-    expect(within(panel).getByText(/Verified at Sample Clinic/i)).toBeInTheDocument();
+    expect(screen.queryByText(/^Live$/i)).toBeNull();
+    const group = screen.getByRole('group', { name: /Where things stand/ });
+    const row = (label: RegExp) => within(group).getByText(label).closest('li') as HTMLElement;
+    expect(within(row(/Patient app/)).getByText('Beta')).toBeInTheDocument();
+    expect(within(row(/Pharmacy tools/)).getByText('In development')).toBeInTheDocument();
+    expect(within(row(/Hospital tools/)).getByText('In development')).toBeInTheDocument();
+    expect(within(row(/Records sharing/)).getByText('In development')).toBeInTheDocument();
+    expect(within(row(/Admin tools/)).getByText('Planned')).toBeInTheDocument();
+    expect(within(row(/AI help/)).getByText('Planned')).toBeInTheDocument();
   });
 
-  test('patient sign-up link is gated by the patient feature flag', () => {
+  test('trust copy says cash only and consent codes, and makes no data-residency or payment-provider claim', () => {
+    const { container } = render(<Home />);
+    const text = container.textContent ?? '';
+    expect(text).toMatch(/consent code/i);
+    expect(text).toMatch(/pay in cash/i);
+    expect(text).not.toMatch(/stays? in Rwanda|hosted in Rwanda|data residency/i);
+    expect(text).not.toMatch(/mtn|airtel|momo|mobile money|visa|mastercard|stripe|flutterwave/i);
+    expect(text).not.toMatch(/[—–]/);
+  });
+
+  test('the FAQ uses native disclosure elements and the footer carries language switcher and contact', () => {
+    render(<Home />);
+    expect(document.querySelectorAll('details.lv-q')).toHaveLength(5);
+    const footer = screen.getByRole('contentinfo');
+    expect(within(footer).getByTestId('lang')).toBeInTheDocument();
+    expect(within(footer).getByRole('link', { name: SUPPORT_EMAIL })).toHaveAttribute('href', `mailto:${SUPPORT_EMAIL}`);
+  });
+
+  test('patient sign-up link is replaced by a note when patient accounts are off', () => {
     mockPatientEnabled.mockReturnValue(false);
     render(<Home />);
-    const panel = document.getElementById('lp-panel-patients')!;
-    expect(within(panel).getByText(/Patient accounts are coming soon/i)).toBeInTheDocument();
-    expect(within(panel).queryByRole('link', { name: /Create a patient account/i })).toBeNull();
+    expect(screen.getByText(/Patient accounts are coming soon/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Create a patient account/ })).toBeNull();
   });
 
-  test('first action for a visitor: Find medicine near you opens the public /find page, no account needed', () => {
+  test('role redirects are unchanged', () => {
+    mockAuth.mockReturnValue({ user: { role: 'PATIENT' }, loading: false });
+    const { unmount } = render(<Home />);
+    expect(mockPush).toHaveBeenCalledWith('/patient/dashboard');
+    unmount();
+    mockPush.mockClear();
+    mockAuth.mockReturnValue({ user: { role: 'PHARMACY', pharmacyStatus: 'PENDING' }, loading: false });
     render(<Home />);
-    const cta = screen.getByRole('link', { name: /Find medicine near you/i });
-    expect(cta).toHaveAttribute('href', '/find');
-    expect(screen.getByText('No account needed to look.')).toBeInTheDocument();
-  });
-
-  test('Android beta link uses the request URL (mailto fallback) and no store badge', () => {
-    render(<Home />);
-    const link = screen.getByRole('link', { name: /Get the Android beta/i });
-    expect(link).toHaveAttribute('href', BETA_REQUEST_URL);
-    expect(BETA_REQUEST_URL).toMatch(/^(mailto:|https?:\/\/)/);
-    expect(screen.queryByText(/google play|app store/i)).toBeNull();
-  });
-
-  test('compliance copy does not imply certification', () => {
-    render(<Home />);
-    expect(screen.getAllByText(/Working towards Rwanda MOH and Rwanda FDA alignment/i).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/Registration and licensing reflected in the flow/i)).toBeNull();
-    expect(screen.queryByText(/certified|approved by/i)).toBeNull();
-  });
-
-  test('demo rows use no real facility or person names', () => {
-    const { container } = render(<Home />);
-    expect(container.textContent).not.toMatch(/Kacyiru|CHUK|Gikondo|Remera|Aline|Uwase|Habimana|Mukamana|Niyonkuru|Umutesi|Mugisha/);
+    expect(mockPush).toHaveBeenCalledWith('/pending-approval');
   });
 });

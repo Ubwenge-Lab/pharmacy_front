@@ -196,7 +196,7 @@ export default function PosPage() {
             <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Catalogue</span>
             <span className="text-[12px] text-muted">tap to add</span>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="min-h-0 flex-1 overflow-y-auto" role="region" tabIndex={0} aria-label="Catalogue">
             {loading && [0, 1, 2, 3, 4, 5].map((i) => (
               <div key={i} className="flex h-14 items-center justify-between gap-3 border-b border-rule px-3">
                 <div className="flex-1 space-y-2"><Skeleton className="h-4 w-1/2" /><Skeleton className="h-3 w-1/4" /></div><Skeleton className="h-4 w-14" />
@@ -239,7 +239,7 @@ export default function PosPage() {
             <span className="text-[12px] tabular-nums text-muted">{cart.length} lines</span>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="min-h-0 flex-1 overflow-y-auto" role="region" tabIndex={0} aria-label="Cart">
             {cart.length === 0 ? (
               <p className="px-3 py-8 text-center text-[14px] leading-relaxed text-muted">
                 Nothing in the cart. Pick a medicine on the left.

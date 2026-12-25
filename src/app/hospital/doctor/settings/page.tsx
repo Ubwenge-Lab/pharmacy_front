@@ -200,8 +200,8 @@ export default function HospitalDoctorSettingsPage() {
   { label: t('hospital.hospitalLabel', 'Hospital'),  value: profile?.hospitalName ?? '—' },
   ].map(({ label, value }) => (
   <div key={label}>
-  <label className={labelCls}>{label}</label>
-  <input type="text" value={value} disabled className={inputCls} readOnly />
+  <label htmlFor={`doc-ro-${label}`} className={labelCls}>{label}</label>
+  <input id={`doc-ro-${label}`} type="text" value={value} disabled className={inputCls} readOnly />
   </div>
   ))}
   </div>
@@ -258,8 +258,9 @@ export default function HospitalDoctorSettingsPage() {
   { label: t('hospital.confirmNewPassword','Confirm New Password'), key: 'confirm' as const },
   ].map(({ label, key }) => (
   <div key={key}>
-  <label className={labelCls}>{label}</label>
+  <label htmlFor={`doc-pw-${key}`} className={labelCls}>{label}</label>
   <input
+  id={`doc-pw-${key}`}
   type="password"
   value={passwordForm[key]}
   onChange={e => setPasswordForm(p => ({ ...p, [key]: e.target.value }))}

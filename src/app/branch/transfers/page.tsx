@@ -167,13 +167,13 @@ export default function BranchTransfersPage() {
   <button type="button" onClick={() => setShowForm(false)} className="text-muted hover:text-muted text-sm">Cancel</button>
   </div>
   <div>
-  <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Destination Branch *</label>
+  <label htmlFor="tr-dest" className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Destination Branch *</label>
   {branches.length > 0
-  ? <select required value={form.toBranchId} onChange={e => setForm(f => ({ ...f, toBranchId: e.target.value }))} className={inputCls}>
+  ? <select id="tr-dest" required value={form.toBranchId} onChange={e => setForm(f => ({ ...f, toBranchId: e.target.value }))} className={inputCls}>
   <option value="">Select branch...</option>
   {branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
   </select>
-  : <input required value={form.toBranchId} onChange={e => setForm(f => ({ ...f, toBranchId: e.target.value }))} placeholder="Branch ID" className={inputCls} />
+  : <input id="tr-dest" required value={form.toBranchId} onChange={e => setForm(f => ({ ...f, toBranchId: e.target.value }))} placeholder="Branch ID" className={inputCls} />
   }
   </div>
   <div>
@@ -184,20 +184,20 @@ export default function BranchTransfersPage() {
   {form.items.map((item, i) => (
   <div key={i} className="flex gap-2 mb-2">
   {medications.length > 0
-  ? <select required value={item.medicationId} onChange={e => updateItem(i, 'medicationId', e.target.value)} className={`${inputCls} flex-1`}>
+  ? <select aria-label={`Medication ${i + 1}`} required value={item.medicationId} onChange={e => updateItem(i, 'medicationId', e.target.value)} className={`${inputCls} flex-1`}>
   <option value="">Select medication...</option>
   {medications.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
   </select>
-  : <input required value={item.medicationId} onChange={e => updateItem(i, 'medicationId', e.target.value)} placeholder="Medication ID" className={`${inputCls} flex-1`} />
+  : <input aria-label={`Medication ID ${i + 1}`} required value={item.medicationId} onChange={e => updateItem(i, 'medicationId', e.target.value)} placeholder="Medication ID" className={`${inputCls} flex-1`} />
   }
-  <input type="number" required min="1" value={item.quantity} onChange={e => updateItem(i, 'quantity', e.target.value)} placeholder="Qty" className={`${inputCls} w-20`} />
-  {form.items.length > 1 && <button type="button" onClick={() => removeItem(i)} className="text-alert hover:text-alert px-1">✕</button>}
+  <input aria-label={`Quantity ${i + 1}`} type="number" required min="1" value={item.quantity} onChange={e => updateItem(i, 'quantity', e.target.value)} placeholder="Qty" className={`${inputCls} w-20`} />
+  {form.items.length > 1 && <button type="button" aria-label={`Remove item ${i + 1}`} onClick={() => removeItem(i)} className="min-h-11 min-w-11 text-alert hover:text-alert px-1">✕</button>}
   </div>
   ))}
   </div>
   <div>
-  <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Notes</label>
-  <textarea rows={2} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} className={`${inputCls} resize-none`} />
+  <label htmlFor="tr-notes" className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Notes</label>
+  <textarea id="tr-notes" rows={2} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} className={`${inputCls} resize-none`} />
   </div>
   <div className="flex gap-3 pt-1">
   <button type="button" onClick={() => setShowForm(false)} className="min-h-10 flex-1 rounded-control border border-rule text-[14px] font-semibold text-muted hover:bg-canvas">Cancel</button>

@@ -185,6 +185,7 @@ export const rw = {
     langs: { en: "Icyongereza", fr: "Igifaransa", rw: "Ikinyarwanda" },
     tourTitle: "Uri mushya? Reba urugendo rw'amasegonda 60",
     tourBody: "Intambwe enye ngufi zifite amashusho nyayo, kugira ngo umenye aho utangirira.",
+    tourBodyAdmin: "Intambwe ebyiri ngufi, inyandiko gusa, zo ku rubuga rwawe, kugira ngo umenye aho gutangirira.",
     tourStart: "Tangira urugendo",
     tourDismiss: "Ubutaha",
   },
@@ -217,6 +218,22 @@ export const rw = {
     backToDashboard: "Subira ku rupapuro rwanjye rw’ibanze",
     tapHere: "Kanda hano",
     steps: {
+      adminQueue: {
+        t: 'Reba ibitegereje',
+        b: 'Fungura ikibaho. Farumasi, ibitaro n\'amashami bitegereje igenzura bigaragara hamwe n\'igihe bimaze bitegereje n\'inyandiko zoherejwe.',
+      },
+      adminReview: {
+        t: 'Genzura inyandiko',
+        b: 'Fungura ubusabe, ugenzure buri nyandiko, hanyuma uyemere cyangwa uyange utanga impamvu ngufi. Usabye abona impamvu.',
+      },
+      adminHealth: {
+        t: 'Reba niba urubuga rumeze neza',
+        b: 'Fungura ikibaho. Umurongo umwe uvuga niba urubuga rumeze neza, hamwe na serivisi n\'imirimo ihoraho munsi yawo.',
+      },
+      adminSetup: {
+        t: 'Ongera ushyireho ibitarashyirwaho',
+        b: 'Fungura igenzura ry\'igenamiterere. Buri kintu gisigaye kigaragaza icyo gukora n\'izina ry\'igenamiterere ryo kwandukura. Kanda Ongera ugenzure urangije. Agaciro ntikigaragara.',
+      },
       find: { t: "Andika izina ry’umuti", b: "Fungura Shaka umuti, wandike izina ryawo. Ntukeneye konti kugira ngo urebe.", a: "Urupapuro Shaka umuti hamwe na Amoxicillin yanditse mu gasanduku ko gushakiramo." },
       compare: { t: "Gereranya farumasi", b: "Reba farumasi zifite umuti, igiciro muri buri imwe n’aho iherereye.", a: "Ibisubizo by’ishakisha bigaragaza farumasi eshatu z’urugero, ibiciro n’ijambo Urahari." },
       reserve: { t: "Wubike", b: "Injira, uwushyire mu gatebo maze utange itegeko. Uwufatira kuri farumasi ukishyura amafaranga mu ntoki.", a: "Agatebo gafite umuti umwe, igiteranyo n’akabuto ko gukomeza kwishyura." },
@@ -3454,6 +3471,12 @@ export const rw = {
     lookupGo: 'Shakisha',
     auditBody: 'Reba uwakoze iki ku rubuga, ibya vuba biri hejuru.',
     auditOpen: 'Fungura amateka y\'ibikorwa',
+  },
+  adminGuide: {
+    title: 'Inyigisho ya Admin',
+    lede: 'Intambwe enye ngufi ku rubuga rwa Super Admin n\'urwa System Admin. Inyandiko gusa, kuko izi ecran zigaragaza amakuru nyakuri y\'urubuga.',
+    open: 'Fungura uru rupapuro',
+    others: 'Izindi nyigisho zerekana ibyo buri ruhande rubona:',
   },
   sysAdmin: {
     audit: {

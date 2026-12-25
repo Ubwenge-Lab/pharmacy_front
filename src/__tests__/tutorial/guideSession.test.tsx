@@ -45,8 +45,8 @@ describe('roleHome / roleTrack', () => {
     [{ role: 'DOCTOR' }, '/hospital/doctor/dashboard', 'hospital'],
     [{ role: 'HOSPITAL_ADMIN', hospitalStatus: 'APPROVED' }, '/hospital/admin/dashboard', 'hospital'],
     [{ role: 'RECEPTIONIST' }, '/hospital/receptionist/dashboard', 'hospital'],
-    [{ role: 'SUPER_ADMIN' }, '/super-admin/dashboard', 'patient'],
-    [{ role: 'SYSTEM_ADMIN' }, '/system-admin/dashboard', 'patient'],
+    [{ role: 'SUPER_ADMIN' }, '/super-admin/dashboard', 'admin'],
+    [{ role: 'SYSTEM_ADMIN' }, '/system-admin/dashboard', 'admin'],
   ];
   test.each(cases)('%j -> %s, guide %s', (u, home, track) => {
     expect(roleHome(u)).toBe(home);
@@ -101,11 +101,32 @@ describe('/how-it-works and the session', () => {
     expect(document.getElementById('book')).not.toBeNull();
   });
 
-  test('admins land on the patient guide', () => {
+  test('admins land on the text-only admin guide; the other guides stay one link away', () => {
     mockUser.mockReturnValue({ role: 'SYSTEM_ADMIN' });
     render(<HowItWorksClient />);
     expect(screen.getAllByRole('link', { name: 'Open app' })[0]).toHaveAttribute('href', '/system-admin/dashboard');
+    expect(screen.getByTestId('admin-guide')).toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.queryAllByRole('img')).toHaveLength(0); // no screenshots
+    expect(screen.getAllByRole('listitem').filter((li) => li.id.startsWith('admin'))).toHaveLength(4);
+    expect(screen.getByRole('link', { name: 'Patient' })).toHaveAttribute('href', '/how-it-works?track=patient');
+  });
+
+  test('?track=admin opens the admin guide for anyone; ?track=patient wins for an admin', () => {
+    window.history.replaceState(null, '', '/how-it-works?track=admin');
+    const a = render(<HowItWorksClient />);
+    expect(screen.getByTestId('admin-guide')).toBeInTheDocument();
+    a.unmount();
+    mockUser.mockReturnValue({ role: 'SUPER_ADMIN' });
+    window.history.replaceState(null, '', '/how-it-works?track=patient');
+    render(<HowItWorksClient />);
+    expect(screen.queryByTestId('admin-guide')).toBeNull();
     expect(screen.getByRole('tab', { name: 'Patient' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('a public visitor never sees an Admin tab', () => {
+    render(<HowItWorksClient />);
+    expect(screen.queryByRole('tab', { name: /admin/i })).toBeNull();
   });
 });
 

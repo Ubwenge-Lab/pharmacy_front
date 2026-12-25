@@ -1,4 +1,4 @@
-import type { TrackId } from '@/lib/tutorial/tracks';
+import type { GuideId } from '@/lib/tutorial/tracks';
 
 /** The fields of the signed-in user that decide where "home" is and which guide fits. */
 export interface HomeUser {
@@ -42,9 +42,12 @@ export function roleHome(u: HomeUser | null | undefined): string | null {
   }
 }
 
-/** Which guide to open first: the one written for the person's own work. Admins start on the patient guide. */
-export function roleTrack(u: HomeUser | null | undefined): TrackId {
+/** Which guide to open first: the one written for the person's own work. */
+export function roleTrack(u: HomeUser | null | undefined): GuideId {
   switch (u?.role) {
+    case 'SUPER_ADMIN':
+    case 'SYSTEM_ADMIN':
+      return 'admin';
     case 'PHARMACY':
     case 'BRANCH_MANAGER':
     case 'PHARMACIST':

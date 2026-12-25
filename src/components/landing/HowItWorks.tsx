@@ -85,7 +85,8 @@ export default function HowItWorks({ headingLevel = 'h2', compact = false, headi
     const params = new URLSearchParams(window.location.search);
     const wanted = params.get('track');
     const hash = decodeURIComponent(window.location.hash.replace(/^#/, ''));
-    const fromHash = STEP_TRACK[hash];
+    const hashTrack = STEP_TRACK[hash];
+    const fromHash = isTrackId(hashTrack) ? hashTrack : undefined;
     const next = fromHash ?? (isTrackId(wanted) ? wanted : null);
     if (next) {
       setTrack(next);

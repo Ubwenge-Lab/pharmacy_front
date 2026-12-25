@@ -122,7 +122,7 @@ export default function AdminTopbar({ portal, onMenuClick }: { portal: AdminPort
           <div className="mr-1 hidden text-muted sm:block">
             <LanguageSwitcher />
           </div>
-          <HelpButton role="admin" />
+          <HelpButton role={isSuper ? 'superAdmin' : 'systemAdmin'} />
           <ThemeToggle />
 
           <div className="relative" ref={notifRef}>

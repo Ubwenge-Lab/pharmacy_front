@@ -41,7 +41,7 @@ export default function HelpTourCard({ role }: { role: HelpRole }) {
         <h2 id={`tour-${role}`} className="font-display text-[16px] leading-tight text-ink">
           {t('help.tourTitle')}
         </h2>
-        <p className="mt-1 text-[14px] text-muted">{t('help.tourBody')}</p>
+        <p className="mt-1 text-[14px] text-muted">{role === 'superAdmin' || role === 'systemAdmin' ? t('help.tourBodyAdmin') : t('help.tourBody')}</p>
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         <Link

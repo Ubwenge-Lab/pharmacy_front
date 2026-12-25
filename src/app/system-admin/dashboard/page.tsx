@@ -32,6 +32,7 @@ import {
   useSysAdminResource,
   type Tone,
 } from '@/components/system-admin/kit';
+import HelpTourCard from '@/components/help/HelpTourCard';
 import { redisTone, useRedisLabel } from '@/components/system-admin/HealthView';
 import { setupRowStatus, useSetupText } from '@/components/system-admin/SetupRows';
 
@@ -252,6 +253,8 @@ export default function SystemAdminDashboard() {
           </>
         }
       />
+
+      <HelpTourCard role="systemAdmin" />
 
       <Card>
         {allLoading ? (

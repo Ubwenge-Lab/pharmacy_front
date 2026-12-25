@@ -21,15 +21,23 @@ const PAGE_SIZE = 20;
 export default function PendingApplicationsScreen({
   kind,
   rows,
+  total = null,
   loading,
+  loadingMore = false,
   error,
   onRefresh,
+  onLoadMore,
 }: {
   kind: Extract<SubjectType, 'BRANCH' | 'HOSPITAL'>;
   rows: PendingApplication[];
+  /** Total matching rows when the server says so (X-Total-Count). */
+  total?: number | null;
   loading: boolean;
+  loadingMore?: boolean;
   error: string | null;
   onRefresh: () => void;
+  /** Present only when the server has more rows (X-Next-Cursor). */
+  onLoadMore?: () => void;
 }) {
   const { t } = useTranslation();
   const [page, setPage] = useState(1);
@@ -94,7 +102,7 @@ export default function PendingApplicationsScreen({
         eyebrow={t('pendingApps.eyebrow', 'Platform')}
         title={title}
         lede={lede}
-        facts={[{ label: t('pendingApps.awaiting', 'Awaiting review'), value: loading || error ? '\u2014' : String(rows.length) }]}
+        facts={[{ label: t('pendingApps.awaiting', 'Awaiting review'), value: loading || error ? '\u2014' : String(total ?? rows.length) }]}
         actions={<Button variant="secondary" onClick={onRefresh}>{t('pendingApps.refresh', 'Refresh')}</Button>}
       />
       <Panel className="overflow-hidden">
@@ -117,6 +125,16 @@ export default function PendingApplicationsScreen({
           <>
             <DataTable columns={columns} rows={pageRows} rowKey={(r) => r.id} />
             <Pagination page={page} pageSize={PAGE_SIZE} total={rows.length} onChange={setPage} />
+            {onLoadMore && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-rule px-4 py-3">
+                <p className="text-[14px] text-muted">
+                  {t('pendingApps.shown', 'Showing {{n}} of {{total}}', { n: rows.length, total: total ?? rows.length })}
+                </p>
+                <Button variant="secondary" onClick={onLoadMore} loading={loadingMore} disabled={loadingMore}>
+                  {t('pendingApps.loadMore', 'Load more')}
+                </Button>
+              </div>
+            )}
           </>
         )}
       </Panel>

@@ -268,6 +268,7 @@ export function useSuperAdminNav(): SidebarNav {
       title: 'Platform',
       items: [
         { href: '/super-admin/pharmacies', label: t('superAdmin.pharmacies'), icon: BuildingStorefrontIcon },
+        { href: '/super-admin/hospitals', label: t('pendingApps.navHospitals', 'Hospitals'), icon: BuildingOffice2Icon },
         { href: '/super-admin/branches', label: t('pendingApps.navBranches', 'Branches'), icon: BuildingOffice2Icon },
         { href: '/super-admin/patients', label: t('superAdmin.patients'), icon: UserGroupIcon },
         { href: '/super-admin/analytics', label: t('superAdmin.analytics'), icon: ChartBarIcon },

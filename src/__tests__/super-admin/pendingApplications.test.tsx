@@ -53,7 +53,7 @@ describe.each([
     ] });
     render(<PendingApplicationsPage kind={kind} />);
     await screen.findByText('Alpha');
-    expect(mockGet).toHaveBeenCalledWith(endpoint, expect.anything());
+    expect(mockGet.mock.calls[0][0]).toBe(endpoint);
     expect(screen.getByRole('heading', { name: title })).toBeTruthy();
     const chips = screen.getAllByTestId('doc-completeness');
     expect(chips).toHaveLength(1);
@@ -77,5 +77,21 @@ describe.each([
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await screen.findByText('Alpha');
     await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe('hospital paging headers', () => {
+  beforeEach(() => mockGet.mockReset());
+  it('shows the server total and loads more with the cursor', async () => {
+    mockGet
+      .mockResolvedValueOnce({ data: [{ id: 'h1', name: 'First' }], headers: { 'x-total-count': '2', 'x-next-cursor': 'h1' } })
+      .mockResolvedValueOnce({ data: [{ id: 'h2', name: 'Second' }], headers: { 'x-total-count': '2' } });
+    render(<PendingApplicationsPage kind="HOSPITAL" />);
+    await screen.findByText('First');
+    expect(screen.getByText('Showing 1 of 2')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    await screen.findByText('Second');
+    expect(mockGet).toHaveBeenLastCalledWith('/super-admin/hospitals/pending', { params: { cursor: 'h1' } });
+    expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
   });
 });

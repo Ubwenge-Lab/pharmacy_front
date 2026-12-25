@@ -2043,6 +2043,8 @@ export const rw = {
     done: 'Byarangiye',
   },
   pendingApps: {
+    shown: 'Hagaragaye {{n}} kuri {{total}}',
+    loadMore: 'Erekana ibindi',
     navBranches: 'Amashami',
     navHospitals: 'Ibitaro',
     hospitalsTitle: 'Ubusabe bw\'ibitaro',

@@ -14,7 +14,8 @@
     "test:cov": "jest --coverage",
     "api:types": "openapi-typescript docs/openapi.json -o src/types/api.generated.ts",
     "audit:colors": "node scripts/audit-colors.mjs",
-    "audit:contrast": "node scripts/check-contrast.mjs"
+    "audit:contrast": "node scripts/check-contrast.mjs",
+    "tutorial:shots": "node scripts/capture-tutorial-shots.mjs"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",

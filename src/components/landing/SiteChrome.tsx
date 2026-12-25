@@ -28,6 +28,7 @@ export function SiteHeader({ home = false }: { home?: boolean }) {
           <a href={`${base}#who`}>{t('landing.navWho')}</a>
           <a href={`${base}#trust`}>{t('landing.navTrust')}</a>
           <a href={`${base}#faq`}>{t('landing.navFaq')}</a>
+          <Link href="/how-it-works">{t('howto.navShort')}</Link>
         </nav>
         <div className="lv-actions">
           <span className="lv-lang">
@@ -66,6 +67,7 @@ export function SiteFooter({ home = false }: { home?: boolean }) {
           <h2>{t('landing.footProduct')}</h2>
           <a href={`${base}#how`}>{t('landing.navHow')}</a>
           <a href={`${base}#who`}>{t('landing.navWho')}</a>
+          <Link href="/how-it-works">{t('howto.navLabel')}</Link>
           <Link href="/find">{t('landing.ctaFind')}</Link>
         </nav>
         <nav aria-label={t('landing.footAccount')}>

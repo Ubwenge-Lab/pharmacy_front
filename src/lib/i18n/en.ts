@@ -184,6 +184,7 @@ export const en = {
     langs: { en: "English", fr: "French", rw: "Kinyarwanda" },
     tourTitle: "New here? Take the 60 second tour",
     tourBody: "Four short steps with real screens, so you know where to start.",
+    tourBodyAdmin: "Two short, text only steps for your portal, so you know where to start.",
     tourStart: "Start the tour",
     tourDismiss: "Not now",
   },

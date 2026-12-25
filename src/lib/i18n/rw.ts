@@ -185,6 +185,7 @@ export const rw = {
     langs: { en: "Icyongereza", fr: "Igifaransa", rw: "Ikinyarwanda" },
     tourTitle: "Uri mushya? Reba urugendo rw'amasegonda 60",
     tourBody: "Intambwe enye ngufi zifite amashusho nyayo, kugira ngo umenye aho utangirira.",
+    tourBodyAdmin: "Intambwe ebyiri ngufi, inyandiko gusa, zo ku rubuga rwawe, kugira ngo umenye aho gutangirira.",
     tourStart: "Tangira urugendo",
     tourDismiss: "Ubutaha",
   },

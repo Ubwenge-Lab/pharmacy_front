@@ -185,6 +185,7 @@ export const fr = {
     langs: { en: "Anglais", fr: "Français", rw: "Kinyarwanda" },
     tourTitle: "Nouveau ici ? Faites la visite en 60 secondes",
     tourBody: "Quatre courtes étapes avec de vrais écrans, pour savoir par où commencer.",
+    tourBodyAdmin: "Deux courtes étapes en texte seul pour votre portail, pour savoir par où commencer.",
     tourStart: "Commencer la visite",
     tourDismiss: "Plus tard",
   },

@@ -57,6 +57,8 @@ export const CASES = [
   ...SYP.map((path) => ({ name: nm(path), role: 'SYSTEM_ADMIN', user: SY, path, api: syApi })),
   { name: 'system-admin_setup-check-attention', role: 'SYSTEM_ADMIN', user: SY, path: '/system-admin/setup-check', api: [[/system-admin\/setup-check/, setupBad], ...syApi] },
   { name: 'super-admin_dashboard-empty', role: 'SUPER_ADMIN', user: SA, path: '/super-admin/dashboard', api: [[/super-admin\/(pharmacies|hospitals|branches)/, []], [/notifications/, []]] },
+  { name: 'how-it-works_admin_guide', role: 'SYSTEM_ADMIN', user: SY, path: '/how-it-works', api: [[/notifications/, []]] },
+  { name: 'how-it-works_admin_public', path: '/how-it-works?track=admin', api: [] },
   { name: 'ref_pharmacy_dashboard', role: 'PHARMACY', user: owner, path: '/pharmacy/dashboard', api: [[/notifications/, []]] },
   { name: 'ref_hospital_admin_dashboard', role: 'HOSPITAL_ADMIN', user: hadmin, path: '/hospital/admin/dashboard', api: [[/notifications/, []]] },
 ];

@@ -134,6 +134,7 @@ describe('admin help', () => {
 
   test('the tour card links to the admin guide and is remembered per portal', () => {
     render(<HelpTourCard role="systemAdmin" />);
+    expect(screen.getByText(en.help.tourBodyAdmin)).toBeInTheDocument(); // text only: no promise of "real screens"
     const start = screen.getByRole('link', { name: en.help.tourStart });
     expect(start).toHaveAttribute('href', '/how-it-works?track=admin#adminHealth');
     fireEvent.click(screen.getByRole('button', { name: en.help.tourDismiss }));

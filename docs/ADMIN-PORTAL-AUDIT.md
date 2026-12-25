@@ -33,4 +33,10 @@ Verification reviews and the pending queues are SUPER_ADMIN only. Audit logs, pl
 
 ## Help and guide
 
-Both bars already carry the "?" Help button. Admin has no guide of its own (`HELP.admin` points at the patient, pharmacy and hospital steps).
+Both bars already carried the "?" Help button; both dashboards now also show the 60 second tour card (once, dismissible, remembered per portal). `HELP.admin` used to borrow patient, pharmacy and hospital steps; it is now `superAdmin` and `systemAdmin`, each with two steps of a new text-only **Admin guide** (`/how-it-works?track=admin`, four cards, en/fr/rw, no screenshots because admin screens show real platform data). It is not a tab on the public page: it opens for `?track=admin`, an admin step link, or a signed-in admin, and links back to the patient, pharmacy and hospital guides.
+
+## Not done
+
+- Push notification and webhook rows on the setup check and dashboard: the setup-check API does not report them, so nothing is shown rather than guessed.
+- A "recent errors" list: the API only offers a count (`/system-admin/stats`) and lookup by request id, so the dashboard offers the lookup.
+- Hospital portal pages use their own `portalKit` pills and buttons; not part of this pass.

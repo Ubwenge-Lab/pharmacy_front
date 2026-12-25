@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { canonicalFor } from '@/lib/siteMeta';
 import LandingClient from './LandingClient';
+import './landing.css';
 
 export const metadata: Metadata = {
   title: 'E-Vuze — Find medicine at pharmacies in Kigali',

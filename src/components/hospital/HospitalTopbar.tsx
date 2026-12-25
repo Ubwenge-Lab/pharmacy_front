@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Bell } from 'lucide-react';
 import { SUPPORTED_LANGUAGES } from '@/lib/i18n';
+import HelpButton from '@/components/help/HelpButton';
 import { useTranslation } from 'react-i18next';
 
 interface Props {
@@ -61,6 +62,8 @@ export default function HospitalTopbar({ userName, roleLabel, hospitalName, onMe
             </span>
           ))}
         </div>
+
+        <HelpButton role="hospital" />
 
         {notificationsHref && (
           <Link

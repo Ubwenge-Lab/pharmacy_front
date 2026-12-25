@@ -11,6 +11,7 @@ import {
   UserCircleIcon,
   ArrowRightOnRectangleIcon,
 } from '@heroicons/react/24/outline';
+import HelpButton from '@/components/help/HelpButton';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { useUnreadNotifications } from '@/hooks/useUnreadNotifications';
 
@@ -83,6 +84,7 @@ export default function SystemAdminTopbar({ onMenuClick }: SystemAdminTopbarProp
         <div className="flex items-center gap-4">
         {/* Language Switcher */}
           <div className="hidden sm:block"><LanguageSwitcher /></div>
+          <HelpButton role="admin" />
 
         {/* Notifications */}
           <div className="relative" ref={notifRef}>

@@ -3,6 +3,7 @@
 import { MenuButton } from '@/components/shell/AppSidebar';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
+import HelpButton from '@/components/help/HelpButton';
 import { useStaffIdentity } from '@/hooks/useStaffIdentity';
 
 /**
@@ -35,6 +36,7 @@ export default function StaffTopbar({ onMenuClick }: StaffTopbarProps) {
 
         <div className="flex shrink-0 items-center gap-2">
           <div className="hidden sm:block"><LanguageSwitcher /></div>
+          <HelpButton role="staff" />
           <div className="flex items-center gap-2 rounded-control border border-rule bg-tile px-2 py-1">
             <span className="grid h-6 w-6 place-items-center rounded-full bg-wash text-[12px] font-semibold text-action">
               {initials}

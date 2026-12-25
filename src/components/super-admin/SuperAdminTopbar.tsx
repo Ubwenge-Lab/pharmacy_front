@@ -11,6 +11,7 @@ import {
   ArrowRightOnRectangleIcon,
 } from '@heroicons/react/24/outline';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
+import HelpButton from '@/components/help/HelpButton';
 import ThemeToggle from '@/components/shared/ThemeToggle';
 import { cn } from '@/components/ui';
 
@@ -99,6 +100,7 @@ export default function SuperAdminTopbar({ onMenuClick }: SuperAdminTopbarProps)
             <LanguageSwitcher />
           </div>
 
+          <HelpButton role="admin" />
           <ThemeToggle />
 
           {/* Notifications */}

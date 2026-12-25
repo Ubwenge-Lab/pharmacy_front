@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import PageHeader from '@/components/shell/PageHeader';
 import { Button, Skeleton, Tabs, EmptyState } from '@/components/ui';
 import { paymentMethodLabel } from '@/lib/paymentLabel';
+import HelpTourCard from '@/components/help/HelpTourCard';
 
 /**
  * The pharmacy owner's home.
@@ -241,6 +242,7 @@ export default function PharmacyDashboardPage() {
   return (
     <div className="flex flex-col gap-3">
 
+      <HelpTourCard role="pharmacy" />
       {/* ── header ──────────────────────────────────────────────────────────── */}
       <PageHeader
         eyebrow="Pharmacy overview"

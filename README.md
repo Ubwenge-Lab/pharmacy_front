@@ -63,9 +63,9 @@ npm run dev
 
 Open: http://localhost:3000
 
-> Patient portal is disabled by default. Enable it with:
+> The patient portal is enabled by default. To switch it off (kill switch), set:
 >
-> NEXT_PUBLIC_ENABLE_PATIENT_FEATURES=true
+> NEXT_PUBLIC_ENABLE_PATIENT_FEATURES=false
 
 ---
 
@@ -74,7 +74,7 @@ Open: http://localhost:3000
 | Variable | Default | Purpose |
 |----------|--------|---------|
 | NEXT_PUBLIC_API_URL | localhost API | Backend base URL |
-| NEXT_PUBLIC_ENABLE_PATIENT_FEATURES | false | Enables patient portal |
+| NEXT_PUBLIC_ENABLE_PATIENT_FEATURES | on (unset) | Patient portal kill switch: only `false` disables it |
 | NEXT_PUBLIC_SUPPORT_EMAIL | info@ubwengelab.rw | Support contact |
 
 ### Backend API environments

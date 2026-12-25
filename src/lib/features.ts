@@ -1,15 +1,15 @@
 import Cookies from 'js-cookie';
 import { cookieOptions } from '@/lib/cookieOptions';
+import { patientFeaturesFlagValue } from '@/lib/patientFlag';
 
 /**
  * Utility to check if patient-related features should be visible.
- * Features are enabled if:
- * 1. NEXT_PUBLIC_ENABLE_PATIENT_FEATURES is 'true' in .env
- * 2. OR 'dev_mode' cookie is set to 'true'
+ * Enabled by default. NEXT_PUBLIC_ENABLE_PATIENT_FEATURES=false is the kill switch
+ * (the dev_mode cookie can still override it outside production builds).
  */
 export const isPatientEnabled = (): boolean => {
   // Check environment variable
-  const envEnabled = process.env.NEXT_PUBLIC_ENABLE_PATIENT_FEATURES === 'true';
+  const envEnabled = patientFeaturesFlagValue(process.env.NEXT_PUBLIC_ENABLE_PATIENT_FEATURES);
   if (envEnabled) return true;
 
 

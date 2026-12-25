@@ -68,7 +68,7 @@ function SisterCard({
   {branch.distance != null && (
   <span
   className="shrink-0 text-[12px] font-semibold px-2 py-0.5 rounded-full"
-  style={{ backgroundColor: 'var(--color-wash)', color: 'var(--color-amber)' }}
+  style={{ backgroundColor: 'var(--color-amber-wash)', color: 'var(--color-amber)' }}
   >
   {fmtKm(branch.distance)}
   </span>
@@ -112,7 +112,7 @@ function CompetitorCard({
   {branch.distance != null && (
   <span
   className="shrink-0 text-[12px] font-semibold px-2 py-0.5 rounded-full"
-  style={{ backgroundColor: 'var(--color-accent-wash)', color: 'var(--color-accent)' }}
+  style={{ backgroundColor: 'var(--color-accent-wash)', color: 'var(--color-ink)' }}
   >
   {fmtKm(branch.distance)}
   </span>
@@ -301,7 +301,7 @@ export default function BranchMapPage() {
   {competitorsWithCoords.length > 0 && (
   <span
   className="ml-1 px-1.5 py-0.5 rounded-full text-[12px] font-semibold"
-  style={{ backgroundColor: 'var(--color-accent-wash)', color: 'var(--color-accent)' }}
+  style={{ backgroundColor: 'var(--color-accent-wash)', color: 'var(--color-ink)' }}
   >
   {competitorsWithCoords.length}
   </span>
@@ -465,9 +465,9 @@ export default function BranchMapPage() {
   className="inline-block text-[12px] font-semibold px-2 py-0.5 rounded-full"
   style={
   selectedMarker.type === 'competitor'
-  ? { backgroundColor: 'var(--color-accent-wash)', color: 'var(--color-accent)' }
+  ? { backgroundColor: 'var(--color-accent-wash)', color: 'var(--color-ink)' }
   : selectedMarker.type === 'sibling'
-  ? { backgroundColor: 'var(--color-wash)', color: 'var(--color-amber)' }
+  ? { backgroundColor: 'var(--color-amber-wash)', color: 'var(--color-amber)' }
   : { backgroundColor: `${TEAL}22`, color: TEAL }
   }
   >

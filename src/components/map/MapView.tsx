@@ -236,7 +236,7 @@ export default function MapView({
   if (error) return <MapErrorState message={error} onRetry={handleRetry} />;
 
   return (
-    <div className={`relative w-full ${className}`} style={{ minHeight: 350 }}>
+    <div className={`map-shell relative w-full ${className}`} style={{ minHeight: 350 }}>
       {loading && (
         <div className="absolute inset-0 z-10">
           <MapSkeleton />

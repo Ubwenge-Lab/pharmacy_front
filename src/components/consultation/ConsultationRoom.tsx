@@ -425,8 +425,8 @@ export default function ConsultationRoom({ audience, appointmentId }: Props) {
           : null;
 
   return (
-    <div className={`flex h-dvh flex-col overflow-hidden bg-canvas text-ink lg:flex-row ${isDoctor ? '' : 'fixed inset-0 z-50'}`}>
-      <div className="relative flex min-h-[40vh] min-w-0 flex-1 flex-col">
+    <div className={`flex h-dvh flex-col overflow-y-auto bg-canvas text-ink lg:flex-row lg:overflow-hidden ${isDoctor ? '' : 'fixed inset-0 z-50'}`}>
+      <div className={`relative flex min-w-0 flex-col lg:min-h-0 lg:flex-1 ${isDoctor ? 'h-[72dvh] shrink-0 lg:h-auto' : 'flex-1'}`}>
         <header className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-rule bg-tile px-3 py-1.5">
           <div className="flex min-w-0 items-center gap-2">
             <button

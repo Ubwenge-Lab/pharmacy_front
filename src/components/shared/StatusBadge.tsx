@@ -1,5 +1,8 @@
 'use client';
 
+import { useTranslation } from 'react-i18next';
+import { statusLabel } from '@/lib/statusLabels';
+
 export type StatusValue =
   | 'PENDING' | 'ACCEPTED' | 'PREPARING' | 'OUT_FOR_DELIVERY' | 'READY_FOR_PICKUP'
   | 'DELIVERED' | 'COMPLETED' | 'CANCELLED'
@@ -62,16 +65,17 @@ export default function StatusBadge({
   withDot = true,
   className = '',
 }: StatusBadgeProps) {
+  const { t } = useTranslation();
   const style = STATUS_STYLES[status] ?? DEFAULT_STYLE;
   const sizeClasses = size === 'md' ? 'px-3 py-1 text-[14px]' : 'px-2.5 py-0.5 text-[14px]';
-  const displayLabel = label ?? String(status).replace(/_/g, ' ').toLowerCase();
+  const displayLabel = label ?? statusLabel(t, String(status));
 
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full font-semibold border ${sizeClasses} ${style.classes} ${className}`}
     >
       {withDot && <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${style.dot}`} />}
-      <span className="capitalize whitespace-nowrap">{displayLabel}</span>
+      <span>{displayLabel}</span>
     </span>
   );
 }

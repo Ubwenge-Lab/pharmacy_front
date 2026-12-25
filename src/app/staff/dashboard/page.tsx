@@ -23,6 +23,7 @@ import { useFetch } from '@/hooks/useFetch';
 import { fetchStaffProfile } from '@/services/staffProfile';
 import HelpTourCard from '@/components/help/HelpTourCard';
 import { cleanOrders, humanize, normalizeAttendance, normalizeStaffProfile } from '@/lib/dashboardSafe';
+import { statusLabel } from '@/lib/statusLabels';
 
 /**
  * The counter's home.
@@ -66,7 +67,6 @@ interface StaffProfile {
 const OPEN = ['PENDING', 'ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'READY_FOR_CHECKOUT', 'OUT_FOR_DELIVERY'];
 const SETTLED = ['COMPLETED', 'DELIVERED'];
 
-const human = (s?: string | null) => humanize(s);
 
 
 const minutesSince = (iso?: string) =>
@@ -80,6 +80,7 @@ const shortRef = (o: { orderNumber?: string | null; id: string }) =>
 
 export default function StaffDashboardPage() {
   const { t } = useTranslation();
+  const human = (value?: string | null) => statusLabel(t, value);
   const method = (m?: string | null) => (paymentMethodLabel(m, t) || 'No method recorded');
   const [actionLoading, setActionLoading] = useState(false);
 

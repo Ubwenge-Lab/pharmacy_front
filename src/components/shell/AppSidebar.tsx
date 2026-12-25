@@ -143,7 +143,7 @@ export default function AppSidebar({
   };
   const hideTip = () => setTip(null);
 
-  const rowBase = `relative flex min-h-[44px] w-full items-center gap-3 rounded-control px-3 text-[14px] transition-colors duration-[120ms] lg:min-h-[40px] ${ring}`;
+  const rowBase = `relative flex min-h-[44px] w-full items-center gap-3 rounded-control px-3 py-1.5 text-[14px] transition-colors duration-[120ms] lg:min-h-[40px] ${ring}`;
   const rowRail = collapsed ? 'lg:justify-center lg:px-0' : '';
   const hideWhenRail = collapsed ? 'lg:hidden' : '';
 
@@ -226,7 +226,7 @@ export default function AppSidebar({
                         }`}
                       >
                         <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden />
-                        <span className={`min-w-0 flex-1 truncate ${hideWhenRail}`}>{label}</span>
+                        <span className={`min-w-0 flex-1 break-words leading-tight ${hideWhenRail}`}>{label}</span>
                         {badge !== undefined && badge !== '' && (
                           <span
                             className={`ml-auto shrink-0 rounded-full bg-accent-wash px-1.5 text-[14px] font-semibold leading-[18px] text-alert ${hideWhenRail}`}
@@ -286,7 +286,7 @@ export default function AppSidebar({
             </span>
             <div className={`min-w-0 flex-1 ${hideWhenRail}`}>
               <p className="truncate text-[14px] font-semibold leading-tight text-ink">{identity.name}</p>
-              {identity.subtitle && <p className="truncate text-[12px] leading-tight text-muted">{identity.subtitle}</p>}
+              {identity.subtitle && <p className="break-words text-[12px] leading-tight text-muted">{identity.subtitle}</p>}
             </div>
             <button
               type="button"

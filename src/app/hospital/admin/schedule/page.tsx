@@ -1,6 +1,7 @@
 'use client';
 
 import { appointmentInstant, formatKigaliTime, kigaliDayKey } from '@/lib/time';
+import { tr } from '@/lib/tr';
 import { useEffect, useMemo, useState } from 'react';
 import {
   startOfWeek,
@@ -22,6 +23,7 @@ import api from '@/lib/api';
 import { useHospitalId } from '@/lib/hospital';
 import PageHeader from '@/components/shell/PageHeader';
 import { btnGhost, field, label, ListFooter } from '@/components/hospital/portalKit';
+import { useTranslation } from 'react-i18next';
 
 // GET /hospitals/:id/doctors row
 interface BackendDoctor {
@@ -62,12 +64,13 @@ function hourLabel(h: number) {
 }
 
 function doctorName(doc: { firstName: string | null; lastName: string | null } | null | undefined) {
-  if (!doc) return 'Unassigned';
+  if (!doc) return tr('hosA.unassigned', 'Unassigned');
   const name = [doc.firstName, doc.lastName].filter(Boolean).join(' ');
-  return name ? `Dr. ${name}` : 'Unassigned';
+  return name ? `Dr. ${name}` : tr('hosA.unassigned', 'Unassigned');
 }
 
 function MiniCalendar({ selected, onSelect }: { selected: Date; onSelect: (d: Date) => void }) {
+  const { t } = useTranslation();
   const [month, setMonth] = useState(selected);
   const gridStart = startOfWeek(startOfMonth(month), { weekStartsOn: 0 });
   const gridEnd = endOfWeek(endOfMonth(month), { weekStartsOn: 0 });
@@ -78,10 +81,10 @@ function MiniCalendar({ selected, onSelect }: { selected: Date; onSelect: (d: Da
   <div className="flex items-center justify-between mb-2">
   <span className="text-[14px] font-semibold text-ink">{format(month, 'MMMM yyyy')}</span>
   <div className="flex items-center gap-1">
-  <button onClick={() => setMonth(subMonths(month, 1))} aria-label="Previous month" className="rounded p-1 hover:bg-canvas">
+  <button onClick={() => setMonth(subMonths(month, 1))} aria-label={t('hosA.previousMonth', 'Previous month')} className="rounded p-1 hover:bg-canvas">
   <ChevronLeftIcon className="w-3.5 h-3.5 text-muted" />
   </button>
-  <button onClick={() => setMonth(addMonths(month, 1))} aria-label="Next month" className="rounded p-1 hover:bg-canvas">
+  <button onClick={() => setMonth(addMonths(month, 1))} aria-label={t('hosA.nextMonth', 'Next month')} className="rounded p-1 hover:bg-canvas">
   <ChevronRightIcon className="w-3.5 h-3.5 text-muted" />
   </button>
   </div>
@@ -115,6 +118,7 @@ function MiniCalendar({ selected, onSelect }: { selected: Date; onSelect: (d: Da
 }
 
 export default function HospitalAdminSchedulePage() {
+  const { t } = useTranslation();
   const hospitalId = useHospitalId();
 
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -187,8 +191,8 @@ export default function HospitalAdminSchedulePage() {
 
   const typeMeta = (type?: string) =>
   type === 'ONLINE'
-  ? { label: 'Video call', Icon: VideoCameraIcon }
-  : { label: 'In person', Icon: UserIcon };
+  ? { label: t('hosA.videoCall', 'Video call'), Icon: VideoCameraIcon }
+  : { label: t('hosA.inPerson', 'In person'), Icon: UserIcon };
 
   const goPrev = () => viewMode === 'WEEK' ? setCurrentDate(subWeeks(currentDate, 1)) : setCurrentDate(subMonths(currentDate, 1));
   const goNext = () => viewMode === 'WEEK' ? setCurrentDate(addWeeks(currentDate, 1)) : setCurrentDate(addMonths(currentDate, 1));
@@ -203,16 +207,16 @@ export default function HospitalAdminSchedulePage() {
   return (
     <div className="mx-auto max-w-6xl space-y-3">
       <PageHeader
-        eyebrow="Hospital admin - schedule"
-        title="Schedule"
-        lede="Booked appointments by day and hour, for every doctor or one at a time."
+        eyebrow={t('hosA.hospitalAdminSchedule', 'Hospital admin - schedule')}
+        title={t('hosA.schedule', 'Schedule')}
+        lede={t('hosA.bookedAppointmentsByDayAnd', 'Booked appointments by day and hour, for every doctor or one at a time.')}
         facts={[
-          { label: viewMode === 'WEEK' ? 'This week' : 'This month', value: apptsLoading ? '-' : `${periodCount} appointments` },
-          { label: 'Doctors', value: doctorsLoading ? '-' : String(doctors.length) },
-          { label: 'Showing', value: selectedDoctor ? doctorName(selectedDoctor) : 'All doctors' },
-          { label: 'Period', value: periodLabel },
+          { label: viewMode === 'WEEK' ? t('hosA.thisWeek', 'This week') : t('hosA.thisMonth', 'This month'), value: apptsLoading ? '-' : `${periodCount} appointments` },
+          { label: t('hosA.doctors', 'Doctors'), value: doctorsLoading ? '-' : String(doctors.length) },
+          { label: t('hosA.showing', 'Showing'), value: selectedDoctor ? doctorName(selectedDoctor) : t('hosA.allDoctors', 'All doctors') },
+          { label: t('hosA.period', 'Period'), value: periodLabel },
         ]}
-        actions={<button onClick={() => setCurrentDate(new Date())} className={btnGhost}>Today</button>}
+        actions={<button onClick={() => setCurrentDate(new Date())} className={btnGhost}>{t('hosA.today', 'Today')}</button>}
       />
 
       <div className="overflow-hidden rounded-tile border border-rule bg-tile">
@@ -224,14 +228,14 @@ export default function HospitalAdminSchedulePage() {
                 onClick={() => setViewMode(m)}
                 className={`min-h-[44px] rounded-full border px-3 text-[12px] sm:min-h-0 sm:px-2.5 sm:py-1 ${viewMode === m ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted hover:text-ink'}`}
               >
-                {m === 'WEEK' ? 'Week' : 'Month'}
+                {m === 'WEEK' ? t('hosA.week', 'Week') : t('hosA.month', 'Month')}
               </button>
             ))}
           </div>
           <div className="flex items-center gap-1.5">
-            <button onClick={goPrev} aria-label="Previous period" className={`${btnGhost} !px-2.5`}><ChevronLeftIcon className="h-3.5 w-3.5" /></button>
+            <button onClick={goPrev} aria-label={t('hosA.previousPeriod', 'Previous period')} className={`${btnGhost} !px-2.5`}><ChevronLeftIcon className="h-3.5 w-3.5" /></button>
             <span className="min-w-[150px] text-center text-[14px] font-semibold tabular-nums text-ink">{periodLabel}</span>
-            <button onClick={goNext} aria-label="Next period" className={`${btnGhost} !px-2.5`}><ChevronRightIcon className="h-3.5 w-3.5" /></button>
+            <button onClick={goNext} aria-label={t('hosA.nextPeriod', 'Next period')} className={`${btnGhost} !px-2.5`}><ChevronRightIcon className="h-3.5 w-3.5" /></button>
           </div>
         </div>
 
@@ -240,11 +244,11 @@ export default function HospitalAdminSchedulePage() {
             <MiniCalendar selected={currentDate} onSelect={setCurrentDate} />
 
             <div>
-              <label htmlFor="sched-doctor-search" className={label}>Doctors</label>
+              <label htmlFor="sched-doctor-search" className={label}>{t('hosA.doctors', 'Doctors')}</label>
               <input
                 id="sched-doctor-search"
                 type="text"
-                placeholder="Search doctors"
+                placeholder={t('hosA.searchDoctors', 'Search doctors')}
                 value={doctorSearch}
                 onChange={(e) => setDoctorSearch(e.target.value)}
                 className={field}
@@ -254,12 +258,12 @@ export default function HospitalAdminSchedulePage() {
                   onClick={() => setSelectedDoctorId(null)}
                   className={`min-h-[44px] w-full rounded-control px-2 py-1.5 text-left text-[12px] font-semibold transition-colors sm:min-h-0 ${!selectedDoctorId ? 'bg-wash text-action' : 'text-muted hover:bg-canvas'}`}
                 >
-                  All doctors
+                  {t('hosA.allDoctors', 'All doctors')}
                 </button>
                 {doctorsLoading ? (
                   Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-6 animate-pulse rounded bg-canvas" />)
                 ) : filteredDoctors.length === 0 ? (
-                  <p className="px-2 text-[12px] text-muted">No doctors recorded for this hospital.</p>
+                  <p className="px-2 text-[12px] text-muted">{t('hosA.noDoctorsRecordedForThis', 'No doctors recorded for this hospital.')}</p>
                 ) : filteredDoctors.map((d) => (
                   <button
                     key={d.id}
@@ -276,14 +280,14 @@ export default function HospitalAdminSchedulePage() {
             {/* GET /doctors/:doctorId/slots: availability, not bookings */}
             {selectedDoctorId && (
               <div>
-                <p className={label}>Open slots - {format(currentDate, 'MMM d')}</p>
+                <p className={label}>{t('hosA.openSlotsFormat', { defaultValue: 'Open slots - {{format}}', format: format(currentDate, 'MMM d') })}</p>
                 <div className="mt-1.5">
                   {slotsLoading ? (
                     <div className="h-6 animate-pulse rounded bg-canvas" />
                   ) : slotsError ? (
-                    <p className="text-[12px] text-alert">Open slots did not load.</p>
+                    <p className="text-[12px] text-alert">{t('hosA.openSlotsDidNotLoad', 'Open slots did not load.')}</p>
                   ) : openSlots.length === 0 ? (
-                    <p className="text-[12px] text-muted">No open slots this day.</p>
+                    <p className="text-[12px] text-muted">{t('hosA.noOpenSlotsThisDay', 'No open slots this day.')}</p>
                   ) : (
                     <div className="flex flex-wrap gap-1.5">
                       {openSlots.map((s) => (
@@ -296,7 +300,7 @@ export default function HospitalAdminSchedulePage() {
             )}
           </aside>
 
-          <div className="min-w-0 flex-1 overflow-x-auto" tabIndex={0} role="region" aria-label="Appointments calendar">
+          <div className="min-w-0 flex-1 overflow-x-auto" tabIndex={0} role="region" aria-label={t('hosA.appointmentsCalendar', 'Appointments calendar')}>
             {apptsLoading ? (
               <div className="space-y-2 p-4">
                 {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-8 animate-pulse rounded bg-canvas" />)}

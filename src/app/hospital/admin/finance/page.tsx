@@ -3,6 +3,7 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
+import { intlLocale } from '@/lib/tr';
 import { api } from '@/lib/api';
 import { formatCurrency } from '@/lib/currency';
 import { useFetch } from '@/hooks/useFetch';
@@ -12,6 +13,8 @@ import SlideOver from '@/components/overlay/SlideOver';
 import PageHeader from '@/components/shell/PageHeader';
 import { notifySuccess } from '@/lib/notify';
 import { btnGhost, btnPrimary, field, ListFooter } from '@/components/hospital/portalKit';
+import { useTranslation } from 'react-i18next';
+import { statusLabel } from '@/lib/statusLabels';
 
 /**
  * Finance.
@@ -44,10 +47,10 @@ const TONE: Record<string, string> = {
   REFUNDED: 'bg-canvas text-muted',
 };
 
-const human = (value?: string) => (value ?? 'unknown').toLowerCase().replace(/_/g, ' ');
 const ref = (invoice: { id: string }) => `#INV-${invoice.id.slice(-4).toUpperCase()}`;
 
 export default function FinancePage() {
+  const { t } = useTranslation();
   const hospitalId = useHospitalId();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'all' | 'unpaid' | 'paid'>('all');
@@ -111,40 +114,40 @@ export default function FinancePage() {
   const columns: Column<Invoice>[] = [
     {
       key: 'invoice',
-      header: 'Invoice',
+      header: t('hosA.invoice', 'Invoice'),
       width: '118px',
       sortValue: (invoice) => invoice.id,
       cell: (invoice) => (
         <span className="block">
           <span className="block font-display text-[14px] text-ink">{ref(invoice)}</span>
           <span className="block text-[12px] text-muted">
-            {invoice.issuedAt ? new Date(invoice.issuedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '—'}
+            {invoice.issuedAt ? new Date(invoice.issuedAt).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short' }) : '—'}
           </span>
         </span>
       ),
     },
     {
       key: 'patient',
-      header: 'Patient',
+      header: t('hosA.patient', 'Patient'),
       sortValue: (invoice) => [invoice.patient?.firstName, invoice.patient?.lastName].filter(Boolean).join(' '),
       cell: (invoice) => (
         <span className="block">
           <span className="block text-[14px] font-semibold text-ink">
-            {[invoice.patient?.firstName, invoice.patient?.lastName].filter(Boolean).join(' ') || 'Not attached'}
+            {[invoice.patient?.firstName, invoice.patient?.lastName].filter(Boolean).join(' ') || t('hosA.notAttached', 'Not attached')}
           </span>
-          <span className="block text-[12px] text-muted">{invoice.admissionId ? 'Admission' : invoice.appointmentId ? 'Appointment' : 'Walk-in'}</span>
+          <span className="block text-[12px] text-muted">{invoice.admissionId ? t('hosA.admission', 'Admission') : invoice.appointmentId ? t('hosA.appointment', 'Appointment') : t('hosA.walkIn', 'Walk-in')}</span>
         </span>
       ),
     },
     {
       key: 'cover',
-      header: 'Cover',
+      header: t('hosA.cover', 'Cover'),
       width: '84px',
-      cell: (invoice) => <span className="text-[12px] text-muted">{invoice.insuranceCovered ? 'Insurance' : 'Self-pay'}</span>,
+      cell: (invoice) => <span className="text-[12px] text-muted">{invoice.insuranceCovered ? t('hosA.insurance', 'Insurance') : t('hosA.selfPay', 'Self-pay')}</span>,
     },
     {
       key: 'amount',
-      header: 'Amount',
+      header: t('hosA.amount', 'Amount'),
       width: '112px',
       numeric: true,
       sortValue: (invoice) => Number(invoice.totalAmount ?? 0),
@@ -152,7 +155,7 @@ export default function FinancePage() {
     },
     {
       key: 'state',
-      header: 'State',
+      header: t('hosA.state', 'State'),
       width: '92px',
       numeric: true,
       sortValue: (invoice) => invoice.paymentStatus ?? '',
@@ -160,7 +163,7 @@ export default function FinancePage() {
         const status = (invoice.paymentStatus ?? 'UNKNOWN').toUpperCase();
         return (
           <span className={`inline-block rounded-full px-2 py-0.5 text-[12px] font-semibold ${TONE[status] ?? 'bg-canvas text-muted'}`}>
-            {human(status)}
+            {statusLabel(t, status)}
           </span>
         );
       },
@@ -194,8 +197,8 @@ export default function FinancePage() {
     return (
       <div className="mx-auto max-w-6xl">
         <div role="alert" className="flex items-center justify-between gap-3 rounded-tile border border-rule bg-tile px-4 py-3 text-[14px] text-ink">
-          Finance did not load.
-          <button onClick={refetch} className={btnGhost}>Try again</button>
+          {t('hosA.financeDidNotLoad', 'Finance did not load.')}
+          <button onClick={refetch} className={btnGhost}>{t('hosA.tryAgain', 'Try again')}</button>
         </div>
       </div>
     );
@@ -208,24 +211,24 @@ export default function FinancePage() {
     <div className="flex w-full gap-3">
       <div className="mx-auto min-w-0 max-w-6xl flex-1 space-y-3">
         <PageHeader
-          eyebrow="Hospital admin - finance"
-          title="Finance"
-          lede="Invoices across the hospital: what was billed, what is still owed, and who pays."
+          eyebrow={t('hosA.hospitalAdminFinance', 'Hospital admin - finance')}
+          title={t('hosA.finance', 'Finance')}
+          lede={t('hosA.invoicesAcrossTheHospitalWhat', 'Invoices across the hospital: what was billed, what is still owed, and who pays.')}
           facts={[
-            { label: 'Total billed', value: dash(formatCurrency(totals.billed)) },
-            { label: 'Outstanding', value: dash(`${formatCurrency(totals.unpaid)} - ${open} open`) },
-            { label: 'Collected', value: dash(formatCurrency(totals.collected)) },
-            { label: 'Collection rate', value: loading || totals.billed === 0 ? 'Not recorded' : `${pct(totals.collected, totals.billed)}%` },
+            { label: t('hosA.totalBilled', 'Total billed'), value: dash(formatCurrency(totals.billed)) },
+            { label: t('hosA.outstanding', 'Outstanding'), value: dash(`${formatCurrency(totals.unpaid)} - ${t('hosA.nOpen', { defaultValue: '{{count}} open', count: open })}`) },
+            { label: t('hosA.collected', 'Collected'), value: dash(formatCurrency(totals.collected)) },
+            { label: t('hosA.collectionRate', 'Collection rate'), value: loading || totals.billed === 0 ? t('hosA.notRecorded', 'Not recorded') : `${pct(totals.collected, totals.billed)}%` },
           ]}
-          actions={<button onClick={exportCsv} disabled={loading || visible.length === 0} className={btnPrimary}>Export CSV</button>}
+          actions={<button onClick={exportCsv} disabled={loading || visible.length === 0} className={btnPrimary}>{t('hosA.exportCsv', 'Export CSV')}</button>}
         />
 
         <div className="overflow-hidden rounded-tile border border-rule bg-tile">
           <div className="flex flex-wrap items-center gap-1.5 border-b border-rule px-3 py-2">
             {([
-              ['all', `All ${invoices.length}`],
-              ['unpaid', `Outstanding ${open}`],
-              ['paid', `Paid ${invoices.length - open}`],
+              ['all', `${t('hosA.filterAll', 'All')} ${invoices.length}`],
+              ['unpaid', `${t('hosA.outstanding', 'Outstanding')} ${open}`],
+              ['paid', `${t('hosA.paid', 'Paid')} ${invoices.length - open}`],
             ] as const).map(([key, text]) => (
               <button
                 key={key}
@@ -240,8 +243,8 @@ export default function FinancePage() {
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search invoice or patient"
-              aria-label="Search invoices"
+              placeholder={t('hosA.searchInvoiceOrPatient', 'Search invoice or patient')}
+              aria-label={t('hosA.searchInvoices', 'Search invoices')}
               className={`${field} !mt-0 sm:ml-auto sm:!w-[220px]`}
             />
           </div>
@@ -254,8 +257,8 @@ export default function FinancePage() {
               loading={loading}
               onRowClick={(invoice) => setActiveId(invoice.id)}
               activeKey={activeId ?? undefined}
-              emptyTitle="No invoices yet."
-              emptyBody="Invoices appear here once an appointment or admission is billed."
+              emptyTitle={t('hosA.noInvoicesYet', 'No invoices yet.')}
+              emptyBody={t('hosA.invoicesAppearHereOnceAn', 'Invoices appear here once an appointment or admission is billed.')}
               footer={<ListFooter noun="invoices" shown={visible.length} total={invoices.length} />}
             />
           </div>
@@ -263,19 +266,19 @@ export default function FinancePage() {
           <div className="grid grid-cols-1 gap-4 border-t border-rule p-4 md:grid-cols-2">
             <section>
               <div className="flex items-baseline justify-between">
-                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">By cover type</p>
-                <span className="text-[12px] text-muted">{formatCurrency(totals.billed)} total</span>
+                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('hosA.byCoverType', 'By cover type')}</p>
+                <span className="text-[12px] text-muted">{t('hosA.formatcurrencyTotal', { defaultValue: '{{formatCurrency}} total', formatCurrency: formatCurrency(totals.billed) })}</span>
               </div>
-              <Bar label="Self-pay" value={totals.selfPay} pct={pct(totals.selfPay, totals.billed)} color="var(--color-action)" />
-              <Bar label="Insurance" value={totals.insurance} pct={pct(totals.insurance, totals.billed)} color="var(--color-amber)" />
+              <Bar label={t('hosA.selfPay', 'Self-pay')} value={totals.selfPay} pct={pct(totals.selfPay, totals.billed)} color="var(--color-action)" />
+              <Bar label={t('hosA.insurance', 'Insurance')} value={totals.insurance} pct={pct(totals.insurance, totals.billed)} color="var(--color-amber)" />
             </section>
             <section>
               <div className="flex items-baseline justify-between">
-                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">By encounter type</p>
-                <span className="text-[12px] text-muted">{invoices.length} invoices</span>
+                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('hosA.byEncounterType', 'By encounter type')}</p>
+                <span className="text-[12px] text-muted">{t('hosA.lengthInvoices', { defaultValue: '{{length}} invoices', length: invoices.length })}</span>
               </div>
-              <Bar label="Inpatient admissions" value={totals.admission} pct={pct(totals.admission, totals.billed)} color="var(--color-action)" />
-              <Bar label="Outpatient visits" value={totals.outpatient} pct={pct(totals.outpatient, totals.billed)} color="var(--color-accent)" />
+              <Bar label={t('hosA.inpatientAdmissions', 'Inpatient admissions')} value={totals.admission} pct={pct(totals.admission, totals.billed)} color="var(--color-action)" />
+              <Bar label={t('hosA.outpatientVisits', 'Outpatient visits')} value={totals.outpatient} pct={pct(totals.outpatient, totals.billed)} color="var(--color-accent)" />
             </section>
           </div>
         </div>
@@ -285,57 +288,56 @@ export default function FinancePage() {
         <SlideOver
           open
           onClose={() => setActiveId(null)}
-          label="Invoice summary"
+          label={t('hosA.invoiceSummary', 'Invoice summary')}
           title={ref(active)}
-          subtitle={[active.patient?.firstName, active.patient?.lastName].filter(Boolean).join(' ') || 'Patient not attached'}
+          subtitle={[active.patient?.firstName, active.patient?.lastName].filter(Boolean).join(' ') || t('hosA.patientNotAttached', 'Patient not attached')}
           footer={
             <div className="flex flex-col gap-2">
               <button onClick={exportCsv} className={btnPrimary}>
-                Export CSV
+                {t('hosA.exportCsv', 'Export CSV')}
               </button>
               <button onClick={() => window.print()} className={btnGhost}>
-                Print
+                {t('hosA.print', 'Print')}
               </button>
             </div>
           }
         >
           <div className="flex flex-col gap-3">
             <div className="grid grid-cols-2 gap-2">
-              <Field label="Amount" value={formatCurrency(Number(active.totalAmount ?? 0))} />
-              <Field label="State" value={human(active.paymentStatus)} />
-              <Field label="Cover" value={active.insuranceCovered ? 'Insurance' : 'Self-pay'} />
+              <Field label={t('hosA.amount', 'Amount')} value={formatCurrency(Number(active.totalAmount ?? 0))} />
+              <Field label={t('hosA.state', 'State')} value={statusLabel(t, active.paymentStatus ?? 'UNKNOWN')} />
+              <Field label={t('hosA.cover', 'Cover')} value={active.insuranceCovered ? t('hosA.insurance', 'Insurance') : t('hosA.selfPay', 'Self-pay')} />
               <Field
-                label="Issued"
-                value={active.issuedAt ? new Date(active.issuedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+                label={t('hosA.issued', 'Issued')}
+                value={active.issuedAt ? new Date(active.issuedAt).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
               />
             </div>
 
             <div className="border-t border-rule pt-3">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Line items</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('hosA.lineItems', 'Line items')}</p>
               {active.items && active.items.length > 0 ? (
                 <div className="mt-1 flex flex-col gap-1">
                   {active.items.map((item, index) => {
                     const value = Number(item.total ?? Number(item.unitPrice ?? 0) * Number(item.quantity ?? 1));
                     return (
                       <div key={item.id ?? index} className="flex items-baseline justify-between gap-2 text-[12px]">
-                        <span className="min-w-0 truncate text-muted">{item.description ?? 'Line item'}</span>
+                        <span className="min-w-0 truncate text-muted">{item.description ?? t('hosA.lineItem', 'Line item')}</span>
                         <span className="shrink-0 tabular-nums text-ink">{value > 0 ? formatCurrency(value) : '—'}</span>
                       </div>
                     );
                   })}
                   <div className="mt-1 flex items-baseline justify-between border-t border-rule pt-2 text-[14px] font-semibold text-ink">
-                    <span>Total</span>
+                    <span>{t('hosA.total', 'Total')}</span>
                     <span className="tabular-nums">{formatCurrency(Number(active.totalAmount ?? 0))}</span>
                   </div>
                 </div>
               ) : (
-                <p className="mt-1 text-[12px] text-muted">No line items on this invoice.</p>
+                <p className="mt-1 text-[12px] text-muted">{t('hosA.noLineItemsOnThis', 'No line items on this invoice.')}</p>
               )}
             </div>
 
             <p className="border-t border-rule pt-3 text-[12px] leading-relaxed text-muted">
-              Read-only: there is no invoice mutation in the API, so nothing here marks an invoice paid. Print uses the browser;
-              a real PDF needs a server-side document.
+              {t('hosA.readOnlyThereIsNo', 'Read-only: there is no invoice mutation in the API, so nothing here marks an invoice paid. Print uses the browser; a real PDF needs a server-side document.')}
             </p>
           </div>
         </SlideOver>

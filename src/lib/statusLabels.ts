@@ -93,3 +93,12 @@ export function roleLabel(t: Translate, value?: string | null, fallback = ''): s
   if (key) return String(t(key, humanizeStatus(raw)));
   return raw ? humanizeStatus(raw) : fallback;
 }
+
+/** Display label for an appointment visit type (IN_PERSON, ONLINE and similar). Raw values stay for logic. */
+export function visitTypeLabel(t: Translate, value?: string | null): string {
+  const raw = (value ?? '').toString().trim().toUpperCase().replace(/[\s-]+/g, '_');
+  if (!raw) return '';
+  if (raw === 'IN_PERSON') return String(t('booking.inPerson', 'In person'));
+  if (raw === 'ONLINE' || raw === 'VIDEO' || raw === 'TELEMEDICINE') return String(t('hosA.videoCall', 'Video call'));
+  return humanizeStatus(raw);
+}

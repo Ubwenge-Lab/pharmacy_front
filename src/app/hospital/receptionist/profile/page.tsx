@@ -1,12 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { intlLocale, tr } from '@/lib/tr';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import PageHeader from '@/components/shell/PageHeader';
 import { Panel } from '@/components/ui';
 import { btnGhost, btnPrimary, field, label } from '@/components/hospital/portalKit';
+import { useTranslation } from 'react-i18next';
 
 interface ReceptionistProfile {
   firstName?: string | null;
@@ -19,15 +21,16 @@ interface ReceptionistProfile {
   createdAt?: string | null;
 }
 
-const NOT_RECORDED = 'Not recorded';
+const nr = () => tr('hosB.notRecorded', 'Not recorded');
 
 const joined = (iso?: string | null) => {
-  if (!iso) return NOT_RECORDED;
+  if (!iso) return nr();
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? NOT_RECORDED : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return Number.isNaN(d.getTime()) ? nr() : d.toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
 export default function ReceptionistProfilePage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const hospitalId = (user as { hospitalId?: string } | null)?.hospitalId || '';
 
@@ -41,7 +44,7 @@ export default function ReceptionistProfilePage() {
   const load = useCallback(() => {
     if (!hospitalId) {
       setLoading(false);
-      setError('No hospital session found. Sign in again to see your profile.');
+      setError(t('hosB.noHospitalSessionFoundSign3', 'No hospital session found. Sign in again to see your profile.'));
       return;
     }
     setLoading(true);
@@ -59,7 +62,7 @@ export default function ReceptionistProfilePage() {
           department: data.department ?? '',
         });
       })
-      .catch(() => setError('Your profile did not load.'))
+      .catch(() => setError(t('hosB.yourProfileDidNotLoad', 'Your profile did not load.')))
       .finally(() => setLoading(false));
   }, [hospitalId]);
 
@@ -84,22 +87,22 @@ export default function ReceptionistProfilePage() {
     }
   };
 
-  const name = [profile.firstName, profile.lastName].filter(Boolean).join(' ') || NOT_RECORDED;
+  const name = [profile.firstName, profile.lastName].filter(Boolean).join(' ') || nr();
 
   return (
     <div className="mx-auto max-w-3xl space-y-3">
       <PageHeader
-        eyebrow="Reception - account"
-        title="My profile"
-        lede="Your details as the hospital has them on file."
+        eyebrow={t('hosB.receptionAccount', 'Reception - account')}
+        title={t('hosB.myProfile', 'My profile')}
+        lede={t('hosB.yourDetailsAsTheHospital', 'Your details as the hospital has them on file.')}
         facts={[
-          { label: 'Name', value: loading ? '-' : name },
-          { label: 'Department', value: loading ? '-' : profile.department || NOT_RECORDED },
-          { label: 'Joined', value: loading ? '-' : joined(profile.createdAt) },
+          { label: t('hosB.name2', 'Name'), value: loading ? '-' : name },
+          { label: t('hosB.department', 'Department'), value: loading ? '-' : profile.department || nr() },
+          { label: t('hosB.joined', 'Joined'), value: loading ? '-' : joined(profile.createdAt) },
         ]}
         actions={
           !error && (
-            <button onClick={() => setEditing((v) => !v)} className={btnGhost}>{editing ? 'Cancel' : 'Edit profile'}</button>
+            <button onClick={() => setEditing((v) => !v)} className={btnGhost}>{editing ? t('hosB.cancel', 'Cancel') : t('hosB.editProfile', 'Edit profile')}</button>
           )
         }
       />
@@ -108,7 +111,7 @@ export default function ReceptionistProfilePage() {
         {error ? (
           <div className="py-6 text-center">
             <p className="text-[14px] text-ink">{error}</p>
-            <button onClick={load} className={`${btnGhost} mt-2`}>Try again</button>
+            <button onClick={load} className={`${btnGhost} mt-2`}>{t('hosB.tryAgain', 'Try again')}</button>
           </div>
         ) : loading ? (
           <div className="h-40 animate-pulse rounded-control bg-canvas" />
@@ -127,21 +130,21 @@ export default function ReceptionistProfilePage() {
                     id={`rp-${key}`}
                     value={form[key]}
                     disabled={!editing}
-                    placeholder={editing ? '' : NOT_RECORDED}
+                    placeholder={editing ? '' : nr()}
                     onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
                     className={`${field} disabled:cursor-not-allowed disabled:bg-canvas`}
                   />
                 </div>
               ))}
               <div className="sm:col-span-2">
-                <label htmlFor="rp-email" className={label}>Email address</label>
-                <input id="rp-email" value={profile.email ?? ''} disabled placeholder={NOT_RECORDED} className={`${field} disabled:cursor-not-allowed disabled:bg-canvas`} />
-                <p className="mt-1 text-[12px] text-muted">Your sign-in email cannot be changed here.</p>
+                <label htmlFor="rp-email" className={label}>{t('hosB.emailAddress', 'Email address')}</label>
+                <input id="rp-email" value={profile.email ?? ''} disabled placeholder={nr()} className={`${field} disabled:cursor-not-allowed disabled:bg-canvas`} />
+                <p className="mt-1 text-[12px] text-muted">{t('hosB.yourSignInEmailCannot', 'Your sign-in email cannot be changed here.')}</p>
               </div>
             </div>
             {editing && (
               <div className="mt-4 flex justify-end border-t border-rule pt-3">
-                <button onClick={save} disabled={saving} className={btnPrimary}>{saving ? 'Saving...' : 'Save changes'}</button>
+                <button onClick={save} disabled={saving} className={btnPrimary}>{saving ? t('hosB.saving2', 'Saving...') : t('hosB.saveChanges', 'Save changes')}</button>
               </div>
             )}
           </>

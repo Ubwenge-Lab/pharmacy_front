@@ -158,14 +158,14 @@ export default function HospitalDoctorPatientsPage() {
       header: '',
       width: '90px',
       numeric: true,
-      cell: (p) => <span className="text-[14px] font-semibold text-action">View →</span>,
+      cell: (p) => <span className="text-[14px] font-semibold text-action">{t('hosB.view', 'View →')}</span>,
     },
   ];
 
   return (
     <div className="mx-auto max-w-6xl space-y-3">
       <PageHeader
-        eyebrow="Doctor - patients"
+        eyebrow={t('hosB.doctorPatients', 'Doctor - patients')}
         title={t('hospital.patientsTitle')}
         lede={t('hospital.patientsSubtitle')}
         facts={[

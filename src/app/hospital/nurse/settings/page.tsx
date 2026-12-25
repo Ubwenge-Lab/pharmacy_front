@@ -8,6 +8,7 @@ import PageHeader from '@/components/shell/PageHeader';
 import PasswordChangeForm from '@/components/auth/PasswordChangeForm';
 import { Panel, Tabs } from '@/components/ui';
 import { Pill, btnGhost, btnPrimary, field, label } from '@/components/hospital/portalKit';
+import { useTranslation } from 'react-i18next';
 
 type Tab = 'profile' | 'department' | 'password';
 
@@ -30,6 +31,7 @@ const EMPTY: NurseProfile = {
 const NOT_RECORDED = 'Not recorded';
 
 export default function NurseSettingsPage() {
+  const { t } = useTranslation();
   const hospitalId = useHospitalId();
 
   const [tab, setTab] = useState<Tab>('profile');
@@ -101,21 +103,21 @@ export default function NurseSettingsPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-3">
       <PageHeader
-        eyebrow="Nurse - account"
-        title="Settings"
-        lede="Your profile, department details and password."
+        eyebrow={t('hosB.nurseAccount', 'Nurse - account')}
+        title={t('hosB.settings', 'Settings')}
+        lede={t('hosB.yourProfileDepartmentDetailsAnd', 'Your profile, department details and password.')}
         facts={[
-          { label: 'Name', value: loading ? '-' : profile.name || NOT_RECORDED },
-          { label: 'Role', value: loading ? '-' : profile.role || NOT_RECORDED },
-          { label: 'Hospital', value: loading ? '-' : profile.hospitalName || NOT_RECORDED },
+          { label: t('hosB.name2', 'Name'), value: loading ? '-' : profile.name || NOT_RECORDED },
+          { label: t('hosB.role', 'Role'), value: loading ? '-' : profile.role || NOT_RECORDED },
+          { label: t('hosB.hospital', 'Hospital'), value: loading ? '-' : profile.hospitalName || NOT_RECORDED },
         ]}
       />
 
       <Tabs
         items={[
-          { id: 'profile', label: 'Profile' },
-          { id: 'department', label: 'Department' },
-          { id: 'password', label: 'Change password' },
+          { id: 'profile', label: t('hosB.profile', 'Profile') },
+          { id: 'department', label: t('hosB.department', 'Department') },
+          { id: 'password', label: t('hosB.changePassword', 'Change password') },
         ]}
         value={tab}
         onChange={(id) => setTab(id as Tab)}
@@ -123,16 +125,16 @@ export default function NurseSettingsPage() {
 
       {error && (
         <Panel className="p-4 text-center">
-          <p className="text-[14px] text-ink">Your profile did not load.</p>
-          <button onClick={load} className={`${btnGhost} mt-2`}>Try again</button>
+          <p className="text-[14px] text-ink">{t('hosB.yourProfileDidNotLoad', 'Your profile did not load.')}</p>
+          <button onClick={load} className={`${btnGhost} mt-2`}>{t('hosB.tryAgain', 'Try again')}</button>
         </Panel>
       )}
 
       {!error && tab === 'profile' && (
         <Panel className="p-4">
           <div className="flex items-center justify-between gap-2 border-b border-rule pb-3">
-            <p className={label}>Profile information</p>
-            <button onClick={() => setEditing((v) => !v)} className={btnGhost}>{editing ? 'Cancel' : 'Edit profile'}</button>
+            <p className={label}>{t('hosB.profileInformation', 'Profile information')}</p>
+            <button onClick={() => setEditing((v) => !v)} className={btnGhost}>{editing ? t('hosB.cancel', 'Cancel') : t('hosB.editProfile', 'Edit profile')}</button>
           </div>
           {loading ? (
             <div className="mt-3 h-32 animate-pulse rounded-control bg-canvas" />
@@ -160,7 +162,7 @@ export default function NurseSettingsPage() {
           )}
           {editing && (
             <div className="mt-4 flex justify-end border-t border-rule pt-3">
-              <button onClick={save} disabled={saving} className={btnPrimary}>{saving ? 'Saving...' : 'Save changes'}</button>
+              <button onClick={save} disabled={saving} className={btnPrimary}>{saving ? t('hosB.saving2', 'Saving...') : t('hosB.saveChanges', 'Save changes')}</button>
             </div>
           )}
         </Panel>
@@ -169,7 +171,7 @@ export default function NurseSettingsPage() {
       {!error && tab === 'department' && (
         <Panel className="p-4">
           <div className="flex items-center justify-between gap-2 border-b border-rule pb-3">
-            <p className={label}>Department details</p>
+            <p className={label}>{t('hosB.departmentDetails', 'Department details')}</p>
             {profile.status ? <Pill tone={profile.status === 'APPROVED' ? 'action' : 'amber'}>{profile.status.toLowerCase()}</Pill> : null}
           </div>
           <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -185,10 +187,10 @@ export default function NurseSettingsPage() {
 
       {tab === 'password' && (
         <Panel className="max-w-xl p-4">
-          <p className={`${label} mb-3`}>Change password</p>
+          <p className={`${label} mb-3`}>{t('hosB.changePassword', 'Change password')}</p>
           <PasswordChangeForm
             key={formKey}
-            submitLabel="Update password"
+            submitLabel={t('hosB.updatePassword', 'Update password')}
             onDone={() => setFormKey((k) => k + 1)}
             onCancel={() => setFormKey((k) => k + 1)}
           />

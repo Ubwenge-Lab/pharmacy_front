@@ -139,7 +139,7 @@ export default function DoctorSchedulePage() {
   const raw = Array.isArray(res.data) ? res.data : (res.data as any)?.data ?? [];
   setEntries(raw.map(toScheduleEntry));
   } catch (err: any) {
-  setError(err?.response?.data?.message ?? err?.message ?? 'Failed to load schedule.');
+  setError(err?.response?.data?.message ?? err?.message ?? t('hosB.failedToLoadSchedule', 'Failed to load schedule.'));
   } finally {
   setLoading(false);
   }
@@ -190,9 +190,9 @@ export default function DoctorSchedulePage() {
   <button onClick={() => setViewMode('MONTH')} className={seg(viewMode === 'MONTH')}>{t('hospital.monthlyView', 'Month')}</button>
   </div>
   <div className="flex items-center gap-2">
-  <button onClick={handlePrev} className={nav} aria-label="Previous"><ChevronLeftIcon className="h-4 w-4" /></button>
+  <button onClick={handlePrev} className={nav} aria-label={t('hosB.previous', 'Previous')}><ChevronLeftIcon className="h-4 w-4" /></button>
   <span className="min-w-[150px] text-center text-[14px] font-semibold text-ink">{rangeLabel}</span>
-  <button onClick={handleNext} className={nav} aria-label="Next"><ChevronRightIcon className="h-4 w-4" /></button>
+  <button onClick={handleNext} className={nav} aria-label={t('hosB.next', 'Next')}><ChevronRightIcon className="h-4 w-4" /></button>
   </div>
   </div>
 
@@ -257,7 +257,7 @@ export default function DoctorSchedulePage() {
   type="button"
   key={day.toISOString()}
   onClick={() => openDay(day)}
-  aria-label={`${format(day, 'EEEE d MMMM')}, ${dayEntries.length} appointments`}
+  aria-label={t('hosB.formatLengthAppointments', { defaultValue: '{{format}}, {{length}} appointments', format: format(day, 'EEEE d MMMM'), length: dayEntries.length })}
   className={`relative h-16 border-b border-r border-rule p-1.5 text-left transition-colors duration-100 hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-action/30 sm:h-24 sm:p-2 ${isTodayDay ? 'bg-wash/60' : ''}`}
   >
   <span className={`text-[12px] font-semibold ${isTodayDay ? 'text-action' : 'text-ink'}`}>{format(day, 'd')}</span>

@@ -3,6 +3,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { intlLocale, tr } from '@/lib/tr';
 import Link from 'next/link';
 import { api, unwrapData } from '@/lib/api';
 import { useFetch } from '@/hooks/useFetch';
@@ -12,6 +13,7 @@ import { Panel } from '@/components/ui';
 import DataTable, { type Column } from '@/components/table/DataTable';
 import SlideOver from '@/components/overlay/SlideOver';
 import { Pill, btnGhost, btnPrimary, field, label, ListFooter } from '@/components/hospital/portalKit';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Ward: the nurse's admitted patients. The admissions endpoint returns a plain
@@ -42,7 +44,7 @@ interface Vitals {
 }
 
 const nameOf = (a: Admission) =>
-  [a.patient?.firstName, a.patient?.lastName].filter(Boolean).join(' ') || 'Unnamed patient';
+  [a.patient?.firstName, a.patient?.lastName].filter(Boolean).join(' ') || tr('hosB.unnamedPatient', 'Unnamed patient');
 
 const daysSince = (iso?: string) => {
   if (!iso) return null;
@@ -51,11 +53,11 @@ const daysSince = (iso?: string) => {
 };
 
 const when = (iso?: string) => {
-  if (!iso) return 'Not recorded';
+  if (!iso) return tr('hosB.notRecorded', 'Not recorded');
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
-    ? 'Not recorded'
-    : d.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    ? tr('hosB.notRecorded', 'Not recorded')
+    : d.toLocaleString(intlLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 };
 
 const readingsOf = (v?: Vitals): Reading[] =>
@@ -66,9 +68,10 @@ const reading = (v: Vitals | undefined, needles: string[]) => {
   return hit?.value != null && hit.value !== '' ? String(hit.value) : undefined;
 };
 
-const nurseName = (v: Vitals) => [v.nurse?.firstName, v.nurse?.lastName].filter(Boolean).join(' ') || 'Not recorded';
+const nurseName = (v: Vitals) => [v.nurse?.firstName, v.nurse?.lastName].filter(Boolean).join(' ') || tr('hosB.notRecorded', 'Not recorded');
 
 export default function WardPage() {
+  const { t } = useTranslation();
   const hospitalId = useHospitalId();
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
@@ -124,27 +127,27 @@ export default function WardPage() {
     );
   }, [admissions, search]);
 
-  const wards = new Set(admissions.map((a) => a.wardName || 'Unassigned')).size;
+  const wards = new Set(admissions.map((a) => a.wardName || t('hosB.unassigned', 'Unassigned'))).size;
   const latest = vitals[0];
   const notes = vitals.filter((v) => v.nurseNotes);
 
   const columns: Column<Admission>[] = [
     {
       key: 'patient',
-      header: 'Patient',
+      header: t('hosB.patient', 'Patient'),
       sortValue: (a) => nameOf(a).toLowerCase(),
       cell: (a) => (
         <>
           <span className="block truncate text-[14px] font-semibold text-ink">{nameOf(a)}</span>
-          <span className="block truncate text-[12px] text-muted">{a.reason || 'Reason not recorded'}</span>
+          <span className="block truncate text-[12px] text-muted">{a.reason || t('hosB.reasonNotRecorded', 'Reason not recorded')}</span>
         </>
       ),
     },
-    { key: 'ward', header: 'Ward', cell: (a) => <span className="text-ink">{a.wardName || 'Unassigned'}</span> },
-    { key: 'bed', header: 'Bed', cell: (a) => <span className="text-ink">{a.bedNumber || 'Not recorded'}</span> },
+    { key: 'ward', header: t('hosB.ward', 'Ward'), cell: (a) => <span className="text-ink">{a.wardName || t('hosB.unassigned', 'Unassigned')}</span> },
+    { key: 'bed', header: t('hosB.bed', 'Bed'), cell: (a) => <span className="text-ink">{a.bedNumber || t('hosB.notRecorded', 'Not recorded')}</span> },
     {
       key: 'day',
-      header: 'Day',
+      header: t('hosB.day', 'Day'),
       numeric: true,
       sortValue: (a) => daysSince(a.admittedAt) ?? 0,
       cell: (a) => <span className="text-muted">{daysSince(a.admittedAt) != null ? daysSince(a.admittedAt)! + 1 : '-'}</span>,
@@ -154,28 +157,28 @@ export default function WardPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-3">
       <PageHeader
-        eyebrow="Nurse - ward"
-        title="Ward"
-        lede="Patients currently admitted at this hospital. Select one to see their latest vitals and nursing notes."
+        eyebrow={t('hosB.nurseWard', 'Nurse - ward')}
+        title={t('hosB.ward', 'Ward')}
+        lede={t('hosB.patientsCurrentlyAdmittedAtThis', 'Patients currently admitted at this hospital. Select one to see their latest vitals and nursing notes.')}
         facts={[
-          { label: 'Admitted', value: loading ? '-' : String(admissions.length) },
-          { label: 'Wards', value: loading ? '-' : String(wards) },
-          { label: 'Selected', value: active ? nameOf(active) : 'No one selected' },
+          { label: t('hosB.admitted', 'Admitted'), value: loading ? '-' : String(admissions.length) },
+          { label: t('hosB.wards', 'Wards'), value: loading ? '-' : String(wards) },
+          { label: t('hosB.selected', 'Selected'), value: active ? nameOf(active) : t('hosB.noOneSelected', 'No one selected') },
         ]}
-        actions={<Link href="/hospital/nurse/vitals" className={btnPrimary}>Record vitals</Link>}
+        actions={<Link href="/hospital/nurse/vitals" className={btnPrimary}>{t('hosB.recordVitals', 'Record vitals')}</Link>}
       />
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
         <Panel className="min-w-0 flex-1 overflow-hidden p-0">
           <div className="flex flex-wrap items-end justify-between gap-2 border-b border-rule p-3">
-            <p className={label}>Admitted patients</p>
+            <p className={label}>{t('hosB.admittedPatients', 'Admitted patients')}</p>
             <div className="w-full sm:w-64">
-              <label htmlFor="ward-search" className="sr-only">Search the ward</label>
+              <label htmlFor="ward-search" className="sr-only">{t('hosB.searchTheWard', 'Search the ward')}</label>
               <input
                 id="ward-search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Patient, bed or ward"
+                placeholder={t('hosB.patientBedOrWard', 'Patient, bed or ward')}
                 className={`${field} mt-0`}
               />
             </div>
@@ -183,8 +186,8 @@ export default function WardPage() {
 
           {error ? (
             <div className="px-3 py-8 text-center">
-              <p className="text-[14px] text-ink">The ward did not load.</p>
-              <button onClick={refetch} className={`${btnGhost} mt-2`}>Try again</button>
+              <p className="text-[14px] text-ink">{t('hosB.theWardDidNotLoad', 'The ward did not load.')}</p>
+              <button onClick={refetch} className={`${btnGhost} mt-2`}>{t('hosB.tryAgain', 'Try again')}</button>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -195,8 +198,8 @@ export default function WardPage() {
                 loading={loading}
                 activeKey={active?.id}
                 onRowClick={(a) => setSelected(a.id)}
-                emptyTitle={search ? 'No admitted patient matches that search.' : 'No patients on the ward.'}
-                emptyBody="Admissions appear here once a clinician admits a patient at this hospital."
+                emptyTitle={search ? t('hosB.noAdmittedPatientMatchesThat', 'No admitted patient matches that search.') : t('hosB.noPatientsOnTheWard', 'No patients on the ward.')}
+                emptyBody={t('hosB.admissionsAppearHereOnceA', 'Admissions appear here once a clinician admits a patient at this hospital.')}
               />
             </div>
           )}
@@ -208,54 +211,54 @@ export default function WardPage() {
         <SlideOver
           open={!!active}
           onClose={() => setSelected(null)}
-          label="Admission"
+          label={t('hosB.admission', 'Admission')}
           title={active ? nameOf(active) : ''}
-          subtitle={active ? [active.wardName || 'Unassigned ward', active.bedNumber ? `bed ${active.bedNumber}` : null].filter(Boolean).join(' - ') : undefined}
+          subtitle={active ? [active.wardName || t('hosB.unassignedWard', 'Unassigned ward'), active.bedNumber ? `bed ${active.bedNumber}` : null].filter(Boolean).join(' - ') : undefined}
           footer={
             <div className="flex flex-wrap gap-2">
-              {active?.patientId && <Link href={`/hospital/doctor/patient/${active.patientId}`} className={btnGhost}>Full record</Link>}
-              <button onClick={() => setSelected(null)} className={btnGhost}>Close</button>
+              {active?.patientId && <Link href={`/hospital/doctor/patient/${active.patientId}`} className={btnGhost}>{t('hosB.fullRecord', 'Full record')}</Link>}
+              <button onClick={() => setSelected(null)} className={btnGhost}>{t('hosB.close', 'Close')}</button>
             </div>
           }
         >
           {active && (
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
-                <Fact label="Admitted" value={active.admittedAt ? when(active.admittedAt) : 'Not recorded'} />
-                <Fact label="Day" value={daysSince(active.admittedAt) != null ? String(daysSince(active.admittedAt)! + 1) : 'Not recorded'} />
-                <Fact label="Reason" value={active.reason || 'Not recorded'} />
+                <Fact label={t('hosB.admitted', 'Admitted')} value={active.admittedAt ? when(active.admittedAt) : t('hosB.notRecorded', 'Not recorded')} />
+                <Fact label={t('hosB.day', 'Day')} value={daysSince(active.admittedAt) != null ? String(daysSince(active.admittedAt)! + 1) : t('hosB.notRecorded', 'Not recorded')} />
+                <Fact label={t('hosB.reason', 'Reason')} value={active.reason || t('hosB.notRecorded', 'Not recorded')} />
                 <div>
-                  <p className={label}>Status</p>
-                  <div className="mt-1"><Pill tone="action">Admitted</Pill></div>
+                  <p className={label}>{t('hosB.status', 'Status')}</p>
+                  <div className="mt-1"><Pill tone="action">{t('hosB.admitted', 'Admitted')}</Pill></div>
                 </div>
               </div>
 
               <div>
-                <p className={label}>Latest vitals - {latest ? when(latest.recordedAt) : 'none recorded'}</p>
+                <p className={label}>{t('hosB.latestVitalsV', { defaultValue: 'Latest vitals - {{v}}', v: latest ? when(latest.recordedAt) : 'none recorded' })}</p>
                 {vitalsLoading ? (
                   <div className="mt-2 h-16 animate-pulse rounded-control bg-canvas" />
                 ) : vitalsError ? (
-                  <p className="mt-2 text-[12px] text-muted">Vitals did not load. Select the patient again to retry.</p>
+                  <p className="mt-2 text-[12px] text-muted">{t('hosB.vitalsDidNotLoadSelect', 'Vitals did not load. Select the patient again to retry.')}</p>
                 ) : latest ? (
                   <div className="mt-2 grid grid-cols-2 gap-2">
-                    <Vital text="Blood pressure" value={reading(latest, ['blood', 'pressure', 'bp'])} unit="mmHg" />
-                    <Vital text="Heart rate" value={reading(latest, ['heart', 'pulse'])} unit="bpm" />
-                    <Vital text="Temperature" value={reading(latest, ['temp'])} unit="C" />
-                    <Vital text="Oxygen" value={reading(latest, ['oxygen', 'spo', 'o2'])} unit="%" />
+                    <Vital text={t('hosB.bloodPressure', 'Blood pressure')} value={reading(latest, ['blood', 'pressure', 'bp'])} unit="mmHg" />
+                    <Vital text={t('hosB.heartRate', 'Heart rate')} value={reading(latest, ['heart', 'pulse'])} unit="bpm" />
+                    <Vital text={t('hosB.temperature', 'Temperature')} value={reading(latest, ['temp'])} unit="C" />
+                    <Vital text={t('hosB.oxygen', 'Oxygen')} value={reading(latest, ['oxygen', 'spo', 'o2'])} unit="%" />
                   </div>
                 ) : (
-                  <p className="mt-2 text-[12px] leading-relaxed text-muted">No vitals recorded for this admission yet. A reading appears here with its time and nurse.</p>
+                  <p className="mt-2 text-[12px] leading-relaxed text-muted">{t('hosB.noVitalsRecordedForThis', 'No vitals recorded for this admission yet. A reading appears here with its time and nurse.')}</p>
                 )}
               </div>
 
               {vitals.length > 0 && (
                 <div>
-                  <p className={label}>History ({vitals.length})</p>
+                  <p className={label}>{t('hosB.historyLength', { defaultValue: 'History ({{length}})', length: vitals.length })}</p>
                   <ul className="mt-1.5 divide-y divide-rule rounded-control border border-rule">
                     {vitals.slice(0, 8).map((v) => (
                       <li key={v.id} className="px-2.5 py-1.5">
                         <p className="text-[12px] text-ink">
-                          {readingsOf(v).map((r) => String(r.value ?? '')).filter(Boolean).join(' / ') || 'No readings'}
+                          {readingsOf(v).map((r) => String(r.value ?? '')).filter(Boolean).join(' / ') || t('hosB.noReadings', 'No readings')}
                         </p>
                         <p className="text-[12px] text-muted">{when(v.recordedAt)} - {nurseName(v)}</p>
                       </li>
@@ -265,9 +268,9 @@ export default function WardPage() {
               )}
 
               <div>
-                <p className={label}>Nursing notes</p>
+                <p className={label}>{t('hosB.nursingNotes', 'Nursing notes')}</p>
                 {notes.length === 0 ? (
-                  <p className="mt-1 text-[12px] text-muted">No notes were left with the readings.</p>
+                  <p className="mt-1 text-[12px] text-muted">{t('hosB.noNotesWereLeftWith', 'No notes were left with the readings.')}</p>
                 ) : (
                   <ul className="mt-1.5 space-y-1.5">
                     {notes.slice(0, 5).map((v) => (
@@ -282,7 +285,7 @@ export default function WardPage() {
 
               {active.notes && (
                 <div>
-                  <p className={label}>Admission notes</p>
+                  <p className={label}>{t('hosB.admissionNotes', 'Admission notes')}</p>
                   <p className="mt-1 text-[14px] leading-relaxed text-ink">{active.notes}</p>
                 </div>
               )}
@@ -304,11 +307,12 @@ function Fact({ label: text, value }: { label: string; value: string }) {
 }
 
 function Vital({ text, value, unit }: { text: string; value?: string; unit: string }) {
+  const { t } = useTranslation();
   return (
     <div className="rounded-control border border-rule px-2.5 py-2">
       <p className={label}>{text}</p>
       <p className="mt-0.5 text-[14px] font-semibold tabular-nums text-ink">
-        {value ?? <span className="text-[12px] font-normal text-muted">Not recorded</span>}
+        {value ?? <span className="text-[12px] font-normal text-muted">{t('hosB.notRecorded', 'Not recorded')}</span>}
         {value && <span className="ml-0.5 text-[12px] font-normal text-muted">{unit}</span>}
       </p>
     </div>

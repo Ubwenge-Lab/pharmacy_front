@@ -22,6 +22,7 @@ import {
   type StockFilter,
   type StockState,
 } from '@/lib/hospitalInventory';
+import { useTranslation } from 'react-i18next';
 
 const STATE_TONE: Record<StockState, PillTone> = { ok: 'action', low: 'amber', out: 'accent' };
 const STATE_LABEL: Record<StockState, string> = { ok: 'In stock', low: 'Low stock', out: 'Out of stock' };
@@ -39,6 +40,7 @@ const FILTERS: Array<{ key: StockFilter; label: string }> = [
  * filled in when the list is empty.
  */
 export default function HospitalAdminInventoryPage() {
+  const { t } = useTranslation();
   const hospitalId = useHospitalId();
   const [rows, setRows] = useState<HospitalStockItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -56,7 +58,7 @@ export default function HospitalAdminInventoryPage() {
         setRows(Array.isArray(data) ? (data as HospitalStockItem[]) : []);
         setError('');
       })
-      .catch(() => setError('The hospital stock did not load.'))
+      .catch(() => setError(t('hosA.theHospitalStockDidNot', 'The hospital stock did not load.')))
       .finally(() => setLoading(false));
   }, [hospitalId]);
 
@@ -70,31 +72,31 @@ export default function HospitalAdminInventoryPage() {
   const columns: Column<HospitalStockItem>[] = [
     {
       key: 'drug',
-      header: 'Drug',
+      header: t('hosA.drug', 'Drug'),
       sortValue: (r) => drugLabel(r),
       cell: (r) => (
         <span className="block min-w-0 max-w-[18rem] md:max-w-[12rem] xl:max-w-[26rem]">
           <span className="block truncate text-[14px] font-semibold text-ink">{drugLabel(r)}</span>
-          <span className="block truncate text-[12px] text-muted">{drugDetail(r) || 'No generic name recorded'}</span>
+          <span className="block truncate text-[12px] text-muted">{drugDetail(r) || t('hosA.noGenericNameRecorded', 'No generic name recorded')}</span>
         </span>
       ),
     },
     {
       key: 'quantity',
-      header: 'Quantity',
+      header: t('hosA.quantity', 'Quantity'),
       numeric: true,
       width: '110px',
       sortValue: (r) => r.quantity,
       cell: (r) => (
         <span className="block">
           <span className="block font-semibold tabular-nums text-ink">{r.quantity}</span>
-          <span className="block text-[12px] tabular-nums text-muted">reorder at {r.reorderLevel}</span>
+          <span className="block text-[12px] tabular-nums text-muted">{t('hosA.reorderAtReorderlevel', { defaultValue: 'reorder at {{reorderLevel}}', reorderLevel: r.reorderLevel })}</span>
         </span>
       ),
     },
     {
       key: 'price',
-      header: 'Unit price',
+      header: t('hosA.unitPrice', 'Unit price'),
       numeric: true,
       width: '100px',
       sortValue: (r) => Number(r.unitPrice),
@@ -102,7 +104,7 @@ export default function HospitalAdminInventoryPage() {
     },
     {
       key: 'expiry',
-      header: 'Expiry',
+      header: t('hosA.expiry', 'Expiry'),
       width: '130px',
       sortValue: (r) => r.expiryDate,
       cell: (r) => {
@@ -117,17 +119,17 @@ export default function HospitalAdminInventoryPage() {
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('hosA.status', 'Status'),
       width: '110px',
       sortValue: (r) => stockState(r),
       cell: (r) => {
         const state = stockState(r);
-        return <Pill tone={STATE_TONE[state]}>{STATE_LABEL[state]}</Pill>;
+        return <Pill tone={STATE_TONE[state]}>{t(({ ok: 'status.inStock', low: 'status.lowStock', out: 'status.outOfStock' } as Record<string, string>)[state], STATE_LABEL[state])}</Pill>;
       },
     },
     {
       key: 'updated',
-      header: 'Updated',
+      header: t('hosA.updated', 'Updated'),
       width: '110px',
       hideMdToXl: true,
       sortValue: (r) => r.lastUpdated,
@@ -140,7 +142,7 @@ export default function HospitalAdminInventoryPage() {
       numeric: true,
       cell: (r) => (
         <button onClick={() => setEditing(r)} className={`${btnGhost} !min-h-[44px] !px-2.5 sm:!min-h-7`}>
-          Update
+          {t('hosA.update', 'Update')}
         </button>
       ),
     },
@@ -149,19 +151,19 @@ export default function HospitalAdminInventoryPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-3">
       <PageHeader
-        eyebrow="Hospital admin - inventory"
-        title="Inventory"
-        lede="Hospital drug stock: quantities on hand, reorder levels and expiry dates, read from the hospital's own stock rows."
+        eyebrow={t('hosA.hospitalAdminInventory', 'Hospital admin - inventory')}
+        title={t('hosA.inventory', 'Inventory')}
+        lede={t('hosA.hospitalDrugStockQuantitiesOn', 'Hospital drug stock: quantities on hand, reorder levels and expiry dates, read from the hospital\'s own stock rows.')}
         facts={[
-          { label: 'Items tracked', value: loading ? '-' : String(summary.total) },
-          { label: 'Units on hand', value: loading ? '-' : String(summary.units) },
-          { label: 'Low or out of stock', value: loading ? '-' : String(summary.low + summary.out) },
-          { label: 'Expiring within 30 days', value: loading ? '-' : String(summary.expiring) },
+          { label: t('hosA.itemsTracked', 'Items tracked'), value: loading ? '-' : String(summary.total) },
+          { label: t('hosA.unitsOnHand', 'Units on hand'), value: loading ? '-' : String(summary.units) },
+          { label: t('hosA.lowOrOutOfStock', 'Low or out of stock'), value: loading ? '-' : String(summary.low + summary.out) },
+          { label: t('hosA.expiringWithin30Days', 'Expiring within 30 days'), value: loading ? '-' : String(summary.expiring) },
         ]}
         actions={
           rows.some((r) => stockState(r) !== 'ok') ? (
             <Button variant="secondary" onClick={() => { setFilter('low'); setSearch(''); }}>
-              Show low stock
+              {t('hosA.showLowStock', 'Show low stock')}
             </Button>
           ) : undefined
         }
@@ -170,7 +172,7 @@ export default function HospitalAdminInventoryPage() {
       {error && (
         <div role="alert" className="flex items-center justify-between rounded-tile border border-rule bg-tile px-4 py-3 text-[14px] text-ink">
           {error}
-          <button onClick={load} className={btnGhost}>Try again</button>
+          <button onClick={load} className={btnGhost}>{t('hosA.tryAgain', 'Try again')}</button>
         </div>
       )}
 
@@ -183,14 +185,14 @@ export default function HospitalAdminInventoryPage() {
               aria-pressed={filter === f.key}
               className={`min-h-[44px] rounded-full border px-3 text-[12px] sm:min-h-0 sm:px-2.5 sm:py-1 ${filter === f.key ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted hover:text-ink'}`}
             >
-              {f.label} {count(f.key)}
+              {t(`hosA.filter_${f.key}`, f.label)} {count(f.key)}
             </button>
           ))}
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search drug or generic name"
-            aria-label="Search inventory"
+            placeholder={t('hosA.searchDrugOrGenericName', 'Search drug or generic name')}
+            aria-label={t('hosA.searchInventory', 'Search inventory')}
             className="ml-auto min-h-[44px] w-full rounded-control border border-rule bg-tile px-2.5 py-1.5 text-[14px] text-ink placeholder:text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 sm:min-h-8 sm:w-[220px]"
           />
         </div>
@@ -200,11 +202,11 @@ export default function HospitalAdminInventoryPage() {
             rows={visible}
             rowKey={(r) => r.drugId}
             loading={loading}
-            emptyTitle={rows.length === 0 ? 'No hospital stock is recorded yet.' : 'No stock matches this filter.'}
+            emptyTitle={rows.length === 0 ? t('hosA.noHospitalStockIsRecorded', 'No hospital stock is recorded yet.') : t('hosA.noStockMatchesThisFilter', 'No stock matches this filter.')}
             emptyBody={
               rows.length === 0
-                ? 'This hospital has no drug stock rows yet. Once stock is recorded, quantities, reorder levels and expiry dates appear here. Pharmacy stock is managed from the pharmacy inventory page.'
-                : 'Clear the search or pick another filter to see the rest of the stock.'
+                ? t('hosA.thisHospitalHasNoDrug', 'This hospital has no drug stock rows yet. Once stock is recorded, quantities, reorder levels and expiry dates appear here. Pharmacy stock is managed from the pharmacy inventory page.')
+                : t('hosA.clearTheSearchOrPick', 'Clear the search or pick another filter to see the rest of the stock.')
             }
             footer={<ListFooter noun="stock items" shown={visible.length} total={rows.length} />}
           />

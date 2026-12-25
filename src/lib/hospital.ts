@@ -301,3 +301,16 @@ export function useHospitalAdmissions(hospitalId: string | undefined): HospitalA
 
   return { patients, loading, error };
 }
+
+const HOSPITAL_ROLE_KEYS: Record<string, string> = {
+  'Hospital Admin': 'role.hospitalAdmin',
+  Doctor: 'role.doctor',
+  Nurse: 'role.nurse',
+  Receptionist: 'role.receptionist',
+};
+
+/** Display-only: translates the fixed English role captions above. */
+export function hospitalRoleCaption(t: (key: string, fallback: string) => string, label: string): string {
+  const key = HOSPITAL_ROLE_KEYS[label];
+  return key ? t(key, label) : label;
+}

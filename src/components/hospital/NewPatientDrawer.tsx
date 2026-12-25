@@ -5,6 +5,7 @@ import api from '@/lib/api';
 import { notifyError } from '@/lib/notify';
 import { Button, Drawer, Field, Input } from '@/components/ui';
 import { field, label } from './portalKit';
+import { useTranslation } from 'react-i18next';
 
 interface FormState {
   firstName: string;
@@ -50,6 +51,7 @@ export default function NewPatientDrawer({
   onClose: () => void;
   onCreated: (patient: CreatedPatient) => void;
 }) {
+  const { t } = useTranslation();
   const [form, setForm] = useState<FormState>(EMPTY);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -138,7 +140,7 @@ export default function NewPatientDrawer({
   const credentialRow = (name: string, value: string, mono?: boolean) => (
     <div className="min-w-0">
       <p className={label}>{name}</p>
-      <p className={`mt-0.5 break-all text-[14px] text-ink ${mono ? 'font-mono tracking-[0.04em]' : ''}`}>{value || 'Not provided'}</p>
+      <p className={`mt-0.5 break-all text-[14px] text-ink ${mono ? 'font-mono tracking-[0.04em]' : ''}`}>{value || t('hosA.notProvided', 'Not provided')}</p>
     </div>
   );
 
@@ -146,19 +148,19 @@ export default function NewPatientDrawer({
     <Drawer
       open={open}
       onClose={close}
-      title={created ? 'Patient created' : 'New patient'}
+      title={created ? t('hosA.patientCreated', 'Patient created') : t('hosA.newPatient', 'New patient')}
       subtitle={
         created
-          ? 'Give these details to the patient. The password is shown only now.'
-          : 'For a patient with no record yet. Staff are creating the account in person, so it can sign in straight away.'
+          ? t('hosA.giveTheseDetailsToThe', 'Give these details to the patient. The password is shown only now.')
+          : t('hosA.forAPatientWithNo', 'For a patient with no record yet. Staff are creating the account in person, so it can sign in straight away.')
       }
       footer={
         created ? (
-          <Button className="w-full" onClick={close}>Done</Button>
+          <Button className="w-full" onClick={close}>{t('hosA.done', 'Done')}</Button>
         ) : (
           <div className="flex gap-2">
-            <Button variant="secondary" className="flex-1" onClick={close} disabled={saving}>Cancel</Button>
-            <Button className="flex-1" onClick={save} loading={saving} disabled={saving}>Create patient</Button>
+            <Button variant="secondary" className="flex-1" onClick={close} disabled={saving}>{t('hosA.cancel', 'Cancel')}</Button>
+            <Button className="flex-1" onClick={save} loading={saving} disabled={saving}>{t('hosA.createPatient', 'Create patient')}</Button>
           </div>
         )
       }
@@ -166,7 +168,7 @@ export default function NewPatientDrawer({
       {created ? (
         <div className="space-y-3">
           <div className="rounded-tile border border-action/30 bg-action/[0.06] px-3 py-2 text-[14px] text-ink">
-            <span className="font-semibold">{created.name}</span> is registered at this hospital.
+            <span className="font-semibold">{created.name}</span> {t('hosA.isRegisteredAtThisHospital', 'is registered at this hospital.')}
           </div>
           <div className="rounded-tile border border-rule bg-tile p-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -177,55 +179,55 @@ export default function NewPatientDrawer({
               {credentialRow('Temporary password', created.temporaryPassword, true)}
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-3">
-              <p className="text-[12px] text-muted">The patient changes it in the app after signing in.</p>
+              <p className="text-[12px] text-muted">{t('hosA.thePatientChangesItIn', 'The patient changes it in the app after signing in.')}</p>
               <button type="button" onClick={copyCredentials} className="rounded-tile border border-rule px-2.5 py-1 text-[12px] font-medium text-ink hover:border-action hover:text-action">
-                {copied ? 'Copied' : 'Copy email and password'}
+                {copied ? t('hosA.copied', 'Copied') : t('hosA.copyEmailAndPassword', 'Copy email and password')}
               </button>
             </div>
           </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Field id="np-first" label="First name" error={errors.firstName || undefined}>
+          <Field id="np-first" label={t('hosA.firstName', 'First name')} error={errors.firstName || undefined}>
             <Input id="np-first" value={form.firstName} autoComplete="off" maxLength={80} onChange={(e) => set('firstName')(e.target.value)} />
           </Field>
-          <Field id="np-last" label="Last name" error={errors.lastName || undefined}>
+          <Field id="np-last" label={t('hosA.lastName', 'Last name')} error={errors.lastName || undefined}>
             <Input id="np-last" value={form.lastName} autoComplete="off" maxLength={80} onChange={(e) => set('lastName')(e.target.value)} />
           </Field>
-          <Field id="np-phone" label="Phone" error={errors.phone || undefined}>
-            <Input id="np-phone" value={form.phone} autoComplete="off" maxLength={30} inputMode="tel" placeholder="+250 7xx xxx xxx" onChange={(e) => set('phone')(e.target.value)} />
+          <Field id="np-phone" label={t('hosA.phone', 'Phone')} error={errors.phone || undefined}>
+            <Input id="np-phone" value={form.phone} autoComplete="off" maxLength={30} inputMode="tel" placeholder={t('hosA.n2507xxXxxXxx', '+250 7xx xxx xxx')} onChange={(e) => set('phone')(e.target.value)} />
           </Field>
-          <Field id="np-email" label="Email" hint="Used to sign in" error={errors.email || undefined}>
+          <Field id="np-email" label={t('hosA.email', 'Email')} hint={t('hosA.usedToSignIn', 'Used to sign in')} error={errors.email || undefined}>
             <Input id="np-email" type="email" value={form.email} autoComplete="off" maxLength={160} onChange={(e) => set('email')(e.target.value)} />
           </Field>
-          <Field id="np-dob" label="Date of birth">
+          <Field id="np-dob" label={t('hosA.dateOfBirth', 'Date of birth')}>
             <Input id="np-dob" type="date" value={form.dateOfBirth} onChange={(e) => set('dateOfBirth')(e.target.value)} />
           </Field>
           <div className="min-w-0">
-            <label htmlFor="np-gender" className={label}>Gender</label>
+            <label htmlFor="np-gender" className={label}>{t('hosA.gender', 'Gender')}</label>
             <select id="np-gender" value={form.gender} onChange={(e) => set('gender')(e.target.value)} className={`${field} mt-1`}>
-              <option value="">Not recorded</option>
-              <option value="FEMALE">Female</option>
-              <option value="MALE">Male</option>
-              <option value="OTHER">Other</option>
+              <option value="">{t('hosA.notRecorded', 'Not recorded')}</option>
+              <option value="FEMALE">{t('hosA.female', 'Female')}</option>
+              <option value="MALE">{t('hosA.male', 'Male')}</option>
+              <option value="OTHER">{t('hosA.other', 'Other')}</option>
             </select>
           </div>
-          <Field id="np-nid" label="National ID">
+          <Field id="np-nid" label={t('hosA.nationalId', 'National ID')}>
             <Input id="np-nid" value={form.nationalId} autoComplete="off" maxLength={40} onChange={(e) => set('nationalId')(e.target.value)} />
           </Field>
-          <Field id="np-address" label="Address">
+          <Field id="np-address" label={t('hosA.address', 'Address')}>
             <Input id="np-address" value={form.address} autoComplete="off" maxLength={200} onChange={(e) => set('address')(e.target.value)} />
           </Field>
-          <Field id="np-ins-provider" label="Insurance provider">
-            <Input id="np-ins-provider" value={form.insuranceProvider} autoComplete="off" maxLength={120} placeholder="e.g. RSSB" onChange={(e) => set('insuranceProvider')(e.target.value)} />
+          <Field id="np-ins-provider" label={t('hosA.insuranceProvider', 'Insurance provider')}>
+            <Input id="np-ins-provider" value={form.insuranceProvider} autoComplete="off" maxLength={120} placeholder={t('hosA.eGRssb', 'e.g. RSSB')} onChange={(e) => set('insuranceProvider')(e.target.value)} />
           </Field>
-          <Field id="np-ins-policy" label="Insurance policy">
+          <Field id="np-ins-policy" label={t('hosA.insurancePolicy', 'Insurance policy')}>
             <Input id="np-ins-policy" value={form.insurancePolicy} autoComplete="off" maxLength={120} onChange={(e) => set('insurancePolicy')(e.target.value)} />
           </Field>
-          <Field id="np-ins-member" label="Insurance member ID">
+          <Field id="np-ins-member" label={t('hosA.insuranceMemberId', 'Insurance member ID')}>
             <Input id="np-ins-member" value={form.insuranceMemberId} autoComplete="off" maxLength={120} onChange={(e) => set('insuranceMemberId')(e.target.value)} />
           </Field>
-          <Field id="np-ins-cov" label="Insurance coverage (%)" hint="Insurer share of the bill" error={errors.insuranceCoverage || undefined}>
+          <Field id="np-ins-cov" label={t('hosA.insuranceCoverage', 'Insurance coverage (%)')} hint={t('hosA.insurerShareOfTheBill', 'Insurer share of the bill')} error={errors.insuranceCoverage || undefined}>
             <Input id="np-ins-cov" type="number" min={0} max={100} step={1} inputMode="numeric" value={form.insuranceCoverage} onChange={(e) => set('insuranceCoverage')(e.target.value)} />
           </Field>
         </div>

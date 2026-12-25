@@ -7,6 +7,7 @@ import { Bell } from 'lucide-react';
 import { SUPPORTED_LANGUAGES } from '@/lib/i18n';
 import HelpButton from '@/components/help/HelpButton';
 import { useTranslation } from 'react-i18next';
+import { hospitalRoleCaption } from '@/lib/hospital';
 
 interface Props {
   userName: string;
@@ -43,7 +44,7 @@ export default function HospitalTopbar({ userName, roleLabel, hospitalName, onMe
         <div className="min-w-0">
           {/* Long names wrap to two lines on phones instead of being cut off. */}
           <p className="line-clamp-2 text-[14px] font-semibold leading-tight sm:line-clamp-1 sm:text-base" style={{ color: 'var(--color-action-press)' }} title={hospitalName}>{hospitalName}</p>
-          <p className="text-xs text-muted hidden sm:block">{roleLabel}</p>
+          <p className="text-xs text-muted hidden sm:block">{hospitalRoleCaption(t, roleLabel)}</p>
         </div>
       </div>
 
@@ -84,7 +85,7 @@ export default function HospitalTopbar({ userName, roleLabel, hospitalName, onMe
           </div>
           <div className="hidden md:block">
             <p className="text-sm font-semibold text-ink">{userName}</p>
-            <p className="text-xs text-muted">{roleLabel}</p>
+            <p className="text-xs text-muted">{hospitalRoleCaption(t, roleLabel)}</p>
           </div>
         </div>
       </div>

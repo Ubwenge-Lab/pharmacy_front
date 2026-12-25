@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { intlLocale } from '@/lib/tr';
 import api, { unwrapData } from '@/lib/api';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useHospitalId } from '@/lib/hospital';
@@ -9,6 +10,7 @@ import PageHeader from '@/components/shell/PageHeader';
 import { Panel } from '@/components/ui';
 import DataTable, { type Column } from '@/components/table/DataTable';
 import { Pill, type PillTone, btnGhost, btnPrimary, field, label, ListFooter } from '@/components/hospital/portalKit';
+import { useTranslation } from 'react-i18next';
 
 interface MarRecordPayload {
   id: string;
@@ -57,7 +59,7 @@ function formatTime(value?: string) {
   if (!value) return NOT_RECORDED;
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return NOT_RECORDED;
-  return parsed.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return parsed.toLocaleString(intlLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
 function deriveMedicationStatus(item: MarRecordPayload): MedicationStatus {
@@ -80,6 +82,7 @@ const localDay = (iso?: string) => {
 };
 
 export default function MedicationAdministrationPage() {
+  const { t } = useTranslation();
   const hospitalId = useHospitalId();
 
   const [patientSearch, setPatientSearch] = useState('');
@@ -116,8 +119,8 @@ export default function MedicationAdministrationPage() {
           id: item.id,
           admissionId,
           patientName:
-            [item.admission?.patient?.firstName, item.admission?.patient?.lastName].filter(Boolean).join(' ') || 'Unknown patient',
-          medicationName: item.medicationName || 'Medication',
+            [item.admission?.patient?.firstName, item.admission?.patient?.lastName].filter(Boolean).join(' ') || t('hosB.unknownPatient', 'Unknown patient'),
+          medicationName: item.medicationName || t('hosB.medication', 'Medication'),
           dosage: item.dose || NOT_RECORDED,
           route: item.route || NOT_RECORDED,
           scheduledAt: item.scheduledAt || item.administeredAt,
@@ -150,7 +153,7 @@ export default function MedicationAdministrationPage() {
       setMedications((prev) => prev.map((m) => (m.id === med.id ? { ...m, status: missed ? 'MISSED' : 'ADMINISTERED' } : m)));
       notifySuccess(missed ? `${med.medicationName} marked as missed` : `${med.medicationName} recorded as administered`);
     } catch (err) {
-      notifyError(err, missed ? 'Failed to mark the dose as missed' : 'Failed to record administration');
+      notifyError(err, missed ? t('hosB.failedToMarkTheDose', 'Failed to mark the dose as missed') : t('hosB.failedToRecordAdministration', 'Failed to record administration'));
     } finally {
       setRecordingId(null);
     }
@@ -174,18 +177,18 @@ export default function MedicationAdministrationPage() {
   const columns: Column<MarRow>[] = [
     {
       key: 'patient',
-      header: 'Patient',
+      header: t('hosB.patient', 'Patient'),
       sortValue: (r) => r.patientName.toLowerCase(),
       cell: (r) => (
         <>
           <span className="block text-[14px] font-semibold text-ink">{r.patientName}</span>
-          <span className="block text-[12px] text-muted">{r.assignedNurse === NOT_RECORDED ? 'Nurse not recorded' : r.assignedNurse}</span>
+          <span className="block text-[12px] text-muted">{r.assignedNurse === NOT_RECORDED ? t('hosB.nurseNotRecorded', 'Nurse not recorded') : r.assignedNurse}</span>
         </>
       ),
     },
     {
       key: 'medication',
-      header: 'Medication',
+      header: t('hosB.medication', 'Medication'),
       sortValue: (r) => r.medicationName.toLowerCase(),
       cell: (r) => (
         <>
@@ -194,8 +197,8 @@ export default function MedicationAdministrationPage() {
         </>
       ),
     },
-    { key: 'time', header: 'Scheduled', cell: (r) => <span className="whitespace-nowrap text-muted">{r.scheduledTime}</span> },
-    { key: 'status', header: 'Status', cell: (r) => <Pill tone={STATUS_TONE[r.status] ?? 'muted'}>{STATUS_LABEL[r.status] ?? r.status}</Pill> },
+    { key: 'time', header: t('hosB.scheduled', 'Scheduled'), cell: (r) => <span className="whitespace-nowrap text-muted">{r.scheduledTime}</span> },
+    { key: 'status', header: t('hosB.status', 'Status'), cell: (r) => <Pill tone={STATUS_TONE[r.status] ?? 'muted'}>{STATUS_LABEL[r.status] ?? r.status}</Pill> },
     {
       key: 'actions',
       header: '',
@@ -203,9 +206,9 @@ export default function MedicationAdministrationPage() {
         r.status === 'DUE' || r.status === 'OVERDUE' ? (
           <div className="flex justify-end gap-1.5">
             <button onClick={() => submit(r, false)} disabled={recordingId === r.id} className={btnPrimary}>
-              {recordingId === r.id ? 'Saving...' : 'Record'}
+              {recordingId === r.id ? t('hosB.saving2', 'Saving...') : t('hosB.record', 'Record')}
             </button>
-            <button onClick={() => submit(r, true)} disabled={recordingId === r.id} className={btnGhost}>Missed</button>
+            <button onClick={() => submit(r, true)} disabled={recordingId === r.id} className={btnGhost}>{t('hosB.missed', 'Missed')}</button>
           </div>
         ) : null,
     },
@@ -214,36 +217,36 @@ export default function MedicationAdministrationPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-3">
       <PageHeader
-        eyebrow="Nurse - ward"
-        title="Medications"
-        lede="Doses for admitted patients. Record a dose as given, or mark it missed, as soon as the round is done."
+        eyebrow={t('hosB.nurseWard', 'Nurse - ward')}
+        title={t('hosB.medications', 'Medications')}
+        lede={t('hosB.dosesForAdmittedPatientsRecord', 'Doses for admitted patients. Record a dose as given, or mark it missed, as soon as the round is done.')}
         facts={[
-          { label: 'Due today', value: loading ? '-' : String(count('DUE')) },
-          { label: 'Overdue or missed', value: loading ? '-' : String(count('OVERDUE') + count('MISSED')) },
-          { label: 'Upcoming', value: loading ? '-' : String(count('UPCOMING')) },
-          { label: 'Administered', value: loading ? '-' : String(count('ADMINISTERED')) },
+          { label: t('hosB.dueToday', 'Due today'), value: loading ? '-' : String(count('DUE')) },
+          { label: t('hosB.overdueOrMissed', 'Overdue or missed'), value: loading ? '-' : String(count('OVERDUE') + count('MISSED')) },
+          { label: t('hosB.upcoming', 'Upcoming'), value: loading ? '-' : String(count('UPCOMING')) },
+          { label: t('hosB.administered', 'Administered'), value: loading ? '-' : String(count('ADMINISTERED')) },
         ]}
       />
 
       <Panel className="overflow-hidden p-0">
         <div className="grid grid-cols-2 gap-3 border-b border-rule p-3 lg:grid-cols-5">
           <div className="col-span-2 lg:col-span-1">
-            <label htmlFor="md-patient" className={label}>Patient</label>
-            <input id="md-patient" value={patientSearch} onChange={(e) => setPatientSearch(e.target.value)} placeholder="Search patients" className={field} />
+            <label htmlFor="md-patient" className={label}>{t('hosB.patient', 'Patient')}</label>
+            <input id="md-patient" value={patientSearch} onChange={(e) => setPatientSearch(e.target.value)} placeholder={t('hosB.searchPatients', 'Search patients')} className={field} />
           </div>
           <div className="col-span-2 lg:col-span-1">
-            <label htmlFor="md-med" className={label}>Medication</label>
-            <input id="md-med" value={medicationSearch} onChange={(e) => setMedicationSearch(e.target.value)} placeholder="Search medications" className={field} />
+            <label htmlFor="md-med" className={label}>{t('hosB.medication', 'Medication')}</label>
+            <input id="md-med" value={medicationSearch} onChange={(e) => setMedicationSearch(e.target.value)} placeholder={t('hosB.searchMedications', 'Search medications')} className={field} />
           </div>
           <div>
-            <label htmlFor="md-status" className={label}>Status</label>
+            <label htmlFor="md-status" className={label}>{t('hosB.status', 'Status')}</label>
             <select id="md-status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={field}>
-              <option value="ALL">All statuses</option>
+              <option value="ALL">{t('hosB.allStatuses', 'All statuses')}</option>
               {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </div>
           <div>
-            <label htmlFor="md-date" className={label}>Date</label>
+            <label htmlFor="md-date" className={label}>{t('hosB.date', 'Date')}</label>
             <input id="md-date" type="date" value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)} className={field} />
           </div>
           <div className="col-span-2 flex items-end lg:col-span-1">
@@ -252,15 +255,15 @@ export default function MedicationAdministrationPage() {
               disabled={!filtersOn}
               className={`${btnGhost} w-full`}
             >
-              Reset filters
+              {t('hosB.resetFilters', 'Reset filters')}
             </button>
           </div>
         </div>
 
         {error ? (
           <div className="px-3 py-8 text-center">
-            <p className="text-[14px] text-ink">Medication records did not load.</p>
-            <button onClick={loadMar} className={`${btnGhost} mt-2`}>Try again</button>
+            <p className="text-[14px] text-ink">{t('hosB.medicationRecordsDidNotLoad', 'Medication records did not load.')}</p>
+            <button onClick={loadMar} className={`${btnGhost} mt-2`}>{t('hosB.tryAgain', 'Try again')}</button>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -269,8 +272,8 @@ export default function MedicationAdministrationPage() {
               rows={filtered}
               rowKey={(r) => r.id}
               loading={loading}
-              emptyTitle={filtersOn ? 'No doses match these filters.' : 'No medication records yet.'}
-              emptyBody={filtersOn ? 'Widen the filters or reset them to see every dose.' : 'Doses appear here once medication is logged for an admitted patient.'}
+              emptyTitle={filtersOn ? t('hosB.noDosesMatchTheseFilters', 'No doses match these filters.') : t('hosB.noMedicationRecordsYet', 'No medication records yet.')}
+              emptyBody={filtersOn ? t('hosB.widenTheFiltersOrReset', 'Widen the filters or reset them to see every dose.') : t('hosB.dosesAppearHereOnceMedication', 'Doses appear here once medication is logged for an admitted patient.')}
             />
           </div>
         )}

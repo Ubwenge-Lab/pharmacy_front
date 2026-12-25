@@ -2,7 +2,7 @@ import React from 'react';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 
 jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string, v?: string | Record<string, unknown>) => typeof v === 'string' ? v : key }),
+  useTranslation: () => ({ t: jest.requireActual('../helpers/i18nMock').translate, i18n: { language: 'en' } }),
 }));
 jest.mock('@/lib/api', () => {
   const apiObj = { get: jest.fn(), post: jest.fn(), patch: jest.fn() };

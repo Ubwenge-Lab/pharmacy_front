@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
 /** Shared compact-density tokens for hospital portal pages (same scale as the staff pages). */
 export const label = 'text-[14px] font-semibold uppercase tracking-[0.1em] text-muted';
@@ -23,7 +24,8 @@ export function Pill({ tone = 'muted', children }: { tone?: PillTone; children: 
 
 /** Every list closes: "End of appointments - 4 of 4". */
 export function ListFooter({ noun, shown, total }: { noun: string; shown: number; total: number }) {
-  return <p className="text-[14px] tabular-nums text-muted">End of {noun} - {shown} of {total}</p>;
+  const { t } = useTranslation();
+  return <p className="text-[14px] tabular-nums text-muted">{t('hosA.endOfNounShownOf', { defaultValue: 'End of {{noun}} - {{shown}} of {{total}}', noun: t(`listNoun.${noun.replace(/ (\w)/g, (_m, c: string) => c.toUpperCase())}`, noun), shown, total })}</p>;
 }
 
 export function LabeledField({ id, text, children, className = '' }: { id: string; text: string; children: ReactNode; className?: string }) {

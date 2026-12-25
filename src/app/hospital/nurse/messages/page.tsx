@@ -1,12 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { intlLocale, tr } from '@/lib/tr';
 import api, { unwrapData } from '@/lib/api';
 import { notifyError } from '@/lib/notify';
 import { useHospitalId } from '@/lib/hospital';
 import PageHeader from '@/components/shell/PageHeader';
 import { Panel } from '@/components/ui';
 import { btnGhost, btnPrimary, field, label, ListFooter } from '@/components/hospital/portalKit';
+import { useTranslation } from 'react-i18next';
 
 interface StaffMessage {
   id: string;
@@ -18,11 +20,12 @@ interface StaffMessage {
 const formatTime = (ts: string) => {
   const d = new Date(ts);
   return Number.isNaN(d.getTime())
-    ? 'Not recorded'
-    : d.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    ? tr('hosB.notRecorded', 'Not recorded')
+    : d.toLocaleString(intlLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 };
 
 export default function NurseMessagesPage() {
+  const { t } = useTranslation();
   const hospitalId = useHospitalId();
   const [messages, setMessages] = useState<StaffMessage[]>([]);
   const [loading, setLoading] = useState(true);
@@ -69,13 +72,13 @@ export default function NurseMessagesPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-3">
       <PageHeader
-        eyebrow="Nurse - team"
-        title="Messages"
-        lede="The staff channel for this hospital. Everyone on duty can read what you post here."
+        eyebrow={t('hosB.nurseTeam', 'Nurse - team')}
+        title={t('hosB.messages', 'Messages')}
+        lede={t('hosB.theStaffChannelForThis', 'The staff channel for this hospital. Everyone on duty can read what you post here.')}
         facts={[
-          { label: 'Channel', value: 'All staff' },
-          { label: 'Messages', value: loading ? '-' : String(messages.length) },
-          { label: 'Latest', value: loading ? '-' : last ? formatTime(last.createdAt) : 'Not recorded' },
+          { label: t('hosB.channel', 'Channel'), value: 'All staff' },
+          { label: t('hosB.messages', 'Messages'), value: loading ? '-' : String(messages.length) },
+          { label: t('hosB.latest', 'Latest'), value: loading ? '-' : last ? formatTime(last.createdAt) : t('hosB.notRecorded', 'Not recorded') },
         ]}
       />
 
@@ -85,17 +88,17 @@ export default function NurseMessagesPage() {
             [0, 1, 2].map((k) => <div key={k} className="h-12 animate-pulse rounded-control bg-canvas" />)
           ) : error ? (
             <div className="py-8 text-center">
-              <p className="text-[14px] text-ink">Messages did not load.</p>
-              <button onClick={() => { setLoading(true); load(); }} className={`${btnGhost} mt-2`}>Try again</button>
+              <p className="text-[14px] text-ink">{t('hosB.messagesDidNotLoad', 'Messages did not load.')}</p>
+              <button onClick={() => { setLoading(true); load(); }} className={`${btnGhost} mt-2`}>{t('hosB.tryAgain', 'Try again')}</button>
             </div>
           ) : messages.length === 0 ? (
             <div className="py-10 text-center">
-              <p className="text-[14px] font-semibold text-ink">No messages in the staff channel yet.</p>
-              <p className="mt-1 text-[12px] text-muted">Post the first message below.</p>
+              <p className="text-[14px] font-semibold text-ink">{t('hosB.noMessagesInTheStaff', 'No messages in the staff channel yet.')}</p>
+              <p className="mt-1 text-[12px] text-muted">{t('hosB.postTheFirstMessageBelow', 'Post the first message below.')}</p>
             </div>
           ) : (
             messages.map((msg) => {
-              const name = [msg.sender?.firstName, msg.sender?.lastName].filter(Boolean).join(' ') || 'Staff member';
+              const name = [msg.sender?.firstName, msg.sender?.lastName].filter(Boolean).join(' ') || t('hosB.staffMember', 'Staff member');
               return (
                 <div key={msg.id} className="max-w-[85%]">
                   <p className="text-[12px] text-muted">
@@ -114,10 +117,10 @@ export default function NurseMessagesPage() {
 
         <form onSubmit={send} className="flex items-end gap-2 border-t border-rule p-3">
           <div className="min-w-0 flex-1">
-            <label htmlFor="msg-input" className={label}>Message</label>
-            <input id="msg-input" value={inputText} onChange={(e) => setInputText(e.target.value)} placeholder="Write to all staff" className={field} />
+            <label htmlFor="msg-input" className={label}>{t('hosB.message', 'Message')}</label>
+            <input id="msg-input" value={inputText} onChange={(e) => setInputText(e.target.value)} placeholder={t('hosB.writeToAllStaff', 'Write to all staff')} className={field} />
           </div>
-          <button type="submit" disabled={!inputText.trim() || sending} className={btnPrimary}>{sending ? 'Sending...' : 'Send'}</button>
+          <button type="submit" disabled={!inputText.trim() || sending} className={btnPrimary}>{sending ? t('hosB.sending', 'Sending...') : t('hosB.send', 'Send')}</button>
         </form>
 
         <div className="border-t border-rule px-3 py-2">

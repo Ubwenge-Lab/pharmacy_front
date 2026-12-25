@@ -16,7 +16,7 @@ export default function HospitalReceptionistChangePasswordPage() {
   return (
     <div className="mx-auto max-w-xl space-y-3 p-4 lg:p-6">
       <PageHeader
-        eyebrow="Account security"
+        eyebrow={t('hosB.accountSecurity', 'Account security')}
         title={t('hospital.changePasswordTitle', 'Change password')}
         lede={t('hospital.changePasswordSubtitle', 'Your other devices are signed out when it changes.')}
       />

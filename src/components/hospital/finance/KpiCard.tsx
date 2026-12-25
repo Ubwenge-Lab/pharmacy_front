@@ -1,6 +1,7 @@
 'use client';
 
 import { ArrowTrendingUpIcon, ArrowTrendingDownIcon } from '@heroicons/react/24/solid';
+import { useTranslation } from 'react-i18next';
 
 export interface KpiCardProps {
   label: string;
@@ -30,6 +31,7 @@ export default function KpiCard({
   accentColor,
   iconColor,
 }: KpiCardProps) {
+  const { t } = useTranslation();
   return (
     <div className="bg-tile rounded-tile border border-rule shadow-sm p-5 flex flex-col gap-3 hover:shadow-sm transition-shadow">
       <div className="flex items-start justify-between">
@@ -55,7 +57,7 @@ export default function KpiCard({
           {currency ? formatRWF(value) : value.toLocaleString()}
         </p>
       </div>
-      <p className="text-xs text-muted">vs last month</p>
+      <p className="text-xs text-muted">{t('hosA.vsLastMonth', 'vs last month')}</p>
     </div>
   );
 }

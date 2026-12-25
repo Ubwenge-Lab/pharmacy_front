@@ -3,6 +3,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { intlLocale, tr } from '@/lib/tr';
+import { statusLabel } from '@/lib/statusLabels';
 import { useAuth } from '@/context/AuthContext';
 import { api, unwrapData } from '@/lib/api';
 import { notifyError, notifySuccess } from '@/lib/notify';
@@ -10,6 +12,7 @@ import PageHeader from '@/components/shell/PageHeader';
 import { Panel, Tabs } from '@/components/ui';
 import DataTable, { type Column } from '@/components/table/DataTable';
 import { Pill, type PillTone, btnGhost, btnPrimary, field, label, ListFooter } from '@/components/hospital/portalKit';
+import { useTranslation } from 'react-i18next';
 
 type LeaveStatus = 'APPROVED' | 'PENDING' | 'REJECTED' | 'CANCELLED';
 
@@ -33,9 +36,9 @@ const STATUS: Record<string, { text: string; tone: PillTone }> = {
 };
 
 const fmt = (iso?: string) => {
-  if (!iso) return 'Not recorded';
+  if (!iso) return tr('hosB.notRecorded', 'Not recorded');
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? 'Not recorded' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return Number.isNaN(d.getTime()) ? tr('hosB.notRecorded', 'Not recorded') : d.toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
 const daysBetween = (s: string, e: string) => {
@@ -47,6 +50,7 @@ const daysBetween = (s: string, e: string) => {
 type TabId = 'request' | 'history';
 
 export default function HospitalReceptionistLeaveRequestPage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const hospitalId = (user as { hospitalId?: string } | null)?.hospitalId || '';
 
@@ -65,7 +69,7 @@ export default function HospitalReceptionistLeaveRequestPage() {
   const load = useCallback(() => {
     if (!hospitalId) {
       setLoading(false);
-      setError('No hospital session found. Sign in again to manage leave.');
+      setError(t('hosB.noHospitalSessionFoundSign', 'No hospital session found. Sign in again to manage leave.'));
       return;
     }
     setLoading(true);
@@ -73,7 +77,7 @@ export default function HospitalReceptionistLeaveRequestPage() {
     api
       .get(`/hospitals/${hospitalId}/receptionist/leaves`)
       .then((res) => setHistory(unwrapData<LeaveRow>(res.data)))
-      .catch(() => setError('Your leave requests did not load.'))
+      .catch(() => setError(t('hosB.yourLeaveRequestsDidNot', 'Your leave requests did not load.')))
       .finally(() => setLoading(false));
   }, [hospitalId]);
 
@@ -124,28 +128,28 @@ export default function HospitalReceptionistLeaveRequestPage() {
   const columns: Column<LeaveRow>[] = [
     {
       key: 'type',
-      header: 'Leave',
+      header: t('hosB.leave', 'Leave'),
       sortValue: (h) => h.leaveType,
       cell: (h) => (
         <>
           <span className="block text-[14px] font-semibold text-ink">{h.leaveType}</span>
-          <span className="block max-w-[28ch] truncate text-[12px] text-muted">{h.reason || 'No reason given'}</span>
+          <span className="block max-w-[28ch] truncate text-[12px] text-muted">{h.reason || t('hosB.noReasonGiven', 'No reason given')}</span>
         </>
       ),
     },
     {
       key: 'dates',
-      header: 'Dates',
+      header: t('hosB.dates', 'Dates'),
       sortValue: (h) => h.startDate,
       cell: (h) => (
         <span className="whitespace-nowrap text-ink">
           {fmt(h.startDate)} - {fmt(h.endDate)}
-          <span className="block text-[12px] text-muted">{daysBetween(h.startDate, h.endDate)} days</span>
+          <span className="block text-[12px] text-muted">{t('hosB.daysbetweenDays', { defaultValue: '{{daysBetween}} days', daysBetween: daysBetween(h.startDate, h.endDate) })}</span>
         </span>
       ),
     },
-    { key: 'requested', header: 'Requested', cell: (h) => <span className="whitespace-nowrap text-muted">{fmt(h.createdAt)}</span> },
-    { key: 'status', header: 'Status', cell: (h) => { const s = STATUS[h.status] ?? STATUS.PENDING; return <Pill tone={s.tone}>{s.text}</Pill>; } },
+    { key: 'requested', header: t('hosB.requested', 'Requested'), cell: (h) => <span className="whitespace-nowrap text-muted">{fmt(h.createdAt)}</span> },
+    { key: 'status', header: t('hosB.status', 'Status'), cell: (h) => { const s = STATUS[h.status] ?? STATUS.PENDING; return <Pill tone={s.tone}>{statusLabel(t, h.status, s.text)}</Pill>; } },
     {
       key: 'action',
       header: '',
@@ -153,7 +157,7 @@ export default function HospitalReceptionistLeaveRequestPage() {
         h.status === 'PENDING' ? (
           <div className="flex justify-end">
             <button onClick={() => cancel(h.id)} disabled={cancelling === h.id} className={btnGhost}>
-              {cancelling === h.id ? 'Cancelling...' : 'Cancel'}
+              {cancelling === h.id ? t('hosB.cancelling', 'Cancelling...') : t('hosB.cancel', 'Cancel')}
             </button>
           </div>
         ) : null,
@@ -163,20 +167,20 @@ export default function HospitalReceptionistLeaveRequestPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-3">
       <PageHeader
-        eyebrow="Reception - leave"
-        title="Leave"
-        lede="Request time off and follow the decision on each request."
+        eyebrow={t('hosB.receptionLeave', 'Reception - leave')}
+        title={t('hosB.leave', 'Leave')}
+        lede={t('hosB.requestTimeOffAndFollow', 'Request time off and follow the decision on each request.')}
         facts={[
-          { label: 'Pending', value: loading ? '-' : String(count('PENDING')) },
-          { label: 'Approved', value: loading ? '-' : String(count('APPROVED')) },
-          { label: 'Rejected', value: loading ? '-' : String(count('REJECTED')) },
-          { label: 'Leave balance', value: 'Not recorded' },
+          { label: t('hosB.pending', 'Pending'), value: loading ? '-' : String(count('PENDING')) },
+          { label: t('hosB.approved', 'Approved'), value: loading ? '-' : String(count('APPROVED')) },
+          { label: t('hosB.rejected', 'Rejected'), value: loading ? '-' : String(count('REJECTED')) },
+          { label: t('hosB.leaveBalance', 'Leave balance'), value: tr('hosB.notRecorded', 'Not recorded') },
         ]}
       />
 
       <Tabs
         items={[
-          { id: 'request', label: 'Request leave' },
+          { id: 'request', label: t('hosB.requestLeave', 'Request leave') },
           { id: 'history', label: `History (${history.length})` },
         ]}
         value={tab}
@@ -187,28 +191,28 @@ export default function HospitalReceptionistLeaveRequestPage() {
         <Panel className="p-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label htmlFor="lv-type" className={label}>Leave type</label>
+              <label htmlFor="lv-type" className={label}>{t('hosB.leaveType', 'Leave type')}</label>
               <select id="lv-type" value={leaveType} onChange={(e) => setLeaveType(e.target.value)} className={field}>
-                <option value="">Select a type</option>
-                {LEAVE_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                <option value="">{t('hosB.selectAType', 'Select a type')}</option>
+                {LEAVE_TYPES.map((lt) => <option key={lt} value={lt}>{tr(`hosB.leaveType_${lt.split(' ')[0]}`, lt)}</option>)}
               </select>
             </div>
             <div>
-              <label htmlFor="lv-start" className={label}>Start date</label>
+              <label htmlFor="lv-start" className={label}>{t('hosB.startDate', 'Start date')}</label>
               <input id="lv-start" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={field} />
             </div>
             <div>
-              <label htmlFor="lv-end" className={label}>End date</label>
+              <label htmlFor="lv-end" className={label}>{t('hosB.endDate', 'End date')}</label>
               <input id="lv-end" type="date" value={endDate} min={startDate || undefined} onChange={(e) => setEndDate(e.target.value)} className={field} />
             </div>
           </div>
           <div className="mt-3">
-            <label htmlFor="lv-reason" className={label}>Reason (optional)</label>
-            <textarea id="lv-reason" rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Anything your manager should know" className={`${field} resize-none`} />
+            <label htmlFor="lv-reason" className={label}>{t('hosB.reasonOptional', 'Reason (optional)')}</label>
+            <textarea id="lv-reason" rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('hosB.anythingYourManagerShouldKnow', 'Anything your manager should know')} className={`${field} resize-none`} />
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-3">
-            <p className="text-[12px] text-muted">{duration > 0 ? `${duration} ${duration === 1 ? 'day' : 'days'} requested` : 'Choose dates to see the length of the request.'}</p>
-            <button onClick={submit} disabled={submitting} className={btnPrimary}>{submitting ? 'Submitting...' : 'Submit request'}</button>
+            <p className="text-[12px] text-muted">{duration > 0 ? t(duration === 1 ? 'hosB.dayRequestedOne' : 'hosB.daysRequested', { defaultValue: duration === 1 ? '{{count}} day requested' : '{{count}} days requested', count: duration }) : t('hosB.chooseDatesToSeeThe', 'Choose dates to see the length of the request.')}</p>
+            <button onClick={submit} disabled={submitting} className={btnPrimary}>{submitting ? t('hosB.submitting', 'Submitting...') : t('hosB.submitRequest', 'Submit request')}</button>
           </div>
         </Panel>
       ) : (
@@ -216,7 +220,7 @@ export default function HospitalReceptionistLeaveRequestPage() {
           {error ? (
             <div className="px-3 py-8 text-center">
               <p className="text-[14px] text-ink">{error}</p>
-              <button onClick={load} className={`${btnGhost} mt-2`}>Try again</button>
+              <button onClick={load} className={`${btnGhost} mt-2`}>{t('hosB.tryAgain', 'Try again')}</button>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -225,8 +229,8 @@ export default function HospitalReceptionistLeaveRequestPage() {
                 rows={history}
                 rowKey={(h) => h.id}
                 loading={loading}
-                emptyTitle="No leave requests yet."
-                emptyBody="Requests you submit appear here with their status."
+                emptyTitle={t('hosB.noLeaveRequestsYet', 'No leave requests yet.')}
+                emptyBody={t('hosB.requestsYouSubmitAppearHere', 'Requests you submit appear here with their status.')}
               />
             </div>
           )}

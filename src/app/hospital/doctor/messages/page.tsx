@@ -1,6 +1,7 @@
 'use client';
 
 import { appointmentInstant, formatKigaliDate } from '@/lib/time';
+import { tr, uiLang } from '@/lib/tr';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
@@ -31,8 +32,8 @@ interface Conversation {
 function toConversation(a: BackendAppointment): Conversation {
   return {
     id: a.id,
-    name: `${a.patient?.firstName ?? ''} ${a.patient?.lastName ?? ''}`.trim() || 'Patient',
-    reason: a.reason ?? 'Appointment',
+    name: `${a.patient?.firstName ?? ''} ${a.patient?.lastName ?? ''}`.trim() || tr('hosB.patient', 'Patient'),
+    reason: a.reason ?? tr('hosB.appointment', 'Appointment'),
     date: a.date,
     status: a.status,
   };
@@ -60,7 +61,7 @@ function MessagesInner() {
         .sort((x, y) => new Date(y.date).getTime() - new Date(x.date).getTime());
       setItems(usable.map(toConversation));
     } catch (err: any) {
-      setError(err?.response?.data?.message ?? err?.message ?? 'Could not load conversations.');
+      setError(err?.response?.data?.message ?? err?.message ?? t('hosB.couldNotLoadConversations', 'Could not load conversations.'));
     } finally {
       setLoading(false);
     }
@@ -82,10 +83,10 @@ function MessagesInner() {
       <PageHeader
         eyebrow={t('chat.eyebrowDoctor', 'Doctor - Messages')}
         title={t('chat.pageTitle', 'Messages')}
-        lede={t('chat.pageLede', 'Talk with a patient about an appointment you share.')}
+        lede={t('chat.pageLedeDoctor', 'Talk with a patient about an appointment you share.')}
         facts={[
           { label: t('chat.conversations', 'Conversations'), value: loading ? '-' : String(items.length) },
-          { label: t('chat.open', 'Open'), value: active ? active.name : 'None' },
+          { label: t('chat.open', 'Open'), value: active ? active.name : t('hosB.none', 'None') },
         ]}
       />
 
@@ -98,8 +99,8 @@ function MessagesInner() {
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder={t('chat.search', 'Search patients')}
-                aria-label="Search conversations"
+                placeholder={t('chat.searchPatients', 'Search patients')}
+                aria-label={t('hosB.searchConversations', 'Search conversations')}
                 className="h-11 w-full rounded-control border border-rule bg-tile pl-9 pr-3 text-[14px] text-ink placeholder:text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 sm:h-9"
               />
             </div>
@@ -123,7 +124,7 @@ function MessagesInner() {
               </div>
             ) : filtered.length === 0 ? (
               <p className="px-5 py-8 text-center text-[14px] text-muted">
-                {items.length === 0 ? 'No appointments yet, so no conversations to open.' : 'No conversation matches that search.'}
+                {items.length === 0 ? t('hosB.noAppointmentsYetSoNo', 'No appointments yet, so no conversations to open.') : t('hosB.noConversationMatchesThatSearch', 'No conversation matches that search.')}
               </p>
             ) : (
               <ul className="divide-y divide-rule">
@@ -140,7 +141,7 @@ function MessagesInner() {
                         <span className="block truncate text-[12px] text-muted">{c.reason}</span>
                       </span>
                       <span className="shrink-0 text-[12px] text-muted">
-                        {formatKigaliDate(appointmentInstant(c), 'en', { year: false })}
+                        {formatKigaliDate(appointmentInstant(c), uiLang(), { year: false })}
                       </span>
                     </button>
                   </li>
@@ -149,7 +150,7 @@ function MessagesInner() {
             )}
           </div>
           {!loading && !error && (
-            <p className="border-t border-rule px-4 py-2 text-[12px] text-muted">End of conversations - {filtered.length} of {items.length}</p>
+            <p className="border-t border-rule px-4 py-2 text-[12px] text-muted">{t('hosB.endOfConversationsLengthOf', { defaultValue: 'End of conversations - {{length}} of {{length2}}', length: filtered.length, length2: items.length })}</p>
           )}
         </aside>
 
@@ -169,7 +170,7 @@ function MessagesInner() {
               </div>
               <h3 className="font-display text-[19px] text-ink">{t('chat.chooseTitle', 'Choose a conversation')}</h3>
               <p className="mt-1 max-w-xs text-[14px] leading-relaxed text-muted">
-                {t('chat.chooseHint', 'Pick a patient on the left to read and send messages.')}
+                {t('chat.chooseHintDoctor', 'Pick a patient on the left to read and send messages.')}
               </p>
             </div>
           )}

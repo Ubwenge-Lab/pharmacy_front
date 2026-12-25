@@ -9,7 +9,7 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string, v?: string | Record<string, unknown>) => typeof v === 'string' ? v : key,
+    t: jest.requireActual('../helpers/i18nMock').translate,
   }),
 }));
 

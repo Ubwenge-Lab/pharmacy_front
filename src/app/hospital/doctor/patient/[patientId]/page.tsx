@@ -3,6 +3,7 @@
 'use client';
 
 import { appointmentInstant, formatKigaliDate } from '@/lib/time';
+import { intlLocale } from '@/lib/tr';
 import { parseVitals } from '@/lib/vitalReadings';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -10,6 +11,8 @@ import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import { api, unwrapData } from '@/lib/api';
 import { buildMrnIndex, patientRef, type RosterRow } from '@/lib/doctorPatients';
+import { useTranslation } from 'react-i18next';
+import { statusLabel, visitTypeLabel } from '@/lib/statusLabels';
 
 /**
  * Patient record — family D.
@@ -69,10 +72,11 @@ interface Admission {
 const human = (value?: string) => (value ?? '').toLowerCase().replace(/_/g, ' ');
 
 const monthYear = (iso?: string) =>
-  iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
+  iso ? new Date(iso).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
 
 
 export default function PatientRecordPage() {
+  const { t } = useTranslation();
   const params = useParams();
   const router = useRouter();
   const patientId = params.patientId as string;
@@ -136,7 +140,7 @@ export default function PatientRecordPage() {
           setVitals([...records].sort((a, b) => new Date(a.recordedAt ?? 0).getTime() - new Date(b.recordedAt ?? 0).getTime()));
         }
       } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : 'The record could not be loaded.');
+        setError(err instanceof Error ? err.message : t('hosB.theRecordCouldNotBe', 'The record could not be loaded.'));
       } finally {
         setLoading(false);
       }
@@ -152,7 +156,7 @@ export default function PatientRecordPage() {
 
   const patient = appointments[0]?.patient;
   const latest = appointments[0];
-  const name = [patient?.firstName, patient?.lastName].filter(Boolean).join(' ') || 'Patient';
+  const name = [patient?.firstName, patient?.lastName].filter(Boolean).join(' ') || t('hosB.patient', 'Patient');
   const age = patient?.dateOfBirth
     ? Math.max(0, Math.floor((Date.now() - new Date(patient.dateOfBirth).getTime()) / (365.25 * 24 * 3600 * 1000)))
     : null;
@@ -164,10 +168,10 @@ export default function PatientRecordPage() {
     return {
       recordedAt: record.recordedAt,
       cards: [
-        { label: 'BP', value: values.bp ? `${values.bp}` : '—' },
-        { label: 'Heart', value: values.hr ? `${values.hr}` : '—' },
-        { label: 'Temp', value: values.temp ? `${values.temp}°` : '—' },
-        { label: 'SpO₂', value: values.o2 ? `${values.o2}%` : '—' },
+        { label: t('hosB.bp', 'BP'), value: values.bp ? `${values.bp}` : '—' },
+        { label: t('hosB.heart', 'Heart'), value: values.hr ? `${values.hr}` : '—' },
+        { label: t('hosB.temp', 'Temp'), value: values.temp ? `${values.temp}°` : '—' },
+        { label: t('hosB.spo', 'SpO₂'), value: values.o2 ? `${values.o2}%` : '—' },
       ],
     };
   }, [vitals]);
@@ -193,10 +197,10 @@ export default function PatientRecordPage() {
   if (error) {
     return (
       <div className="rounded-tile border border-rule bg-tile p-6">
-        <p className="text-[14px] font-semibold text-ink">The record did not load.</p>
+        <p className="text-[14px] font-semibold text-ink">{t('hosB.theRecordDidNotLoad', 'The record did not load.')}</p>
         <p className="mt-1 text-[14px] text-muted">{error}</p>
         <button onClick={() => router.back()} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action">
-          Go back
+          {t('hosB.goBack', 'Go back')}
         </button>
       </div>
     );
@@ -205,13 +209,12 @@ export default function PatientRecordPage() {
   if (appointments.length === 0) {
     return (
       <div className="rounded-tile border border-rule bg-tile p-8 text-center">
-        <p className="text-[14px] font-semibold text-ink">No appointments with this patient.</p>
+        <p className="text-[14px] font-semibold text-ink">{t('hosB.noAppointmentsWithThisPatient', 'No appointments with this patient.')}</p>
         <p className="mx-auto mt-1 max-w-[46ch] text-[14px] leading-relaxed text-muted">
-          The record is built from your own consultations. A patient appears here once they are booked with you or you have
-          seen them.
+          {t('hosB.theRecordIsBuiltFrom', 'The record is built from your own consultations. A patient appears here once they are booked with you or you have seen them.')}
         </p>
         <Link href="/hospital/doctor/patient" className="mt-3 inline-block rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action">
-          Back to patients
+          {t('hosB.backToPatients', 'Back to patients')}
         </Link>
       </div>
     );
@@ -223,7 +226,7 @@ export default function PatientRecordPage() {
       <section className="rounded-tile border border-rule bg-tile p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <button onClick={() => router.back()} aria-label="Back" className="rounded-control border border-rule p-2 text-muted hover:text-ink">
+            <button onClick={() => router.back()} aria-label={t('hosB.back', 'Back')} className="rounded-control border border-rule p-2 text-muted hover:text-ink">
               <ArrowLeftIcon className="h-4 w-4" aria-hidden />
             </button>
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-wash text-[14px] font-semibold text-action">
@@ -233,7 +236,7 @@ export default function PatientRecordPage() {
             <div className="min-w-0">
               <h1 className="truncate font-display text-[25px] leading-tight tracking-[-0.02em] text-ink">{name}</h1>
               <p className="mt-0.5 text-[12px] text-muted">
-                {mrn ?? patient?.mrn ? '' : 'Ref '}{patientRef(patientId, mrn ?? patient?.mrn)}
+                {mrn ?? patient?.mrn ? '' : t('hosB.ref', 'Ref ')}{patientRef(patientId, mrn ?? patient?.mrn)}
                 {patient?.phone ? ` · ${patient.phone}` : ''}
                 {age !== null ? ` · ${age}y` : ''}
               </p>
@@ -242,19 +245,19 @@ export default function PatientRecordPage() {
 
           <div className="flex flex-wrap items-center gap-2">
             <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${admission ? 'bg-action text-white' : 'bg-wash text-action'}`}>
-              {admission ? 'Admitted' : 'Outpatient'}
+              {admission ? t('hosB.admitted', 'Admitted') : t('hosB.outpatient', 'Outpatient')}
             </span>
             <span className="rounded-control border border-rule px-2.5 py-1 text-[12px] text-muted">
-              {latest?.hospital?.name ?? 'Hospital'}
+              {latest?.hospital?.name ?? t('hosB.hospital', 'Hospital')}
             </span>
           </div>
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-3 border-t border-rule pt-3 md:grid-cols-4">
-          <Fact label="Total visits" value={String(appointments.length)} />
-          <Fact label="Last visit" value={latest?.date ? formatKigaliDate(appointmentInstant(latest)) : '—'} />
-          <Fact label="Allergies" value="Not recorded" muted />
-          <Fact label="Active Rx" value={`${prescriptions.length} active`} />
+          <Fact label={t('hosB.totalVisits', 'Total visits')} value={String(appointments.length)} />
+          <Fact label={t('hosB.lastVisit', 'Last visit')} value={latest?.date ? formatKigaliDate(appointmentInstant(latest)) : '—'} />
+          <Fact label={t('hosB.allergies', 'Allergies')} value="Not recorded" muted />
+          <Fact label={t('hosB.activeRx', 'Active Rx')} value={`${prescriptions.length} active`} />
         </div>
       </section>
 
@@ -262,7 +265,7 @@ export default function PatientRecordPage() {
         {/* record */}
         <section className="col-span-12 flex min-h-[420px] flex-col rounded-tile border border-rule bg-tile lg:col-span-8">
           <div className="flex flex-wrap items-center gap-2 border-b border-rule px-4 py-2.5">
-            <p className="font-display text-[14.5px] text-ink">Clinical timeline</p>
+            <p className="font-display text-[14.5px] text-ink">{t('hosB.clinicalTimeline', 'Clinical timeline')}</p>
             <span className="text-[12px] text-muted">
               {appointments.length} {appointments.length === 1 ? 'consultation' : 'consultations'}
             </span>
@@ -284,7 +287,7 @@ export default function PatientRecordPage() {
               ))}
             </div>
             <Link href="/hospital/doctor/consultations" className="ml-auto text-[12px] font-semibold text-action">
-              Open consultations →
+              {t('hosB.openConsultations', 'Open consultations →')}
             </Link>
           </div>
 
@@ -292,7 +295,7 @@ export default function PatientRecordPage() {
             {filter === 'prescriptions' ? (
               prescriptions.length === 0 ? (
                 <p className="py-8 text-center text-[14px] leading-relaxed text-muted">
-                  No prescriptions recorded for this patient.
+                  {t('hosB.noPrescriptionsRecordedForThis', 'No prescriptions recorded for this patient.')}
                 </p>
               ) : (
                 <div className="flex flex-col gap-2">
@@ -301,7 +304,7 @@ export default function PatientRecordPage() {
                       <div className="flex items-baseline justify-between">
                         <p className="text-[14px] font-semibold text-ink">#{prescription.id.slice(-6).toUpperCase()}</p>
                         <span className="rounded-full bg-canvas px-2 py-0.5 text-[12px] font-semibold text-muted">
-                          {human(prescription.status)}
+                          {statusLabel(t, prescription.status)}
                         </span>
                       </div>
                       <p className="text-[12px] text-muted">{monthYear(prescription.createdAt)}</p>
@@ -318,27 +321,26 @@ export default function PatientRecordPage() {
                         <span className="text-[12px] font-semibold text-ink">
                           {formatKigaliDate(appointmentInstant(appointment))}
                         </span>
-                        <span className="text-[12px] text-muted">{appointment.doctor?.specialization ?? 'General'}</span>
+                        <span className="text-[12px] text-muted">{appointment.doctor?.specialization ?? t('hosB.general', 'General')}</span>
                       </div>
                       <span className="rounded-full bg-wash px-2 py-0.5 text-[12px] font-semibold text-action">
-                        {human(appointment.status)}
+                        {statusLabel(t, appointment.status)}
                       </span>
                     </div>
 
-                    <p className="mt-1 text-[14px] font-semibold text-ink">{appointment.reason ?? 'Consultation'}</p>
+                    <p className="mt-1 text-[14px] font-semibold text-ink">{appointment.reason ?? t('hosB.consultation', 'Consultation')}</p>
                     <p className="mt-0.5 text-[12px] leading-relaxed text-muted">
                       {appointment.diagnosisSummary ??
-                        'No diagnosis was recorded for this visit. The clinician\u2019s note is the source of record.'}
+                        t('hosB.noDiagnosisWasRecordedFor', 'No diagnosis was recorded for this visit. The clinician’s note is the source of record.')}
                       {appointment.doctorRecommendations ? ` ${appointment.doctorRecommendations}` : ''}
                     </p>
 
                     <div className="mt-2 flex items-center justify-between border-t border-rule pt-2">
                       <span className="text-[12px] text-muted">
-                        Clinician: Dr. {[appointment.doctor?.firstName, appointment.doctor?.lastName].filter(Boolean).join(' ') || 'not recorded'} ·{' '}
-                        {human(appointment.type ?? 'in person')}
+                        {t('hosB.clinicianDrVHuman', { defaultValue: 'Clinician: Dr. {{v}} · {{human}}', v: [appointment.doctor?.firstName, appointment.doctor?.lastName].filter(Boolean).join(' ') || 'not recorded', human: visitTypeLabel(t, appointment.type ?? 'IN_PERSON') })}
                       </span>
                       <Link href="/hospital/doctor/consultations" className="text-[12px] font-semibold text-action">
-                        View note
+                        {t('hosB.viewNote', 'View note')}
                       </Link>
                     </div>
                   </article>
@@ -348,10 +350,9 @@ export default function PatientRecordPage() {
           </div>
 
           <footer className="flex items-center justify-between border-t border-rule px-4 py-2 text-[12px] text-muted">
-            <span>End of clinical history · new visits appear chronologically above</span>
+            <span>{t('hosB.endOfClinicalHistoryNew', 'End of clinical history · new visits appear chronologically above')}</span>
             <span>
-              {filter === 'prescriptions' ? prescriptions.length : visible.length} of{' '}
-              {filter === 'prescriptions' ? prescriptions.length : appointments.length} shown
+              {t('hosB.vOfV2Shown', { defaultValue: '{{v}} of {{v2}} shown', v: filter === 'prescriptions' ? prescriptions.length : visible.length, v2: filter === 'prescriptions' ? prescriptions.length : appointments.length })}
             </span>
           </footer>
         </section>
@@ -360,8 +361,8 @@ export default function PatientRecordPage() {
         <aside className="col-span-12 flex min-h-[420px] flex-col gap-3 lg:col-span-4">
           <section className="rounded-tile border border-rule bg-tile p-4">
             <div className="flex items-baseline justify-between">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Latest vitals</p>
-              <span className="text-[12px] text-muted">{latestVitals ? monthYear(latestVitals.recordedAt) : 'None recorded'}</span>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('hosB.latestVitals', 'Latest vitals')}</p>
+              <span className="text-[12px] text-muted">{latestVitals ? monthYear(latestVitals.recordedAt) : t('hosB.noneRecorded', 'None recorded')}</span>
             </div>
 
             {latestVitals ? (
@@ -375,16 +376,16 @@ export default function PatientRecordPage() {
                   ))}
                 </div>
                 <Link href="/hospital/nurse/vitals" className="mt-2 inline-block text-[12px] font-semibold text-action">
-                  Record triage vitals →
+                  {t('hosB.recordTriageVitals', 'Record triage vitals →')}
                 </Link>
               </>
             ) : (
               <>
                 <p className="mt-1.5 text-[12px] leading-relaxed text-muted">
-                  No vitals recorded yet. Readings appear here once the patient is triaged or admitted and a nurse logs them.
+                  {t('hosB.noVitalsRecordedYetReadings', 'No vitals recorded yet. Readings appear here once the patient is triaged or admitted and a nurse logs them.')}
                 </p>
                 <Link href="/hospital/nurse/vitals" className="mt-2 inline-block text-[12px] font-semibold text-action">
-                  Record triage vitals →
+                  {t('hosB.recordTriageVitals', 'Record triage vitals →')}
                 </Link>
               </>
             )}
@@ -392,48 +393,48 @@ export default function PatientRecordPage() {
 
           <section className="rounded-tile border border-rule bg-tile p-4">
             <div className="flex items-baseline justify-between">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Admission</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('hosB.admission', 'Admission')}</p>
               <span className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${admission ? 'bg-wash text-action' : 'bg-canvas text-muted'}`}>
-                {admission ? human(admission.status ?? 'admitted') : 'Not admitted'}
+                {admission ? statusLabel(t, admission.status ?? 'ADMITTED') : t('hosB.notAdmitted', 'Not admitted')}
               </span>
             </div>
             {admission ? (
               <div className="mt-1.5 flex flex-col gap-1 text-[12px]">
-                <Row label="Ward" value={admission.wardName ?? '—'} />
-                <Row label="Bed" value={admission.bedNumber ?? '—'} />
-                <Row label="Reason" value={admission.reason ?? '—'} />
-                <Row label="Since" value={monthYear(admission.admittedAt)} />
+                <Row label={t('hosB.ward', 'Ward')} value={admission.wardName ?? '—'} />
+                <Row label={t('hosB.bed', 'Bed')} value={admission.bedNumber ?? '—'} />
+                <Row label={t('hosB.reason', 'Reason')} value={admission.reason ?? '—'} />
+                <Row label={t('hosB.since', 'Since')} value={monthYear(admission.admittedAt)} />
               </div>
             ) : (
               <p className="mt-1.5 text-[12px] leading-relaxed text-muted">
-                This patient has no active inpatient admission at {latest?.hospital?.name ?? 'this hospital'}.
+                {t('hosB.thisPatientHasNoActive', { defaultValue: 'This patient has no active inpatient admission at {{v}}.', v: latest?.hospital?.name ?? 'this hospital' })}
               </p>
             )}
           </section>
 
           <section className="rounded-tile border border-rule bg-tile p-4">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Last consultation</p>
-            <p className="mt-1 text-[14px] font-semibold text-ink">{latest?.reason ?? 'No reason recorded'}</p>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('hosB.lastConsultation', 'Last consultation')}</p>
+            <p className="mt-1 text-[14px] font-semibold text-ink">{latest?.reason ?? t('hosB.noReasonRecorded', 'No reason recorded')}</p>
             <p className="mt-0.5 text-[12px] text-muted">
-              {monthYear(latest?.date)} · Dr. {[latest?.doctor?.firstName, latest?.doctor?.lastName].filter(Boolean).join(' ') || 'not recorded'}
+              {t('hosB.monthyearDrV', { defaultValue: '{{monthYear}} · Dr. {{v}}', monthYear: monthYear(latest?.date), v: [latest?.doctor?.firstName, latest?.doctor?.lastName].filter(Boolean).join(' ') || 'not recorded' })}
             </p>
             <Link
               href="/hospital/doctor/consultations"
               className="mt-2 block rounded-control bg-action px-3 py-1.5 text-center text-[14px] font-semibold text-white"
             >
-              Start consultation
+              {t('hosB.startConsultation', 'Start consultation')}
             </Link>
           </section>
 
           <div className="mt-auto border-t border-rule pt-3">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Care coordination</p>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('hosB.careCoordination', 'Care coordination')}</p>
             <div className="mt-1.5 flex flex-col gap-1 text-[12px]">
-              <Row label="Primary unit" value={latest?.doctor?.specialization ?? 'General'} />
+              <Row label={t('hosB.primaryUnit', 'Primary unit')} value={latest?.doctor?.specialization ?? t('hosB.general', 'General')} />
               <Row
-                label="Attending"
+                label={t('hosB.attending', 'Attending')}
                 value={`Dr. ${[latest?.doctor?.firstName, latest?.doctor?.lastName].filter(Boolean).join(' ') || 'not assigned'}`}
               />
-              <Row label="Hospital" value={latest?.hospital?.name ?? '—'} />
+              <Row label={t('hosB.hospital', 'Hospital')} value={latest?.hospital?.name ?? '—'} />
             </div>
           </div>
         </aside>

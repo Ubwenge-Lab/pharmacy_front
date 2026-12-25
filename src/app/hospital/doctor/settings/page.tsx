@@ -50,7 +50,7 @@ export default function HospitalDoctorSettingsPage() {
   const res = await api.get<DoctorDashboard>('/doctors/dashboard');
   setProfile(res.data);
   } catch (err: any) {
-  setError(err?.response?.data?.message ?? err?.message ?? 'Failed to load profile.');
+  setError(err?.response?.data?.message ?? err?.message ?? t('hosB.failedToLoadProfile', 'Failed to load profile.'));
   } finally {
   setLoading(false);
   }
@@ -61,10 +61,10 @@ export default function HospitalDoctorSettingsPage() {
   async function handlePasswordChange(e: React.FormEvent) {
   e.preventDefault();
   if (passwordForm.newPass !== passwordForm.confirm) {
-  toast.error('New passwords do not match.'); return;
+  toast.error(t('hosB.newPasswordsDoNotMatch', 'New passwords do not match.')); return;
   }
   if (passwordForm.newPass.length < 6) {
-  toast.error('Password must be at least 6 characters.'); return;
+  toast.error(t('hosB.passwordMustBeAtLeast', 'Password must be at least 6 characters.')); return;
   }
   setSavingPw(true);
   try {
@@ -73,10 +73,10 @@ export default function HospitalDoctorSettingsPage() {
   newPassword:  passwordForm.newPass,
   confirmPassword: passwordForm.confirm,
   });
-  toast.success('Password changed successfully.');
+  toast.success(t('hosB.passwordChangedSuccessfully', 'Password changed successfully.'));
   setPasswordForm({ current: '', newPass: '', confirm: '' });
   } catch (err: any) {
-  toast.error(err?.response?.data?.message ?? 'Failed to change password.');
+  toast.error(err?.response?.data?.message ?? t('hosB.failedToChangePassword', 'Failed to change password.'));
   } finally {
   setSavingPw(false);
   }
@@ -95,7 +95,7 @@ export default function HospitalDoctorSettingsPage() {
   return (
   <div className="space-y-8">
   <PageHeader
-  eyebrow="Doctor - account"
+  eyebrow={t('hosB.doctorAccount', 'Doctor - account')}
   title={t('hospital.settings', 'Settings')}
   lede={t('hospital.settingsSubtitle', 'Manage your profile and account preferences')}
   />
@@ -105,7 +105,7 @@ export default function HospitalDoctorSettingsPage() {
   <div className="flex items-center justify-between bg-accent-wash border border-accent/30 rounded-tile px-5 py-4">
   <p className="text-sm text-alert">{error}</p>
   <button onClick={fetchProfile} className="flex items-center gap-1.5 text-xs font-semibold text-alert">
-  <ArrowPathIcon className="w-4 h-4" /> Retry
+  <ArrowPathIcon className="w-4 h-4" /> {t('hosB.retry', 'Retry')}
   </button>
   </div>
   )}
@@ -144,7 +144,7 @@ export default function HospitalDoctorSettingsPage() {
   {initials}
   </div>
   <p className="font-bold text-base sm:text-lg" style={{ color: NAVY }}>{profile?.doctorName ?? '—'}</p>
-  <p className="text-sm text-muted mt-0.5">Doctor</p>
+  <p className="text-sm text-muted mt-0.5">{t('hosB.doctor', 'Doctor')}</p>
 
   <div className="w-full border-t border-rule my-5" />
 
@@ -178,7 +178,7 @@ export default function HospitalDoctorSettingsPage() {
   <div className="flex items-start gap-2 bg-accent-wash border border-accent/30 rounded-control px-4 py-3 mb-6">
   <InformationCircleIcon className="w-4 h-4 text-alert shrink-0 mt-0.5" />
   <p className="text-xs text-alert">
-  <span className="font-semibold">Read-only.</span> Your hospital administrator updates these details. Ask them to change anything that is wrong.
+  <span className="font-semibold">{t('hosB.readOnly', 'Read-only.')}</span> {t('hosB.yourHospitalAdministratorUpdatesThese', 'Your hospital administrator updates these details. Ask them to change anything that is wrong.')}
   </p>
   </div>
 
@@ -240,7 +240,7 @@ export default function HospitalDoctorSettingsPage() {
   </div>
   ))}
   <p className="text-xs text-muted pt-2">
-  Licence number and working hours are not shown here yet.
+  {t('hosB.licenceNumberAndWorkingHours', 'Licence number and working hours are not shown here yet.')}
   </p>
   </div>
   )}
@@ -277,7 +277,7 @@ export default function HospitalDoctorSettingsPage() {
   className="w-full sm:w-auto sm:px-10 min-h-11 rounded-control text-white text-sm font-semibold hover:opacity-90 transition-all disabled:opacity-60"
   style={{ background: GRADIENT }}
   >
-  {savingPw ? 'Saving…' : t('hospital.confirm', 'Confirm')}
+  {savingPw ? t('hosB.saving', 'Saving…') : t('hospital.confirm', 'Confirm')}
   </button>
   </div>
   </form>

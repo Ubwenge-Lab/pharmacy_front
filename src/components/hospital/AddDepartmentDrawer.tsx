@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { Button, Drawer, Field, Input } from '@/components/ui';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Add a department to this hospital (POST /hospitals/:id/departments).
@@ -21,6 +22,7 @@ export default function AddDepartmentDrawer({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const { t } = useTranslation();
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -35,7 +37,7 @@ export default function AddDepartmentDrawer({
   async function save() {
     if (saving || !hospitalId) return;
     const clean = name.trim().replace(/\s+/g, ' ');
-    if (!clean) { setError('Give the department a name.'); return; }
+    if (!clean) { setError(t('hosA.giveTheDepartmentAName', 'Give the department a name.')); return; }
     if (clean.length > 80) { setError('Department names are 80 characters or fewer.'); return; }
     setSaving(true);
     try {
@@ -60,22 +62,22 @@ export default function AddDepartmentDrawer({
     <Drawer
       open={open}
       onClose={close}
-      title="Add a department"
-      subtitle="It appears in the list right away, even before a doctor is posted to it."
+      title={t('hosA.addADepartment', 'Add a department')}
+      subtitle={t('hosA.itAppearsInTheList', 'It appears in the list right away, even before a doctor is posted to it.')}
       footer={
         <div className="flex gap-2">
-          <Button variant="secondary" className="flex-1" onClick={close} disabled={saving}>Cancel</Button>
-          <Button className="flex-1" onClick={save} loading={saving} disabled={saving}>Save department</Button>
+          <Button variant="secondary" className="flex-1" onClick={close} disabled={saving}>{t('hosA.cancel', 'Cancel')}</Button>
+          <Button className="flex-1" onClick={save} loading={saving} disabled={saving}>{t('hosA.saveDepartment', 'Save department')}</Button>
         </div>
       }
     >
-      <Field id="dept-name" label="Department name" hint="e.g. Dermatology, Physiotherapy. Unique at this hospital." error={error ?? undefined}>
+      <Field id="dept-name" label={t('hosA.departmentName', 'Department name')} hint={t('hosA.eGDermatologyPhysiotherapyUnique', 'e.g. Dermatology, Physiotherapy. Unique at this hospital.')} error={error ?? undefined}>
         <Input
           value={name}
           maxLength={80}
           autoComplete="off"
           onChange={(e) => { setName(e.target.value); setError(null); }}
-          placeholder="Department name"
+          placeholder={t('hosA.departmentName', 'Department name')}
         />
       </Field>
     </Drawer>

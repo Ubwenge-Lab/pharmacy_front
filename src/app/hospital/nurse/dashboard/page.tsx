@@ -21,6 +21,7 @@ import {
   type WorkRow,
 } from '@/components/dashboard/DashKit';
 import HelpTourCard from '@/components/help/HelpTourCard';
+import { useTranslation } from 'react-i18next';
 
 /**
  * The ward nurse's home.
@@ -48,6 +49,7 @@ interface Vital {
 }
 
 export default function NurseDashboardPage() {
+  const { t } = useTranslation();
   const hospitalId = useHospitalId();
   const router = useRouter();
 
@@ -72,13 +74,13 @@ export default function NurseDashboardPage() {
     () =>
       vitals.slice(0, 8).map((vital) => ({
         ref: `#${vital.id.slice(-4).toUpperCase()}`,
-        title: [vital.patient?.firstName, vital.patient?.lastName].filter(Boolean).join(' ') || 'Patient',
+        title: [vital.patient?.firstName, vital.patient?.lastName].filter(Boolean).join(' ') || t('hosB.patient', 'Patient'),
         sub:
           vital.systolic && vital.diastolic
             ? `BP ${vital.systolic}/${vital.diastolic}${vital.temperature ? ` · ${vital.temperature}°C` : ''}`
             : vital.temperature
               ? `${vital.temperature}°C`
-              : 'Reading recorded',
+              : t('hosB.readingRecorded', 'Reading recorded'),
         meta: vital.recordedAt ? formatKigaliTime(vital.recordedAt) || '—' : '—',
       })),
     [vitals],
@@ -87,10 +89,10 @@ export default function NurseDashboardPage() {
   if (error) {
     return (
       <div className="rounded-tile border border-rule bg-tile p-6">
-        <p className="text-[14px] font-semibold text-ink">The ward view did not load.</p>
+        <p className="text-[14px] font-semibold text-ink">{t('hosB.theWardViewDidNot', 'The ward view did not load.')}</p>
         <p className="mt-1 text-[14px] text-muted">{error}</p>
         <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action">
-          Try again
+          {t('hosB.tryAgain', 'Try again')}
         </button>
       </div>
     );
@@ -111,82 +113,82 @@ export default function NurseDashboardPage() {
 
   return (
     <DashShell>
-      <DashHeader title="Ward" scope="Today" action="Record vitals" href="/hospital/nurse/vitals" />
+      <DashHeader title={t('hosB.ward', 'Ward')} scope={t('hosB.scopeToday', 'Today')} action={t('hosB.recordVitalsBtn', 'Record vitals')} href="/hospital/nurse/vitals" />
       <HelpTourCard role="hospital" />
 
       <DashGrid>
         <Greeting
-          eyebrow="Ward · today"
+          eyebrow={t('hosB.wardToday', 'Ward · today')}
           title={
             <>
-              Good {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}.
+              {t('hosB.goodV', { defaultValue: 'Good {{v}}.', v: new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening' })}
             </>
           }
           sentence={
             (dash.activeAdmissions ?? 0) > 0
               ? `${dash.activeAdmissions} ${dash.activeAdmissions === 1 ? 'patient is' : 'patients are'} admitted, and ${dash.vitalsRecordedToday ?? 0} ${dash.vitalsRecordedToday === 1 ? 'reading has' : 'readings have'} been recorded today.`
-              : 'No patients are admitted right now.'
+              : t('hosB.noPatientsAreAdmittedRight', 'No patients are admitted right now.')
           }
           chips={[
-            { text: `${dash.activeAdmissions ?? 0} admitted` },
-            { text: `${dash.vitalsRecordedToday ?? 0} vitals recorded`, tone: (dash.vitalsRecordedToday ?? 0) > 0 ? 'ok' : 'wt' },
-            { text: `${dash.medicationsAdministeredToday ?? 0} meds given`, tone: 'wt' },
-            { text: `${dash.newAssessmentsToday ?? 0} assessments`, tone: 'wt' },
+            { text: t('hosB.chipAdmitted', { defaultValue: '{{n}} admitted', n: dash.activeAdmissions ?? 0 }) },
+            { text: t('hosB.chipVitals', { defaultValue: '{{n}} vitals recorded', n: dash.vitalsRecordedToday ?? 0 }), tone: (dash.vitalsRecordedToday ?? 0) > 0 ? 'ok' : 'wt' },
+            { text: t('hosB.chipMeds', { defaultValue: '{{n}} meds given', n: dash.medicationsAdministeredToday ?? 0 }), tone: 'wt' },
+            { text: t('hosB.chipAssessments', { defaultValue: '{{n}} assessments', n: dash.newAssessmentsToday ?? 0 }), tone: 'wt' },
           ]}
         />
 
         <Hero
-          label="In the ward"
-          badge={`${dash.newAssessmentsToday ?? 0} new`}
+          label={t('hosB.inTheWard', 'In the ward')}
+          badge={t('hosB.nNew', { defaultValue: '{{n}} new', n: dash.newAssessmentsToday ?? 0 })}
           value={String(dash.activeAdmissions ?? 0)}
-          caption="patients currently admitted"
+          caption={t('hosB.patientsCurrentlyAdmitted', 'patients currently admitted')}
           metrics={[
-            { label: 'Vitals', value: String(dash.vitalsRecordedToday ?? 0) },
-            { label: 'Meds given', value: String(dash.medicationsAdministeredToday ?? 0) },
-            { label: 'Assessments', value: String(dash.newAssessmentsToday ?? 0) },
+            { label: t('hosB.vitals', 'Vitals'), value: String(dash.vitalsRecordedToday ?? 0) },
+            { label: t('hosB.medsGiven', 'Meds given'), value: String(dash.medicationsAdministeredToday ?? 0) },
+            { label: t('hosB.assessments', 'Assessments'), value: String(dash.newAssessmentsToday ?? 0) },
           ]}
         />
 
         <WorkList
-          title="Vitals recorded"
-          meta={`${vitals.length} today`}
-          action="All vitals"
+          title={t('hosB.vitalsRecorded', 'Vitals recorded')}
+          meta={t('hosB.nToday', { defaultValue: '{{n}} today', n: vitals.length })}
+          action={t('hosB.allVitals', 'All vitals')}
           href="/hospital/nurse/vitals"
           columns={['Ref', 'Patient', 'Time', 'Reading']}
           rows={rows}
-          emptyTitle="No vitals recorded today."
-          emptyBody="Readings appear here as soon as they are taken; nothing is shown until then."
+          emptyTitle={t('hosB.noVitalsRecordedToday', 'No vitals recorded today.')}
+          emptyBody={t('hosB.readingsAppearHereAsSoon', 'Readings appear here as soon as they are taken; nothing is shown until then.')}
           right
         />
 
         <RightColumn>
           <DarkCard
-            label="Next observation"
+            label={t('hosB.nextObservation', 'Next observation')}
             right="—"
-            title={vitals[0] ? [vitals[0].patient?.firstName, vitals[0].patient?.lastName].filter(Boolean).join(' ') || 'Patient' : ''}
-            sub={vitals[0]?.recordedAt ? `Last taken ${formatKigaliTime(vitals[0].recordedAt)} (Kigali time)` : ''}
+            title={vitals[0] ? [vitals[0].patient?.firstName, vitals[0].patient?.lastName].filter(Boolean).join(' ') || t('hosB.patient', 'Patient') : ''}
+            sub={vitals[0]?.recordedAt ? t('hosB.lastTaken', { defaultValue: 'Last taken {{n}} (Kigali time)', n: formatKigaliTime(vitals[0].recordedAt) }) : ''}
             cells={[
-              { label: 'Admitted', value: String(dash.activeAdmissions ?? 0) },
-              { label: 'Vitals', value: String(dash.vitalsRecordedToday ?? 0) },
-              { label: 'Meds', value: String(dash.medicationsAdministeredToday ?? 0) },
+              { label: t('hosB.admitted', 'Admitted'), value: String(dash.activeAdmissions ?? 0) },
+              { label: t('hosB.vitals', 'Vitals'), value: String(dash.vitalsRecordedToday ?? 0) },
+              { label: t('hosB.meds', 'Meds'), value: String(dash.medicationsAdministeredToday ?? 0) },
             ]}
-            cta="Record vitals"
+            cta={t('hosB.recordVitalsBtn', 'Record vitals')}
             href="/hospital/nurse/vitals"
-            empty="No observation is due yet. The next one appears here when a patient is admitted."
+            empty={t('hosB.noObservationDue', 'No observation is due yet. The next one appears here when a patient is admitted.')}
           />
 
           <SplitCard
-            label="Today's activity"
-            meta={`${(dash.vitalsRecordedToday ?? 0) + (dash.medicationsAdministeredToday ?? 0)} actions`}
+            label={t('hosB.todaySActivity', 'Today\'s activity')}
+            meta={t('hosB.nActions', { defaultValue: '{{n}} actions', n: (dash.vitalsRecordedToday ?? 0) + (dash.medicationsAdministeredToday ?? 0) })}
             segments={[
               { width: (dash.vitalsRecordedToday ?? 0) + (dash.medicationsAdministeredToday ?? 0) ? Math.round(((dash.vitalsRecordedToday ?? 0) / ((dash.vitalsRecordedToday ?? 0) + (dash.medicationsAdministeredToday ?? 0))) * 100) : 0, color: 'var(--color-action)' },
               { width: (dash.vitalsRecordedToday ?? 0) + (dash.medicationsAdministeredToday ?? 0) ? Math.round(((dash.medicationsAdministeredToday ?? 0) / ((dash.vitalsRecordedToday ?? 0) + (dash.medicationsAdministeredToday ?? 0))) * 100) : 0, color: '#C3D5CB' },
             ]}
             legend={[
-              { label: 'vitals', value: String(dash.vitalsRecordedToday ?? 0) },
-              { label: 'medications', value: String(dash.medicationsAdministeredToday ?? 0) },
+              { label: t('hosB.vitalsLower', 'vitals'), value: String(dash.vitalsRecordedToday ?? 0) },
+              { label: t('hosB.medicationsLower', 'medications'), value: String(dash.medicationsAdministeredToday ?? 0) },
             ]}
-            footnote="Counts cover today only, across the ward."
+            footnote={t('hosB.footWardToday', 'Counts cover today only, across the ward.')}
           />
         </RightColumn>
       </DashGrid>

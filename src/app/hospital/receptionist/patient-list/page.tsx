@@ -3,6 +3,7 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
+import { intlLocale, tr } from '@/lib/tr';
 import Link from 'next/link';
 import { api, unwrapData } from '@/lib/api';
 import { useFetch } from '@/hooks/useFetch';
@@ -12,6 +13,7 @@ import { Panel } from '@/components/ui';
 import DataTable, { type Column } from '@/components/table/DataTable';
 import SlideOver from '@/components/overlay/SlideOver';
 import { Pill, btnGhost, btnPrimary, field, label, ListFooter } from '@/components/hospital/portalKit';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Patient directory: the receptionist's table plus a drawer where one person
@@ -37,9 +39,9 @@ interface Patient {
   user?: { email?: string } | null;
 }
 
-const NOT_RECORDED = 'Not recorded';
+const nr = () => tr('hosB.notRecorded', 'Not recorded');
 
-const fullName = (p: Patient) => [p.firstName, p.lastName].filter(Boolean).join(' ') || 'Unnamed patient';
+const fullName = (p: Patient) => [p.firstName, p.lastName].filter(Boolean).join(' ') || tr('hosB.unnamedPatient', 'Unnamed patient');
 const initials = (p: Patient) => `${p.firstName?.charAt(0) ?? '?'}${p.lastName?.charAt(0) ?? ''}`.toUpperCase();
 
 const ageOf = (p: Patient) => {
@@ -49,9 +51,9 @@ const ageOf = (p: Patient) => {
 };
 
 const shortDate = (iso?: string | null) => {
-  if (!iso) return NOT_RECORDED;
+  if (!iso) return nr();
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? NOT_RECORDED : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return Number.isNaN(d.getTime()) ? nr() : d.toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
 const mrnOf = (p: Patient) => p.mrn ?? p.hospitalMrn ?? null;
@@ -62,6 +64,7 @@ const insurer = (value: string) =>
   ACRONYMS.has(value.toUpperCase()) ? value.toUpperCase() : value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
 
 export default function PatientDirectoryPage() {
+  const { t } = useTranslation();
   const hospitalId = useHospitalId();
   const [search, setSearch] = useState('');
   const [cover, setCover] = useState<'all' | 'insured' | 'uninsured'>('all');
@@ -100,47 +103,47 @@ export default function PatientDirectoryPage() {
   const columns: Column<Patient>[] = [
     {
       key: 'name',
-      header: 'Patient',
+      header: t('hosB.patient', 'Patient'),
       sortValue: fullName,
       cell: (p) => (
         <span className="flex items-center gap-2">
           <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-wash text-[12px] font-semibold text-action">{initials(p)}</span>
           <span className="min-w-0">
             <span className="block truncate text-[14px] font-semibold text-ink">{fullName(p)}</span>
-            <span className="block truncate text-[12px] text-muted">{mrnOf(p) ? `MRN ${mrnOf(p)}` : `Ref ${p.id.slice(-6).toUpperCase()}`}</span>
+            <span className="block truncate text-[12px] text-muted">{mrnOf(p) ? `MRN ${mrnOf(p)}` : t('hosB.refV', { defaultValue: 'Ref {{v}}', v: p.id.slice(-6).toUpperCase() })}</span>
           </span>
         </span>
       ),
     },
     {
       key: 'contact',
-      header: 'Contact',
+      header: t('hosB.contact', 'Contact'),
       width: '150px',
       cell: (p) => (
         <span className="block">
-          <span className="block text-[12px] tabular-nums text-ink">{p.phone ?? NOT_RECORDED}</span>
-          <span className="block truncate text-[12px] text-muted">{p.user?.email ?? 'No email'}</span>
+          <span className="block text-[12px] tabular-nums text-ink">{p.phone ?? nr()}</span>
+          <span className="block truncate text-[12px] text-muted">{p.user?.email ?? t('hosB.noEmail', 'No email')}</span>
         </span>
       ),
     },
     {
       key: 'insurance',
-      header: 'Cover',
+      header: t('hosB.cover', 'Cover'),
       width: '150px',
       sortValue: (p) => p.insuranceProvider ?? '',
       cell: (p) =>
         p.insuranceProvider ? (
           <span className="block">
             <span className="block text-[12px] text-ink">{insurer(p.insuranceProvider)}</span>
-            <span className="block text-[12px] text-muted">{p.insuranceCoverage ? `${p.insuranceCoverage}% covered` : 'Cover not recorded'}</span>
+            <span className="block text-[12px] text-muted">{p.insuranceCoverage ? t('hosB.insurancecoverageCovered', { defaultValue: '{{insuranceCoverage}}% covered', insuranceCoverage: p.insuranceCoverage }) : t('hosB.coverNotRecorded', 'Cover not recorded')}</span>
           </span>
         ) : (
-          <Pill tone="muted">Self-pay</Pill>
+          <Pill tone="muted">{t('hosB.selfPay', 'Self-pay')}</Pill>
         ),
     },
     {
       key: 'registered',
-      header: 'Registered',
+      header: t('hosB.registered', 'Registered'),
       width: '112px',
       numeric: true,
       sortValue: (p) => p.registeredAt ?? p.createdAt ?? '',
@@ -151,23 +154,23 @@ export default function PatientDirectoryPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-3">
       <PageHeader
-        eyebrow="Reception - directory"
-        title="Patients"
-        lede="Everyone registered at this hospital. Select a row to read the full record and book an appointment."
+        eyebrow={t('hosB.receptionDirectory', 'Reception - directory')}
+        title={t('hosB.patients', 'Patients')}
+        lede={t('hosB.everyoneRegisteredAtThisHospital', 'Everyone registered at this hospital. Select a row to read the full record and book an appointment.')}
         facts={[
-          { label: 'Registered', value: loading ? '-' : String(patients.length) },
-          { label: 'Insured', value: loading ? '-' : String(insuredCount) },
-          { label: 'Self-pay', value: loading ? '-' : String(patients.length - insuredCount) },
+          { label: t('hosB.registered', 'Registered'), value: loading ? '-' : String(patients.length) },
+          { label: t('hosB.insured', 'Insured'), value: loading ? '-' : String(insuredCount) },
+          { label: t('hosB.selfPay', 'Self-pay'), value: loading ? '-' : String(patients.length - insuredCount) },
         ]}
-        actions={<Link href="/hospital/receptionist/patient-registration" className={btnPrimary}>Register patient</Link>}
+        actions={<Link href="/hospital/receptionist/patient-registration" className={btnPrimary}>{t('hosB.registerPatient', 'Register patient')}</Link>}
       />
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
         <Panel className="min-w-0 flex-1 overflow-hidden p-0">
           <div className="flex flex-wrap items-end gap-3 border-b border-rule p-3">
             <div className="w-full sm:w-64">
-              <label htmlFor="pl-search" className={label}>Search</label>
-              <input id="pl-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, phone, MRN or ID" className={field} />
+              <label htmlFor="pl-search" className={label}>{t('hosB.search', 'Search')}</label>
+              <input id="pl-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('hosB.namePhoneMrnOrId', 'Name, phone, MRN or ID')} className={field} />
             </div>
             <div className="flex flex-wrap gap-1.5">
               {([
@@ -191,8 +194,8 @@ export default function PatientDirectoryPage() {
 
           {error ? (
             <div className="px-3 py-8 text-center">
-              <p className="text-[14px] text-ink">The directory did not load.</p>
-              <button onClick={refetch} className={`${btnGhost} mt-2`}>Try again</button>
+              <p className="text-[14px] text-ink">{t('hosB.theDirectoryDidNotLoad', 'The directory did not load.')}</p>
+              <button onClick={refetch} className={`${btnGhost} mt-2`}>{t('hosB.tryAgain', 'Try again')}</button>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -203,8 +206,8 @@ export default function PatientDirectoryPage() {
                 loading={loading}
                 onRowClick={(p) => setActiveId(p.id)}
                 activeKey={activeId ?? undefined}
-                emptyTitle={patients.length === 0 ? 'No patients registered yet.' : 'No patients match.'}
-                emptyBody={patients.length === 0 ? 'Register the first patient to start the directory.' : 'Clear the search or the cover filter to see the full directory.'}
+                emptyTitle={patients.length === 0 ? t('hosB.noPatientsRegisteredYet', 'No patients registered yet.') : t('hosB.noPatientsMatch', 'No patients match.')}
+                emptyBody={patients.length === 0 ? t('hosB.registerTheFirstPatientTo', 'Register the first patient to start the directory.') : t('hosB.clearTheSearchOrThe', 'Clear the search or the cover filter to see the full directory.')}
               />
             </div>
           )}
@@ -216,14 +219,14 @@ export default function PatientDirectoryPage() {
         <SlideOver
           open={!!active}
           onClose={() => setActiveId(null)}
-          label="Patient record"
+          label={t('hosB.patientRecord', 'Patient record')}
           title={active ? fullName(active) : ''}
-          subtitle={active ? (mrnOf(active) ? `MRN ${mrnOf(active)}` : `Ref ${active.id.slice(-6).toUpperCase()}`) : undefined}
+          subtitle={active ? (mrnOf(active) ? `MRN ${mrnOf(active)}` : t('hosB.refV', { defaultValue: 'Ref {{v}}', v: active.id.slice(-6).toUpperCase() })) : undefined}
           footer={
             <div className="flex flex-col gap-2">
-              <Link href="/hospital/receptionist/appointment-list" className={btnPrimary}>Book an appointment</Link>
-              <Link href="/hospital/receptionist/patient-registration" className={btnGhost}>Register a relative</Link>
-              <button onClick={() => setActiveId(null)} className={btnGhost}>Close</button>
+              <Link href="/hospital/receptionist/appointment-list" className={btnPrimary}>{t('hosB.bookAnAppointment', 'Book an appointment')}</Link>
+              <Link href="/hospital/receptionist/patient-registration" className={btnGhost}>{t('hosB.registerARelative', 'Register a relative')}</Link>
+              <button onClick={() => setActiveId(null)} className={btnGhost}>{t('hosB.close', 'Close')}</button>
             </div>
           }
         >
@@ -233,37 +236,37 @@ export default function PatientDirectoryPage() {
                 <span className="grid h-9 w-9 place-items-center rounded-full bg-wash text-[12px] font-semibold text-action">{initials(active)}</span>
                 <div className="min-w-0">
                   <p className="truncate text-[14px] font-semibold text-ink">{fullName(active)}</p>
-                  <p className="truncate text-[12px] text-muted">{active.user?.email ?? 'No email on file'}</p>
+                  <p className="truncate text-[12px] text-muted">{active.user?.email ?? t('hosB.noEmailOnFile', 'No email on file')}</p>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3 border-t border-rule pt-3">
-                <Field text="Phone" value={active.phone ?? NOT_RECORDED} />
-                <Field text="Age / sex" value={ageOf(active) !== null || active.gender ? `${ageOf(active) !== null ? `${ageOf(active)}y` : NOT_RECORDED}${active.gender ? ` - ${active.gender.toLowerCase()}` : ''}` : NOT_RECORDED} />
-                <Field text="National ID" value={active.nationalId ?? NOT_RECORDED} />
-                <Field text="Registered" value={shortDate(active.registeredAt ?? active.createdAt)} />
+                <Field text={t('hosB.phone', 'Phone')} value={active.phone ?? nr()} />
+                <Field text={t('hosB.ageSex', 'Age / sex')} value={ageOf(active) !== null || active.gender ? `${ageOf(active) !== null ? `${ageOf(active)}y` : nr()}${active.gender ? ` - ${active.gender.toLowerCase()}` : ''}` : nr()} />
+                <Field text={t('hosB.nationalId', 'National ID')} value={active.nationalId ?? nr()} />
+                <Field text={t('hosB.registered', 'Registered')} value={shortDate(active.registeredAt ?? active.createdAt)} />
               </div>
 
               <div className="border-t border-rule pt-3">
-                <p className={label}>Address</p>
-                <p className="mt-1 text-[12px] leading-relaxed text-ink">{active.address ?? 'No address on file.'}</p>
+                <p className={label}>{t('hosB.address', 'Address')}</p>
+                <p className="mt-1 text-[12px] leading-relaxed text-ink">{active.address ?? t('hosB.noAddressOnFile', 'No address on file.')}</p>
               </div>
 
               <div className="border-t border-rule pt-3">
-                <p className={label}>Insurance</p>
+                <p className={label}>{t('hosB.insurance', 'Insurance')}</p>
                 {active.insuranceProvider ? (
                   <div className="mt-1 flex flex-col gap-1">
-                    <Row text="Provider" value={insurer(active.insuranceProvider)} />
-                    <Row text="Policy" value={active.insurancePolicy ?? NOT_RECORDED} />
-                    <Row text="Coverage" value={active.insuranceCoverage != null ? `${active.insuranceCoverage}%` : NOT_RECORDED} />
+                    <Row text={t('hosB.provider', 'Provider')} value={insurer(active.insuranceProvider)} />
+                    <Row text={t('hosB.policy', 'Policy')} value={active.insurancePolicy ?? nr()} />
+                    <Row text={t('hosB.coverage', 'Coverage')} value={active.insuranceCoverage != null ? `${active.insuranceCoverage}%` : nr()} />
                   </div>
                 ) : (
-                  <p className="mt-1 text-[12px] text-muted">Self-pay. No insurer on file.</p>
+                  <p className="mt-1 text-[12px] text-muted">{t('hosB.selfPayNoInsurerOn', 'Self-pay. No insurer on file.')}</p>
                 )}
               </div>
 
               <p className="border-t border-rule pt-3 text-[12px] leading-relaxed text-muted">
-                The directory is read-only. Edits to a registration are handled by hospital administration.
+                {t('hosB.theDirectoryIsReadOnly', 'The directory is read-only. Edits to a registration are handled by hospital administration.')}
               </p>
             </div>
           )}

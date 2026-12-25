@@ -77,7 +77,7 @@ export default function HospitalDoctorAppointmentsPage() {
   const raw = unwrapData<BackendAppointment>(res.data);
   setAppointments(raw.sort((a, b) => (aptMs(b) || 0) - (aptMs(a) || 0)));
   } catch (err: any) {
-  setError(err?.response?.data?.message ?? err?.message ?? 'Failed to load appointments.');
+  setError(err?.response?.data?.message ?? err?.message ?? t('hosB.failedToLoadAppointments', 'Failed to load appointments.'));
   } finally {
   setLoading(false);
   }
@@ -152,14 +152,14 @@ export default function HospitalDoctorAppointmentsPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-4">
       <PageHeader
-        eyebrow="Doctor · schedule"
+        eyebrow={t('hosB.doctorSchedule', 'Doctor · schedule')}
         title={t('hospital.doctorAppointmentsTitle', 'Appointments')}
         lede={t('hospital.doctorAppointmentsSubtitle', 'Manage and track patient appointments')}
         facts={[
-          { label: 'All', value: loading ? '-' : String(appointments.length) },
-          { label: 'Upcoming', value: loading ? '-' : String(upcomingCount) },
-          { label: 'Completed', value: loading ? '-' : String(completedCount) },
-          { label: 'Cancelled', value: loading ? '-' : String(cancelledCount) },
+          { label: t('hosB.all', 'All'), value: loading ? '-' : String(appointments.length) },
+          { label: t('hosB.upcoming', 'Upcoming'), value: loading ? '-' : String(upcomingCount) },
+          { label: t('hosB.completed', 'Completed'), value: loading ? '-' : String(completedCount) },
+          { label: t('hosB.cancelled', 'Cancelled'), value: loading ? '-' : String(cancelledCount) },
         ]}
       />
 
@@ -210,8 +210,8 @@ export default function HospitalDoctorAppointmentsPage() {
           rowKey={(apt) => apt.id}
           loading={loading}
           emptyTitle={t('hospital.noAppointmentsFound', 'No appointments found matching the selected criteria.')}
-          emptyBody={appointments.length === 0 ? 'Booked patients appear here.' : 'Clear the search or pick another status to see the rest.'}
-          emptyAction={(searchTerm || activeTab !== 'ALL') ? <Button variant="secondary" size="sm" onClick={() => { setSearchTerm(''); setActiveTab('ALL'); setPage(1); }}>Show all appointments</Button> : undefined}
+          emptyBody={appointments.length === 0 ? t('hosB.bookedPatientsAppearHere', 'Booked patients appear here.') : t('hosB.clearTheSearchOrPick', 'Clear the search or pick another status to see the rest.')}
+          emptyAction={(searchTerm || activeTab !== 'ALL') ? <Button variant="secondary" size="sm" onClick={() => { setSearchTerm(''); setActiveTab('ALL'); setPage(1); }}>{t('hosB.showAllAppointments', 'Show all appointments')}</Button> : undefined}
         />
         <Pagination page={safePage} pageSize={PAGE_SIZE} total={filtered.length} onChange={setPage} />
       </div>

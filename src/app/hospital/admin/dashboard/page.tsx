@@ -21,6 +21,7 @@ import {
   type WorkRow,
 } from '@/components/dashboard/DashKit';
 import HelpTourCard from '@/components/help/HelpTourCard';
+import { useTranslation } from 'react-i18next';
 
 /**
  * The hospital administrator's home.
@@ -64,6 +65,7 @@ interface StaffMember {
 }
 
 export default function HospitalAdminDashboardPage() {
+  const { t } = useTranslation();
   const hospitalId = useHospitalId();
   const hospitalUser = useHospitalAdminUser();
 
@@ -95,7 +97,7 @@ export default function HospitalAdminDashboardPage() {
       departments.slice(0, 8).map((dept) => ({
         ref: dept.head ? dept.head.split(' ').map((w) => w[0]).join('').slice(0, 2) : '—',
         title: dept.name,
-        sub: dept.head ? `Head: ${dept.head}` : 'No head assigned',
+        sub: dept.head ? `Head: ${dept.head}` : t('hosA.noHeadAssigned', 'No head assigned'),
         meta: `${dept.doctorCount ?? 0} doc · ${dept.nurseCount ?? 0} nurse`,
         state: { text: (dept.status ?? 'ACTIVE').toLowerCase(), tone: (dept.status ?? 'ACTIVE') === 'ACTIVE' ? ('ok' as const) : ('wt' as const) },
       })),
@@ -108,10 +110,10 @@ export default function HospitalAdminDashboardPage() {
   if (error) {
     return (
       <div className="rounded-tile border border-rule bg-tile p-6">
-        <p className="text-[14px] font-semibold text-ink">The hospital view did not load.</p>
+        <p className="text-[14px] font-semibold text-ink">{t('hosA.theHospitalViewDidNot', 'The hospital view did not load.')}</p>
         <p className="mt-1 text-[14px] text-muted">{error}</p>
         <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action">
-          Try again
+          {t('hosA.tryAgain', 'Try again')}
         </button>
       </div>
     );
@@ -132,89 +134,89 @@ export default function HospitalAdminDashboardPage() {
 
   return (
     <DashShell>
-      <DashHeader title="Hospital overview" scope={hospitalUser.hospitalName || 'This hospital'} action="Add staff" href="/hospital/admin/staff" />
+      <DashHeader title={t('hosA.hospitalOverview', 'Hospital overview')} scope={hospitalUser.hospitalName || t('hosA.thisHospital', 'This hospital')} action={t('hosA.addStaffBtn', 'Add staff')} href="/hospital/admin/staff" />
       <HelpTourCard role="hospital" />
 
       <DashGrid>
         <Greeting
-          eyebrow={hospitalUser.hospitalName || 'Hospital'}
-          title={<>{activeDepartments} of {departments.length} departments active.</>}
+          eyebrow={hospitalUser.hospitalName || t('hosA.hospital', 'Hospital')}
+          title={<>{t('hosA.activedepartmentsOfLengthDepartmentsActive', { defaultValue: '{{activeDepartments}} of {{length}} departments active.', activeDepartments, length: departments.length })}</>}
           sentence={
             waiting > 0
               ? `${waiting} ${waiting === 1 ? 'appointment is' : 'appointments are'} waiting across the hospital this month.`
-              : 'No appointment is waiting.'
+              : t('hosA.noAppointmentIsWaiting', 'No appointment is waiting.')
           }
           chips={[
-            { text: `${thisMonth} this month` },
-            { text: `${waiting} waiting`, tone: waiting > 0 ? 'al' : 'wt' },
-            { text: `${seen} seen`, tone: 'wt' },
-            { text: `${stats.totalPatients ?? 0} patients`, tone: 'wt' },
+            { text: t('hosA.nThisMonth', { defaultValue: '{{n}} this month', n: thisMonth }) },
+            { text: t('hosA.nWaiting', { defaultValue: '{{n}} waiting', n: waiting }), tone: waiting > 0 ? 'al' : 'wt' },
+            { text: t('hosA.nSeen', { defaultValue: '{{n}} seen', n: seen }), tone: 'wt' },
+            { text: t('hosA.nPatients', { defaultValue: '{{n}} patients', n: stats.totalPatients ?? 0 }), tone: 'wt' },
           ]}
         />
 
         <Hero
-          label="Appointments"
-          badge={`${total} all time`}
+          label={t('hosA.appointments', 'Appointments')}
+          badge={t('hosA.nAllTime', { defaultValue: '{{n}} all time', n: total })}
           value={String(thisMonth)}
-          caption="booked this month"
+          caption={t('hosA.bookedThisMonth', 'booked this month')}
           metrics={[
-            { label: 'Seen', value: String(seen) },
-            { label: 'Revenue', value: formatCurrency(Number(stats.monthlyRevenue ?? 0)).replace(' RWF', '') },
-            { label: 'Doctors', value: String(stats.totalDoctors ?? 0) },
+            { label: t('hosA.seen', 'Seen'), value: String(seen) },
+            { label: t('hosA.revenue', 'Revenue'), value: formatCurrency(Number(stats.monthlyRevenue ?? 0)).replace(' RWF', '') },
+            { label: t('hosA.doctors', 'Doctors'), value: String(stats.totalDoctors ?? 0) },
           ]}
         />
 
         <WorkList
-          title="Departments"
-          meta={`${activeDepartments} active · ${shortDepartments.length} inactive`}
-          action="Manage"
+          title={t('hosA.departments', 'Departments')}
+          meta={t('hosA.nActiveInactive', { defaultValue: '{{a}} active · {{i}} inactive', a: activeDepartments, i: shortDepartments.length })}
+          action={t('hosA.manageBtn', 'Manage')}
           href="/hospital/admin/departments"
           columns={['Dept', 'Department', 'Staffing', 'State']}
           rows={rows}
-          emptyTitle="No departments yet."
-          emptyBody="Departments appear here once they are created for this hospital."
+          emptyTitle={t('hosA.noDepartmentsYet', 'No departments yet.')}
+          emptyBody={t('hosA.departmentsAppearHereOnceThey', 'Departments appear here once they are created for this hospital.')}
           right
         />
 
         <RightColumn>
           <DarkCard
-            label="Needs attention"
+            label={t('hosA.needsAttention', 'Needs attention')}
             right={`${shortDepartments.length} inactive`}
             title={shortDepartments[0]?.name ?? ''}
-            sub={shortDepartments[0] ? 'Department is not active' : ''}
+            sub={shortDepartments[0] ? t('hosA.departmentIsNotActive', 'Department is not active') : ''}
             cells={[
-              { label: 'Inactive', value: String(shortDepartments.length) },
-              { label: 'Active', value: String(activeDepartments) },
-              { label: 'Staff', value: String(staff.length) },
+              { label: t('hosA.inactive', 'Inactive'), value: String(shortDepartments.length) },
+              { label: t('hosA.active', 'Active'), value: String(activeDepartments) },
+              { label: t('hosA.staff', 'Staff'), value: String(staff.length) },
             ]}
-            cta="Open departments"
+            cta={t('hosA.openDepartments', 'Open departments')}
             href="/hospital/admin/departments"
-            empty="Every department is active."
+            empty={t('hosA.allDeptActive', 'Every department is active.')}
           />
 
           <SplitCard
-            label="Appointments by state"
-            meta={`${total} total`}
+            label={t('hosA.appointmentsByState', 'Appointments by state')}
+            meta={t('hosA.nTotal', { defaultValue: '{{n}} total', n: total })}
             segments={[
               { width: total ? Math.round((seen / total) * 100) : 0, color: 'var(--color-action)' },
               { width: total ? Math.round((waiting / total) * 100) : 0, color: 'var(--color-accent)' },
               { width: total ? Math.round((cancelled / total) * 100) : 0, color: '#B9B0A0' },
             ]}
             legend={[
-              { label: 'seen', value: String(seen) },
-              { label: 'waiting', value: String(waiting) },
-              { label: 'cancelled', value: String(cancelled) },
+              { label: t('hosA.seenLower', 'seen'), value: String(seen) },
+              { label: t('hosA.waitingLower', 'waiting'), value: String(waiting) },
+              { label: t('hosA.cancelledLower', 'cancelled'), value: String(cancelled) },
             ]}
-            footnote="Counts cover every appointment in this hospital, not one doctor's list."
+            footnote={t('hosA.footAllAppts', 'Counts cover every appointment in this hospital, not one doctor\'s list.')}
           />
 
           <CheckList
-            label="Staffing"
-            badge={`${staff.length} people`}
+            label={t('hosA.staffing', 'Staffing')}
+            badge={t('hosA.nPeople', { defaultValue: '{{n}} people', n: staff.length })}
             rows={[
-              { label: 'Active departments', value: String(activeDepartments), done: shortDepartments.length === 0 },
-              { label: 'Doctors', value: String(stats.totalDoctors ?? 0), done: (stats.totalDoctors ?? 0) > 0 },
-              { label: 'Patients on file', value: String(stats.totalPatients ?? 0), done: true },
+              { label: t('hosA.activeDepartments', 'Active departments'), value: String(activeDepartments), done: shortDepartments.length === 0 },
+              { label: t('hosA.doctors', 'Doctors'), value: String(stats.totalDoctors ?? 0), done: (stats.totalDoctors ?? 0) > 0 },
+              { label: t('hosA.patientsOnFile', 'Patients on file'), value: String(stats.totalPatients ?? 0), done: true },
             ]}
           />
         </RightColumn>

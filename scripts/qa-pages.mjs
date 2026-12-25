@@ -1,0 +1,85 @@
+#!/usr/bin/env node
+/**
+ * Browser QA over a running build with the API mocked (no real back-end, no network).
+ *
+ *   node scripts/qa-pages.mjs --base http://localhost:3900 --cases scripts/qa/cases-staff.mjs [--out /tmp/qa] [--only name] [--lang en]
+ *
+ * For every case and for 390x844 and 1440x900 it records: axe serious/critical violations, CSP violations,
+ * uncaught page errors, console errors, unmocked API calls, and (optionally) a screenshot.
+ * A case: { name, role, user, path, api: [[regex, body|fn, method?]], localStorage?, prepare?(page), shot? }.
+ * Env: CHROME_PATH (default /usr/bin/google-chrome if present), API_ORIGIN (default http://localhost:4000).
+ */
+import { chromium } from 'playwright';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+
+const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i > -1 ? process.argv[i + 1] : d; };
+const BASE = arg('base', 'http://localhost:3900');
+const OUT = path.resolve(arg('out', '/tmp/qa'));
+const ONLY = arg('only', '');
+const LANG = arg('lang', 'en');
+const API_ORIGIN = process.env.API_ORIGIN || 'http://localhost:4000';
+const chrome = process.env.CHROME_PATH || (fs.existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : undefined);
+const NOW = new Date('2026-12-28T07:00:00Z');
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const tok = (c) => ['e30', b64({ exp: Math.floor(NOW.getTime() / 1000) + 86400, ...c }), 'sig'].join('.');
+const axeSrc = fs.readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+const { CASES } = await import(pathToFileURL(path.resolve(arg('cases'))).href);
+fs.mkdirSync(OUT, { recursive: true });
+
+const browser = await chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] });
+const VIEWS = [{ w: 390, h: 844, tag: '390' }, { w: 1440, h: 900, tag: '1440' }];
+let bad = 0;
+for (const c of CASES) {
+  if (ONLY && c.name !== ONLY) continue;
+  for (const v of VIEWS) {
+    const ctx = await browser.newContext({ viewport: { width: v.w, height: v.h }, locale: LANG, reducedMotion: 'reduce', timezoneId: 'Africa/Kigali' });
+    await ctx.addInitScript(([l, ls]) => {
+      localStorage.setItem('language', l);
+      for (const [k, val] of Object.entries(ls || {})) localStorage.setItem(k, typeof val === 'string' ? val : JSON.stringify(val));
+      window.__csp = [];
+      document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(`${e.violatedDirective} ${e.blockedURI}`));
+    }, [LANG, c.localStorage]);
+    if (c.role) {
+      const user = { ...c.user, role: c.role };
+      const t = tok({ sub: user.id, email: user.email, role: c.role, isVerified: true, pharmacyStatus: 'APPROVED', hospitalId: user.hospitalId, status: 'ACTIVE' });
+      const host = new URL(BASE).hostname;
+      await ctx.addCookies(['accessToken', 'refreshToken'].map((name) => ({ name, value: t, domain: host, path: '/' })).concat([
+        { name: 'userRole', value: c.role, domain: host, path: '/' }, { name: 'user', value: JSON.stringify(user), domain: host, path: '/' }]));
+    }
+    await ctx.clock.setFixedTime(NOW);
+    const page = await ctx.newPage();
+    const missing = new Set(); const errs = []; const consoleErrs = [];
+    page.on('pageerror', (e) => errs.push(String(e.message).slice(0, 160)));
+    page.on('console', (m) => { if (m.type() === 'error') consoleErrs.push(m.text().slice(0, 160)); });
+    await page.route(`${API_ORIGIN}/**`, (route) => {
+      const req = route.request(); const url = new URL(req.url()); const p = url.pathname.replace(/^\/api/, '');
+      const cors = { 'access-control-allow-origin': req.headers().origin || '*', 'access-control-allow-credentials': 'true', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      const hit = (c.api || []).find(([re, , m]) => re.test(p) && (!m || m === req.method()));
+      if (!hit) { missing.add(`${req.method()} ${p}`); return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: '[]' }); }
+      const body = typeof hit[1] === 'function' ? hit[1](url, req) : hit[1];
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
+    });
+    let navErr = '';
+    try { await page.goto(BASE + c.path, { waitUntil: 'networkidle', timeout: 45000 }); } catch (e) { navErr = String(e.message).slice(0, 100); }
+    try { if (c.prepare) await c.prepare(page); } catch (e) { navErr += ' prepare:' + String(e.message).slice(0, 100); }
+    await page.waitForTimeout(500);
+    const final = new URL(page.url()).pathname;
+    await page.addScriptTag({ content: axeSrc });
+    const axe = await page.evaluate(() => window.axe.run(document, { resultTypes: ['violations'] }).then((r) => r.violations.filter((x) => x.impact === 'serious' || x.impact === 'critical').map((x) => `${x.impact}:${x.id}(${x.nodes.length}) ${x.nodes.slice(0, 2).map((n) => n.target.join('>')).join(' | ')}`)));
+    const csp = await page.evaluate(() => window.__csp);
+    const hscroll = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    const file = path.join(OUT, `${c.name}-${v.tag}.png`);
+    if (c.shot !== false) await page.screenshot({ path: file, fullPage: false });
+    const issues = [...axe.map((a) => 'AXE ' + a), ...csp.map((x) => 'CSP ' + x), ...errs.map((x) => 'ERR ' + x), ...(hscroll ? ['HSCROLL'] : []), ...(navErr ? ['NAV ' + navErr] : []), ...(final !== c.path.split('?')[0] ? ['REDIRECT ' + final] : [])];
+    if (issues.length) bad++;
+    console.log(`${issues.length ? 'FAIL' : 'ok  '} ${c.name} @${v.tag}${issues.length ? '\n   ' + issues.join('\n   ') : ''}${consoleErrs.length ? '\n   (console) ' + [...new Set(consoleErrs)].slice(0, 3).join(' || ') : ''}${missing.size ? '\n   (unmocked) ' + [...missing].join(', ') : ''}`);
+    await ctx.close();
+  }
+}
+await browser.close();
+console.log(bad ? `${bad} view(s) with issues` : 'all clean');
+process.exit(bad ? 1 : 0);

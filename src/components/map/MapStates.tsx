@@ -100,7 +100,7 @@ export function OfflineState() {
       </p>
       <button
         onClick={() => window.location.reload()}
-        className="px-6 py-2 rounded-control text-white font-semibold text-sm bg-accent-wash hover:bg-accent-wash transition-all"
+        className="px-6 py-2 min-h-11 rounded-control border border-transparent bg-action text-white font-semibold text-sm transition-colors hover:bg-action-press"
       >
         {t('map.retry')}
       </button>

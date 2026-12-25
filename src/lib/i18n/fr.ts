@@ -2042,6 +2042,8 @@ export const fr = {
     done: 'Terminé',
   },
   pendingApps: {
+    shown: 'Affichage de {{n}} sur {{total}}',
+    loadMore: 'Voir plus',
     navBranches: 'Succursales',
     navHospitals: 'Hôpitaux',
     hospitalsTitle: 'Demandes des hôpitaux',

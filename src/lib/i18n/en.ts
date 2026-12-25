@@ -2042,6 +2042,8 @@ export const en = {
     done: 'Done',
   },
   pendingApps: {
+    shown: 'Showing {{n}} of {{total}}',
+    loadMore: 'Load more',
     navBranches: 'Branches',
     navHospitals: 'Hospitals',
     hospitalsTitle: 'Hospital applications',

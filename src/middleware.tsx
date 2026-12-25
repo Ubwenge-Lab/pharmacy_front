@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { isApplicantVerificationPath } from '@/lib/applicantAccess';
+import { patientFeaturesFlagValue } from '@/lib/patientFlag';
 
 /**
  * UX redirect only - NOT a security boundary.
@@ -82,9 +83,10 @@ export function middleware(request: NextRequest) {
     // dev_mode is a development convenience; it is ignored in production builds.
     const isDevMode =
       process.env.NODE_ENV !== 'production' && request.cookies.get('dev_mode')?.value === 'true';
-    const isPatientEnabled = process.env.NEXT_PUBLIC_ENABLE_PATIENT_FEATURES === 'true';
-    
-    // Block if neither env flag nor dev_mode is active
+    // On by default; only an explicit NEXT_PUBLIC_ENABLE_PATIENT_FEATURES=false switches it off.
+    const isPatientEnabled = patientFeaturesFlagValue(process.env.NEXT_PUBLIC_ENABLE_PATIENT_FEATURES);
+
+    // Block only when the kill switch is on and dev_mode is not active
     if (!isPatientEnabled && !isDevMode) {
       return NextResponse.redirect(new URL('/', request.url));
     }

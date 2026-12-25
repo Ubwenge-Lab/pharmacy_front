@@ -6,7 +6,7 @@ Project settings
 - Git > Production Branch: `dev` (the Production URL is then the stable staging address)
 - Environment Variables (Production):
   - `NEXT_PUBLIC_API_URL` = `https://evuze-api-staging.onrender.com/api`
-  - `NEXT_PUBLIC_ENABLE_PATIENT_FEATURES` = `true`
+  - `NEXT_PUBLIC_ENABLE_PATIENT_FEATURES`: leave unset (patient portal is on by default); set `false` only to switch it off
   - `NEXT_PUBLIC_SENTRY_DSN` = web Sentry DSN (optional)
 - `NEXT_PUBLIC_*` values are baked in at build time: redeploy after changing them.
 

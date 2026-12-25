@@ -48,7 +48,7 @@ Roles in scope (from `src/middleware.tsx`): SUPER_ADMIN, SYSTEM_ADMIN, PHARMACY 
 ## 4. Patient dashboard (3 min) — `/patient/dashboard`
 - [ ] Orders stats and recent orders show for a patient with orders and for one without.
 - [ ] Pharmacy map block shows up to 6 pharmacies. No new 4xx/5xx.
-- [ ] `NEXT_PUBLIC_ENABLE_PATIENT_FEATURES` is `true` in the test env (middleware blocks `/patient/*` otherwise).
+- [ ] `NEXT_PUBLIC_ENABLE_PATIENT_FEATURES` is NOT set to `false` in the test env (patient features are on by default; middleware blocks `/patient/*` only when it is `false`).
 
 ## 5. Pharmacy directory search (3 min)
 - [ ] `/patient/search` and `/patient/pharmacies`: search by name and location; type a term that matches nothing; empty-state works, no crash (same null-`category` risk at `patient/pharmacies/[id]/page.tsx:91-92`).

@@ -44,3 +44,34 @@ describe('middleware: guest browse stays public, accounts stay private', () => {
     expect(ok.headers.get('location')).toBeNull();
   });
 });
+
+describe('middleware: patient features flag (on by default, kill switch)', () => {
+  const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const patient = `${b64({ alg: 'none' })}.${b64({ role: 'PATIENT' })}.x`;
+  const original = process.env.NEXT_PUBLIC_ENABLE_PATIENT_FEATURES;
+  afterEach(() => {
+    if (original === undefined) delete process.env.NEXT_PUBLIC_ENABLE_PATIENT_FEATURES;
+    else process.env.NEXT_PUBLIC_ENABLE_PATIENT_FEATURES = original;
+  });
+
+  test.each([undefined, '', 'true', 'TRUE', '1', 'anything'])('flag %p lets a patient into /patient/dashboard', (v) => {
+    if (v === undefined) delete process.env.NEXT_PUBLIC_ENABLE_PATIENT_FEATURES;
+    else process.env.NEXT_PUBLIC_ENABLE_PATIENT_FEATURES = v;
+    const res = middleware(req('/patient/dashboard', { accessToken: patient }));
+    expect(res.headers.get('location')).toBeNull();
+    expect(res.headers.get('x-middleware-next')).toBe('1');
+  });
+
+  test.each(['false', 'FALSE', ' false '])('flag %p redirects /patient/* to /', (v) => {
+    process.env.NEXT_PUBLIC_ENABLE_PATIENT_FEATURES = v;
+    const res = middleware(req('/patient/dashboard', { accessToken: patient }));
+    expect(new URL(res.headers.get('location')!).pathname).toBe('/');
+  });
+
+  test('a non-patient is still sent away even with the flag on', () => {
+    delete process.env.NEXT_PUBLIC_ENABLE_PATIENT_FEATURES;
+    const doc = `${b64({ alg: 'none' })}.${b64({ role: 'DOCTOR' })}.x`;
+    const res = middleware(req('/patient/dashboard', { accessToken: doc }));
+    expect(new URL(res.headers.get('location')!).pathname).toBe('/');
+  });
+});

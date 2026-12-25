@@ -2,6 +2,8 @@
 
 'use client';
 
+import { useKigaliTime } from '@/hooks/useKigaliTime';
+import { appointmentInstant, kigaliDayKey } from '@/lib/time';
 import { fetchAllPages } from '@/lib/paging';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -34,6 +36,7 @@ interface BackendAppointment {
   type?: string;
   reason?: string;
   scheduledAt?: string;
+  startsAt?: string;
   patient?: { firstName?: string; lastName?: string };
 }
 
@@ -64,6 +67,7 @@ const human = (s: string) => s.toLowerCase().replace(/_/g, ' ').replace(/^\w/, (
 
 export default function HospitalDoctorDashboardPage() {
   const { t } = useTranslation();
+  const kt = useKigaliTime();
   const hospitalId = useHospitalId();
   const { userName: doctorName } = useHospitalDoctorUser();
 
@@ -93,7 +97,7 @@ export default function HospitalDoctorDashboardPage() {
       const res = await api.get<BackendAppointment[] | { data: BackendAppointment[] }>('/appointments');
       const raw = Array.isArray(res.data) ? res.data : ((res.data as { data?: BackendAppointment[] })?.data ?? []);
       setAppointments(
-        [...raw].sort((a, b) => new Date(b.scheduledAt || b.date).getTime() - new Date(a.scheduledAt || a.date).getTime()),
+        [...raw].sort((a, b) => (appointmentInstant(b)?.getTime() ?? 0) - (appointmentInstant(a)?.getTime() ?? 0)),
       );
     } catch {
       setAppointments([]);
@@ -133,17 +137,17 @@ export default function HospitalDoctorDashboardPage() {
   // seven-day strip from the appointment dates we actually have
   const week = useMemo(() => {
     const days: { label: string; count: number }[] = [];
+    const todayMs = Date.parse(`${kigaliDayKey()}T12:00:00Z`);
     for (let i = 6; i >= 0; i -= 1) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      const key = d.toISOString().slice(0, 10);
+      const d = new Date(todayMs - i * 86_400_000);
+      const key = kigaliDayKey(d);
       days.push({
-        label: d.toLocaleDateString('en-GB', { weekday: 'short' }),
-        count: appointments.filter((a) => (a.scheduledAt || a.date).slice(0, 10) === key).length,
+        label: kt.part(d, 'weekday-short'),
+        count: appointments.filter((a) => kigaliDayKey(appointmentInstant(a)) === key).length,
       });
     }
     return days;
-  }, [appointments]);
+  }, [appointments, kt]);
   const weekMax = Math.max(...week.map((d) => d.count), 1);
 
   const nextUp = appointments.find((a) => WAITING.includes(a.status));
@@ -156,9 +160,9 @@ export default function HospitalDoctorDashboardPage() {
   ];
   const splitTotal = statusSplit.reduce((n, s) => n + s.value, 0) || 1;
 
-  const timeOf = (iso: string) =>
-    new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-  const dateOf = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const timeOf = (a: BackendAppointment) => kt.time(appointmentInstant(a));
+  const dateOf = (a: BackendAppointment) => kt.date(appointmentInstant(a), { year: false });
+  const noteDate = (iso: string) => kt.date(iso, { year: false });
 
   return (
     <div className="flex flex-col gap-3">
@@ -295,7 +299,7 @@ export default function HospitalDoctorDashboardPage() {
                         <span className="block text-[14px] font-semibold text-ink">{name}</span>
                         <span className="block text-[12px] text-muted">{a.reason || a.type || '—'}</span>
                       </Td>
-                      <Td muted>{timeOf(a.scheduledAt || a.date)}</Td>
+                      <Td muted>{timeOf(a)}</Td>
                       <Td right>
                         <span className={`inline-block rounded-full px-2 py-0.5 text-[12px] font-semibold ${STATE_PILL[a.status] ?? 'bg-canvas text-muted'}`}>
                           {human(a.status)}
@@ -327,13 +331,13 @@ export default function HospitalDoctorDashboardPage() {
                   {[nextUp.patient?.firstName, nextUp.patient?.lastName].filter(Boolean).join(' ') || '—'}
                 </p>
                 <p className="mt-0.5 text-[14px] text-white/75">
-                  {timeOf(nextUp.scheduledAt || nextUp.date)} · {nextUp.reason || nextUp.type || t('hospital.noReason', 'No reason recorded')}
+                  {timeOf(nextUp)} · {nextUp.reason || nextUp.type || t('hospital.noReason', 'No reason recorded')}
                 </p>
 
                 <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/15 pt-3">
                   <Cell label={t('hospital.ref', 'Ref')} value={`#${nextUp.id.slice(-4).toUpperCase()}`} />
                   <Cell label={t('hospital.state', 'State')} value={human(nextUp.status)} />
-                  <Cell label={t('hospital.date', 'Date')} value={dateOf(nextUp.scheduledAt || nextUp.date)} />
+                  <Cell label={t('hospital.date', 'Date')} value={dateOf(nextUp)} />
                 </div>
 
                 <Link
@@ -396,7 +400,7 @@ export default function HospitalDoctorDashboardPage() {
                       : <ExclamationTriangleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-alert" aria-hidden />}
                     <div className="min-w-0">
                       <p className={n.isRead ? 'truncate text-[14px] text-muted' : 'truncate text-[14px] font-semibold text-ink'}>{n.title}</p>
-                      <p className="text-[12px] text-muted">{dateOf(n.createdAt)}</p>
+                      <p className="text-[12px] text-muted">{noteDate(n.createdAt)}</p>
                     </div>
                   </li>
                 ))}

@@ -1,5 +1,6 @@
 'use client';
 
+import { formatKigaliDate } from '@/lib/time';
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { useAuth } from '@/context/AuthContext';
@@ -216,9 +217,7 @@ export interface HospitalAdmissionsData {
 
 function formatAdmissionLastVisit(value?: string) {
   if (!value) return '—';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return '—';
-  return parsed.toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' });
+  return formatKigaliDate(value) || '—';
 }
 
 function deriveAdmissionStatus(status?: string): PatientStatus {

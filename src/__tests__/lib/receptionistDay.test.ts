@@ -1,9 +1,10 @@
-import { formatDayLabel, shiftDay, utcDayValue } from '@/lib/receptionistDay';
+import { formatDayLabel, kigaliDayValue, shiftDay } from '@/lib/receptionistDay';
 
 describe('receptionistDay', () => {
-  it('takes the UTC calendar day of an instant', () => {
-    expect(utcDayValue(new Date('2026-12-18T23:30:00.000Z'))).toBe('2026-12-18');
-    expect(utcDayValue(new Date('2026-12-18T00:30:00.000Z'))).toBe('2026-12-18');
+  it('takes the Kigali calendar day of an instant (UTC+2)', () => {
+    expect(kigaliDayValue(new Date('2026-12-18T21:30:00.000Z'))).toBe('2026-12-18');
+    expect(kigaliDayValue(new Date('2026-12-18T22:30:00.000Z'))).toBe('2026-12-19');
+    expect(kigaliDayValue(new Date('2026-12-18T00:30:00.000Z'))).toBe('2026-12-18');
   });
 
   it('steps forward and back across month and year boundaries', () => {

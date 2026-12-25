@@ -2,6 +2,7 @@
 
 'use client';
 
+import { appointmentInstant, formatKigaliTime, kigaliDayKey } from '@/lib/time';
 import { useCallback, useMemo } from 'react';
 import { api } from '@/lib/api';
 import { useFetch } from '@/hooks/useFetch';
@@ -54,8 +55,9 @@ interface ReceptionDashboard {
 
 const human = (s: string) => s.toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 
-const timeOf = (iso?: string) =>
-  iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—';
+/** `scheduledAt` is the stored date (Kigali wall clock labelled UTC); show it as Kigali time. */
+const timeOf = (iso?: string) => formatKigaliTime(appointmentInstant({ scheduledAt: iso })) || '—';
+const kigaliDayOf = (iso?: string) => kigaliDayKey(appointmentInstant({ scheduledAt: iso }));
 
 export default function ReceptionistDashboardPage() {
   const hospitalId = useHospitalId();
@@ -76,12 +78,12 @@ export default function ReceptionistDashboardPage() {
   const dash = data?.dash ?? {};
   const appointments = data?.appointments ?? [];
 
-  const todayKey = new Date().toISOString().slice(0, 10);
+  const todayKey = kigaliDayKey();
   const today = useMemo(
     () =>
       appointments
-        .filter((a) => (a.scheduledAt ?? '').slice(0, 10) === todayKey)
-        .sort((a, b) => new Date(a.scheduledAt ?? 0).getTime() - new Date(b.scheduledAt ?? 0).getTime()),
+        .filter((a) => kigaliDayOf(a.scheduledAt) === todayKey)
+        .sort((a, b) => (appointmentInstant({ scheduledAt: a.scheduledAt })?.getTime() ?? 0) - (appointmentInstant({ scheduledAt: b.scheduledAt })?.getTime() ?? 0)),
     [appointments, todayKey],
   );
 

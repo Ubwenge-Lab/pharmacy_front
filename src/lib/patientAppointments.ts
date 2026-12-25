@@ -1,3 +1,5 @@
+import { appointmentInstant, formatKigaliDate, formatKigaliPart, formatKigaliTime, kigaliDayKey, kigaliWallToInstant, type AppointmentTimeFields } from '@/lib/time';
+
 /**
  * Patient appointments: list rules and the booking payload for
  * GET/POST /appointments. Kept out of the page so the logic is testable.
@@ -23,6 +25,8 @@ export interface AppointmentHospital {
 export interface PatientAppointment {
   id: string;
   date: string;
+  /** Real start instant (ISO Z) when the API sends it; `date` stays as stored. See src/lib/time.ts. */
+  startsAt?: string | null;
   status: string;
   type?: string | null;
   reason?: string | null;
@@ -52,16 +56,17 @@ export function dayValue(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-/** The next [count] days starting today, for the day chips. */
-export function nextDays(count: number, from: Date = new Date()): Array<{ value: string; weekday: string; day: string; month: string }> {
+/** The next [count] Kigali calendar days starting today (Kigali), for the day chips. */
+export function nextDays(count: number, from: Date = new Date(), lang: string = 'en'): Array<{ value: string; weekday: string; day: string; month: string }> {
   const out: Array<{ value: string; weekday: string; day: string; month: string }> = [];
+  const [y, m, d0] = kigaliDayKey(from).split('-').map(Number);
   for (let i = 0; i < count; i++) {
-    const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + i);
+    const noon = new Date(Date.UTC(y, m - 1, d0 + i, 12)); // noon UTC is the same calendar day in Kigali
     out.push({
-      value: dayValue(d),
-      weekday: d.toLocaleDateString('en-GB', { weekday: 'short' }),
-      day: String(d.getDate()),
-      month: d.toLocaleDateString('en-GB', { month: 'short' }),
+      value: kigaliDayKey(noon),
+      weekday: formatKigaliPart(noon, lang, 'weekday-short'),
+      day: String(Number(kigaliDayKey(noon).slice(8))),
+      month: formatKigaliPart(noon, lang, 'month-short'),
     });
   }
   return out;
@@ -72,23 +77,23 @@ export function slotToIsoUtc(date: string, slot: string): string {
   return `${date}T${slot}:00.000Z`;
 }
 
-/** Slots that have already started today cannot be booked. */
+/** Slots that have already started cannot be booked. Slots are Kigali wall clock: compare real instants. */
 export function openSlots(date: string, slots: string[], now: Date = new Date()): string[] {
-  return slots.filter((slot) => new Date(`${date}T${slot}:00`).getTime() > now.getTime());
+  return slots.filter((slot) => (kigaliWallToInstant(date, slot)?.getTime() ?? Infinity) > now.getTime());
 }
 
 const ONLINE_GRACE_MS = 90 * 60_000;
 
 /** Upcoming (scheduled and not before now, soonest first) and earlier (newest first). */
 export function splitAppointments<
-  T extends { date: string; status: string; type?: string | null; telemedicine?: { opensAt?: string | null; closesAt?: string | null } | null },
+  T extends { date: string; startsAt?: string | null; status: string; type?: string | null; telemedicine?: { opensAt?: string | null; closesAt?: string | null } | null },
 >(
   list: T[],
   now: Date = new Date(),
 ): { upcoming: T[]; earlier: T[] } {
   const upcoming: T[] = [];
   const earlier: T[] = [];
-  const at = (item: { date: string }) => new Date(item.date).getTime();
+  const at = (item: AppointmentTimeFields) => appointmentInstant(item)?.getTime() ?? NaN;
   for (const item of list) {
     // An online visit stays "upcoming" until its join window is over: the server's closesAt when
     // given, else the default (90 min after the start).
@@ -104,8 +109,8 @@ export function splitAppointments<
 }
 
 /** Only a scheduled appointment in the future can be cancelled. */
-export function canCancel(item: { date: string; status: string }, now: Date = new Date()): boolean {
-  return item.status === 'SCHEDULED' && new Date(item.date).getTime() > now.getTime();
+export function canCancel(item: { date: string; startsAt?: string | null; status: string }, now: Date = new Date()): boolean {
+  return item.status === 'SCHEDULED' && (appointmentInstant(item)?.getTime() ?? NaN) > now.getTime();
 }
 
 export function appointmentStatusLabel(status: string): string {
@@ -141,14 +146,17 @@ export function doctorDisplayName(a: Pick<PatientAppointment, 'doctor'>): string
   return name ? `Dr. ${name}` : 'Doctor';
 }
 
-export function formatAppointmentWhen(iso: string): { day: string; time: string; weekday: string } {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return { day: '', time: '', weekday: '' };
-  const pad = (n: number) => String(n).padStart(2, '0');
+/** Day, time and weekday of an appointment in Kigali time. Pass the appointment (or just its `date`). */
+export function formatAppointmentWhen(
+  input: string | AppointmentTimeFields,
+  lang: string = 'en',
+): { day: string; time: string; weekday: string } {
+  const at = appointmentInstant(typeof input === 'string' ? { date: input } : input);
+  if (!at) return { day: '', time: '', weekday: '' };
   return {
-    day: d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
-    time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
-    weekday: d.toLocaleDateString('en-GB', { weekday: 'long' }),
+    day: formatKigaliDate(at, lang),
+    time: formatKigaliTime(at, lang),
+    weekday: formatKigaliPart(at, lang, 'weekday-long'),
   };
 }
 
@@ -201,9 +209,9 @@ export function bookingStep(v: { hospitalId: string; doctorId: string; slot: str
   return 5;
 }
 
-/** Long human date for the booked confirmation, e.g. "Thu 14 Jan, 09:30". */
-export function bookedWhen(date: string, slot: string): string {
-  const d = new Date(`${date}T${slot}:00`);
-  if (Number.isNaN(d.getTime())) return `${date} ${slot}`;
-  return `${d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}, ${slot}`;
+/** Long human date for the booked confirmation, e.g. "Thu 14 Jan, 09:30". The day and slot are Kigali wall clock. */
+export function bookedWhen(date: string, slot: string, lang: string = 'en'): string {
+  const at = kigaliWallToInstant(date, slot);
+  if (!at) return `${date} ${slot}`;
+  return `${formatKigaliDate(at, lang, { weekday: 'short', year: false })}, ${slot}`;
 }

@@ -10,7 +10,7 @@ import { Dialog } from '@/components/ui';
 import BookAppointmentDrawer from '@/components/hospital/BookAppointmentDrawer';
 import { Pill, btnGhost, btnPrimary, ListFooter, type PillTone } from '@/components/hospital/portalKit';
 import { normalizeAppointment } from './normalizeAppointment';
-import { formatDayLabel, shiftDay, utcDayValue } from '@/lib/receptionistDay';
+import { formatDayLabel, shiftDay, kigaliDayValue } from '@/lib/receptionistDay';
 
 type Row = ReturnType<typeof normalizeAppointment>;
 
@@ -34,7 +34,7 @@ export default function ReceptionistAppointmentsPage() {
   const [booking, setBooking] = useState(false);
   const [cancelling, setCancelling] = useState<Row | null>(null);
   const [busyId, setBusyId] = useState('');
-  const today = utcDayValue();
+  const today = kigaliDayValue();
   const [date, setDate] = useState(today);
   const isToday = date === today;
 
@@ -88,7 +88,7 @@ export default function ReceptionistAppointmentsPage() {
   );
 
   const columns: Column<Row>[] = [
-    { key: 'time', header: 'Time', width: '72px', sortValue: (r) => r.scheduledAt ?? '', cell: (r) => <span className="font-semibold tabular-nums text-ink">{r.appointmentTime || '-'}</span> },
+    { key: 'time', header: 'Time (Kigali)', width: '96px', sortValue: (r) => r.scheduledAt ?? '', cell: (r) => <span className="font-semibold tabular-nums text-ink">{r.appointmentTime || '-'}</span> },
     {
       key: 'patient',
       header: 'Patient',

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui';
-import { formatCountdown, formatLocalTime, formatUtcTime, joinWindow } from '@/lib/telemedicine';
+import { formatCountdown, formatLocalTime, joinWindow } from '@/lib/telemedicine';
 
 /**
  * "Join video visit" for an online appointment. The window comes from the server when the
@@ -14,14 +14,18 @@ import { formatCountdown, formatLocalTime, formatUtcTime, joinWindow } from '@/l
 export default function JoinVideoButton({
   appointmentId,
   date,
+  startsAt,
   telemedicine,
 }: {
   appointmentId: string;
+  /** As stored (Kigali wall clock labelled UTC). */
   date: string;
+  /** The real start instant when the API sends it. */
+  startsAt?: string | null;
   telemedicine?: { opensAt?: string | null; closesAt?: string | null } | null;
 }) {
   const { t, i18n } = useTranslation();
-  const win = joinWindow(date, telemedicine);
+  const win = joinWindow({ date, startsAt }, telemedicine);
   const [now, setNow] = useState(() => Date.now());
   const opens = win ? new Date(win.opensAt).getTime() : 0;
   const closes = win ? new Date(win.closesAt).getTime() : 0;
@@ -58,7 +62,7 @@ export default function JoinVideoButton({
           <>
             {t('room.visit.opensIn')} <span className="font-semibold tabular-nums text-ink">{formatCountdown(left)}</span>
             {' · '}
-            <time dateTime={win.opensAt} title={formatUtcTime(win.opensAt)}>{formatLocalTime(win.opensAt, i18n.language)}</time>
+            <time dateTime={win.opensAt}>{formatLocalTime(win.opensAt, i18n.language)}</time> <span className="text-[12px]">({t('time.kigali', 'Kigali time')})</span>
           </>
         )}
       </p>

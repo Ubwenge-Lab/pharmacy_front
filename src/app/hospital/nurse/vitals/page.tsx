@@ -1,5 +1,6 @@
 'use client';
 
+import { formatKigaliDateTime } from '@/lib/time';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import api, { unwrapData } from '@/lib/api';
 import { notifyError, notifySuccess } from '@/lib/notify';
@@ -44,10 +45,7 @@ const nameOf = (a?: AdmissionSummary | null) =>
 
 const when = (iso?: string) => {
   if (!iso) return 'Not recorded';
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime())
-    ? 'Not recorded'
-    : d.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return formatKigaliDateTime(iso, 'en', { weekday: false, label: true }) || 'Not recorded';
 };
 
 function valuesOf(readings: unknown): Partial<Record<FieldKey, string>> {

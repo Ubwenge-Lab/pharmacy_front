@@ -2040,7 +2040,7 @@ export const fr = {
       notOpenBody: 'La salle vidéo ouvre peu avant l’heure du rendez-vous.',
       opensIn: 'Ouvre dans',
       opensAt: 'Ouvre à',
-      utcNote: 'Affiché à votre heure locale. UTC : {{utc}}',
+      utcNote: 'Toutes les heures des visites sont affichées à l’heure de Kigali (UTC+2).',
       autoOpen: 'Cette page ouvre la salle pour vous le moment venu.',
       opening: 'Ouverture de la salle…',
       closedTitle: 'Cette visite est fermée',
@@ -3277,6 +3277,9 @@ export const fr = {
     reason: 'Motif',
     note: 'Note interne (facultatif)',
     working: 'En cours…',
+  },
+  time: {
+    kigali: "heure de Kigali",
   },
   sysAdmin: {
     audit: {

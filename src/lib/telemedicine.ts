@@ -4,6 +4,8 @@
  * Contract: back-end docs/TELEMEDICINE.md.
  */
 
+import { appointmentInstant, formatKigaliDateTime, type AppointmentTimeFields } from '@/lib/time';
+
 export type VideoProvider = 'jitsi-public' | 'jaas';
 
 export interface RoomWindow {
@@ -168,24 +170,18 @@ export function formatCountdown(msLeft: number): string {
   return p.days > 0 ? `${p.days}d ${clock}` : clock;
 }
 
+/** A room or window time (a real instant) as Kigali time, e.g. "Mon 28 Dec, 09:00". */
 export function formatLocalTime(iso: string, locale?: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleString(locale, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-}
-
-export function formatUtcTime(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return `${d.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+  return formatKigaliDateTime(iso, locale ?? 'en');
 }
 
 /** UI hint only (the server decides): the same defaults as TELEMEDICINE_OPEN_BEFORE_MIN / CLOSE_AFTER_MIN. */
 export const DEFAULT_OPEN_BEFORE_MIN = 15;
 export const DEFAULT_CLOSE_AFTER_MIN = 90;
 
-export function hintWindow(dateIso: string): RoomWindow | null {
-  const t = new Date(dateIso).getTime();
+/** `startIso` is the real start instant (see appointmentInstant in src/lib/time.ts), never the stored wall clock `date`. */
+export function hintWindow(startIso: string): RoomWindow | null {
+  const t = new Date(startIso).getTime();
   if (Number.isNaN(t)) return null;
   return {
     opensAt: new Date(t - DEFAULT_OPEN_BEFORE_MIN * 60_000).toISOString(),
@@ -198,13 +194,17 @@ export function hintWindow(dateIso: string): RoomWindow | null {
  * API sends a usable one, otherwise the 15/90 minute default. Either way it is only a hint; the
  * room endpoint decides when the room opens.
  */
-export function joinWindow(dateIso: string, server?: { opensAt?: string | null; closesAt?: string | null } | null): RoomWindow | null {
+export function joinWindow(
+  appointment: AppointmentTimeFields,
+  server?: { opensAt?: string | null; closesAt?: string | null } | null,
+): RoomWindow | null {
   const o = server?.opensAt ? new Date(server.opensAt).getTime() : NaN;
   const c = server?.closesAt ? new Date(server.closesAt).getTime() : NaN;
   if (Number.isFinite(o) && Number.isFinite(c) && o < c) {
     return { opensAt: new Date(o).toISOString(), closesAt: new Date(c).toISOString() };
   }
-  return hintWindow(dateIso);
+  const start = appointmentInstant(appointment);
+  return start ? hintWindow(start.toISOString()) : null;
 }
 
 interface NetworkInformationLike {

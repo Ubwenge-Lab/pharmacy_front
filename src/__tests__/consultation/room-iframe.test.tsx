@@ -266,7 +266,7 @@ describe('window and errors', () => {
     response: { status: 403, data: { code: 'TELEMEDICINE_NOT_OPEN', opensAt, closesAt: '2026-12-28T10:30:00.000Z' } },
   });
 
-  test('NOT_OPEN shows a live countdown, local time with a UTC tooltip, and opens by itself', async () => {
+  test('NOT_OPEN shows a live countdown, Kigali time and a note, and opens by itself', async () => {
     jest.useFakeTimers();
     jest.setSystemTime(new Date('2026-12-28T08:44:00.000Z'));
     mockGet.mockRejectedValueOnce(notOpen('2026-12-28T08:45:00.000Z')).mockResolvedValue({ data: PUBLIC_ROOM });
@@ -279,8 +279,9 @@ describe('window and errors', () => {
       jest.advanceTimersByTime(5000);
     });
     expect(screen.getByRole('timer')).toHaveTextContent('00:55');
-    expect(document.querySelector('time')?.getAttribute('title')).toBe('2026-12-28 08:45 UTC');
-    expect(screen.getByText(/UTC: 2026-12-28 08:45 UTC/)).toBeInTheDocument();
+    // 08:45Z is 10:45 in Kigali, whatever the browser's own zone is
+    expect(document.querySelector('time')).toHaveTextContent('Mon 28 Dec, 10:45');
+    expect(screen.getByText('All visit times are shown in Kigali time (UTC+2).')).toBeInTheDocument();
     expect(mockGet).toHaveBeenCalledTimes(1);
 
     await act(async () => {

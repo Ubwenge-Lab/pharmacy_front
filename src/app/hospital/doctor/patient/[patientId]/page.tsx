@@ -2,6 +2,7 @@
 
 'use client';
 
+import { appointmentInstant, formatKigaliDate } from '@/lib/time';
 import { parseVitals } from '@/lib/vitalReadings';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -251,7 +252,7 @@ export default function PatientRecordPage() {
 
         <div className="mt-4 grid grid-cols-2 gap-3 border-t border-rule pt-3 md:grid-cols-4">
           <Fact label="Total visits" value={String(appointments.length)} />
-          <Fact label="Last visit" value={latest?.date ? new Date(latest.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'} />
+          <Fact label="Last visit" value={latest?.date ? formatKigaliDate(appointmentInstant(latest)) : '—'} />
           <Fact label="Allergies" value="Not recorded" muted />
           <Fact label="Active Rx" value={`${prescriptions.length} active`} />
         </div>
@@ -315,7 +316,7 @@ export default function PatientRecordPage() {
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <div className="flex flex-wrap items-baseline gap-2">
                         <span className="text-[12px] font-semibold text-ink">
-                          {new Date(appointment.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                          {formatKigaliDate(appointmentInstant(appointment))}
                         </span>
                         <span className="text-[12px] text-muted">{appointment.doctor?.specialization ?? 'General'}</span>
                       </div>

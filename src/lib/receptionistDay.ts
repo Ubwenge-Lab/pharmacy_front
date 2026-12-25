@@ -1,15 +1,18 @@
 /**
  * Day helpers for the receptionist appointment list.
  *
- * The appointments endpoint groups by UTC day (`date=YYYY-MM-DD`) because
- * appointment dates are stored as UTC instants, so a day is built and stepped
- * in UTC here too instead of using the browser's local midnight.
+ * The appointments endpoint takes the Kigali calendar day (`date=YYYY-MM-DD`; back-end docs/TIMEZONE.md), so "today"
+ * is the Kigali day whatever the browser's zone, and days are stepped as plain calendar dates.
  */
 
-/** `YYYY-MM-DD` of the UTC calendar day. */
-export function utcDayValue(d: Date = new Date()): string {
-  return d.toISOString().slice(0, 10);
+import { kigaliDayKey } from '@/lib/time';
+
+/** `YYYY-MM-DD` of the Kigali calendar day of `d` (today by default). */
+export function kigaliDayValue(d: Date = new Date()): string {
+  return kigaliDayKey(d);
 }
+/** @deprecated the day is the Kigali day now; kept so older imports keep working. */
+export const utcDayValue = kigaliDayValue;
 
 /** The day `delta` days before/after `date` (`YYYY-MM-DD`). */
 export function shiftDay(date: string, delta: number): string {

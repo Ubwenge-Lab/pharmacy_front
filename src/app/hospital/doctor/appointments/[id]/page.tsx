@@ -1,5 +1,7 @@
 'use client';
 
+import { useKigaliTime } from '@/hooks/useKigaliTime';
+import { appointmentInstant } from '@/lib/time';
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import Link from 'next/link';
@@ -45,6 +47,7 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 
 export default function AppointmentDetailPage() {
   const { t }  = useTranslation();
+  const kt = useKigaliTime();
   const params = useParams<{ id: string }>();
 
   const [appointment, setAppointment] = useState<BackendAppointment | null>(null);
@@ -71,14 +74,10 @@ export default function AppointmentDetailPage() {
   ? `${appointment.patient?.firstName ?? ''} ${appointment.patient?.lastName ?? ''}`.trim()
   : '—';
 
-  const aptDate = appointment ? (appointment.scheduledAt || appointment.date) : null;
-  const parsedAptDate = aptDate ? new Date(aptDate) : null;
-  const formatted = parsedAptDate && !isNaN(parsedAptDate.getTime())
-  ? parsedAptDate.toLocaleString([], {
-  weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
-  hour: '2-digit', minute: '2-digit',
-  })
-  : '—';
+  const aptAt = appointment ? appointmentInstant(appointment as { date?: string; scheduledAt?: string; startsAt?: string }) : null;
+  const formatted = aptAt
+    ? `${kt.date(aptAt, { weekday: 'long' })}, ${kt.time(aptAt)} (${kt.label})`
+    : '—';
 
   const statusStyle = appointment ? (STATUS_COLOR[appointment.status] ?? { bg: 'var(--color-canvas)', color: 'var(--color-muted)' }) : null;
 

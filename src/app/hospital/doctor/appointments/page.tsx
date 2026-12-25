@@ -8,12 +8,15 @@ import Link from 'next/link';
 import PageHeader from '@/components/shell/PageHeader';
 import { api, unwrapData } from '@/lib/api';
 import { MagnifyingGlassIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
+import { useKigaliTime } from '@/hooks/useKigaliTime';
+import { appointmentInstant, kigaliDayKey } from '@/lib/time';
 import DataTable, { type Column } from '@/components/table/DataTable';
 import { Button, Input, Pagination, Tag, type TagTone } from '@/components/ui';
 
 interface BackendAppointment {
   id: string;
   date: string;
+  startsAt?: string;
   scheduledAt?: string;
   status: string;
   type?: string;
@@ -47,18 +50,18 @@ function getAptDate(a: BackendAppointment): string {
   return a.scheduledAt || a.date;
 }
 
-function isToday(dateStr: string) {
-  if (!dateStr) return false;
-  const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return false;
-  const now = new Date();
-  return d.getFullYear() === now.getFullYear() &&
-  d.getMonth() === now.getMonth() &&
-  d.getDate() === now.getDate();
+/** Real start instant (ms): the API's startsAt, else the stored Kigali wall clock minus 2 h. */
+const aptMs = (a: BackendAppointment) => appointmentInstant(a)?.getTime() ?? NaN;
+
+/** Today in Kigali, whatever the browser's zone. */
+function isToday(a: BackendAppointment) {
+  const at = appointmentInstant(a);
+  return !!at && kigaliDayKey(at) === kigaliDayKey();
 }
 
 export default function HospitalDoctorAppointmentsPage() {
   const { t } = useTranslation();
+  const kt = useKigaliTime();
   const [appointments, setAppointments] = useState<BackendAppointment[]>([]);
   const [loading, setLoading]  = useState(true);
   const [error, setError]  = useState<string | null>(null);
@@ -72,7 +75,7 @@ export default function HospitalDoctorAppointmentsPage() {
   try {
   const res = await api.get('/appointments');
   const raw = unwrapData<BackendAppointment>(res.data);
-  setAppointments(raw.sort((a, b) => new Date(getAptDate(b)).getTime() - new Date(getAptDate(a)).getTime()));
+  setAppointments(raw.sort((a, b) => (aptMs(b) || 0) - (aptMs(a) || 0)));
   } catch (err: any) {
   setError(err?.response?.data?.message ?? err?.message ?? 'Failed to load appointments.');
   } finally {
@@ -82,7 +85,7 @@ export default function HospitalDoctorAppointmentsPage() {
 
   useEffect(() => { fetchAppointments(); }, [fetchAppointments]);
 
-  const todayCount = appointments.filter(a => isToday(getAptDate(a))).length;
+  const todayCount = appointments.filter(a => isToday(a)).length;
   // CONFIRMED doesn't exist on the real enum. SCHEDULED is the closest ? see Gap A-1.
   const upcomingCount  = appointments.filter(a => a.status === 'SCHEDULED').length;
   const completedCount = appointments.filter(a => a.status === 'COMPLETED').length;
@@ -111,15 +114,11 @@ export default function HospitalDoctorAppointmentsPage() {
   const safePage  = Math.min(page, totalPages);
   const pageItems  = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
-  const formatTime = (d: string) => {
-  if (!d) return '—';
-  const parsed = new Date(d);
-  return isNaN(parsed.getTime()) ? '—' : parsed.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  };
+  const formatTime = (a: BackendAppointment) => kt.time(appointmentInstant(a)) || '—';
 
   const columns: Column<BackendAppointment>[] = [
     { key: 'patient', header: t('hospital.thPatient', 'Patient'), cell: (apt) => <span className="font-semibold text-ink">{patientName(apt)}</span> },
-    { key: 'time', header: t('hospital.thTime', 'Time'), width: '90px', cell: (apt) => <span className="tabular-nums text-muted">{formatTime(getAptDate(apt))}</span> },
+    { key: 'time', header: `${t('hospital.thTime', 'Time')} (Kigali)`, width: '100px', cell: (apt) => <span className="tabular-nums text-muted">{formatTime(apt)}</span> },
     { key: 'type', header: t('hospital.thType', 'Type'), width: '130px', cell: (apt) => <Tag>{(apt.type || t('hospital.general', 'General')).replaceAll('_', ' ')}</Tag> },
     { key: 'reason', header: t('hospital.thNotes', 'Reason'), cell: (apt) => <span className="block max-w-[260px] truncate text-muted md:max-w-[140px] xl:max-w-[260px]">{apt.reason ?? '—'}</span> },
     {

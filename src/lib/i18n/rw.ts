@@ -2041,7 +2041,7 @@ export const rw = {
       notOpenBody: 'Icyumba cya videwo gifungura gato mbere y’isaha y’isura.',
       opensIn: 'Gifungura mu',
       opensAt: 'Gifungura saa',
-      utcNote: 'Bigaragara mu isaha y’aho uri. UTC: {{utc}}',
+      utcNote: 'Amasaha yose y’ubuvuzi agaragara mu isaha ya Kigali (UTC+2).',
       autoOpen: 'Uru rupapuro ruzagufungurira icyumba isaha nigera.',
       opening: 'Turimo gufungura icyumba…',
       closedTitle: 'Iyi sura yarafunzwe',
@@ -3278,6 +3278,9 @@ export const rw = {
     reason: 'Impamvu',
     note: 'Icyitonderwa cy’imbere (si ngombwa)',
     working: 'Birakorwa…',
+  },
+  time: {
+    kigali: "isaha ya Kigali",
   },
   sysAdmin: {
     audit: {

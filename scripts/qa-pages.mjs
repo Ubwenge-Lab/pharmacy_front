@@ -2,7 +2,7 @@
 /**
  * Browser QA over a running build with the API mocked (no real back-end, no network).
  *
- *   node scripts/qa-pages.mjs --base http://localhost:3900 --cases scripts/qa/cases-staff.mjs [--out /tmp/qa] [--only name] [--lang en]
+ *   node scripts/qa-pages.mjs --base http://localhost:3900 --cases scripts/qa/cases-staff.mjs [--out /tmp/qa] [--only <regex on case name>] [--lang en]
  *
  * For every case and for 390x844 and 1440x900 it records: axe serious/critical violations, CSP violations,
  * uncaught page errors, console errors, unmocked API calls, and (optionally) a screenshot.
@@ -33,7 +33,7 @@ const browser = await chromium.launch({ executablePath: chrome, args: ['--no-san
 const VIEWS = [{ w: 390, h: 844, tag: '390' }, { w: 1440, h: 900, tag: '1440' }];
 let bad = 0;
 for (const c of CASES) {
-  if (ONLY && c.name !== ONLY) continue;
+  if (ONLY && !new RegExp(ONLY).test(c.name)) continue;
   for (const v of VIEWS) {
     const ctx = await browser.newContext({ viewport: { width: v.w, height: v.h }, locale: LANG, reducedMotion: 'reduce', timezoneId: 'Africa/Kigali' });
     await ctx.addInitScript(([l, ls]) => {
@@ -44,7 +44,7 @@ for (const c of CASES) {
     }, [LANG, c.localStorage]);
     if (c.role) {
       const user = { ...c.user, role: c.role };
-      const t = tok({ sub: user.id, email: user.email, role: c.role, isVerified: true, pharmacyStatus: 'APPROVED', hospitalId: user.hospitalId, status: 'ACTIVE' });
+      const t = tok({ sub: user.id, email: user.email, role: c.role, isVerified: true, pharmacyStatus: 'APPROVED', hospitalId: user.hospitalId, status: user.status || 'ACTIVE' });
       const host = new URL(BASE).hostname;
       await ctx.addCookies(['accessToken', 'refreshToken'].map((name) => ({ name, value: t, domain: host, path: '/' })).concat([
         { name: 'userRole', value: c.role, domain: host, path: '/' }, { name: 'user', value: JSON.stringify(user), domain: host, path: '/' }]));
@@ -68,9 +68,9 @@ for (const c of CASES) {
     try { if (c.prepare) await c.prepare(page); } catch (e) { navErr += ' prepare:' + String(e.message).slice(0, 100); }
     await page.waitForTimeout(500);
     const final = new URL(page.url()).pathname;
+    const csp = await page.evaluate(() => window.__csp); // read before axe: axe fetches cross-origin stylesheets itself
     await page.addScriptTag({ content: axeSrc });
     const axe = await page.evaluate(() => window.axe.run(document, { resultTypes: ['violations'] }).then((r) => r.violations.filter((x) => x.impact === 'serious' || x.impact === 'critical').map((x) => `${x.impact}:${x.id}(${x.nodes.length}) ${x.nodes.slice(0, 2).map((n) => n.target.join('>')).join(' | ')}`)));
-    const csp = await page.evaluate(() => window.__csp);
     const hscroll = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     const file = path.join(OUT, `${c.name}-${v.tag}.png`);
     if (c.shot !== false) await page.screenshot({ path: file, fullPage: false });

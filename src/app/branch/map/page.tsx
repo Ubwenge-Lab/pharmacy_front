@@ -23,7 +23,7 @@ import PageHeader from '@/components/shell/PageHeader';
 
 const NAVY = 'var(--color-action)';
 const TEAL = 'var(--color-action)';
-const RED  = 'var(--color-accent)';
+const RED  = 'var(--color-alert)';
 const AMBER = 'var(--color-amber)';
 
 const BaseMap = dynamic(() => import('@/components/map/BaseMap'), { ssr: false });
@@ -274,10 +274,10 @@ export default function BranchMapPage() {
   {/* Sister branches */}
   <button
   onClick={() => setShowSisters(v => !v)}
-  className="flex items-center gap-1.5 px-3 py-1.5 rounded-control border text-xs font-medium transition-all"
+  className="flex min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-control border text-xs font-medium transition-all"
   style={
   showSisters
-  ? { backgroundColor: 'var(--color-wash)', borderColor: AMBER, color: AMBER }
+  ? { backgroundColor: 'var(--color-wash)', borderColor: AMBER, color: 'var(--color-ink)' }
   : { backgroundColor: 'var(--color-tile)',  borderColor: 'var(--color-rule)', color: 'var(--color-muted)' }
   }
   >
@@ -288,7 +288,7 @@ export default function BranchMapPage() {
   {/* Competitors — now live */}
   <button
   onClick={() => setShowCompetitors(v => !v)}
-  className="flex items-center gap-1.5 px-3 py-1.5 rounded-control border text-xs font-medium transition-all"
+  className="flex min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-control border text-xs font-medium transition-all"
   style={
   showCompetitors
   ? { backgroundColor: 'var(--color-accent-wash)', borderColor: RED, color: RED }

@@ -431,10 +431,11 @@ export default function CashierPOSModal({
 
                   {method === 'cash' && (
                     <div className="space-y-1.5">
-                      <label className="text-sm font-medium text-ink">
+                      <label htmlFor="cashier-received" className="text-sm font-medium text-ink">
                         {t('cashier.amountReceived')} <span className="text-alert">*</span>
                       </label>
                       <input
+                        id="cashier-received"
                         type="number"
                         inputMode="numeric"
                         placeholder="0"
@@ -453,10 +454,11 @@ export default function CashierPOSModal({
 
                   {(method === 'mtn_momo' || method === 'airtel_money') && (
                     <div className="space-y-1.5">
-                      <label className="text-sm font-medium text-ink">
+                      <label htmlFor="cashier-phone" className="text-sm font-medium text-ink">
                         {t('cashier.phoneNumber') || 'Phone Number'} <span className="text-alert">*</span>
                       </label>
                       <input
+                        id="cashier-phone"
                         type="text"
                         placeholder="e.g. 078XXXXXXX"
                         value={phoneNumber}
@@ -468,8 +470,9 @@ export default function CashierPOSModal({
 
                   {method !== 'cash' && method !== 'insurance' && (
                     <div className="space-y-1.5">
-                      <label className="text-sm font-medium text-ink">{t('cashier.referenceNumber')}</label>
+                      <label htmlFor="cashier-reference" className="text-sm font-medium text-ink">{t('cashier.referenceNumber')}</label>
                       <input
+                        id="cashier-reference"
                         type="text"
                         placeholder={t('cashier.referenceHint')}
                         value={reference}
@@ -482,10 +485,11 @@ export default function CashierPOSModal({
                   {method === 'insurance' && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="space-y-1.5">
-                        <label className="text-sm font-medium text-ink">
+                        <label htmlFor="cashier-insurer" className="text-sm font-medium text-ink">
                           {t('cashier.insuranceProvider')} <span className="text-alert">*</span>
                         </label>
                         <input
+                          id="cashier-insurer"
                           type="text"
                           placeholder="e.g. RSSB, MMI"
                           value={insuranceProvider}
@@ -494,10 +498,11 @@ export default function CashierPOSModal({
                         />
                       </div>
                       <div className="space-y-1.5">
-                        <label className="text-sm font-medium text-ink">
+                        <label htmlFor="cashier-policy" className="text-sm font-medium text-ink">
                           {t('cashier.policyNumber')} <span className="text-alert">*</span>
                         </label>
                         <input
+                          id="cashier-policy"
                           type="text"
                           placeholder={t('cashier.policyHint')}
                           value={policyNumber}
@@ -509,8 +514,9 @@ export default function CashierPOSModal({
                   )}
 
                   <div className="space-y-1.5">
-                    <label className="text-sm font-medium text-ink">{t('cashier.notes')}</label>
+                    <label htmlFor="cashier-notes" className="text-sm font-medium text-ink">{t('cashier.notes')}</label>
                     <textarea
+                      id="cashier-notes"
                       placeholder={t('cashier.notesPlaceholder')}
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}

@@ -120,22 +120,22 @@ export default function BranchEditMedicationPage() {
   <form onSubmit={handleSave} className="space-y-3 rounded-tile border border-rule bg-tile p-4">
 
   <div>
-  <label className={labelCls}>Medication Name <span className="text-alert">*</span></label>
-  <input type="text" required value={form.name}
+  <label htmlFor="inv-name" className={labelCls}>Medication Name <span className="text-alert">*</span></label>
+  <input id="inv-name" type="text" required value={form.name}
   onChange={e => setForm((f: any) => ({ ...f, name: e.target.value }))}
   className={inputCls} />
   </div>
 
   <div>
-  <label className={labelCls}>{t('inventory.chemicalName')}</label>
-  <input type="text" value={form.chemicalName}
+  <label htmlFor="inv-chem" className={labelCls}>{t('inventory.chemicalName')}</label>
+  <input id="inv-chem" type="text" value={form.chemicalName}
   onChange={e => setForm((f: any) => ({ ...f, chemicalName: e.target.value }))}
   className={inputCls} />
   </div>
 
   <div>
-  <label className={labelCls}>Category <span className="text-alert">*</span></label>
-  <select required value={form.category}
+  <label htmlFor="inv-category" className={labelCls}>Category <span className="text-alert">*</span></label>
+  <select id="inv-category" required value={form.category}
   onChange={e => setForm((f: any) => ({ ...f, category: e.target.value }))}
   className={inputCls}>
   {FDA_CATEGORIES.map(c => <option key={c} value={c}>{t('medicationCategories.' + c) || c}</option>)}
@@ -144,29 +144,29 @@ export default function BranchEditMedicationPage() {
 
   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
   <div>
-  <label className={labelCls}>Price (RWF) <span className="text-alert">*</span></label>
-  <input type="number" required min="0" step="any" value={form.price}
+  <label htmlFor="inv-price" className={labelCls}>Price (RWF) <span className="text-alert">*</span></label>
+  <input id="inv-price" type="number" required min="0" step="any" value={form.price}
   onChange={e => setForm((f: any) => ({ ...f, price: e.target.value }))}
   className={inputCls} />
   </div>
   <div>
-  <label className={labelCls}>Quantity (units) <span className="text-alert">*</span></label>
-  <input type="number" required min="0" value={form.quantity}
+  <label htmlFor="inv-qty" className={labelCls}>Quantity (units) <span className="text-alert">*</span></label>
+  <input id="inv-qty" type="number" required min="0" value={form.quantity}
   onChange={e => setForm((f: any) => ({ ...f, quantity: e.target.value }))}
   className={inputCls} />
   </div>
   </div>
 
   <div>
-  <label className={labelCls}>{t('inventory.lowStockThresholdUnits')}</label>
-  <input type="number" min="1" value={form.lowStockThreshold}
+  <label htmlFor="inv-low" className={labelCls}>{t('inventory.lowStockThresholdUnits')}</label>
+  <input id="inv-low" type="number" min="1" value={form.lowStockThreshold}
   onChange={e => setForm((f: any) => ({ ...f, lowStockThreshold: e.target.value }))}
   className={inputCls} />
   </div>
 
   <div>
-  <label className={labelCls}>{t('inventory.description')}</label>
-  <textarea rows={3} value={form.description}
+  <label htmlFor="inv-desc" className={labelCls}>{t('inventory.description')}</label>
+  <textarea id="inv-desc" rows={3} value={form.description}
   onChange={e => setForm((f: any) => ({ ...f, description: e.target.value }))}
   className={`${inputCls} resize-none`} />
   </div>

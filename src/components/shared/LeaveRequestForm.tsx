@@ -6,7 +6,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import api from '@/lib/api';
@@ -20,6 +20,8 @@ interface LeaveRequestFormProps {
 
 export default function LeaveRequestForm({ onSubmitted }: LeaveRequestFormProps) {
   const { t } = useTranslation();
+  const uid = useId();
+  const ids = { type: `${uid}-type`, start: `${uid}-start`, end: `${uid}-end`, reason: `${uid}-reason`, attach: `${uid}-attach` };
   const [types, setTypes] = useState<LeaveTypeInfo[]>([]);
   const [loadingTypes, setLoadingTypes] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -89,12 +91,13 @@ export default function LeaveRequestForm({ onSubmitted }: LeaveRequestFormProps)
 
       {/* Leave type */}
       <div>
-        <label className="block text-xs font-semibold text-ink mb-1.5">{t('leave.leaveType')}</label>
+        <label htmlFor={ids.type} className="block text-xs font-semibold text-ink mb-1.5">{t('leave.leaveType')}</label>
         <select
+          id={ids.type}
           value={leaveType}
           onChange={(e) => setLeaveType(e.target.value as LeaveType)}
           disabled={loadingTypes}
-          className="w-full px-3 py-2 border border-rule-strong rounded-control text-sm focus:ring-2 focus:ring-action/30 outline-none"
+          className="w-full min-h-11 px-3 py-2 border border-rule-strong rounded-control text-sm focus:ring-2 focus:ring-action/30 outline-none"
         >
           {types.map((ty) => (
             <option key={ty.type} value={ty.type}>
@@ -113,60 +116,64 @@ export default function LeaveRequestForm({ onSubmitted }: LeaveRequestFormProps)
       {/* Dates */}
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs font-semibold text-ink mb-1.5">{t('leave.startDate')}</label>
+          <label htmlFor={ids.start} className="block text-xs font-semibold text-ink mb-1.5">{t('leave.startDate')}</label>
           <input
+            id={ids.start}
             type="date"
             required
             value={startDate}
             min={new Date().toISOString().split('T')[0]}
             onChange={(e) => setStartDate(e.target.value)}
-            className="w-full px-3 py-2 border border-rule-strong rounded-control text-sm focus:ring-2 focus:ring-action/30 outline-none"
+            className="w-full min-h-11 px-3 py-2 border border-rule-strong rounded-control text-sm focus:ring-2 focus:ring-action/30 outline-none"
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-ink mb-1.5">{t('leave.endDate')}</label>
+          <label htmlFor={ids.end} className="block text-xs font-semibold text-ink mb-1.5">{t('leave.endDate')}</label>
           <input
+            id={ids.end}
             type="date"
             required
             value={endDate}
             min={startDate || new Date().toISOString().split('T')[0]}
             onChange={(e) => setEndDate(e.target.value)}
-            className="w-full px-3 py-2 border border-rule-strong rounded-control text-sm focus:ring-2 focus:ring-action/30 outline-none"
+            className="w-full min-h-11 px-3 py-2 border border-rule-strong rounded-control text-sm focus:ring-2 focus:ring-action/30 outline-none"
           />
         </div>
       </div>
 
       {/* Reason */}
       <div>
-        <label className="block text-xs font-semibold text-ink mb-1.5">{t('leave.reason')}</label>
+        <label htmlFor={ids.reason} className="block text-xs font-semibold text-ink mb-1.5">{t('leave.reason')}</label>
         <textarea
+          id={ids.reason}
           required
           rows={3}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           placeholder={t('leave.reasonPlaceholder')}
-          className="w-full px-3 py-2 border border-rule-strong rounded-control text-sm focus:ring-2 focus:ring-action/30 outline-none resize-none"
+          className="w-full min-h-11 px-3 py-2 border border-rule-strong rounded-control text-sm focus:ring-2 focus:ring-action/30 outline-none resize-none"
         />
       </div>
 
       {/* Attachment (optional, e.g. medical certificate) */}
       <div>
-        <label className="block text-xs font-semibold text-ink mb-1.5">
+        <label htmlFor={ids.attach} className="block text-xs font-semibold text-ink mb-1.5">
           {t('leave.attachmentUrl')} <span className="text-muted font-normal">({t('form.optional')})</span>
         </label>
         <input
+          id={ids.attach}
           type="text"
           value={attachmentUrl}
           onChange={(e) => setAttachmentUrl(e.target.value)}
           placeholder={t('leave.attachmentPlaceholder')}
-          className="w-full px-3 py-2 border border-rule-strong rounded-control text-sm focus:ring-2 focus:ring-action/30 outline-none"
+          className="w-full min-h-11 px-3 py-2 border border-rule-strong rounded-control text-sm focus:ring-2 focus:ring-action/30 outline-none"
         />
       </div>
 
       <button
         type="submit"
         disabled={submitting}
-        className="w-full flex items-center justify-center gap-2 py-2.5 rounded-control text-white text-sm font-semibold bg-action hover:opacity-90 transition-opacity disabled:opacity-50"
+        className="w-full min-h-11 flex items-center justify-center gap-2 py-2.5 rounded-control text-white text-sm font-semibold bg-action hover:opacity-90 transition-opacity disabled:opacity-50"
       >
         <PaperAirplaneIcon className="w-4 h-4" />
         {submitting ? t('leave.submitting') : t('leave.submitRequest')}

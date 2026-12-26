@@ -175,8 +175,8 @@ export default function PatientDirectoryPage() {
             <div className="flex flex-wrap gap-1.5">
               {([
                 ['all', `All ${patients.length}`],
-                ['insured', `Insured ${insuredCount}`],
-                ['uninsured', `Self-pay ${patients.length - insuredCount}`],
+                ['insured', t('hosC.insuredN', { defaultValue: 'Insured {{count}}', count: insuredCount })],
+                ['uninsured', t('hosC.selfPayN', { defaultValue: 'Self-pay {{count}}', count: patients.length - insuredCount })],
               ] as const).map(([key, text]) => (
                 <button
                   key={key}

@@ -11,6 +11,7 @@ import { Panel, SuccessCheck } from '@/components/ui';
 import PatientFinder from '@/components/hospital/PatientFinder';
 import { btnGhost, btnPrimary, field, label } from '@/components/hospital/portalKit';
 import { useTranslation } from 'react-i18next';
+import { tr } from '@/lib/tr';
 
 const INSURANCE_PROVIDERS = ['RSSB', 'MMI', 'SONARWA', 'ACTIVA', 'UAP', 'Self-pay', 'Other'];
 const VISIT_REASONS = ['Consultation', 'Follow-up', 'Emergency', 'Laboratory test', 'Vaccination', 'Prescription refill', 'Other'];
@@ -37,7 +38,7 @@ export default function WalkinRegistrationPage() {
         setDoctors(
           (Array.isArray(res.data) ? res.data : []).map((d: any) => ({
             id: String(d.id),
-            name: `Dr. ${d.firstName ?? ''} ${d.lastName ?? ''}`.trim(),
+            name: tr('hosC.drV', 'Dr. {{v}}', { v: `${d.firstName ?? ''} ${d.lastName ?? ''}`.trim() }),
             specialization: String(d.specialization ?? ''),
           })),
         ),
@@ -55,9 +56,9 @@ export default function WalkinRegistrationPage() {
       const res = await api.post(`/hospitals/${hospitalId}/receptionist/walkin`, buildWalkInPayload({ patientId: patient.id, ...form }));
       const ticket = String(res.data?.queueNumber ?? res.data?.appointmentId?.slice(0, 6).toUpperCase() ?? res.data?.id?.slice(0, 6).toUpperCase() ?? '');
       setDone({ name: patient.name, ticket, department: form.department || t('hosB.general', 'General') });
-      notifySuccess(`${patient.name} is in the queue`);
+      notifySuccess(t('hosC.walkinQueued', { defaultValue: '{{name}} is in the queue', name: patient.name }));
     } catch (err) {
-      notifyError(err, 'Walk-in could not be registered');
+      notifyError(err, t('hosC.walkinFailed', 'Walk-in could not be registered'));
     } finally {
       setSubmitting(false);
     }
@@ -111,7 +112,7 @@ export default function WalkinRegistrationPage() {
                   <label htmlFor="wk-reason" className={label}>{t('hosB.reasonForVisit', 'Reason for visit')}</label>
                   <select id="wk-reason" value={form.visitReason} onChange={set('visitReason')} className={field}>
                     <option value="">{t('hosB.selectAReason', 'Select a reason')}</option>
-                    {VISIT_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
+                    {VISIT_REASONS.map((r) => <option key={r} value={r}>{t(`hosC.reason_${r.replace(/[^A-Za-z]+(\w)/g, (_m, c: string) => c.toUpperCase())}`, r)}</option>)}
                   </select>
                 </div>
                 <div>
@@ -132,7 +133,7 @@ export default function WalkinRegistrationPage() {
                   <label htmlFor="wk-ins" className={label}>{t('hosB.insuranceOptional', 'Insurance (optional)')}</label>
                   <select id="wk-ins" value={form.insuranceProvider} onChange={set('insuranceProvider')} className={field}>
                     <option value="">{t('hosB.selfPayNone', 'Self-pay / none')}</option>
-                    {INSURANCE_PROVIDERS.map((p) => <option key={p} value={p}>{p}</option>)}
+                    {INSURANCE_PROVIDERS.map((p) => <option key={p} value={p}>{p === 'Self-pay' ? t('hosA.selfPay', 'Self-pay') : p === 'Other' ? t('hosC.reason_Other', 'Other') : p}</option>)}
                   </select>
                 </div>
               </div>

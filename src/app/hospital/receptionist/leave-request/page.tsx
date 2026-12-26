@@ -28,6 +28,7 @@ interface LeaveRow {
 
 const LEAVE_TYPES = ['Annual Leave', 'Sick Leave', 'Unpaid Leave'];
 
+// i18n-fallback: English defaults, translated through t() where rendered.
 const STATUS: Record<string, { text: string; tone: PillTone }> = {
   APPROVED: { text: 'Approved', tone: 'action' },
   PENDING: { text: 'Pending', tone: 'amber' },
@@ -87,9 +88,9 @@ export default function HospitalReceptionistLeaveRequestPage() {
   const duration = daysBetween(startDate, endDate);
 
   const submit = async () => {
-    if (!leaveType) return notifyError(null, 'Choose a leave type first.');
-    if (!startDate || !endDate) return notifyError(null, 'Choose a start and end date.');
-    if (duration <= 0) return notifyError(null, 'The end date must be on or after the start date.');
+    if (!leaveType) return notifyError(null, t('hosC.chooseLeaveType', 'Choose a leave type first.'));
+    if (!startDate || !endDate) return notifyError(null, t('hosC.chooseDates', 'Choose a start and end date.'));
+    if (duration <= 0) return notifyError(null, t('hosC.endAfterStart', 'The end date must be on or after the start date.'));
     setSubmitting(true);
     try {
       await api.post(`/hospitals/${hospitalId}/receptionist/leaves`, {
@@ -98,7 +99,7 @@ export default function HospitalReceptionistLeaveRequestPage() {
         endDate,
         reason: reason.trim() || undefined,
       });
-      notifySuccess('Leave request submitted');
+      notifySuccess(t('hosC.leaveSubmitted', 'Leave request submitted'));
       setLeaveType('');
       setStartDate('');
       setEndDate('');
@@ -106,7 +107,7 @@ export default function HospitalReceptionistLeaveRequestPage() {
       load();
       setTab('history');
     } catch (err) {
-      notifyError(err, 'Leave request could not be submitted');
+      notifyError(err, t('hosC.leaveNotSubmitted', 'Leave request could not be submitted'));
     } finally {
       setSubmitting(false);
     }
@@ -117,9 +118,9 @@ export default function HospitalReceptionistLeaveRequestPage() {
     try {
       await api.patch(`/hospitals/${hospitalId}/receptionist/leaves/${id}`);
       setHistory((prev) => prev.map((h) => (h.id === id ? { ...h, status: 'CANCELLED' } : h)));
-      notifySuccess('Leave request cancelled');
+      notifySuccess(t('hosC.leaveCancelled', 'Leave request cancelled'));
     } catch (err) {
-      notifyError(err, 'Leave request could not be cancelled');
+      notifyError(err, t('hosC.leaveNotCancelled', 'Leave request could not be cancelled'));
     } finally {
       setCancelling(null);
     }
@@ -181,7 +182,7 @@ export default function HospitalReceptionistLeaveRequestPage() {
       <Tabs
         items={[
           { id: 'request', label: t('hosB.requestLeave', 'Request leave') },
-          { id: 'history', label: `History (${history.length})` },
+          { id: 'history', label: t('hosC.historyN', { defaultValue: 'History ({{count}})', count: history.length }) },
         ]}
         value={tab}
         onChange={(id) => setTab(id as TabId)}

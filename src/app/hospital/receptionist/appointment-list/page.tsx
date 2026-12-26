@@ -55,10 +55,10 @@ export default function ReceptionistAppointmentsPage() {
     setBusyId(row.id);
     try {
       await api.put(`/appointments/${row.id}/check-in`);
-      notifySuccess(`${row.name} checked in - sent to triage`);
+      notifySuccess(t('hosC.checkedInTriage', { defaultValue: '{{name}} checked in - sent to triage', name: row.name }));
       load();
     } catch (err) {
-      notifyError(err, 'Check-in failed');
+      notifyError(err, t('hosC.checkInFailed', 'Check-in failed'));
     } finally {
       setBusyId('');
     }
@@ -68,11 +68,11 @@ export default function ReceptionistAppointmentsPage() {
     setBusyId(row.id);
     try {
       await api.patch(`/hospitals/${hospitalId}/receptionist/appointments/${row.id}`, { status: 'CANCELLED' });
-      notifySuccess(`Appointment for ${row.name} cancelled`);
+      notifySuccess(t('hosC.apptCancelledFor', { defaultValue: 'Appointment for {{name}} cancelled', name: row.name }));
       setCancelling(null);
       load();
     } catch (err) {
-      notifyError(err, 'Cancellation failed');
+      notifyError(err, t('hosC.cancelFailed', 'Cancellation failed'));
     } finally {
       setBusyId('');
     }

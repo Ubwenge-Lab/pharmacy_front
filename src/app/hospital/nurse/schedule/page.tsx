@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 
 type ViewMode = 'daily' | 'weekly' | 'monthly';
 
+// i18n-fallback: English defaults, translated through t() where rendered.
 const VIEWS: { id: ViewMode; text: string; noun: string }[] = [
   { id: 'daily', text: 'Daily', noun: 'today' },
   { id: 'weekly', text: 'Weekly', noun: 'this week' },
@@ -26,13 +27,12 @@ interface ScheduleItem {
   status?: string;
 }
 
+// i18n-fallback: English defaults, translated through t() where rendered.
 const STATUS: Record<string, { text: string; tone: PillTone }> = {
   COMPLETED: { text: 'Completed', tone: 'muted' },
   ACTIVE: { text: 'Active', tone: 'action' },
   UPCOMING: { text: 'Upcoming', tone: 'amber' },
 };
-
-const NOT_RECORDED = 'Not recorded';
 
 export default function NurseSchedulePage() {
   const { t } = useTranslation();
@@ -76,7 +76,7 @@ export default function NurseSchedulePage() {
   const current = VIEWS.find((v) => v.id === view)!;
 
   const columns: Column<ScheduleItem>[] = [
-    { key: 'time', header: t('hosB.time', 'Time'), width: '110px', cell: (i) => <span className="whitespace-nowrap font-semibold tabular-nums text-ink">{i.time || NOT_RECORDED}</span> },
+    { key: 'time', header: t('hosB.time', 'Time'), width: '110px', cell: (i) => <span className="whitespace-nowrap font-semibold tabular-nums text-ink">{i.time || tr('hosB.notRecorded', 'Not recorded')}</span> },
     {
       key: 'duty',
       header: t('hosB.duty', 'Duty'),

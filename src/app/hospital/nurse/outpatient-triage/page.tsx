@@ -47,7 +47,7 @@ function TriageForm({ row, next, onNext, onSaved }: {
 
   async function save() {
     if (!vitals.systolic || !vitals.diastolic || !vitals.temperature || !vitals.heartRate || !vitals.oxygenSaturation || !vitals.weight) {
-      setError('Blood pressure, temperature, weight, heart rate and SpO2 are required before the patient goes to the doctor.');
+      setError(t('hosC.triageRequired', 'Blood pressure, temperature, weight, heart rate and SpO2 are required before the patient goes to the doctor.'));
       return;
     }
     setSaving(true);
@@ -61,11 +61,11 @@ function TriageForm({ row, next, onNext, onSaved }: {
         oxygenSaturation: parseInt(vitals.oxygenSaturation, 10),
         notes: vitals.notes || undefined,
       });
-      notifySuccess(`Vitals saved - ${row.name} is ready for the doctor`);
+      notifySuccess(t('hosC.triageSaved', { defaultValue: 'Vitals saved - {{name}} is ready for the doctor', name: row.name }));
       onSaved();
     } catch (e) {
       setError(t('hosB.triageVitalsWereNotSaved', 'Triage vitals were not saved.'));
-      notifyError(e, 'Failed to save triage vitals');
+      notifyError(e, t('hosC.triageFailed', 'Failed to save triage vitals'));
     } finally {
       setSaving(false);
     }

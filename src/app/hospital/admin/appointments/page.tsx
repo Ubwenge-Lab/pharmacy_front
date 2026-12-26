@@ -9,6 +9,7 @@ import PageHeader from '@/components/shell/PageHeader';
 import DataTable, { type Column } from '@/components/table/DataTable';
 import { Pill, btnGhost, field, label, ListFooter, type PillTone } from '@/components/hospital/portalKit';
 import type { AppointmentStatus } from '@/types/hospital';
+import { tr } from '@/lib/tr';
 
 // GET /appointments (HOSPITAL_ADMIN-scoped, see appointmentInclude in
 // back-end appointments.service.ts) — shape is richer than the old mock
@@ -34,6 +35,7 @@ const ALL_STATUSES: AppointmentStatus[] = [
  'SCHEDULED', 'ARRIVED', 'IN_TRIAGE', 'READY_FOR_DOCTOR', 'COMPLETED', 'CANCELLED', 'NO_SHOW',
 ];
 
+// i18n-fallback: English defaults, translated through t() where rendered.
 const STATUS_STYLE: Record<AppointmentStatus, { tone: PillTone; label: string; key: string }> = {
   SCHEDULED: { tone: 'amber', label: 'Scheduled', key: 'status.scheduled' },
   ARRIVED: { tone: 'action', label: 'Arrived', key: 'status.arrived' },
@@ -53,7 +55,7 @@ function formatDateTime(a: { date: string; startsAt?: string; scheduledAt?: stri
 function doctorName(doc: BackendAppointment['doctor']) {
   if (!doc) return '—';
   const name = [doc.firstName, doc.lastName].filter(Boolean).join(' ');
-  return name ? `Dr. ${name}` : '—';
+  return name ? tr('hosC.drV', 'Dr. {{v}}', { v: name }) : '—';
 }
 
 export default function HospitalAdminAppointmentsPage() {
@@ -107,9 +109,9 @@ export default function HospitalAdminAppointmentsPage() {
   try {
   const res = await api.patch(`/appointments/${appointmentId}/status`, { status: newStatus });
   setAppointments(prev => prev.map(a => (a.id === appointmentId ? { ...a, status: res.data?.status ?? newStatus } : a)));
-  notifySuccess('Appointment status updated.');
+  notifySuccess(t('hosC.apptStatusUpdated', 'Appointment status updated.'));
   } catch {
-  notifyError(undefined, 'Appointment status did not update. Try again.');
+  notifyError(undefined, t('hosC.apptStatusNotUpdated', 'Appointment status did not update. Try again.'));
   } finally {
   setUpdatingId(null);
   }

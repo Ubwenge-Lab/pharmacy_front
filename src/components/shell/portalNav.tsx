@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslation } from 'react-i18next';
+import { roleLabel } from '@/lib/statusLabels';
 import { hospitalRoleCaption } from '@/lib/hospital';
 import {
   ArrowsRightLeftIcon,
@@ -214,7 +215,7 @@ export function useBranchNav(): SidebarNav {
     portalLabel: isManager ? t('branch.portal', 'Branch portal') : t('branch.counter', 'Counter'),
     homeHref: isManager ? '/branch/dashboard' : '/branch/pos',
     groups,
-    identity: { name: identity.name, subtitle: titleCase(user?.role ?? ''), initials: identity.initials },
+    identity: { name: identity.name, subtitle: roleLabel(t, user?.role, titleCase(user?.role ?? '')), initials: identity.initials },
     onSignOut: logout,
     signOutLabel: t('common.logout', 'Sign out'),
   };

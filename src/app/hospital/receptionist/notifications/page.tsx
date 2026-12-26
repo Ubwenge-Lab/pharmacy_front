@@ -23,6 +23,7 @@ export interface ReceptionistNotification {
 
 type Tab = 'all' | 'unread' | 'read';
 
+// i18n-fallback: English defaults, translated through t() where rendered.
 const TYPE: Record<ReceptionistNotificationType, { text: string; tone: PillTone }> = {
   APPOINTMENT_BOOKED: { text: 'Appointment', tone: 'action' },
   PATIENT_REGISTERED: { text: 'Registration', tone: 'muted' },
@@ -66,9 +67,9 @@ export default function ReceptionistNotificationsPage() {
     try {
       await api.patch(`/hospitals/${hospitalId}/receptionist/notifications/read-all`);
       setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
-      notifySuccess('All notifications marked as read');
+      notifySuccess(t('hosC.allMarkedRead', 'All notifications marked as read'));
     } catch (err) {
-      notifyError(err, 'Could not mark notifications as read');
+      notifyError(err, t('hosC.markAllFailed', 'Could not mark notifications as read'));
     } finally {
       setMarking(false);
     }
@@ -79,7 +80,7 @@ export default function ReceptionistNotificationsPage() {
       await api.patch(`/hospitals/${hospitalId}/receptionist/notifications/${id}/read`);
       setItems((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
     } catch (err) {
-      notifyError(err, 'Could not mark the notification as read');
+      notifyError(err, t('hosC.markOneFailed', 'Could not mark the notification as read'));
     }
   };
 
@@ -115,7 +116,7 @@ export default function ReceptionistNotificationsPage() {
             className="border-b-0"
             items={[
               { id: 'all', label: t('hosB.all', 'All') },
-              { id: 'unread', label: `Unread (${unreadCount})` },
+              { id: 'unread', label: t('hosC.unreadN', { defaultValue: 'Unread ({{count}})', count: unreadCount }) },
               { id: 'read', label: t('hosB.read', 'Read') },
             ]}
             value={tab}

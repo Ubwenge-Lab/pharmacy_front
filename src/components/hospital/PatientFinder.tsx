@@ -82,7 +82,7 @@ export default function PatientFinder({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && search()}
-          placeholder="e.g. +250788123456"
+          placeholder={t('brC.eg', { defaultValue: 'e.g. {{v}}', v: '+250788123456' })}
           className={field}
         />
         <button onClick={search} disabled={searching || !query.trim()} className={`${btnPrimary} mt-1 shrink-0`}>

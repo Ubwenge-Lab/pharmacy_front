@@ -79,9 +79,9 @@ export default function ReceptionistProfilePage() {
       });
       setProfile((p) => ({ ...p, ...form }));
       setEditing(false);
-      notifySuccess('Profile saved');
+      notifySuccess(t('hosC.profileSaved', 'Profile saved'));
     } catch (err) {
-      notifyError(err, 'Profile could not be saved');
+      notifyError(err, t('hosC.profileNotSaved', 'Profile could not be saved'));
     } finally {
       setSaving(false);
     }
@@ -119,10 +119,10 @@ export default function ReceptionistProfilePage() {
           <>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {([
-                ['First name', 'firstName'],
-                ['Last name', 'lastName'],
-                ['Phone number', 'phone'],
-                ['Department', 'department'],
+                [t('hosA.firstName', 'First name'), 'firstName'],
+                [t('hosA.lastName', 'Last name'), 'lastName'],
+                [t('auth.phone', 'Phone number'), 'phone'],
+                [t('hosB.department', 'Department'), 'department'],
               ] as const).map(([text, key]) => (
                 <div key={key}>
                   <label htmlFor={`rp-${key}`} className={label}>{text}</label>

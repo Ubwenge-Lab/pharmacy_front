@@ -46,7 +46,7 @@ export default function UpdateStockDrawer({
     setSaving(true);
     try {
       await api.patch(`/hospitals/${hospitalId}/drug-stock/${item.drugId}`, buildStockUpdatePayload(qty, reorder));
-      notifySuccess(`Stock updated for ${drugLabel(item)}`);
+      notifySuccess(t('hosC.stockUpdatedFor', { defaultValue: 'Stock updated for {{name}}', name: drugLabel(item) }));
       onSaved();
       onClose();
     } catch (err) {

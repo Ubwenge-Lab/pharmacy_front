@@ -78,14 +78,14 @@ export default function HospitalAdminSettingsPage() {
 
   async function saveProfile() {
     if (!hospitalId) return;
-    if (!profile.hospitalName.trim()) { notifyError(new Error('name'), 'The hospital needs a name.'); return; }
+    if (!profile.hospitalName.trim()) { notifyError(new Error('name'), t('hosC.nameRequired', 'The hospital needs a name.')); return; }
     setSaving(true);
     try {
       await api.patch(`/hospitals/${hospitalId}`, buildHospitalProfilePayload(profile));
       setLoadedProfile(JSON.stringify(profile));
-      notifySuccess('Hospital details saved');
+      notifySuccess(t('hosC.detailsSaved', 'Hospital details saved'));
     } catch (err) {
-      notifyError(err, 'Hospital details could not be saved');
+      notifyError(err, t('hosC.detailsNotSaved', 'Hospital details could not be saved'));
     } finally {
       setSaving(false);
     }
@@ -97,12 +97,12 @@ export default function HospitalAdminSettingsPage() {
     setBusy(true);
     try {
       await api.post(`/hospitals/${hospitalId}/fees`, { service: feeForm.service.trim(), price: Number(feeForm.price), status: 'Active' });
-      notifySuccess(`${feeForm.service.trim()} added to the fee list`);
+      notifySuccess(t('hosC.serviceAdded', { defaultValue: '{{name}} added to the fee list', name: feeForm.service.trim() }));
       setFeeForm({ service: '', price: '' });
       setFeeOpen(false);
       loadLists();
     } catch (err) {
-      notifyError(err, 'The service could not be added');
+      notifyError(err, t('hosC.serviceNotAdded', 'The service could not be added'));
     } finally {
       setBusy(false);
     }
@@ -118,12 +118,12 @@ export default function HospitalAdminSettingsPage() {
         type: annForm.type,
         message: annForm.message.trim() || undefined,
       });
-      notifySuccess('Announcement published');
+      notifySuccess(t('hosC.announcementPublished', 'Announcement published'));
       setAnnForm({ title: '', type: 'General', message: '' });
       setAnnOpen(false);
       loadLists();
     } catch (err) {
-      notifyError(err, 'The announcement could not be published');
+      notifyError(err, t('hosC.announcementNotPublished', 'The announcement could not be published'));
     } finally {
       setBusy(false);
     }
@@ -320,7 +320,7 @@ export default function HospitalAdminSettingsPage() {
           <div>
             <label htmlFor="ann-type" className={label}>{t('hosA.type', 'Type')}</label>
             <select id="ann-type" value={annForm.type} onChange={(e) => setAnnForm({ ...annForm, type: e.target.value })} className={field}>
-              {ANNOUNCEMENT_TYPES.map((t) => <option key={t}>{t}</option>)}
+              {ANNOUNCEMENT_TYPES.map((a) => <option key={a} value={a}>{t(`hosC.annType_${a}`, a)}</option>)}
             </select>
           </div>
           <div>

@@ -107,11 +107,7 @@ export default function BranchEditMedicationPage() {
   <div>
   <p className="text-sm font-semibold text-alert">{t('branch.backendPending')}</p>
   <p className="text-xs text-alert mt-0.5">
-  The backend team needs to add
-  <span className="font-mono font-bold mx-1">Role.BRANCH_MANAGER</span>
-  to the
-  <span className="font-mono mx-1">PUT /medications/:id</span>
-  endpoint. The form is fully built and will work immediately once access is granted.
+  {t('brC.backendNeedsPut', 'The backend team needs to add Role.BRANCH_MANAGER to the PUT /medications/:id endpoint. The form is fully built and will work immediately once access is granted.')}
   </p>
   </div>
   </div>

@@ -66,7 +66,7 @@ function hourLabel(h: number) {
 function doctorName(doc: { firstName: string | null; lastName: string | null } | null | undefined) {
   if (!doc) return tr('hosA.unassigned', 'Unassigned');
   const name = [doc.firstName, doc.lastName].filter(Boolean).join(' ');
-  return name ? `Dr. ${name}` : tr('hosA.unassigned', 'Unassigned');
+  return name ? tr('hosC.drV', 'Dr. {{v}}', { v: name }) : tr('hosA.unassigned', 'Unassigned');
 }
 
 function MiniCalendar({ selected, onSelect }: { selected: Date; onSelect: (d: Date) => void }) {

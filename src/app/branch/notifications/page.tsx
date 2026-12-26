@@ -135,9 +135,9 @@ export default function BranchNotificationsPage() {
   const formatTime = (dateStr: string) => {
     const diffMins = Math.floor((Date.now() - new Date(dateStr).getTime()) / 60_000);
     if (diffMins < 1) return t('common.justNow', 'just now');
-    if (diffMins < 60) return `${diffMins}m ago`;
-    if (diffMins < 1440) return `${Math.floor(diffMins / 60)}h ago`;
-    return `${Math.floor(diffMins / 1440)}d ago`;
+    if (diffMins < 60) return t('ptNotifications.minutesAgo', { defaultValue: '{{count}}m ago', count: diffMins });
+    if (diffMins < 1440) return t('ptNotifications.hoursAgo', { defaultValue: '{{count}}h ago', count: Math.floor(diffMins / 60) });
+    return t('brC.daysAgo', { defaultValue: '{{count}}d ago', count: Math.floor(diffMins / 1440) });
   };
 
   const unread = notifications.filter((n) => !n.isRead).length;
@@ -190,10 +190,10 @@ export default function BranchNotificationsPage() {
 
       <Tabs
         items={[
-          { id: 'ALL', label: `All (${counts.ALL})` },
+          { id: 'ALL', label: `${t('common.all', 'All')} (${counts.ALL})` },
           { id: 'ORDERS', label: `${t('common.orders', 'Orders')} (${counts.ORDERS})` },
           { id: 'INVENTORY', label: `${t('branch.inventory', 'Inventory')} (${counts.INVENTORY})` },
-          { id: 'OTHER', label: `Other (${counts.OTHER})` },
+          { id: 'OTHER', label: `${t('form.other', 'Other')} (${counts.OTHER})` },
         ]}
         value={filter}
         onChange={(id) => setFilter(id as typeof filter)}

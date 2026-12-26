@@ -10,6 +10,7 @@ import DataTable, { type Column } from '@/components/table/DataTable';
 import SlideOver from '@/components/overlay/SlideOver';
 import { btnGhost, btnPrimary, field, label, ListFooter } from '@/components/hospital/portalKit';
 import { useTranslation } from 'react-i18next';
+import { tr } from '@/lib/tr';
 
 interface NoteRow {
   id: string;
@@ -22,7 +23,8 @@ interface NoteRow {
   additionalComments: string;
 }
 
-const NOT_RECORDED = 'Not recorded';
+const NOT_RECORDED = 'Not recorded'; // data sentinel, translated only when shown
+const nr = (v: string) => (v === NOT_RECORDED ? tr('hosB.notRecorded', 'Not recorded') : v);
 const today = () => new Date().toISOString().split('T')[0];
 
 export default function NursingNotesPage() {
@@ -107,9 +109,9 @@ export default function NursingNotesPage() {
       resetForm();
       setOpen(null);
       loadNotes();
-      notifySuccess('Note saved');
+      notifySuccess(t('hosC.noteSaved', 'Note saved'));
     } catch (err) {
-      notifyError(err, 'Note could not be saved');
+      notifyError(err, t('hosC.noteNotSaved', 'Note could not be saved'));
     } finally {
       setSubmitting(false);
     }
@@ -125,14 +127,14 @@ export default function NursingNotesPage() {
       cell: (n) => (
         <>
           <span className="block text-[14px] font-semibold text-ink">{n.patientName}</span>
-          <span className="block text-[12px] text-muted">{n.nurseName}</span>
+          <span className="block text-[12px] text-muted">{nr(n.nurseName)}</span>
         </>
       ),
     },
     {
       key: 'note',
       header: t('hosB.observation', 'Observation'),
-      cell: (n) => <span className="line-clamp-2 min-w-[180px] text-ink">{n.observationNotes || NOT_RECORDED}</span>,
+      cell: (n) => <span className="line-clamp-2 min-w-[180px] text-ink">{n.observationNotes || nr(NOT_RECORDED)}</span>,
     },
     { key: 'when', header: t('hosB.when', 'When'), cell: (n) => <span className="whitespace-nowrap text-muted">{n.date} {n.time !== NOT_RECORDED ? n.time : ''}</span> },
   ];
@@ -239,19 +241,19 @@ export default function NursingNotesPage() {
           onClose={() => setOpen(null)}
           label={t('hosB.nursingNote', 'Nursing note')}
           title={viewing?.patientName ?? ''}
-          subtitle={viewing ? `${viewing.nurseName} - ${viewing.date}${viewing.time !== NOT_RECORDED ? ` ${viewing.time}` : ''}` : undefined}
+          subtitle={viewing ? `${nr(viewing.nurseName)} - ${viewing.date}${viewing.time !== NOT_RECORDED ? ` ${viewing.time}` : ''}` : undefined}
           footer={<button onClick={() => setOpen(null)} className={btnGhost}>{t('hosB.close', 'Close')}</button>}
         >
           {viewing && (
             <div className="space-y-3">
               {[
-                ['Observation notes', viewing.observationNotes],
-                ['Care activities', viewing.careActivities],
-                ['Additional comments', viewing.additionalComments],
+                [t('hosB.observationNotes', 'Observation notes'), viewing.observationNotes],
+                [t('hosB.careActivities', 'Care activities'), viewing.careActivities],
+                [t('hosB.additionalComments', 'Additional comments'), viewing.additionalComments],
               ].map(([k, v]) => (
                 <div key={k}>
                   <p className={label}>{k}</p>
-                  <p className="mt-1 whitespace-pre-wrap text-[14px] leading-relaxed text-ink">{v || NOT_RECORDED}</p>
+                  <p className="mt-1 whitespace-pre-wrap text-[14px] leading-relaxed text-ink">{v || nr(NOT_RECORDED)}</p>
                 </div>
               ))}
             </div>

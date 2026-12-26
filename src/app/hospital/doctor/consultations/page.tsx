@@ -229,24 +229,24 @@ export default function ConsultationsPage() {
               <div className="grid grid-cols-2 gap-3 border-b border-rule px-4 py-3 md:grid-cols-4">
                 <Fact label={t('hosB.dateAndTime', 'Date and time')} value={`${kt.date(appointmentInstant(active))}, ${kt.time(appointmentInstant(active))} (${kt.label})`} />
                 <Fact label={t('hosB.type', 'Type')} value={visitTypeLabel(t, active.type) || '—'} />
-                <Fact label={t('hosB.clinician', 'Clinician')} value={`Dr. ${[active.doctor?.firstName, active.doctor?.lastName].filter(Boolean).join(' ') || 'not recorded'}`} />
+                <Fact label={t('hosB.clinician', 'Clinician')} value={t('hosC.drV', { defaultValue: 'Dr. {{v}}', v: [active.doctor?.firstName, active.doctor?.lastName].filter(Boolean).join(' ') || t('hosC.notRecordedLc', 'not recorded') })} />
                 <Fact label={t('hosB.hospital', 'Hospital')} value={active.hospital?.name ?? '—'} />
               </div>
 
               <div className="flex-1 overflow-y-auto px-4 py-3">
                 <div className="flex flex-col gap-3">
-                  <Block label={t('hosB.reasonForVisit', 'Reason for visit')} value={active.reason} fallback="No reason was recorded when this appointment was booked." />
+                  <Block label={t('hosB.reasonForVisit', 'Reason for visit')} value={active.reason} fallback={t('hosC.noReasonBooked', 'No reason was recorded when this appointment was booked.')} />
                   <Block
                     label={t('hosB.diagnosis', 'Diagnosis')}
                     value={active.diagnosisSummary}
-                    fallback="No diagnosis recorded. It is written when the clinician closes the consultation."
+                    fallback={t('hosC.noDiagnosisYet', 'No diagnosis recorded. It is written when the clinician closes the consultation.')}
                   />
                   <Block
                     label={t('hosB.planRecommendations', 'Plan / recommendations')}
                     value={active.doctorRecommendations}
-                    fallback="No plan recorded for this visit."
+                    fallback={t('hosC.noPlanVisit', 'No plan recorded for this visit.')}
                   />
-                  <Block label={t('hosB.clinicalNotes', 'Clinical notes')} value={active.notes} fallback="No free-text notes on this appointment." />
+                  <Block label={t('hosB.clinicalNotes', 'Clinical notes')} value={active.notes} fallback={t('hosC.noFreeNotes', 'No free-text notes on this appointment.')} />
 
                   <div className="border-t border-rule pt-3">
                     <div className="flex items-baseline justify-between">
@@ -279,7 +279,7 @@ export default function ConsultationsPage() {
               </div>
 
               <footer className="flex items-center justify-between border-t border-rule px-4 py-2 text-[12px] text-muted">
-                <span>{t('hosB.recordedByDrV', { defaultValue: 'Recorded by Dr. {{v}}', v: [active.doctor?.firstName, active.doctor?.lastName].filter(Boolean).join(' ') || 'not recorded' })}</span>
+                <span>{t('hosB.recordedByDrV', { defaultValue: 'Recorded by Dr. {{v}}', v: [active.doctor?.firstName, active.doctor?.lastName].filter(Boolean).join(' ') || t('hosC.notRecordedLc', 'not recorded') })}</span>
                 <span>{t('hosB.refV', { defaultValue: 'Ref {{v}}', v: active.id.slice(-8).toUpperCase() })}</span>
               </footer>
             </>

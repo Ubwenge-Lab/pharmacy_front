@@ -74,7 +74,7 @@ export default function BookAppointmentDrawer({ open, onClose, onBooked }: { ope
     setSaving(true);
     try {
       await api.post('/appointments/book-for-patient', buildBookingPayload(input));
-      notifySuccess(`Booked ${patient?.name} for ${slot} on ${date}`);
+      notifySuccess(t('hosC.bookedFor', { defaultValue: 'Booked {{name}} for {{slot}} on {{date}}', name: patient?.name, slot, date }));
       reset();
       onBooked();
       onClose();

@@ -31,6 +31,7 @@ interface VitalRecord {
 
 type FieldKey = 'temperature' | 'bloodPressure' | 'heartRate' | 'respiratoryRate' | 'oxygen' | 'weight';
 
+// i18n-fallback: English defaults, translated through t() where rendered.
 const FIELDS: { key: FieldKey; text: string; unit: string; placeholder: string; name: string; match: string[] }[] = [
   { key: 'temperature', text: 'Temperature', unit: 'C', placeholder: '36.8', name: 'Temperature', match: ['temp'] },
   { key: 'bloodPressure', text: 'Blood pressure', unit: 'mmHg', placeholder: '120/80', name: 'Blood Pressure', match: ['blood', 'pressure', 'bp'] },
@@ -67,7 +68,7 @@ function valuesOf(readings: unknown): Partial<Record<FieldKey, string>> {
 
 const summaryOf = (record: VitalRecord) => {
   const v = valuesOf(record.readings);
-  return [v.temperature && `Temp ${v.temperature}`, v.bloodPressure && `BP ${v.bloodPressure}`, v.heartRate && `HR ${v.heartRate}`, v.oxygen && `SpO2 ${v.oxygen}`]
+  return [v.temperature && `${tr('hosB.temp', 'Temp')} ${v.temperature}`, v.bloodPressure && `${tr('hosC.abbrBP', 'BP')} ${v.bloodPressure}`, v.heartRate && `${tr('hosC.abbrHR', 'HR')} ${v.heartRate}`, v.oxygen && `SpO2 ${v.oxygen}`]
     .filter(Boolean)
     .join(' - ') || tr('hosB.noReadings', 'No readings');
 };
@@ -137,11 +138,11 @@ export default function NurseVitalsPage() {
 
   const save = async () => {
     if (!activeId) {
-      notifyError(null, 'Choose an admitted patient before saving vitals.');
+      notifyError(null, t('hosC.chooseAdmitted', 'Choose an admitted patient before saving vitals.'));
       return;
     }
     if (filled.length === 0) {
-      notifyError(null, 'Enter at least one reading before saving.');
+      notifyError(null, t('hosC.enterOneReading', 'Enter at least one reading before saving.'));
       return;
     }
     setSaving(true);
@@ -158,12 +159,12 @@ export default function NurseVitalsPage() {
         },
         nurseNotes: notes.trim() || undefined,
       });
-      notifySuccess(`Vitals saved for ${nameOf(active)}`);
+      notifySuccess(t('hosC.vitalsSavedFor', { defaultValue: 'Vitals saved for {{name}}', name: nameOf(active) }));
       setValues(EMPTY);
       setNotes('');
       loadRecords(activeId);
     } catch (e) {
-      notifyError(e, 'Failed to save vitals');
+      notifyError(e, t('hosC.vitalsFailed', 'Failed to save vitals'));
     } finally {
       setSaving(false);
     }

@@ -151,6 +151,19 @@ Kinyarwanda weekday and month names: some browsers have no Kinyarwanda date data
 | revenue chart | Revenue / Expenses | Revenus / Dépenses | Amafaranga yinjiye / yasohotse | CHECK | |
 | open now (map) | Open now | Ouverte maintenant | Irafunguye ubu | OK | |
 
+## Hospital and branch leftovers (part 4a)
+
+| Idea | English | French | Kinyarwanda | Confidence | Note |
+|---|---|---|---|---|---|
+| sister branch (map) | Sister | Sœur | Ishami ry'umuvandimwe | CHECK | another branch of the same pharmacy |
+| competitor (map) | Competitor | Concurrent | Uhatana | CHECK | |
+| on shift | on shift | en service | bari ku kazi | CHECK | |
+| announcement type | General / Urgent / Formal | Général / Urgent / Officiel | Rusange / Byihutirwa / Byemewe | CHECK | the value sent to the API stays English |
+| visit reason (walk-in) | Follow-up, Emergency, Laboratory test, Vaccination, Prescription refill | Suivi, Urgence, Examen de laboratoire, Vaccination, Renouvellement d'ordonnance | Isuzuma ry'ukurikirana, Ibyihutirwa, Isuzuma muri laboratwari, Gukingirwa, Kongera ordonansi | CHECK | the value sent to the API stays English |
+| not recorded (lower case, inside a sentence) | not recorded | non renseigné | ntibyanditswe | OK | |
+| short ages | 5 min, 2 h, 3 days | 5 min, 2 h, 3 j | 5 min, 2 h, iminsi 3 | CHECK | |
+| example prefix (placeholders) | e.g. | ex. | urugero: | CHECK | |
+
 ## How to add a string
 
 1. Add the key to `src/lib/i18n/en.ts`, `fr.ts` and `rw.ts` in the same change. Keep `{{placeholder}}` names identical in all three.

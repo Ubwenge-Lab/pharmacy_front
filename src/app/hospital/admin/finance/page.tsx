@@ -3,7 +3,7 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import { intlLocale } from '@/lib/tr';
+import { intlLocale, tr } from '@/lib/tr';
 import { api } from '@/lib/api';
 import { formatCurrency } from '@/lib/currency';
 import { useFetch } from '@/hooks/useFetch';
@@ -190,7 +190,7 @@ export default function FinancePage() {
     link.download = 'invoices.csv';
     link.click();
     URL.revokeObjectURL(url);
-    notifySuccess(`Exported ${visible.length} invoices to invoices.csv`);
+    notifySuccess(tr('hosC.exportedInvoices', 'Exported {{count}} invoices to invoices.csv', { count: visible.length }));
   };
 
   if (error) {

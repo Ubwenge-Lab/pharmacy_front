@@ -267,13 +267,13 @@ export default function PatientRecordPage() {
           <div className="flex flex-wrap items-center gap-2 border-b border-rule px-4 py-2.5">
             <p className="font-display text-[14.5px] text-ink">{t('hosB.clinicalTimeline', 'Clinical timeline')}</p>
             <span className="text-[12px] text-muted">
-              {appointments.length} {appointments.length === 1 ? 'consultation' : 'consultations'}
+              {t('hosC.consultationsCount', { count: appointments.length, defaultValue_one: '{{count}} consultation', defaultValue_other: '{{count}} consultations' })}
             </span>
             <div className="ml-2 flex items-center gap-1">
               {([
                 ['all', `All ${appointments.length}`],
-                ['consultations', `Consultations ${appointments.length}`],
-                ['prescriptions', `Prescriptions ${prescriptions.length}`],
+                ['consultations', `${t('hosB.consultations', 'Consultations')} ${appointments.length}`],
+                ['prescriptions', `${t('medications.prescriptions', 'Prescriptions')} ${prescriptions.length}`],
               ] as const).map(([key, label]) => (
                 <button
                   key={key}
@@ -337,7 +337,7 @@ export default function PatientRecordPage() {
 
                     <div className="mt-2 flex items-center justify-between border-t border-rule pt-2">
                       <span className="text-[12px] text-muted">
-                        {t('hosB.clinicianDrVHuman', { defaultValue: 'Clinician: Dr. {{v}} · {{human}}', v: [appointment.doctor?.firstName, appointment.doctor?.lastName].filter(Boolean).join(' ') || 'not recorded', human: visitTypeLabel(t, appointment.type ?? 'IN_PERSON') })}
+                        {t('hosB.clinicianDrVHuman', { defaultValue: 'Clinician: Dr. {{v}} · {{human}}', v: [appointment.doctor?.firstName, appointment.doctor?.lastName].filter(Boolean).join(' ') || t('hosC.notRecordedLc', 'not recorded'), human: visitTypeLabel(t, appointment.type ?? 'IN_PERSON') })}
                       </span>
                       <Link href="/hospital/doctor/consultations" className="text-[12px] font-semibold text-action">
                         {t('hosB.viewNote', 'View note')}
@@ -407,7 +407,7 @@ export default function PatientRecordPage() {
               </div>
             ) : (
               <p className="mt-1.5 text-[12px] leading-relaxed text-muted">
-                {t('hosB.thisPatientHasNoActive', { defaultValue: 'This patient has no active inpatient admission at {{v}}.', v: latest?.hospital?.name ?? 'this hospital' })}
+                {t('hosB.thisPatientHasNoActive', { defaultValue: 'This patient has no active inpatient admission at {{v}}.', v: latest?.hospital?.name ?? t('hosA.thisHospital', 'this hospital') })}
               </p>
             )}
           </section>
@@ -416,7 +416,7 @@ export default function PatientRecordPage() {
             <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('hosB.lastConsultation', 'Last consultation')}</p>
             <p className="mt-1 text-[14px] font-semibold text-ink">{latest?.reason ?? t('hosB.noReasonRecorded', 'No reason recorded')}</p>
             <p className="mt-0.5 text-[12px] text-muted">
-              {t('hosB.monthyearDrV', { defaultValue: '{{monthYear}} · Dr. {{v}}', monthYear: monthYear(latest?.date), v: [latest?.doctor?.firstName, latest?.doctor?.lastName].filter(Boolean).join(' ') || 'not recorded' })}
+              {t('hosB.monthyearDrV', { defaultValue: '{{monthYear}} · Dr. {{v}}', monthYear: monthYear(latest?.date), v: [latest?.doctor?.firstName, latest?.doctor?.lastName].filter(Boolean).join(' ') || t('hosC.notRecordedLc', 'not recorded') })}
             </p>
             <Link
               href="/hospital/doctor/consultations"
@@ -432,7 +432,7 @@ export default function PatientRecordPage() {
               <Row label={t('hosB.primaryUnit', 'Primary unit')} value={latest?.doctor?.specialization ?? t('hosB.general', 'General')} />
               <Row
                 label={t('hosB.attending', 'Attending')}
-                value={`Dr. ${[latest?.doctor?.firstName, latest?.doctor?.lastName].filter(Boolean).join(' ') || 'not assigned'}`}
+                value={t('hosC.drV', { defaultValue: 'Dr. {{v}}', v: [latest?.doctor?.firstName, latest?.doctor?.lastName].filter(Boolean).join(' ') || t('hosC.notAssignedLc', 'not assigned') })}
               />
               <Row label={t('hosB.hospital', 'Hospital')} value={latest?.hospital?.name ?? '—'} />
             </div>

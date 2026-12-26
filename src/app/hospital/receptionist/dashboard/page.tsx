@@ -147,7 +147,7 @@ export default function ReceptionistDashboardPage() {
           }
           sentence={
             next
-              ? t('hosB.nextInIs', { defaultValue: 'Next in is {{p}} at {{t}}.', p: next.patientName ?? 'a patient', t: timeOf(next.scheduledAt) })
+              ? t('hosB.nextInIs', { defaultValue: 'Next in is {{p}} at {{t}}.', p: next.patientName ?? t('hosC.aPatient', 'a patient'), t: timeOf(next.scheduledAt) })
               : t('hosB.nothingElseIsBookedFor', 'Nothing else is booked for today.')
           }
           chips={[
@@ -174,7 +174,7 @@ export default function ReceptionistDashboardPage() {
           meta={t('hosB.nBooked', { defaultValue: '{{n}} booked', n: today.length })}
           action={t('hosB.fullList', 'Full list')}
           href="/hospital/receptionist/appointment-list"
-          columns={['Time', 'Patient', 'Reason', 'State']}
+          columns={[t('hosB.time', 'Time'), t('hosB.patient', 'Patient'), t('booking.stepReason', 'Reason'), t('hosA.state', 'State')]}
           rows={rows}
           emptyTitle={t('hosB.nothingBookedForToday', 'Nothing booked for today.')}
           emptyBody={t('hosB.appointmentsBookedForTodayAppear', 'Appointments booked for today appear here; tomorrow\'s are on the appointment list.')}

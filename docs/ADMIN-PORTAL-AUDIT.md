@@ -29,7 +29,7 @@ Super admin pharmacies / hospitals / branches queues, patients, analytics, map, 
 
 ## Separation kept
 
-Verification reviews and the pending queues are SUPER_ADMIN only. Audit logs, platform health, setup check, usage and error lookup are SYSTEM_ADMIN only. The super admin dashboard no longer calls any `/system-admin/*` route.
+Verification reviews and the pending queues are SUPER_ADMIN only. Audit logs, platform health, setup check, usage and error lookup are SYSTEM_ADMIN only. The audit browser reads `GET /system-admin/audit-logs` only; there is no fallback to the deprecated `GET /audit/logs` (a 404 shows the normal error state with Retry). The super admin dashboard no longer calls any `/system-admin/*` route.
 
 ## Help and guide
 

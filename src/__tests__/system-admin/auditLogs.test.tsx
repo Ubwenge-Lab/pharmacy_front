@@ -2,7 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor, within, renderHook } from '@testing-library/react';
 import api from '@/lib/api';
 import AuditLogsPage from '@/app/system-admin/audit-logs/page';
-import { toAuditRow, matchesFilters, EMPTY_FILTERS, resetAuditRoute } from '@/lib/auditLogs';
+import { toAuditRow, matchesFilters, EMPTY_FILTERS } from '@/lib/auditLogs';
 import { en } from '@/lib/i18n/en';
 import { fr } from '@/lib/i18n/fr';
 import { rw } from '@/lib/i18n/rw';
@@ -17,7 +17,7 @@ jest.mock('@/lib/api', () => ({ __esModule: true, api: { get: jest.fn() }, defau
 jest.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: { role: 'SYSTEM_ADMIN' }, logout: jest.fn() }) }));
 const get = api.get as jest.Mock;
 beforeAll(initI18n);
-beforeEach(() => { get.mockReset(); resetAuditRoute(); });
+beforeEach(() => { get.mockReset(); });
 
 const row = (i: number, over: any = {}) => ({
   id: `id-${i}`,
@@ -65,17 +65,14 @@ describe('system admin audit logs', () => {
     expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
   });
 
-  it('falls back to the deprecated /audit/logs (offset paging, { items, total }) when the new route is 404', async () => {
+  it('a 404 from the route shows the normal error state and never calls /audit/logs', async () => {
     const notFound = Object.assign(new Error('404'), { response: { status: 404 } });
-    const legacyPage = (from: number, n: number, total: number) => ({ data: { items: Array.from({ length: n }, (_, k) => row(from + k)), total }, headers: {} });
-    get.mockRejectedValueOnce(notFound).mockResolvedValueOnce(legacyPage(1, 50, 60)).mockResolvedValueOnce(legacyPage(51, 10, 60));
+    get.mockRejectedValue(notFound);
     render(<AuditLogsPage />);
-    await screen.findByText('Showing 50 of 60');
-    expect(get.mock.calls[1][0]).toBe('/audit/logs');
-    fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
-    await screen.findByText('Showing 60 of 60');
-    expect(get.mock.calls[2][0]).toBe('/audit/logs'); // remembered: no second probe of the new route
-    expect(get.mock.calls[2][1].params).toMatchObject({ offset: 50 });
+    await waitFor(() => expect(get).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 50));
+    expect(get.mock.calls.every((c) => c[0] === '/system-admin/audit-logs')).toBe(true);
+    expect(screen.queryByText(/Showing/)).toBeNull();
   });
 
   it('filters are sent to the API and Reset clears them', async () => {

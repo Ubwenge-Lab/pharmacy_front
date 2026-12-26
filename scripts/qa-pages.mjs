@@ -62,7 +62,8 @@ for (const c of CASES) {
       if (!hit) { missing.add(`${req.method()} ${p}`); return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: '[]' }); }
       const body = typeof hit[1] === 'function' ? hit[1](url, req) : hit[1];
       // A mock may answer { __body, __headers } to add response headers (X-Total-Count, X-Next-Cursor).
-      if (body && typeof body === 'object' && '__body' in body) return route.fulfill({ status: 200, contentType: 'application/json', headers: { ...cors, ...body.__headers }, body: JSON.stringify(body.__body) });
+      // `__status` lets a mock answer an error (for example 500) to see the failure states.
+      if (body && typeof body === 'object' && '__body' in body) return route.fulfill({ status: body.__status ?? 200, contentType: 'application/json', headers: { ...cors, ...body.__headers }, body: JSON.stringify(body.__body) });
       return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
     });
     let navErr = '';

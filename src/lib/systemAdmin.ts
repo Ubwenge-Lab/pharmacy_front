@@ -146,15 +146,23 @@ export interface LookupAudit {
 export interface Lookup {
   requestId: string;
   sentryUrl: string | null;
+  /** Deep links the API may add when Grafana is configured. External https links only. */
+  grafanaLogsUrl: string | null;
+  grafanaTraceUrl: string | null;
   auditLogs: LookupAudit[];
 }
+const httpsOnly = (v: unknown): string | null => {
+  const u = str(v);
+  return u && /^https:\/\//i.test(u) ? u : null;
+};
 export function normalizeLookup(raw: unknown, fallbackId: string): Lookup {
   const r = obj(raw);
-  const url = str(r.sentryUrl);
   return {
     requestId: str(r.requestId) ?? fallbackId,
     // only ever link to an https URL
-    sentryUrl: url && /^https:\/\//i.test(url) ? url : null,
+    sentryUrl: httpsOnly(r.sentryUrl),
+    grafanaLogsUrl: httpsOnly(r.grafanaLogsUrl),
+    grafanaTraceUrl: httpsOnly(r.grafanaTraceUrl),
     auditLogs: Array.isArray(r.auditLogs)
       ? r.auditLogs.map((a, i) => {
           const o = obj(a);

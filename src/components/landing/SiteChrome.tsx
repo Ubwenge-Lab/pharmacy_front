@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useTranslation } from 'react-i18next';
+import { useStaticT } from '@/hooks/useHydrated';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { BrandMark } from '@/components/brand/BrandMark';
 import { SUPPORT_EMAIL } from '@/lib/constants';
@@ -14,7 +14,7 @@ import { SUPPORT_EMAIL } from '@/lib/constants';
  */
 
 export function SiteHeader({ home = false, sessionHome = null }: { home?: boolean; sessionHome?: string | null }) {
-  const { t } = useTranslation();
+  const { t } = useStaticT();
   const base = home ? '' : '/';
   return (
     <header className="lv-top">
@@ -56,7 +56,7 @@ export function SiteHeader({ home = false, sessionHome = null }: { home?: boolea
 }
 
 export function SiteFooter({ home = false, sessionHome = null }: { home?: boolean; sessionHome?: string | null }) {
-  const { t } = useTranslation();
+  const { t } = useStaticT();
   const base = home ? '' : '/';
   return (
     <footer className="lv-footer">

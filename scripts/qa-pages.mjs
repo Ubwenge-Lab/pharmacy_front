@@ -6,7 +6,7 @@
  *
  * For every case and for 390x844 and 1440x900 it records: axe serious/critical violations, CSP violations,
  * uncaught page errors, console errors, unmocked API calls, and (optionally) a screenshot.
- * A case: { name, role, user, path, api: [[regex, body|fn, method?]], localStorage?, prepare?(page), shot? }.
+ * A case: { name, role, user, claims?, path, api: [[regex, body|fn, method?]], localStorage?, prepare?(page), shot? }.
  * Env: CHROME_PATH (default /usr/bin/google-chrome if present), API_ORIGIN (default http://localhost:4000).
  */
 import { chromium } from 'playwright';
@@ -44,7 +44,7 @@ for (const c of CASES) {
     }, [LANG, c.localStorage]);
     if (c.role) {
       const user = { ...c.user, role: c.role };
-      const t = tok({ sub: user.id, email: user.email, role: c.role, isVerified: true, pharmacyStatus: 'APPROVED', hospitalId: user.hospitalId, status: user.status || 'ACTIVE' });
+      const t = tok({ sub: user.id, email: user.email, role: c.role, isVerified: true, pharmacyStatus: 'APPROVED', hospitalId: user.hospitalId, status: user.status || 'ACTIVE', ...(c.claims || {}) });
       const host = new URL(BASE).hostname;
       await ctx.addCookies(['accessToken', 'refreshToken'].map((name) => ({ name, value: t, domain: host, path: '/' })).concat([
         { name: 'userRole', value: c.role, domain: host, path: '/' }, { name: 'user', value: JSON.stringify(user), domain: host, path: '/' }]));

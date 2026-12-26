@@ -4,6 +4,7 @@
 import { useId, useState } from 'react';
 import { EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
 import { passwordStrength } from '@/lib/passwordStrength';
+import { useTranslation } from 'react-i18next';
 
 interface PasswordFieldProps {
   label: string;
@@ -37,6 +38,7 @@ export default function PasswordField({
   onBlur,
   action,
 }: PasswordFieldProps) {
+  const { t } = useTranslation();
   const id = useId();
   const [shown, setShown] = useState(false);
   const strength = passwordStrength(value);
@@ -64,7 +66,7 @@ export default function PasswordField({
         <button
           type="button"
           onClick={() => setShown((current) => !current)}
-          aria-label={shown ? 'Hide password' : 'Show password'}
+          aria-label={shown ? t('authC.hidePw', 'Hide password') : t('authC.showPw', 'Show password')}
           aria-pressed={shown}
           className="auth-eye"
         >

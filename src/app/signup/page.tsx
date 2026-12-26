@@ -13,6 +13,7 @@ import AuthShell from '@/components/auth/AuthShell';
 import PasswordField from '@/components/auth/PasswordField';
 import NextSteps from '@/components/verification/NextSteps';
 import { slotsFromResponse, VERIFICATION_PAGE, type SignupVerification } from '@/lib/signupVerification';
+import { useTranslation, Trans } from 'react-i18next';
 
 /**
  * Create an account.
@@ -34,6 +35,7 @@ type View = 'patient' | 'facility-pick' | 'facility-form' | 'submitted';
 
 const KIGALI: [number, number] = [-1.9441, 30.0619];
 
+// i18n-fallback: English defaults, translated through t() where rendered.
 const FACILITY_COPY: Record<Facility, { title: string; line: string; noun: string; scope: string; line2: string }> = {
   PHARMACY: {
     title: 'Pharmacy owner',
@@ -54,6 +56,7 @@ const FACILITY_COPY: Record<Facility, { title: string; line: string; noun: strin
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function SignupInner() {
+  const { t } = useTranslation();
   const router = useRouter();
   const next = safeNextPath(useSearchParams()?.get('next'));
   const patientEnabled = isPatientEnabled();
@@ -67,7 +70,7 @@ function SignupInner() {
   const [centre, setCentre] = useState<{ lat: number; lng: number; label: string }>({
     lat: KIGALI[0],
     lng: KIGALI[1],
-    label: 'Kigali centre',
+    label: 'kigali',
   });
 
   useEffect(() => {
@@ -81,9 +84,9 @@ function SignupInner() {
 
   const [touched, setTouched] = useState<{ password?: boolean; confirm?: boolean }>({});
   const touch = (key: 'password' | 'confirm') => setTouched((current) => ({ ...current, [key]: true }));
-  const passwordError = (value: string) => (touched.password && value.length < 8 ? 'Use at least 8 characters.' : null);
+  const passwordError = (value: string) => (touched.password && value.length < 8 ? t('signC.min8', 'Use at least 8 characters.') : null);
   const confirmError = (value: string, confirm: string) =>
-    touched.confirm && confirm && value !== confirm ? 'The two passwords do not match.' : null;
+    touched.confirm && confirm && value !== confirm ? t('signC.noMatch2', 'The two passwords do not match.') : null;
 
   const [patient, setPatient] = useState({ firstName: '', lastName: '', email: '', phone: '', password: '', confirmPassword: '' });
   const [org, setOrg] = useState({
@@ -102,18 +105,18 @@ function SignupInner() {
 
   const useMyLocation = () => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      toast.error('This browser cannot share a location. The Kigali centre is used instead.');
+      toast.error(t('signC.noGeo', 'This browser cannot share a location. The Kigali centre is used instead.'));
       return;
     }
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        setCentre({ lat: position.coords.latitude, lng: position.coords.longitude, label: 'your current location' });
+        setCentre({ lat: position.coords.latitude, lng: position.coords.longitude, label: 'mine' });
         setLocating(false);
       },
       () => {
         setLocating(false);
-        toast.error('Location declined. The Kigali centre is used instead.');
+        toast.error(t('signC.geoDeclined', 'Location declined. The Kigali centre is used instead.'));
       },
       { enableHighAccuracy: true, timeout: 8000 },
     );
@@ -130,16 +133,16 @@ function SignupInner() {
     event.preventDefault();
     if (patient.password !== patient.confirmPassword) {
       flagInvalid();
-      return void toast.error('Passwords do not match.');
+      return void toast.error(t('signC.noMatch', 'Passwords do not match.'));
     }
     if (patient.password.length < 8) {
       flagInvalid();
-      return void toast.error('Use at least 8 characters.');
+      return void toast.error(t('signC.min8', 'Use at least 8 characters.'));
     }
     setLoading(true);
     try {
       const res = await api.post('/auth/register/patient', patient);
-      toast.success(res.data.message || 'Account created. Check your email.');
+      toast.success(res.data.message || t('signC.accountCreated', 'Account created. Check your email.'));
       rememberNext(next);
       router.push(verifyEmailUrl(patient.email, next));
     } catch (error: unknown) {
@@ -153,14 +156,14 @@ function SignupInner() {
     event.preventDefault();
     if (org.password !== org.confirmPassword) {
       flagInvalid();
-      return void toast.error('Passwords do not match.');
+      return void toast.error(t('signC.noMatch', 'Passwords do not match.'));
     }
     if (org.password.length < 8) {
       flagInvalid();
-      return void toast.error('Use at least 8 characters.');
+      return void toast.error(t('signC.min8', 'Use at least 8 characters.'));
     }
     if (!org.dateOfIncorporation) {
-      return void toast.error('The date your business was incorporated is required.');
+      return void toast.error(t('signC.dateRequired', 'The date your business was incorporated is required.'));
     }
     setLoading(true);
     try {
@@ -194,63 +197,70 @@ function SignupInner() {
     }
   };
 
-  const f = FACILITY_COPY[facility];
+  const fcopy = (fac: Facility) => ({
+    title: t(`signC.facTitle_${fac}`, FACILITY_COPY[fac].title),
+    line: t(`signC.facLine_${fac}`, FACILITY_COPY[fac].line),
+    noun: t(`signC.facNoun_${fac}`, FACILITY_COPY[fac].noun),
+    scope: t(`signC.facScope_${fac}`, FACILITY_COPY[fac].scope),
+    line2: t(`signC.facLine2_${fac}`, FACILITY_COPY[fac].line2),
+  });
+  const f = fcopy(facility);
   const setOrgField = (key: keyof typeof org) => (value: string) => setOrg((current) => ({ ...current, [key]: value }));
 
   const shell =
     view === 'patient'
       ? {
-          kicker: 'Create an account',
+          kicker: t('signC.kickerPatient', 'Create an account'),
           headline: (
             <>
-              Your care,
+              {t('signC.patientH1', 'Your care,')}
               <br />
-              in one place.
+              {t('signC.patientH2', 'in one place.')}
             </>
           ),
-          lede: 'Order medicine, keep your prescriptions and message your doctor.',
+          lede: t('signC.ledePatient', 'Order medicine, keep your prescriptions and message your doctor.'),
           scope: undefined,
-          footLeft: 'Patient accounts start with an email code',
-          footRight: 'Patient',
+          footLeft: t('signC.footPatientL', 'Patient accounts start with an email code'),
+          footRight: t('signup.patientTab', 'Patient'),
         }
       : {
-          kicker: view === 'submitted' ? 'Under review' : 'Register a facility',
+          kicker: view === 'submitted' ? t('signC.kickerReview', 'Under review') : t('signC.kickerFacility', 'Register a facility'),
           headline:
             view === 'submitted' ? (
               <>
-                Nothing is lost
+                {t('signC.subH1', 'Nothing is lost')}
                 <br />
-                while you wait.
+                {t('signC.subH2', 'while you wait.')}
               </>
             ) : (
               <>
-                Facilities are
+                {t('signC.facH1', 'Facilities are')}
                 <br />
-                reviewed first.
+                {t('signC.facH2', 'reviewed first.')}
               </>
             ),
           lede:
             view === 'submitted'
-              ? 'Your facility details sit with an administrator. You will get an email the moment there is a decision.'
-              : 'A facility account cannot be used until an administrator has checked it against the register. Staff accounts are created by the facility, never here.',
+              ? t('signC.ledeSub', 'Your facility details sit with an administrator. You will get an email the moment there is a decision.')
+              : t('signC.ledeFac', 'A facility account cannot be used until an administrator has checked it against the register. Staff accounts are created by the facility, never here.'),
           scope:
             view === 'facility-form' || view === 'submitted'
               ? {
-                  label: 'Facility registration',
-                  tag: 'REVIEWED',
+                  label: t('signC.scopeLabel', 'Facility registration'),
+                  tag: t('signC.scopeTag', 'REVIEWED'),
                   title: f.scope,
                   line: f.line2,
-                  steps: ['Facility details', 'Email code', 'Administrator review'],
+                  steps: [t('signC.step1', 'Facility details'), t('signC.step2', 'Email code'), t('signC.step3', 'Administrator review')],
                   active: view === 'submitted' ? 2 : 0,
                 }
               : undefined,
-          footLeft: 'Facility accounts are reviewed before first use',
-          footRight: 'Facility owner',
+          footLeft: t('signC.footFacL', 'Facility accounts are reviewed before first use'),
+          footRight: t('signC.footFacR', 'Facility owner'),
         };
 
   const signInFoot = (
     <div className="auth-card-foot">
-      Already have an account? <Link href={withNext('/login', next)}>Sign in</Link>
+      {t('signC.haveAccount', 'Already have an account?')} <Link href={withNext('/login', next)}>{t('auth.signIn', 'Sign in')}</Link>
     </div>
   );
 
@@ -258,31 +268,31 @@ function SignupInner() {
     <AuthShell wide {...shell}>
       {view === 'patient' && (
         <form onSubmit={submitPatient}>
-          <h1>Create your account</h1>
-          <p className="auth-sub">For patients. It takes a minute, and we will email you a 5-digit code to confirm your address.</p>
+          <h1>{t('signC.createYour', 'Create your account')}</h1>
+          <p className="auth-sub">{t('signC.patientSub', 'For patients. It takes a minute, and we will email you a 5-digit code to confirm your address.')}</p>
 
           <div className="auth-grid2">
-            <Field label="First name" autoComplete="given-name" value={patient.firstName} onChange={(v) => setPatient({ ...patient, firstName: v })} required />
-            <Field label="Last name" autoComplete="family-name" value={patient.lastName} onChange={(v) => setPatient({ ...patient, lastName: v })} required />
+            <Field label={t('signC.firstName', 'First name')} autoComplete="given-name" value={patient.firstName} onChange={(v) => setPatient({ ...patient, firstName: v })} required />
+            <Field label={t('signC.lastName', 'Last name')} autoComplete="family-name" value={patient.lastName} onChange={(v) => setPatient({ ...patient, lastName: v })} required />
           </div>
-          <Field label="Email" type="email" autoComplete="email" value={patient.email} onChange={(v) => setPatient({ ...patient, email: v })} required />
-          <Field label="Phone" type="tel" autoComplete="tel" value={patient.phone} onChange={(v) => setPatient({ ...patient, phone: v })} required />
-          <PasswordField label="Password" meter value={patient.password} onChange={(v) => setPatient({ ...patient, password: v })} required error={passwordError(patient.password)} onBlur={() => touch('password')} />
-          <PasswordField label="Confirm password" value={patient.confirmPassword} onChange={(v) => setPatient({ ...patient, confirmPassword: v })} required error={confirmError(patient.password, patient.confirmPassword)} onBlur={() => touch('confirm')} />
+          <Field label={t('signC.email', 'Email')} type="email" autoComplete="email" value={patient.email} onChange={(v) => setPatient({ ...patient, email: v })} required />
+          <Field label={t('signC.phone', 'Phone')} type="tel" autoComplete="tel" value={patient.phone} onChange={(v) => setPatient({ ...patient, phone: v })} required />
+          <PasswordField label={t('signC.password', 'Password')} meter value={patient.password} onChange={(v) => setPatient({ ...patient, password: v })} required error={passwordError(patient.password)} onBlur={() => touch('password')} />
+          <PasswordField label={t('signC.confirmPassword', 'Confirm password')} value={patient.confirmPassword} onChange={(v) => setPatient({ ...patient, confirmPassword: v })} required error={confirmError(patient.password, patient.confirmPassword)} onBlur={() => touch('confirm')} />
 
           <button type="submit" disabled={loading} className="auth-btn">
-            {loading ? 'Creating account…' : 'Create account'}
+            {loading ? t('signC.creating', 'Creating account…') : t('signC.create', 'Create account')}
           </button>
           <p className="auth-below" style={{ marginTop: 10 }}>
-            By creating an account you agree to E-Vuze&apos;s terms of use and privacy policy.
+            {t('signC.agree', "By creating an account you agree to E-Vuze's terms of use and privacy policy.")}
           </p>
 
           {signInFoot}
 
           <div className="auth-note">
-            <b>Facility owners:</b>{' '}
+            <b>{t('signC.facOwners', 'Facility owners:')}</b>{' '}
             <button type="button" className="auth-linkbtn" onClick={() => setView('facility-pick')}>
-              Register a pharmacy or hospital
+              {t('signC.regPharmHosp', 'Register a pharmacy or hospital')}
             </button>
           </div>
         </form>
@@ -290,10 +300,10 @@ function SignupInner() {
 
       {view === 'facility-pick' && (
         <>
-          <h1>Register a pharmacy or hospital</h1>
-          <p className="auth-sub">For facility owners and administrators.</p>
+          <h1>{t('signC.regPharmHosp', 'Register a pharmacy or hospital')}</h1>
+          <p className="auth-sub">{t('signC.forOwners', 'For facility owners and administrators.')}</p>
 
-          <div style={{ marginBottom: 14 }} role="radiogroup" aria-label="Facility type">
+          <div style={{ marginBottom: 14 }} role="radiogroup" aria-label={t('signC.facType', 'Facility type')}>
             {(['PHARMACY', 'HOSPITAL'] as Facility[]).map((option) => (
               <button
                 key={option}
@@ -305,24 +315,23 @@ function SignupInner() {
               >
                 <span className="dot" aria-hidden />
                 <span className="body">
-                  <b>{FACILITY_COPY[option].title}</b>
-                  <span>{FACILITY_COPY[option].line}</span>
+                  <b>{fcopy(option).title}</b>
+                  <span>{fcopy(option).line}</span>
                 </span>
               </button>
             ))}
           </div>
 
           <div className="auth-note" style={{ marginTop: 0, marginBottom: 16 }}>
-            Facility accounts are reviewed and approved before first use. Doctors, nurses, receptionists, pharmacists and cashiers do
-            not sign up here: their facility&apos;s administrator creates their accounts.
+            {t('signC.pickNote', "Facility accounts are reviewed and approved before first use. Doctors, nurses, receptionists, pharmacists and cashiers do not sign up here: their facility's administrator creates their accounts.")}
           </div>
 
           <button type="button" className="auth-btn" onClick={() => setView('facility-form')}>
-            Continue
+            {t('signC.continue', 'Continue')}
           </button>
           {patientEnabled && (
             <button type="button" className="auth-linkbtn" style={{ display: 'block', margin: '12px auto 0' }} onClick={() => setView('patient')}>
-              Back to patient sign-up
+              {t('signC.backPatient', 'Back to patient sign-up')}
             </button>
           )}
           {signInFoot}
@@ -336,53 +345,53 @@ function SignupInner() {
               {f.title}
             </p>
             <button type="button" className="auth-linkbtn" onClick={() => setView('facility-pick')}>
-              Change
+              {t('signC.change', 'Change')}
             </button>
           </div>
-          <h1>Facility details.</h1>
+          <h1>{t('signC.facDetails', 'Facility details.')}</h1>
           <p className="auth-sub">
-            These are checked against the register before the account can operate. Staff accounts are created later by your administrator.
+            {t('signC.facSub', 'These are checked against the register before the account can operate. Staff accounts are created later by your administrator.')}
           </p>
 
-          <Field label={`${f.noun === 'pharmacy' ? 'Pharmacy' : 'Hospital'} name`} value={org.name} onChange={setOrgField('name')} required />
-          <Field label="Representative" value={org.representativeName} onChange={setOrgField('representativeName')} required />
+          <Field label={facility === 'PHARMACY' ? t('signC.pharmacyName', 'Pharmacy name') : t('signC.hospitalName', 'Hospital name')} value={org.name} onChange={setOrgField('name')} required />
+          <Field label={t('signC.representative', 'Representative')} value={org.representativeName} onChange={setOrgField('representativeName')} required />
           <div className="auth-grid2">
-            <Field label="Email" type="email" autoComplete="email" value={org.email} onChange={setOrgField('email')} required />
-            <Field label="Phone" type="tel" autoComplete="tel" value={org.phone} onChange={setOrgField('phone')} required />
+            <Field label={t('signC.email', 'Email')} type="email" autoComplete="email" value={org.email} onChange={setOrgField('email')} required />
+            <Field label={t('signC.phone', 'Phone')} type="tel" autoComplete="tel" value={org.phone} onChange={setOrgField('phone')} required />
           </div>
-          <Field label="Address" value={org.address} onChange={setOrgField('address')} required />
+          <Field label={t('signC.address', 'Address')} value={org.address} onChange={setOrgField('address')} required />
           <div className="auth-grid2">
-            <Field label="Date incorporated" type="date" value={org.dateOfIncorporation} onChange={setOrgField('dateOfIncorporation')} required />
-            <Field label="RDB number" value={org.rdbCertificate} onChange={setOrgField('rdbCertificate')} placeholder="Optional" />
+            <Field label={t('signC.dateIncorporated', 'Date incorporated')} type="date" value={org.dateOfIncorporation} onChange={setOrgField('dateOfIncorporation')} required />
+            <Field label={t('signC.rdbNumber', 'RDB number')} value={org.rdbCertificate} onChange={setOrgField('rdbCertificate')} placeholder={t('signC.optional', 'Optional')} />
           </div>
           <div className="auth-grid2">
-            <Field label={`${f.noun === 'pharmacy' ? 'Pharmacy' : 'Hospital'} licence number`} value={org.license} onChange={setOrgField('license')} placeholder="Optional" />
-            <Field label="Business registration number" value={org.businessRegistration} onChange={setOrgField('businessRegistration')} placeholder="Optional" />
+            <Field label={facility === 'PHARMACY' ? t('signC.pharmacyLicence', 'Pharmacy licence number') : t('signC.hospitalLicence', 'Hospital licence number')} value={org.license} onChange={setOrgField('license')} placeholder={t('signC.optional', 'Optional')} />
+            <Field label={t('signC.bizReg', 'Business registration number')} value={org.businessRegistration} onChange={setOrgField('businessRegistration')} placeholder={t('signC.optional', 'Optional')} />
           </div>
           <p className="auth-hint" style={{ marginTop: -4, marginBottom: 12 }}>
-            Numbers are optional. You upload the documents themselves after you verify your email and sign in.
+            {t('signC.numbersOptional', 'Numbers are optional. You upload the documents themselves after you verify your email and sign in.')}
           </p>
           <div className="auth-grid2">
-            <PasswordField label="Password" meter value={org.password} onChange={setOrgField('password')} required error={passwordError(org.password)} onBlur={() => touch('password')} />
-            <PasswordField label="Confirm password" value={org.confirmPassword} onChange={setOrgField('confirmPassword')} required error={confirmError(org.password, org.confirmPassword)} onBlur={() => touch('confirm')} />
+            <PasswordField label={t('signC.password', 'Password')} meter value={org.password} onChange={setOrgField('password')} required error={passwordError(org.password)} onBlur={() => touch('password')} />
+            <PasswordField label={t('signC.confirmPassword', 'Confirm password')} value={org.confirmPassword} onChange={setOrgField('confirmPassword')} required error={confirmError(org.password, org.confirmPassword)} onBlur={() => touch('confirm')} />
           </div>
 
           <div className="auth-field" style={{ marginTop: 4 }}>
             <div className="auth-lab">
-              <label htmlFor="facility-location">Location</label>
+              <label htmlFor="facility-location">{t('signC.location', 'Location')}</label>
               <button type="button" className="auth-linkbtn" onClick={useMyLocation} disabled={locating}>
-                {locating ? 'Locating…' : 'Use my location'}
+                {locating ? t('signC.locating', 'Locating…') : t('signC.useMyLocation', 'Use my location')}
               </button>
             </div>
-            <input id="facility-location" className="auth-input" readOnly value={`${centre.lat.toFixed(4)}, ${centre.lng.toFixed(4)} · ${centre.label}`} />
-            <p className="auth-hint">Used to place the facility on the map. You can refine it later in settings.</p>
+            <input id="facility-location" className="auth-input" readOnly value={`${centre.lat.toFixed(4)}, ${centre.lng.toFixed(4)} · ${t(`signC.loc_${centre.label}`, centre.label)}`} />
+            <p className="auth-hint">{t('signC.locHint', 'Used to place the facility on the map. You can refine it later in settings.')}</p>
           </div>
 
           <button type="submit" disabled={loading} className="auth-btn">
-            {loading ? 'Submitting…' : 'Submit for review'}
+            {loading ? t('signC.submitting', 'Submitting…') : t('signC.submitReview', 'Submit for review')}
           </button>
           <p className="auth-below">
-            Review usually takes 24–48 hours. We will email <b>{org.email || 'your address'}</b>.
+            <Trans i18nKey="signC.reviewTime" defaults="Review usually takes 24 to 48 hours. We will email <b>{{email}}</b>." values={{ email: org.email || t('signC.yourAddress', 'your address') }} components={{ b: <b /> }} />
           </p>
           {signInFoot}
         </form>
@@ -392,12 +401,12 @@ function SignupInner() {
         <div role="status">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', borderRadius: 999, padding: '3px 8px', background: '#F6EFDD', color: '#6B5216', fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
-              Pending review
+              {t('signC.pendingReview', 'Pending review')}
             </span>
           </div>
-          <h1 style={{ fontSize: 26 }}>Application under review</h1>
+          <h1 style={{ fontSize: 26 }}>{t('signC.underReview', 'Application under review')}</h1>
           <p className="auth-sub">
-            Your {f.noun} registration was received from <b>{submittedEmail}</b>. It cannot be used until an administrator approves it.
+            <Trans i18nKey="signC.received" defaults="Your {{noun}} registration was received from <b>{{email}}</b>. It cannot be used until an administrator approves it." values={{ noun: f.noun, email: submittedEmail }} components={{ b: <b /> }} />
           </p>
 
           <NextSteps
@@ -408,7 +417,7 @@ function SignupInner() {
           />
 
           <div className="auth-note">
-            Doctors, nurses, receptionists, pharmacists and cashiers do not register here. Once approved, you create their accounts from your own dashboard.
+            {t('signC.staffNote', 'Doctors, nurses, receptionists, pharmacists and cashiers do not register here. Once approved, you create their accounts from your own dashboard.')}
           </div>
         </div>
       )}
@@ -433,13 +442,14 @@ function Field({
   required?: boolean;
   autoComplete?: string;
 }) {
+  const { t } = useTranslation();
   const id = `f-${label.toLowerCase().replace(/[^a-z]+/g, '-')}`;
   const [touched, setTouched] = useState(false);
   const message =
     touched && required && !value.trim()
-      ? `${label} is required.`
+      ? t('signC.required', { defaultValue: '{{label}} is required.', label })
       : touched && type === 'email' && value && !EMAIL_RE.test(value)
-        ? 'Enter a valid email address.'
+        ? t('signC.validEmail', 'Enter a valid email address.')
         : null;
   return (
     <div className="auth-field">

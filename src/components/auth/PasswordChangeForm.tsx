@@ -5,6 +5,7 @@ import { EyeIcon, EyeSlashIcon, CheckIcon } from '@heroicons/react/24/outline';
 import { authApi } from '@/lib/api';
 import { getErrorMessage } from '@/lib/errorHandler';
 import toast from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
 import {
   passwordChecks,
   passwordErrors,
@@ -19,7 +20,7 @@ import {
  */
 export default function PasswordChangeForm({
   submitLabel,
-  currentLabel = 'Current password',
+  currentLabel,
   onDone,
   onCancel,
 }: {
@@ -28,6 +29,7 @@ export default function PasswordChangeForm({
   onDone: () => void;
   onCancel?: () => void;
 }) {
+  const { t } = useTranslation();
   const [values, setValues] = useState<PasswordFormValues>({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [touched, setTouched] = useState<Partial<Record<keyof PasswordFormValues, boolean>>>({});
   const [show, setShow] = useState({ current: false, next: false });
@@ -48,7 +50,7 @@ export default function PasswordChangeForm({
     setLoading(true);
     try {
       await authApi.changePassword(values);
-      toast.success('Password changed. Your other devices have been signed out.');
+      toast.success(t('authC.pwChanged', 'Password changed. Your other devices have been signed out.'));
       onDone();
     } catch (error: unknown) {
       toast.error(getErrorMessage(error));
@@ -63,7 +65,7 @@ export default function PasswordChangeForm({
   return (
     <form onSubmit={submit} noValidate>
       <div className="auth-field">
-        <div className="auth-lab"><label htmlFor="pc-current">{currentLabel}</label></div>
+        <div className="auth-lab"><label htmlFor="pc-current">{currentLabel ?? t('authC.currentPw', 'Current password')}</label></div>
         <div className="auth-input-wrap">
           <input
             id="pc-current"
@@ -76,7 +78,7 @@ export default function PasswordChangeForm({
             aria-invalid={!!errors.currentPassword}
             aria-describedby={errors.currentPassword ? 'pc-current-err' : undefined}
           />
-          <button type="button" className="auth-eye" onClick={() => setShow((s) => ({ ...s, current: !s.current }))} aria-label={show.current ? 'Hide password' : 'Show password'}>
+          <button type="button" className="auth-eye" onClick={() => setShow((s) => ({ ...s, current: !s.current }))} aria-label={show.current ? t('authC.hidePw', 'Hide password') : t('authC.showPw', 'Show password')}>
             {show.current ? <EyeSlashIcon className="h-4 w-4" aria-hidden /> : <EyeIcon className="h-4 w-4" aria-hidden />}
           </button>
         </div>
@@ -84,7 +86,7 @@ export default function PasswordChangeForm({
       </div>
 
       <div className="auth-field">
-        <div className="auth-lab"><label htmlFor="pc-new">New password</label></div>
+        <div className="auth-lab"><label htmlFor="pc-new">{t('authC.newPw', 'New password')}</label></div>
         <div className="auth-input-wrap">
           <input
             id="pc-new"
@@ -97,7 +99,7 @@ export default function PasswordChangeForm({
             aria-invalid={!!errors.newPassword}
             aria-describedby={errors.newPassword ? 'pc-new-err pc-rules' : 'pc-rules'}
           />
-          <button type="button" className="auth-eye" onClick={() => setShow((s) => ({ ...s, next: !s.next }))} aria-label={show.next ? 'Hide password' : 'Show password'}>
+          <button type="button" className="auth-eye" onClick={() => setShow((s) => ({ ...s, next: !s.next }))} aria-label={show.next ? t('authC.hidePw', 'Hide password') : t('authC.showPw', 'Show password')}>
             {show.next ? <EyeSlashIcon className="h-4 w-4" aria-hidden /> : <EyeIcon className="h-4 w-4" aria-hidden />}
           </button>
         </div>
@@ -109,14 +111,14 @@ export default function PasswordChangeForm({
                 {c.ok && <CheckIcon className="h-2 w-2" strokeWidth={3} />}
               </span>
               {c.label}
-              <span className="sr-only">{c.ok ? ' (met)' : ' (not met)'}</span>
+              <span className="sr-only">{c.ok ? t('authC.metSr', ' (met)') : t('authC.notMetSr', ' (not met)')}</span>
             </li>
           ))}
         </ul>
       </div>
 
       <div className="auth-field">
-        <div className="auth-lab"><label htmlFor="pc-confirm">Confirm new password</label></div>
+        <div className="auth-lab"><label htmlFor="pc-confirm">{t('authC.confirmNewPw', 'Confirm new password')}</label></div>
         <input
           id="pc-confirm"
           className="auth-input"
@@ -132,11 +134,11 @@ export default function PasswordChangeForm({
       </div>
 
       <button type="submit" className="auth-btn" disabled={loading} style={{ height: 40 }}>
-        {loading ? 'Saving...' : submitLabel}
+        {loading ? t('authC.saving', 'Saving...') : submitLabel}
       </button>
       {onCancel && (
         <button type="button" className="auth-btn is-ghost" style={{ marginTop: 8, height: 40 }} onClick={onCancel}>
-          Cancel
+          {t('common.cancel', 'Cancel')}
         </button>
       )}
     </form>

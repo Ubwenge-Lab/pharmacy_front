@@ -9,6 +9,7 @@ import PasswordField from '@/components/auth/PasswordField';
 import { SUPPORT_EMAIL } from '@/lib/constants';
 import { getErrorMessage } from '@/lib/errorHandler';
 import { safeNextPath, withNext } from '@/lib/safeNext';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Sign in — one form, one primary action.
@@ -24,6 +25,7 @@ import { safeNextPath, withNext } from '@/lib/safeNext';
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function LoginForm() {
+  const { t } = useTranslation();
   const { login } = useAuth();
   const next = safeNextPath(useSearchParams()?.get('next'));
   const [email, setEmail] = useState('');
@@ -38,13 +40,13 @@ export default function LoginForm() {
     if (error) errRef.current?.focus();
   }, [error]);
 
-  const emailError = emailTouched && email.trim() && !EMAIL_SHAPE.test(email.trim()) ? 'Enter a valid email address.' : null;
+  const emailError = emailTouched && email.trim() && !EMAIL_SHAPE.test(email.trim()) ? t('loginC.validEmail', 'Enter a valid email address.') : null;
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!EMAIL_SHAPE.test(email.trim())) {
       setEmailTouched(true);
-      setError('Enter the email your facility registered for you.');
+      setError(t('loginC.enterEmail', 'Enter the email your facility registered for you.'));
       return;
     }
     setLoading(true);
@@ -52,7 +54,7 @@ export default function LoginForm() {
     try {
       await login(email.trim(), password, next);
     } catch (failure) {
-      setError(getErrorMessage(failure) || 'That email and password did not match.');
+      setError(getErrorMessage(failure) || t('loginC.mismatch', 'That email and password did not match.'));
     } finally {
       setLoading(false);
     }
@@ -60,8 +62,8 @@ export default function LoginForm() {
 
   return (
     <>
-      <h1>Welcome back</h1>
-      <p className="auth-sub">Sign in to continue to your workspace.</p>
+      <h1>{t('loginC.welcome', 'Welcome back')}</h1>
+      <p className="auth-sub">{t('loginC.sub', 'Sign in to continue to your workspace.')}</p>
 
       <form onSubmit={handleSubmit} noValidate>
         {error && (
@@ -72,7 +74,7 @@ export default function LoginForm() {
 
         <div className="auth-field">
           <div className="auth-lab">
-            <label htmlFor="email">Email</label>
+            <label htmlFor="email">{t('signC.email', 'Email')}</label>
           </div>
           <input
             id="email"
@@ -96,27 +98,27 @@ export default function LoginForm() {
         </div>
 
         <PasswordField
-          label="Password"
+          label={t('signC.password', 'Password')}
           value={password}
           onChange={setPassword}
           autoComplete="current-password"
           required
-          action={<Link href={`/forgot-password?email=${encodeURIComponent(email)}`}>Forgot password?</Link>}
+          action={<Link href={`/forgot-password?email=${encodeURIComponent(email)}`}>{t('loginC.forgot', 'Forgot password?')}</Link>}
         />
 
         <button type="submit" disabled={loading || !email.trim() || password.length === 0} className="auth-btn">
-          {loading ? 'Signing in…' : 'Sign in'}
+          {loading ? t('loginC.signingIn', 'Signing in…') : t('auth.signIn', 'Sign in')}
         </button>
       </form>
 
       <div className="auth-or">
         <i />
-        <span>Or continue with</span>
+        <span>{t('loginC.orContinue', 'Or continue with')}</span>
         <i />
       </div>
 
       <div className="auth-alts">
-        <button type="button" className="auth-alt" disabled title="No Google provider is configured yet">
+        <button type="button" className="auth-alt" disabled title={t('loginC.noGoogle', 'No Google provider is configured yet')}>
           <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
             <path fill="currentColor" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.5-5.2 3.5-8.9z" />
             <path fill="currentColor" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2a7 7 0 0 1-6.6-4.8H1.4v3.1A12 12 0 0 0 12 24z" />
@@ -125,19 +127,19 @@ export default function LoginForm() {
           </svg>
           Google
         </button>
-        <button type="button" className="auth-alt" disabled title="No SSO endpoint is configured yet">
+        <button type="button" className="auth-alt" disabled title={t('loginC.noSso', 'No SSO endpoint is configured yet')}>
           <LockClosedIcon className="h-4 w-4" aria-hidden />
-          Hospital SSO
+          {t('loginC.hospitalSso', 'Hospital SSO')}
         </button>
       </div>
-      <p className="auth-alt-note">Google and SSO are not enabled yet. Use your email and password.</p>
+      <p className="auth-alt-note">{t('loginC.altNote', 'Google and SSO are not enabled yet. Use your email and password.')}</p>
 
       <div className="auth-card-foot">
-        New to E-Vuze? <Link href={withNext('/signup', next)}>Create an account</Link>
+        {t('loginC.newTo', 'New to E-Vuze?')} <Link href={withNext('/signup', next)}>{t('signC.kickerPatient', 'Create an account')}</Link>
       </div>
 
       <p className="auth-below">
-        Trouble signing in? <a href={`mailto:${SUPPORT_EMAIL}`}>Contact your administrator</a>
+        {t('loginC.trouble', 'Trouble signing in?')} <a href={`mailto:${SUPPORT_EMAIL}`}>{t('loginC.contactAdmin', 'Contact your administrator')}</a>
       </p>
     </>
   );

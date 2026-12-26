@@ -4,7 +4,7 @@
 import { Suspense, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useTranslation } from 'react-i18next';
+import { useTranslation, Trans } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
 import { authApi } from '@/lib/api';
@@ -85,27 +85,27 @@ function ResetPasswordForm() {
 
   return (
     <AuthShell
-      kicker="Account recovery"
-      topLabel="Account recovery"
+      kicker={t('fpC.kicker', 'Account recovery')}
+      topLabel={t('fpC.kicker', 'Account recovery')}
       headline={
         <>
-          Choose something
+          {t('rpC.h1', 'Choose something')}
           <br />
-          you&apos;ll remember.
+          {t('rpC.h2', "you'll remember.")}
         </>
       }
-      lede="You'll be signed out everywhere else once this is saved — that is the point."
-      footLeft="Link valid for 30 minutes"
-      footRight="Single use"
+      lede={t('rpC.lede', "You'll be signed out everywhere else once this is saved. That is the point.")}
+      footLeft={t('rpC.footL', 'Link valid for 30 minutes')}
+      footRight={t('rpC.footR', 'Single use')}
     >
-      <h1>Set a new password.</h1>
+      <h1>{t('rpC.title', 'Set a new password.')}</h1>
       <p className="auth-sub">
         {email ? (
           <>
-            For <b>{email}</b>. Enter the code from the email and choose a new password.
+            <Trans i18nKey="rpC.forEmail" defaults="For <b>{{email}}</b>. Enter the code from the email and choose a new password." values={{ email }} components={{ b: <b /> }} />
           </>
         ) : (
-          'Enter the code from your email and choose a new password.'
+          t('rpC.noEmail', 'Enter the code from your email and choose a new password.')
         )}
       </p>
 
@@ -130,7 +130,7 @@ function ResetPasswordForm() {
                 onKeyDown={(event) => handleKeyDown(index, event)}
                 onPaste={handlePaste}
                 disabled={loading}
-                aria-label={`Digit ${index + 1}`}
+                aria-label={t('rpC.digit', { defaultValue: 'Digit {{n}}', n: index + 1 })}
                 className="auth-input"
                 style={{ flex: 1, minWidth: 0, height: 48, textAlign: 'center', fontSize: 18, fontWeight: 600, padding: 0 }}
               />
@@ -152,7 +152,7 @@ function ResetPasswordForm() {
               className="auth-input has-icon"
               placeholder="••••••••••"
             />
-            <button type="button" onClick={() => setShowPwd((current) => !current)} className="auth-eye" aria-label={showPwd ? 'Hide password' : 'Show password'}>
+            <button type="button" onClick={() => setShowPwd((current) => !current)} className="auth-eye" aria-label={showPwd ? t('authC.hidePw', 'Hide password') : t('authC.showPw', 'Show password')}>
               {showPwd ? <EyeSlashIcon className="h-4 w-4" aria-hidden /> : <EyeIcon className="h-4 w-4" aria-hidden />}
             </button>
           </div>
@@ -181,7 +181,7 @@ function ResetPasswordForm() {
               className="auth-input has-icon"
               placeholder="••••••••••"
             />
-            <button type="button" onClick={() => setShowPwd((current) => !current)} className="auth-eye" aria-label={showPwd ? 'Hide password' : 'Show password'}>
+            <button type="button" onClick={() => setShowPwd((current) => !current)} className="auth-eye" aria-label={showPwd ? t('authC.hidePw', 'Hide password') : t('authC.showPw', 'Show password')}>
               {showPwd ? <EyeSlashIcon className="h-4 w-4" aria-hidden /> : <EyeIcon className="h-4 w-4" aria-hidden />}
             </button>
           </div>
@@ -193,12 +193,12 @@ function ResetPasswordForm() {
         </div>
 
         <button type="submit" disabled={loading || !ready} className="auth-btn">
-          {loading ? 'Saving…' : 'Save password'}
+          {loading ? t('rpC.saving', 'Saving…') : t('rpC.save', 'Save password')}
         </button>
       </form>
 
       <div className="auth-card-foot">
-        <Link href="/login">← Back to sign in</Link>
+        <Link href="/login">← {t('forgotPassword.backToLogin', 'Back to sign in')}</Link>
       </div>
     </AuthShell>
   );

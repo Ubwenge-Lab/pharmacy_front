@@ -50,7 +50,7 @@ export default function UpdateStockDrawer({
       onSaved();
       onClose();
     } catch (err) {
-      notifyError(err, 'The stock could not be updated.');
+      notifyError(err, t('lfUpdateStockDrawer.theStockCouldNotBe', 'The stock could not be updated.'));
     } finally {
       setSaving(false);
     }

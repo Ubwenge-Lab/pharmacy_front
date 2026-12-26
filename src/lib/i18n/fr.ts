@@ -1130,6 +1130,9 @@ export const fr = {
     uploadFailed: 'Le téléversement a échoué. Vérifiez le fichier et réessayez.',
   },
   errors: {
+    failedToLoadInventory: 'Impossible de charger l\'inventaire.',
+    failedToLoadAttendance: 'Impossible de charger les présences.',
+    failedToLoadStaff: 'Impossible de charger le personnel.',
     failedToLoad: 'Échec du chargement',
     failedToLoadMedication: 'Échec du chargement du médicament',
     failedToLoadOrders: 'Échec du chargement des commandes',
@@ -1166,6 +1169,7 @@ export const fr = {
     medicationNotFound: 'Ce médicament n\'existe plus.',
   },
   success: {
+    permissionsUpdated: 'Autorisations mises à jour',
     clockInApproved: 'Pointage d\'entrée approuvé',
     clockInRejected: 'Pointage d\'entrée rejeté',
     clockOutApproved: 'Pointage de sortie approuvé',
@@ -1961,6 +1965,7 @@ export const fr = {
     verifying: 'Vérification...',
   },
   supportBot: {
+    unavailable: 'Les demandes d\'assistance ne sont pas encore connectées. Écrivez à {{email}} et nous nous en occuperons.',
     contactSupport: 'Contacter le support',
     hereToHelp: "Nous sommes là pour vous aider ! Remplissez le formulaire ci-dessous et nous vous répondrons bientôt.",
     messageSent: 'Message envoyé !',
@@ -2045,6 +2050,7 @@ export const fr = {
     pharmacy: 'Pharmacie',
   },
   cashier: {
+    phoneNumber: 'Numéro de téléphone',
     ordersTitle: 'Caissier — Commandes',
     ordersSubtitle: 'Traiter les paiements et avancer les commandes au retrait.',
     tabPendingPayment: 'Paiement en attente',
@@ -2337,6 +2343,7 @@ export const fr = {
   },
   // Traductions pour l'hôpital en français
   hospital: {
+    method: 'Mode',
     rxNeedDiagnosis: 'Saisissez un diagnostic.',
     rxNeedField: 'Obligatoire.',
     rxFixFields: 'Corrigez d\'abord les champs signalés.',
@@ -6320,5 +6327,118 @@ export const fr = {
     tryADifferentNameEmail: 'Essayez un autre nom, e-mail ou rôle.',
     accountsAppearHereAsPeople: 'Les comptes apparaissent ici à mesure que les gens s\'inscrivent.',
     clearFilters: 'Effacer les filtres',
+  },
+  lfAppSidebar: {
+    signOut: 'Se déconnecter',
+    expandSidebar: 'Agrandir le menu',
+  },
+  lfLocationPicker: {
+    pinYourLocation: 'Placez votre position',
+    geolocationIsNotSupportedBy: 'Votre navigateur ne gère pas la géolocalisation.',
+    couldNotGetLocation: 'Impossible d\'obtenir la position.',
+  },
+  lfPermissionGate: {
+    permissionRequired: 'Autorisation requise',
+  },
+  lfPrescriptionScanPanel: {
+    couldNotOpenTheScan: 'Impossible d\'ouvrir le scan',
+    fileIsLargerThan8: 'Le fichier dépasse 8 Mo',
+    scanUploaded: 'Scan envoyé',
+    uploadFailedUseAPdf: 'Échec de l\'envoi. Utilisez un PDF, JPEG, PNG ou WebP de 8 Mo maximum',
+    scanDeleted: 'Scan supprimé',
+    couldNotDeleteTheScan: 'Impossible de supprimer le scan',
+  },
+  lfDrawer: {
+    close: 'Fermer',
+  },
+  lfKpi: {
+    noRevenueRecordedForThis: 'Aucun revenu enregistré pour cette période.',
+    everyDayInThisPeriod: 'Aucun revenu enregistré chaque jour de cette période.',
+    noWeeklyTotalsYetThe: 'Pas encore de totaux hebdomadaires. La comparaison apparaît dès que cette succursale enregistre des commandes.',
+  },
+  lfPagination: {
+    pagination: 'Pagination',
+    previous: 'Précédent',
+    next: 'Suivant',
+  },
+  lfSkeleton: {
+    loading: 'Chargement',
+  },
+  lfDataTable: {
+    nothingHereYet: 'Rien pour le moment.',
+    rowsAppearHereOnceThere: 'Les lignes apparaissent ici dès qu\'il y a quelque chose à montrer.',
+    selectAllRows: 'Sélectionner toutes les lignes',
+    selectRow: 'Sélectionner la ligne',
+  },
+  lfBaseMap: {
+    failedToLoadLeaflet: 'Impossible de charger Leaflet',
+    mapCouldNotBeLoaded: 'La carte n\'a pas pu être chargée',
+    triangulation: 'Triangulation',
+  },
+  lfMapStates: {
+    locationCoordinatesAreUnavailableFor: 'Les coordonnées de cette pharmacie ne sont pas disponibles.',
+  },
+  lfMapView: {
+    failedToLoadMapLibrary: 'Impossible de charger la bibliothèque de cartes. Vérifiez votre connexion.',
+    failedToInitializeMap: 'Impossible d\'initialiser la carte.',
+  },
+  lfPharmacyPopup: {
+    openNow: 'Ouverte maintenant',
+    kmAway: 'km d\'ici',
+    directions: 'Itinéraire',
+    viewDetails: 'Voir les détails',
+    closed: 'Fermée',
+  },
+  lfChatThread: {
+    back: 'Retour',
+    loadingMessages: 'Chargement des messages...',
+    noMessagesYetSayHello: 'Aucun message pour le moment. Dites bonjour ci-dessous.',
+    message: 'Message',
+    chatIsClosed: 'La discussion est fermée',
+    writeAMessage: 'Écrire un message',
+    sendMessage: 'Envoyer le message',
+  },
+  lfAddDepartmentDrawer: {
+    departmentNamesAre80Characters: 'Le nom d\'un département fait 80 caractères au plus.',
+    theDepartmentCouldNotBe: 'Le département n\'a pas pu être ajouté.',
+  },
+  lfBookAppointmentDrawer: {
+    theAppointmentCouldNotBe: 'Le rendez-vous n\'a pas pu être pris',
+  },
+  lfNewPatientDrawer: {
+    thePatientCouldNotBe: 'Le patient n\'a pas pu être créé.',
+    recordNumber: 'Numéro de dossier',
+    temporaryPassword: 'Mot de passe provisoire',
+  },
+  lfPatientFinder: {
+    patientSearchFailed: 'La recherche de patient a échoué',
+  },
+  lfUpdateStockDrawer: {
+    theStockCouldNotBe: 'Le stock n\'a pas pu être mis à jour.',
+  },
+  lfPaymentBreakdownChart: {
+    paymentMethodBreakdown: 'Répartition par mode de paiement',
+  },
+  lfRevenueChart: {
+    revenueOverview: 'Aperçu des revenus',
+    revenue: 'Revenus',
+    expenses: 'Dépenses',
+    periodDaily: 'Jour',
+    periodWeekly: 'Semaine',
+    periodMonthly: 'Mois',
+  },
+  lfBranches: {
+    todaySTakings: 'Recettes du jour',
+    ordersPlacedToday: 'Commandes passées aujourd\'hui',
+    waitingToDispense: 'En attente de remise',
+    lowOrOutOfStock: 'Stock bas ou épuisé',
+    staffOnRecord: 'Personnel enregistré',
+  },
+  lfDashboard: {
+    last7Days: '7 derniers jours',
+    last30Days: '30 derniers jours',
+  },
+  lfInventoryAdd: {
+    noTableFoundInThe: 'Aucun tableau trouvé dans le document Word. Vérifiez que vos données sont dans un tableau Word.',
   },
 };

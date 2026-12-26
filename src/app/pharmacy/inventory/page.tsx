@@ -2,6 +2,8 @@
 
 'use client';
 
+import { uiLang } from '@/lib/tr';
+import { formatKigaliMonthYear } from '@/lib/time';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import PageHeader from '@/components/shell/PageHeader';
@@ -427,7 +429,7 @@ export default function InventoryPage() {
                 <div>
                   <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('pOwn.expires', 'Expires')}</p>
                   <p className="mt-1 text-[14px] text-ink">
-                    {active.expiryDate ? new Date(active.expiryDate).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : t('pOwn.notRecorded', 'Not recorded')}
+                    {active.expiryDate ? formatKigaliMonthYear(active.expiryDate, uiLang()) : t('pOwn.notRecorded', 'Not recorded')}
                   </p>
                 </div>
               </div>

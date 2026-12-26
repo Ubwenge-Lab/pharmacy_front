@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
 import { PaperAirplaneIcon } from '@heroicons/react/24/outline';
 import { currentUserId, useChatRoom, type ChatStatus } from '@/lib/chat';
@@ -27,6 +28,7 @@ export default function ChatThread({
   subtitle?: string;
   onBack?: () => void;
 }) {
+  const { t } = useTranslation();
   const { messages, status, loading, closedReason, sendError, send } = useChatRoom(appointmentId);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
@@ -51,7 +53,7 @@ export default function ChatThread({
       <div className="flex items-center gap-3 border-b border-rule px-4 py-3">
         {onBack && (
           <button type="button" onClick={onBack} className="min-h-[44px] pr-2 text-[12px] font-semibold text-action lg:hidden">
-            Back
+            {t('lfChatThread.back', 'Back')}
           </button>
         )}
         <div className="min-w-0 flex-1">
@@ -67,12 +69,12 @@ export default function ChatThread({
       </div>
 
       <div className="min-h-[240px] flex-1 space-y-2 overflow-y-auto bg-canvas/50 p-4" data-testid="chat-messages">
-        {loading && <p className="text-[12px] text-muted">Loading messages...</p>}
+        {loading && <p className="text-[12px] text-muted">{t('lfChatThread.loadingMessages', 'Loading messages...')}</p>}
         {!loading && closedReason && (
           <p role="status" className="rounded-control border border-rule bg-tile px-3 py-2 text-[12px] text-muted">{closedReason}</p>
         )}
         {!loading && !closedReason && messages.length === 0 && (
-          <p className="py-8 text-center text-[14px] text-muted">No messages yet. Say hello below.</p>
+          <p className="py-8 text-center text-[14px] text-muted">{t('lfChatThread.noMessagesYetSayHello', 'No messages yet. Say hello below.')}</p>
         )}
         {messages.map((m) => {
           const mine = m.senderId === me;
@@ -93,7 +95,7 @@ export default function ChatThread({
       <form onSubmit={submit} className="border-t border-rule p-3">
         {sendError && <p role="alert" className="mb-2 text-[12px] text-alert">{sendError}</p>}
         <div className="flex items-end gap-2">
-          <label htmlFor="chat-draft" className="sr-only">Message</label>
+          <label htmlFor="chat-draft" className="sr-only">{t('lfChatThread.message', 'Message')}</label>
           <textarea
             id="chat-draft"
             rows={1}
@@ -101,14 +103,14 @@ export default function ChatThread({
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void submit(e as unknown as React.FormEvent); } }}
             disabled={status === 'closed'}
-            placeholder={status === 'closed' ? 'Chat is closed' : 'Write a message'}
+            placeholder={status === 'closed' ? t('lfChatThread.chatIsClosed', 'Chat is closed') : t('lfChatThread.writeAMessage', 'Write a message')}
             className="max-h-32 min-h-[44px] flex-1 resize-none rounded-control border border-rule bg-tile px-3 py-2.5 text-[14px] text-ink placeholder:text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 disabled:opacity-50 disabled:cursor-not-allowed"
           />
           <button
             type="submit"
             disabled={!canSend}
             className="grid h-11 w-11 shrink-0 place-items-center rounded-control bg-action text-white transition-colors duration-100 hover:bg-action-press active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-            aria-label="Send message"
+            aria-label={t('lfChatThread.sendMessage', 'Send message')}
           >
             <PaperAirplaneIcon className="h-4 w-4" aria-hidden />
           </button>

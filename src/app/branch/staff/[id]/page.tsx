@@ -129,7 +129,7 @@ export default function StaffDetailPage() {
   await api.put(`/staff/${staffId}`, {
   permissions: selectedPermissions,
   });
-  toast.success(t('success.permissionsUpdated') || t('bPg.permissionsUpdatedSuccessfully', 'Permissions updated successfully'));
+  toast.success(t('success.permissionsUpdated', 'Permissions updated successfully'));
   setStaff(prev => prev ? {
   ...prev,
   permissions: { permissions: selectedPermissions }

@@ -1,6 +1,8 @@
 // frontend/src/app/pharmacy/orders/[id]/page.tsx
 'use client';
 
+import { uiLang } from '@/lib/tr';
+import { formatKigaliDateTime } from '@/lib/time';
 import PrescriptionScanPanel from '@/components/shared/PrescriptionScanPanel';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -150,13 +152,7 @@ export default function PharmacyOrderDetailPage() {
           <p className="mt-0.5 text-[14px] text-muted">
             <span className="font-mono text-[12px] text-ink">{order.orderNumber || `#${order.id?.slice(0, 8)}`}</span>
             {' · '}
-            {new Date(order.createdAt).toLocaleString('en-GB', {
-              day: 'numeric',
-              month: 'short',
-              year: 'numeric',
-              hour: '2-digit',
-              minute: '2-digit',
-            })}
+            {formatKigaliDateTime(order.createdAt, uiLang(), { weekday: false, year: true })}
             {' · '}
             {(order.type ?? 'pickup').toLowerCase()}
           </p>

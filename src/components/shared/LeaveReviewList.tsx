@@ -6,6 +6,8 @@
 
 'use client';
 
+import { uiLang } from '@/lib/tr';
+import { formatKigaliDate } from '@/lib/time';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
@@ -22,7 +24,7 @@ interface LeaveReviewListProps {
 }
 
 function formatDate(d: string) {
-  return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return formatKigaliDate(d, uiLang());
 }
 
 export default function LeaveReviewList({ requests, onChanged, showBranch }: LeaveReviewListProps) {

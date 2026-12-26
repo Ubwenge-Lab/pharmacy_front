@@ -1,6 +1,7 @@
 // src/components/map/PharmacyPopup.tsx
 'use client';
 
+import { useTranslation } from 'react-i18next';
 import { PharmacyLocation } from '@/features/map/pharmacyData';
 import StatusBadge from '@/components/shared/StatusBadge';
 import { MapPinIcon, PhoneIcon, ClockIcon, StarIcon } from '@heroicons/react/24/outline';
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export default function PharmacyPopup({ pharmacy, onViewDetails, onClose }: Props) {
+  const { t } = useTranslation();
   const isOpen = pharmacy.status === 'OPEN';
 
   return (
@@ -43,7 +45,7 @@ export default function PharmacyPopup({ pharmacy, onViewDetails, onClose }: Prop
         {/* Status badge */}
         <StatusBadge
           status={pharmacy.status}
-          label={isOpen ? 'Open Now' : 'Closed'}
+          label={isOpen ? t('lfPharmacyPopup.openNow', 'Open Now') : t('lfPharmacyPopup.closed', 'Closed')}
           withDot
         />
 
@@ -77,7 +79,7 @@ export default function PharmacyPopup({ pharmacy, onViewDetails, onClose }: Prop
             <span
               className="text-xs font-semibold px-2 py-0.5 rounded-full bg-action/10 text-action"
             >
-              {pharmacy.distance} km away
+              {pharmacy.distance} {t('lfPharmacyPopup.kmAway', 'km away')}
             </span>
           )}
         </div>
@@ -106,7 +108,7 @@ export default function PharmacyPopup({ pharmacy, onViewDetails, onClose }: Prop
               rel="noopener noreferrer"
               className="flex-1 py-2.5 rounded-control border border-rule text-center text-[14px] font-semibold text-action hover:bg-canvas"
             >
-              Directions
+              {t('lfPharmacyPopup.directions', 'Directions')}
             </a>
           );
         })()}
@@ -117,7 +119,7 @@ export default function PharmacyPopup({ pharmacy, onViewDetails, onClose }: Prop
             className="flex-1 py-2.5 rounded-control text-white text-[14px] font-semibold transition-all hover:opacity-90 active:scale-95"
             style={{ background: 'var(--color-action-press)' }}
           >
-            View details
+            {t('lfPharmacyPopup.viewDetails', 'View details')}
           </button>
         )}
       </div>

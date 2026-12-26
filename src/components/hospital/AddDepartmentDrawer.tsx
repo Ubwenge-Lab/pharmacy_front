@@ -38,7 +38,7 @@ export default function AddDepartmentDrawer({
     if (saving || !hospitalId) return;
     const clean = name.trim().replace(/\s+/g, ' ');
     if (!clean) { setError(t('hosA.giveTheDepartmentAName', 'Give the department a name.')); return; }
-    if (clean.length > 80) { setError('Department names are 80 characters or fewer.'); return; }
+    if (clean.length > 80) { setError(t('lfAddDepartmentDrawer.departmentNamesAre80Characters', 'Department names are 80 characters or fewer.')); return; }
     setSaving(true);
     try {
       const res = await api.post(`/hospitals/${hospitalId}/departments`, { name: clean });
@@ -47,7 +47,7 @@ export default function AddDepartmentDrawer({
       onSaved();
       onClose();
     } catch (err) {
-      notifyError(err, 'The department could not be added.');
+      notifyError(err, t('lfAddDepartmentDrawer.theDepartmentCouldNotBe', 'The department could not be added.'));
     } finally {
       setSaving(false);
     }

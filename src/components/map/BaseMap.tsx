@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from 'react-i18next';
+import { tr } from '@/lib/tr';
 import { useEffect, useRef, useState } from 'react';
 import { MapSkeleton } from './MapStates';
 import { MARKER_CSS } from './PharmacyMarker';
@@ -74,7 +76,7 @@ function loadLeaflet(): Promise<void> {
       };
       document.head.appendChild(heatScript);
     };
-    script.onerror = () => reject(new Error('Failed to load Leaflet'));
+    script.onerror = () => reject(new Error(tr('lfBaseMap.failedToLoadLeaflet', 'Failed to load Leaflet')));
     document.head.appendChild(script);
   });
 }
@@ -116,6 +118,7 @@ export default function BaseMap({
   height = '500px',
   className = '',
 }: BaseMapProps) {
+  const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
   const markersRef = useRef<any[]>([]);
@@ -273,7 +276,7 @@ export default function BaseMap({
         className={`flex items-center justify-center rounded-tile border border-rule bg-canvas ${className}`}
         style={{ height }}
       >
-        <p className="text-sm text-muted">Map could not be loaded</p>
+        <p className="text-sm text-muted">{t('lfBaseMap.mapCouldNotBeLoaded', 'Map could not be loaded')}</p>
       </div>
     );
   }
@@ -330,7 +333,7 @@ export default function BaseMap({
           {triangulate && (
             <div className="flex items-center gap-2 pt-0.5 border-t border-rule mt-0.5">
               <span className="w-5 border-t border-dashed shrink-0 border-action-press opacity-50" />
-              <span className="text-xs text-muted">Triangulation</span>
+              <span className="text-xs text-muted">{t('lfBaseMap.triangulation', 'Triangulation')}</span>
             </div>
           )}
         </div>

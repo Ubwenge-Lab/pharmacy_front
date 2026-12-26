@@ -115,7 +115,7 @@ export default function InvoiceTable({ invoices, onExport, loading, error, isEnd
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-rule bg-canvas/60">
-              {[t('hospital.invoiceId'), t('hospital.patient'), t('hospital.amount'), t('hospital.method'), t('hospital.status'), t('hospital.dueDate'), ''].map((h) => (
+              {[t('hospital.invoiceId'), t('hospital.patient'), t('hospital.amount'), t('hospital.method', 'Method'), t('hospital.status'), t('hospital.dueDate'), ''].map((h) => (
                 <th key={h} className="px-5 py-3 text-left text-xs font-semibold text-muted uppercase tracking-wide whitespace-nowrap">
                   {h}
                 </th>

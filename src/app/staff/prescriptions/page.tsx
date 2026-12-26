@@ -2,6 +2,8 @@
 
 'use client';
 
+import { uiLang } from '@/lib/tr';
+import { formatKigaliDate } from '@/lib/time';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeftIcon, ArrowPathIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
@@ -379,7 +381,7 @@ function PrescriptionsInner() {
               <div className="grid grid-cols-2 gap-x-2 gap-y-3">
                 <Field label={t('sPos.file', 'File')} value={selected.fileName ?? '—'} />
                 <Field label={t('sPos.type', 'Type')} value={selected.fileType ?? '—'} />
-                <Field label={t('sPos.uploaded', 'Uploaded')} value={selected.createdAt ? new Date(selected.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '—'} />
+                <Field label={t('sPos.uploaded', 'Uploaded')} value={selected.createdAt ? formatKigaliDate(selected.createdAt, uiLang(), { year: false }) : '—'} />
                 <Field label={t('sPos.age', 'Age')} value={ageOf(selected.createdAt)} />
               </div>
 

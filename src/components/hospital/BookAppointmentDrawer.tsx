@@ -80,7 +80,7 @@ export default function BookAppointmentDrawer({ open, onClose, onBooked }: { ope
       onBooked();
       onClose();
     } catch (err) {
-      notifyError(err, 'The appointment could not be booked');
+      notifyError(err, t('lfBookAppointmentDrawer.theAppointmentCouldNotBe', 'The appointment could not be booked'));
     } finally {
       setSaving(false);
     }

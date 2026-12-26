@@ -1133,6 +1133,9 @@ export const en = {
     uploadFailed: 'The upload failed. Check the file and try again.',
   },
   errors: {
+    failedToLoadInventory: 'Could not load the inventory.',
+    failedToLoadAttendance: 'Could not load attendance.',
+    failedToLoadStaff: 'Could not load staff.',
     failedToLoad: 'Failed to load',
     failedToLoadMedication: 'Failed to load medication',
     failedToLoadOrders: 'Failed to load orders',
@@ -1169,6 +1172,7 @@ export const en = {
     medicationNotFound: 'This medication no longer exists.',
   },
   success: {
+    permissionsUpdated: 'Permissions updated successfully',
     clockInApproved: 'Clock-in approved',
     clockInRejected: 'Clock-in rejected',
     clockOutApproved: 'Clock-out approved',
@@ -1963,6 +1967,7 @@ export const en = {
     verifying: 'Verifying...',
   },
   supportBot: {
+    unavailable: 'Support tickets are not connected yet. Email {{email}} and we will pick it up.',
     contactSupport: 'Contact Support',
     hereToHelp: "We're here to help! Fill out the form below and we'll get back to you soon.",
     messageSent: 'Message Sent!',
@@ -2047,6 +2052,7 @@ export const en = {
     pharmacy: 'Pharmacy',
   },
   cashier: {
+    phoneNumber: 'Phone number',
     ordersTitle: 'Cashier — Orders',
     ordersSubtitle: 'Process payments and advance orders to pickup.',
     tabPendingPayment: 'Pending Payment',
@@ -2339,6 +2345,7 @@ export const en = {
   },
   // This section is for any text related to the hospital/clinic side of the platform, which may be added in the future. For now, it can also serve as a placeholder for any shared terminology or concepts that may be used across both pharmacy and hospital interfaces.
   hospital: {
+    method: 'Method',
     rxNeedDiagnosis: 'Enter a diagnosis.',
     rxNeedField: 'Required.',
     rxFixFields: 'Fix the highlighted fields first.',
@@ -6338,5 +6345,118 @@ export const en = {
     tryADifferentNameEmail: 'Try a different name, email or role.',
     accountsAppearHereAsPeople: 'Accounts appear here as people sign up.',
     clearFilters: 'Clear filters',
+  },
+  lfAppSidebar: {
+    signOut: 'Sign out',
+    expandSidebar: 'Expand sidebar',
+  },
+  lfLocationPicker: {
+    pinYourLocation: 'Pin Your Location',
+    geolocationIsNotSupportedBy: 'Geolocation is not supported by your browser.',
+    couldNotGetLocation: 'Could not get location.',
+  },
+  lfPermissionGate: {
+    permissionRequired: 'Permission required',
+  },
+  lfPrescriptionScanPanel: {
+    couldNotOpenTheScan: 'Could not open the scan',
+    fileIsLargerThan8: 'File is larger than 8 MB',
+    scanUploaded: 'Scan uploaded',
+    uploadFailedUseAPdf: 'Upload failed. Use a PDF, JPEG, PNG or WebP up to 8 MB',
+    scanDeleted: 'Scan deleted',
+    couldNotDeleteTheScan: 'Could not delete the scan',
+  },
+  lfDrawer: {
+    close: 'Close',
+  },
+  lfKpi: {
+    noRevenueRecordedForThis: 'No revenue recorded for this period.',
+    everyDayInThisPeriod: 'Every day in this period recorded no revenue.',
+    noWeeklyTotalsYetThe: 'No weekly totals yet. The comparison appears once this branch records orders.',
+  },
+  lfPagination: {
+    pagination: 'Pagination',
+    previous: 'Previous',
+    next: 'Next',
+  },
+  lfSkeleton: {
+    loading: 'Loading',
+  },
+  lfDataTable: {
+    nothingHereYet: 'Nothing here yet.',
+    rowsAppearHereOnceThere: 'Rows appear here once there is something to show.',
+    selectAllRows: 'Select all rows',
+    selectRow: 'Select row',
+  },
+  lfBaseMap: {
+    failedToLoadLeaflet: 'Failed to load Leaflet',
+    mapCouldNotBeLoaded: 'Map could not be loaded',
+    triangulation: 'Triangulation',
+  },
+  lfMapStates: {
+    locationCoordinatesAreUnavailableFor: 'Location coordinates are unavailable for this pharmacy.',
+  },
+  lfMapView: {
+    failedToLoadMapLibrary: 'Failed to load map library. Check your connection.',
+    failedToInitializeMap: 'Failed to initialize map.',
+  },
+  lfPharmacyPopup: {
+    openNow: 'Open Now',
+    kmAway: 'km away',
+    directions: 'Directions',
+    viewDetails: 'View details',
+    closed: 'Closed',
+  },
+  lfChatThread: {
+    back: 'Back',
+    loadingMessages: 'Loading messages...',
+    noMessagesYetSayHello: 'No messages yet. Say hello below.',
+    message: 'Message',
+    chatIsClosed: 'Chat is closed',
+    writeAMessage: 'Write a message',
+    sendMessage: 'Send message',
+  },
+  lfAddDepartmentDrawer: {
+    departmentNamesAre80Characters: 'Department names are 80 characters or fewer.',
+    theDepartmentCouldNotBe: 'The department could not be added.',
+  },
+  lfBookAppointmentDrawer: {
+    theAppointmentCouldNotBe: 'The appointment could not be booked',
+  },
+  lfNewPatientDrawer: {
+    thePatientCouldNotBe: 'The patient could not be created.',
+    recordNumber: 'Record number',
+    temporaryPassword: 'Temporary password',
+  },
+  lfPatientFinder: {
+    patientSearchFailed: 'Patient search failed',
+  },
+  lfUpdateStockDrawer: {
+    theStockCouldNotBe: 'The stock could not be updated.',
+  },
+  lfPaymentBreakdownChart: {
+    paymentMethodBreakdown: 'Payment Method Breakdown',
+  },
+  lfRevenueChart: {
+    revenueOverview: 'Revenue Overview',
+    revenue: 'Revenue',
+    expenses: 'Expenses',
+    periodDaily: 'Daily',
+    periodWeekly: 'Weekly',
+    periodMonthly: 'Monthly',
+  },
+  lfBranches: {
+    todaySTakings: 'Today\'s takings',
+    ordersPlacedToday: 'Orders placed today',
+    waitingToDispense: 'Waiting to dispense',
+    lowOrOutOfStock: 'Low or out of stock',
+    staffOnRecord: 'Staff on record',
+  },
+  lfDashboard: {
+    last7Days: 'Last 7 days',
+    last30Days: 'Last 30 days',
+  },
+  lfInventoryAdd: {
+    noTableFoundInThe: 'No table found in the Word document. Make sure your data is inside a Word table.',
   },
 };

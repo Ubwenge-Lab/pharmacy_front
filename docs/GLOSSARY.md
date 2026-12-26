@@ -141,6 +141,16 @@ Kinyarwanda weekday and month names: some browsers have no Kinyarwanda date data
 | support / customer care | support | assistance, service client | ubufasha | CHECK | |
 | refresh | refresh | actualiser | vugurura | OK | |
 
+## Shared interface words (part 3)
+
+| Idea | English | French | Kinyarwanda | Confidence | Note |
+|---|---|---|---|---|---|
+| pagination | Previous / Next | Précédent / Suivant | Ibibanza / Ibikurikira | CHECK | |
+| select a row | Select row | Sélectionner la ligne | Hitamo umurongo | CHECK | |
+| sign out (sidebar) | Sign out | Se déconnecter | Sohoka | OK | |
+| revenue chart | Revenue / Expenses | Revenus / Dépenses | Amafaranga yinjiye / yasohotse | CHECK | |
+| open now (map) | Open now | Ouverte maintenant | Irafunguye ubu | OK | |
+
 ## How to add a string
 
 1. Add the key to `src/lib/i18n/en.ts`, `fr.ts` and `rw.ts` in the same change. Keep `{{placeholder}}` names identical in all three.

@@ -1,5 +1,7 @@
 'use client';
 
+import { uiLang } from '@/lib/tr';
+import { formatKigaliDateTime } from '@/lib/time';
 import { useTranslation } from 'react-i18next';
 import { receiptLines, type RawReceiptItem } from '@/lib/posReceipt';
 import { formatCurrency } from '@/lib/currency';
@@ -42,7 +44,7 @@ export default function ReceiptSlip({ receipt }: { receipt: SaleReceipt }) {
       <p className="mt-0.5 text-center text-[12px] text-muted">
         {receipt.saleNumber ?? receipt.id.slice(-8)}
         {receipt.createdAt
-          ? ` · ${new Date(receipt.createdAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
+          ? ` · ${formatKigaliDateTime(receipt.createdAt, uiLang(), { weekday: false })}`
           : ''}
       </p>
 

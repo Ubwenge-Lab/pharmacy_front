@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from 'react-i18next';
 import * as React from 'react';
 import { cn } from '@/components/ui';
 
@@ -86,6 +87,7 @@ export function Sparkline({
   height?: number;
   className?: string;
 }) {
+  const { t } = useTranslation();
   const points = React.useMemo(() => data.filter((d) => Number.isFinite(d.value)), [data]);
   const peak = Math.max(...points.map((d) => d.value), 0);
   const hasSignal = peak > 0 && points.length > 1;
@@ -98,8 +100,8 @@ export function Sparkline({
       >
         <p className="text-[12px] leading-snug text-muted">
           {points.length === 0
-            ? 'No revenue recorded for this period.'
-            : 'Every day in this period recorded no revenue.'}
+            ? t('lfKpi.noRevenueRecordedForThis', 'No revenue recorded for this period.')
+            : t('lfKpi.everyDayInThisPeriod', 'Every day in this period recorded no revenue.')}
         </p>
       </div>
     );
@@ -139,11 +141,12 @@ export function BarSeries({
   data: SeriesPoint[];
   className?: string;
 }) {
+  const { t } = useTranslation();
   const peak = Math.max(...data.map((d) => d.value), 0);
   if (peak <= 0) {
     return (
       <p className={cn('text-[12px] leading-snug text-muted', className)}>
-        No weekly totals yet — the comparison appears once this branch records orders.
+        {t('lfKpi.noWeeklyTotalsYetThe', 'No weekly totals yet. The comparison appears once this branch records orders.')}
       </p>
     );
   }

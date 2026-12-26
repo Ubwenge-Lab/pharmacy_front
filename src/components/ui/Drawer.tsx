@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from 'react-i18next';
 import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from './cn';
@@ -18,6 +19,7 @@ export interface DrawerProps {
 /** Right-hand review panel. Same contract as Dialog: Escape, scroll lock, focus in
  *  and back out. Used where the decision needs the full record on screen. */
 export function Drawer({ open, onClose, title, subtitle, children, footer, className }: DrawerProps) {
+  const { t } = useTranslation();
   const titleId = React.useId();
   const overlayId = React.useId();
   const panel = React.useRef<HTMLDivElement>(null);
@@ -73,7 +75,7 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, class
           </div>
           <button
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('lfDrawer.close', 'Close')}
             className="-mr-2 -mt-1 grid h-11 w-11 shrink-0 place-items-center rounded-control text-muted transition-colors hover:bg-canvas hover:text-ink"
           >
             <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>

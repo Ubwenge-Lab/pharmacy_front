@@ -2,6 +2,8 @@
 
 'use client';
 
+import { uiLang } from '@/lib/tr';
+import { formatKigaliDate, formatKigaliTime } from '@/lib/time';
 import PageHeader from '@/components/shell/PageHeader';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -414,7 +416,7 @@ export default function PharmacyPatientsPage() {
                     <h4 className="font-semibold text-ink text-lg">#ORD-{order.orderNumber}</h4>
                     <p className="text-sm text-muted mt-0.5">{order.itemsSummary}</p>
                     <p className="text-xs text-muted mt-1.5">
-                      {new Date(order.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} • {new Date(order.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                      {formatKigaliDate(order.createdAt, uiLang())} • {formatKigaliTime(order.createdAt, uiLang())}
                     </p>
                   </div>
                 </div>
@@ -636,7 +638,7 @@ export default function PharmacyPatientsPage() {
                   </td>
                   <td data-label={t('patientPageUI.contact') || t('pOwn.contact', 'Contact')} className="px-3 py-2.5 text-muted font-semibold">{patient.phone}</td>
                   <td data-label={t('patientPageUI.orders') || t('pOwn.orders', 'Orders')} className="px-3 py-2.5 font-semibold text-ink text-[14px]">{patient.totalOrders}</td>
-                  <td data-label={t('patientPageUI.lastOrder') || t('pOwn.lastOrder2', 'Last order')} className="px-3 py-2.5 text-ink font-bold">{patient.lastOrderDate ? (new Date(patient.lastOrderDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) ) : ('—')} </td>
+                  <td data-label={t('patientPageUI.lastOrder') || t('pOwn.lastOrder2', 'Last order')} className="px-3 py-2.5 text-ink font-bold">{patient.lastOrderDate ? (formatKigaliDate(patient.lastOrderDate, uiLang()) ) : ('—')} </td>
                   <td data-label={t('patientPageUI.totalSpentTable') || t('pOwn.totalSpentRwf2', 'Total spent (RWF)')} className="px-3 py-2.5 font-semibold text-action-press text-[14px]">{patient.totalSpent.toLocaleString()}</td>
                   <td data-label="" className="px-3 py-2.5">
                     <button 

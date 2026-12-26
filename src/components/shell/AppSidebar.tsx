@@ -78,13 +78,14 @@ export default function AppSidebar({
   groups,
   identity,
   onSignOut,
-  signOutLabel = 'Sign out',
+  signOutLabel,
   open = false,
   onClose,
   collapsed = false,
   onToggleCollapse,
 }: AppSidebarProps) {
   const { t } = useTranslation();
+  const signOutLabelText = signOutLabel ?? t('lfAppSidebar.signOut', 'Sign out');
   const pathname = usePathname() ?? '';
   const asideRef = useRef<HTMLElement>(null);
   const [tip, setTip] = useState<{ label: string; top: number } | null>(null);
@@ -250,9 +251,9 @@ export default function AppSidebar({
               onClick={onToggleCollapse}
               aria-label={collapsed ? t('shared.expandSidebar', 'Expand sidebar') : t('shared.collapseSidebar', 'Collapse sidebar')}
               aria-expanded={!collapsed}
-              onMouseEnter={(e) => showTip('Expand sidebar', e.currentTarget)}
+              onMouseEnter={(e) => showTip(t('lfAppSidebar.expandSidebar', 'Expand sidebar'), e.currentTarget)}
               onMouseLeave={hideTip}
-              onFocus={(e) => showTip('Expand sidebar', e.currentTarget)}
+              onFocus={(e) => showTip(t('lfAppSidebar.expandSidebar', 'Expand sidebar'), e.currentTarget)}
               onBlur={hideTip}
               className={`${rowBase} ${rowRail} mb-1 hidden text-muted hover:bg-canvas hover:text-ink lg:flex`}
             >
@@ -291,10 +292,10 @@ export default function AppSidebar({
             <button
               type="button"
               onClick={onSignOut}
-              aria-label={signOutLabel}
-              onMouseEnter={(e) => showTip(signOutLabel, e.currentTarget)}
+              aria-label={signOutLabelText}
+              onMouseEnter={(e) => showTip(signOutLabelText, e.currentTarget)}
               onMouseLeave={hideTip}
-              onFocus={(e) => showTip(signOutLabel, e.currentTarget)}
+              onFocus={(e) => showTip(signOutLabelText, e.currentTarget)}
               onBlur={hideTip}
               className={`grid h-11 w-11 shrink-0 place-items-center rounded-control text-muted hover:bg-canvas hover:text-alert lg:h-10 lg:w-10 ${ring}`}
             >

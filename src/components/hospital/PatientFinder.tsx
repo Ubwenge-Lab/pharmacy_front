@@ -51,7 +51,7 @@ export default function PatientFinder({
       else onSelect(found);
     } catch (err: any) {
       if (err?.response?.status === 404) setMissed(true);
-      else notifyError(err, 'Patient search failed');
+      else notifyError(err, t('lfPatientFinder.patientSearchFailed', 'Patient search failed'));
     } finally {
       setSearching(false);
     }

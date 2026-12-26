@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from 'react-i18next';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 
 export interface PaymentBreakdownItem {
@@ -36,13 +37,15 @@ const renderCustomLabel = ({
 
 export default function PaymentBreakdownChart({
   data,
-  title = 'Payment Method Breakdown',
+  title,
 }: PaymentBreakdownChartProps) {
+  const { t } = useTranslation();
+  const titleText = title ?? t('lfPaymentBreakdownChart.paymentMethodBreakdown', 'Payment Method Breakdown');
   const total = data.reduce((s, d) => s + d.value, 0);
 
   return (
     <div className="bg-tile rounded-tile border border-rule shadow-sm p-6 flex flex-col gap-4">
-      <h2 className="text-base font-semibold text-ink">{title}</h2>
+      <h2 className="text-base font-semibold text-ink">{titleText}</h2>
 
       <div className="h-48">
         <ResponsiveContainer width="100%" height="100%">

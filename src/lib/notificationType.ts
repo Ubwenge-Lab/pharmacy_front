@@ -1,3 +1,5 @@
+import { uiLang } from '@/lib/tr';
+import { formatKigaliDate } from '@/lib/time';
 import { formatCurrency } from '@/lib/currency';
 /**
  * Shared, defensive helpers for notification `type`. The server can add a type at
@@ -76,5 +78,5 @@ export function timeAgo(iso: string, now: number = Date.now()): string {
   if (hours < 24) return `${hours} h ago`;
   const days = Math.floor(hours / 24);
   if (days < 7) return `${days} d ago`;
-  return new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  return formatKigaliDate(t, uiLang(), { year: false });
 }

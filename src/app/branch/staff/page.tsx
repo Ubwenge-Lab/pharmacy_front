@@ -41,7 +41,7 @@ export default function BranchStaffPage() {
 
   const { data: staff, loading, error, refetch } = useFetch<StaffMember[]>(fetchStaff, []);
 
-  useEffect(() => { if (error) toast.error(t('errors.failedToLoadStaff')); }, [error, t]);
+  useEffect(() => { if (error) toast.error(t('errors.failedToLoadStaff', 'Could not load staff.')); }, [error, t]);
 
   const handleDelete = async (id: string, name: string) => {
   if (!confirm(`Remove ${name} from the branch?`)) return;

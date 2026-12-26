@@ -48,3 +48,14 @@ The captured screens are the real app. Parts of the app are still English only (
 - The request block is a plain `mailto:` link to `SUPPORT_EMAIL` (`src/lib/constants.ts`) with topic, language and the person's own words. Nothing about the signed-in user is added. There is no back-end endpoint for tutorial requests yet; a route can replace the link later without touching the sheet.
 - `src/components/help/HelpTourCard.tsx`: first-visit "60 second tour" card on the patient, pharmacy, branch, staff and hospital dashboards. Inline (never a modal), dismissible, remembered per role in `localStorage` key `evuze.tour.<role>` only.
 - Which tasks each role sees: `src/components/help/helpTasks.ts`. Admins have no guide of their own yet, so they see one step from each guide.
+
+## Language review pack (for a native speaker)
+
+`scripts/language-review-pack.mjs` builds one folder a reviewer can open without logging in to any portal: `index.html` (per portal, per page: screenshots at 390x844 and 1440x900 in Kinyarwanda and French, and the visible strings with English, French, Kinyarwanda and a status), `strings.csv` (key, en, fr, rw, portal, page, status, reviewer_note) and the WebP screenshots (kept under 150 MB). It uses the mocked API of `scripts/qa/cases-all.mjs`, so no back end is needed:
+
+```bash
+npm run build && npx next start -p 3900 &
+node scripts/language-review-pack.mjs --base http://localhost:3900 --out "/path/to/language-review-pack"
+```
+
+Status `CHECK` means the string uses a word that `docs/GLOSSARY.md` marks CHECK, or the Kinyarwanda equals the English. `DATA` is text that comes from the data. The folder is not committed.

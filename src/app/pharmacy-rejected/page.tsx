@@ -1,6 +1,8 @@
 // src/app/pharmacy-rejected/page.tsx
 'use client';
 
+import { uiLang } from '@/lib/tr';
+import { formatKigaliDate } from '@/lib/time';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
@@ -144,7 +146,7 @@ export default function PharmacyRejectedPage() {
         </span>
         {profile?.reviewedAt && (
           <span style={{ fontSize: 12.5, color: 'var(--color-muted, #5B6670)' }}>
-            Reviewed {new Date(profile.reviewedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+            Reviewed {formatKigaliDate(profile.reviewedAt, uiLang())}
           </span>
         )}
       </div>

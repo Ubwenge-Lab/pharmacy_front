@@ -134,11 +134,12 @@ export function MapErrorState({ message, onRetry }: { message?: string; onRetry?
 
 /** Shown when coordinates are missing/invalid */
 export function MissingCoordsState() {
+  const { t } = useTranslation();
   return (
     <div className="flex flex-col items-center justify-center min-h-[200px] bg-accent-wash rounded-tile p-8 text-center border border-accent/30">
       <ExclamationTriangleIcon className="w-10 h-10 text-alert mb-3" />
       <p className="text-alert font-semibold text-sm">
-        Location coordinates are unavailable for this pharmacy.
+        {t('lfMapStates.locationCoordinatesAreUnavailableFor', 'Location coordinates are unavailable for this pharmacy.')}
       </p>
     </div>
   );

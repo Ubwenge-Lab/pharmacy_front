@@ -104,7 +104,8 @@ export default function SupportBot({ open: openProp, onOpen, onClose, showTrigge
         status === 404 || !status
           ? t(
               'supportBot.unavailable',
-              `Support tickets are not connected yet. Email ${SUPPORT_EMAIL} and we will pick it up.`,
+              'Support tickets are not connected yet. Email {{email}} and we will pick it up.',
+              { email: SUPPORT_EMAIL },
             )
           : getErrorMessage(err),
       );

@@ -1,5 +1,7 @@
 'use client';
 
+import { uiLang } from '@/lib/tr';
+import { formatKigaliMonthYear } from '@/lib/time';
 import { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
@@ -351,7 +353,7 @@ export default function StaffInventoryPage() {
                 <div><p className={label}>{t('sPos.batch', 'Batch')}</p><p className="mt-1 text-[14px] text-ink">{active.batchNumber ?? t('sPos.notRecorded', 'Not recorded')}</p></div>
                 <div>
                   <p className={label}>{t('sPos.expires', 'Expires')}</p>
-                  <p className="mt-1 text-[14px] text-ink">{active.expiryDate ? new Date(active.expiryDate).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : t('sPos.notRecorded', 'Not recorded')}</p>
+                  <p className="mt-1 text-[14px] text-ink">{active.expiryDate ? formatKigaliMonthYear(active.expiryDate, uiLang()) : t('sPos.notRecorded', 'Not recorded')}</p>
                 </div>
               </div>
               {active.description && <p className="border-t border-rule pt-3 text-[12px] leading-relaxed text-muted">{active.description}</p>}

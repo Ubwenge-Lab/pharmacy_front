@@ -11,6 +11,7 @@ import {
 import api, { unwrapItem } from '@/lib/api';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '@/lib/errorHandler';
+import { uploadFile, uploadErrorText } from '@/lib/uploads';
 import type { PharmacyProfile } from '@/types';
 import { Button, EmptyState, Field, Input, Panel, Tag } from '@/components/ui';
 
@@ -99,19 +100,15 @@ export default function PharmacyProfilePage() {
 
     setUploadingPhoto(true);
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-      const uploadRes = await api.post('/upload/medication-image', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      const newLogoUrl: string = uploadRes.data?.url;
-      if (!newLogoUrl) throw new Error('Upload response missing url');
+      // /upload/medication-image always answers with a data URI (small image), but read it the same way.
+      const up = await uploadFile('medication-image', file);
+      const newLogoUrl: string = up.ref;
 
       await api.put('/pharmacies/profile/me', { logoUrl: newLogoUrl });
-      setLogoUrl(newLogoUrl);
+      setLogoUrl(up.previewUrl); // display only; the saved value is newLogoUrl
       toast.success(t('pharmacyOwner.photoUpdated', 'Profile photo updated.'));
     } catch (err) {
-      toast.error(getErrorMessage(err));
+      toast.error(uploadErrorText(err, t, getErrorMessage));
     } finally {
       setUploadingPhoto(false);
     }
@@ -190,7 +187,7 @@ export default function PharmacyProfilePage() {
             <button
               onClick={() => fileInputRef.current?.click()}
               disabled={uploadingPhoto}
-              className="absolute bottom-0 right-0 grid h-7 w-7 place-items-center rounded-full border border-rule bg-tile text-muted shadow-sm transition-colors hover:text-ink disabled:opacity-60"
+              className="absolute -bottom-2 -right-4 grid h-11 w-11 place-items-center rounded-full border border-rule bg-tile text-muted shadow-sm transition-colors hover:text-ink disabled:opacity-60"
               aria-label={t('pharmacyOwner.clickToUpdatePhoto', 'Change photo')}
               title={t('pharmacyOwner.clickToUpdatePhoto', 'Change photo')}
             >

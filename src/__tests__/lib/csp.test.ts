@@ -45,4 +45,11 @@ describe('buildCsp', () => {
   it('falls back to the local API when no URL is configured', () => {
     expect(directive(buildCsp({ isProd: true }), 'connect-src')).toContain('http://localhost:4000');
   });
+
+  it('lets signed upload previews (R2, or a configured host) load as images', () => {
+    expect(directive(csp, 'img-src')).toContain('https://*.r2.cloudflarestorage.com');
+    const custom = buildCsp({ ...base, previewOrigin: 'https://files.example.test/x' });
+    expect(directive(custom, 'img-src')).toContain('https://files.example.test');
+    expect(directive(custom, 'connect-src')).not.toContain('files.example.test');
+  });
 });

@@ -10,6 +10,8 @@ export interface CspOptions {
   apiUrl?: string;
   /** NEXT_PUBLIC_SENTRY_DSN (optional) */
   sentryDsn?: string;
+  /** NEXT_PUBLIC_UPLOAD_PREVIEW_ORIGIN (optional): custom host that serves signed upload previews. */
+  previewOrigin?: string;
   isProd: boolean;
 }
 
@@ -22,10 +24,12 @@ function originOf(value?: string): string | null {
   }
 }
 
-export function buildCsp({ apiUrl, sentryDsn, isProd }: CspOptions): string {
+export function buildCsp({ apiUrl, sentryDsn, previewOrigin, isProd }: CspOptions): string {
   const api = originOf(apiUrl) ?? 'http://localhost:4000';
   const apiWs = api.replace(/^http/, 'ws');
   const sentry = originOf(sentryDsn);
+  // Signed 5-minute preview links from POST /upload/* point at private object storage (Cloudflare R2).
+  const previewHosts = ['https://*.r2.cloudflarestorage.com', ...(originOf(previewOrigin) ? [originOf(previewOrigin) as string] : [])];
 
   // Leaflet (loaded from unpkg when a map opens), Jitsi external API (telemedicine room: meet.jit.si, or 8x8.vc/<appId>/external_api.js for JaaS).
   const scriptHosts = ['https://unpkg.com', 'https://meet.jit.si', 'https://8x8.vc'];
@@ -41,6 +45,7 @@ export function buildCsp({ apiUrl, sentryDsn, isProd }: CspOptions): string {
     'https://cdnjs.cloudflare.com',
     'https://unpkg.com',
     'https://images.unsplash.com',
+    ...previewHosts,
   ];
 
   return [
@@ -51,7 +56,7 @@ export function buildCsp({ apiUrl, sentryDsn, isProd }: CspOptions): string {
     "font-src 'self' data:",
     `connect-src ${connect.join(' ')}${isProd ? '' : ' ws://localhost:* http://localhost:*'}`,
     // The telemedicine room (Jitsi) and prescription files served by the API.
-    `frame-src 'self' blob: https://meet.jit.si https://8x8.vc ${api}`,
+    `frame-src 'self' blob: https://meet.jit.si https://8x8.vc ${api} ${previewHosts.join(' ')}`,
     "media-src 'self' blob: data:",
     "worker-src 'self' blob:",
     "manifest-src 'self'",

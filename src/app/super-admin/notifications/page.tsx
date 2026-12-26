@@ -1,5 +1,7 @@
 'use client';
 
+import { formatKigaliDate } from '@/lib/time';
+import { tr, uiLang } from '@/lib/tr';
 import { fetchAllPages } from '@/lib/paging';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -83,11 +85,11 @@ const getCategory = (type: string): string => {
 const formatTime = (dateStr: string): string => {
   const diffMs = Date.now() - new Date(dateStr).getTime();
   const diffMins = Math.floor(diffMs / 60_000);
-  if (diffMins < 1) return 'just now';
-  if (diffMins < 60) return `${diffMins} min ago`;
+  if (diffMins < 1) return tr('saNotifications.justNow', 'just now');
+  if (diffMins < 60) return tr('saNotifications.minAgo', '{{count}} min ago', { count: diffMins });
   const diffHrs = Math.floor(diffMins / 60);
-  if (diffHrs < 24) return `${diffHrs}h ago`;
-  return new Date(dateStr).toLocaleDateString();
+  if (diffHrs < 24) return tr('saNotifications.hoursAgo', '{{count}}h ago', { count: diffHrs });
+  return formatKigaliDate(dateStr, uiLang());
 };
 
 export default function SuperAdminNotificationsPage() {
@@ -157,25 +159,25 @@ export default function SuperAdminNotificationsPage() {
   });
 
   const tabs = [
-    { id: 'all', label: `All (${notifications.length})` },
-    { id: 'unread', label: `Unread${unreadCount ? ` (${unreadCount})` : ''}` },
-    { id: 'critical', label: `Critical${criticalCount ? ` (${criticalCount})` : ''}` },
-    { id: 'warning', label: `Warning${warningCount ? ` (${warningCount})` : ''}` },
+    { id: 'all', label: t('saNotifications.allCount', 'All ({{count}})', { count: notifications.length }) },
+    { id: 'unread', label: unreadCount ? t('saNotifications.unreadCount', 'Unread ({{count}})', { count: unreadCount }) : t('saNotifications.unreadTab', 'Unread') },
+    { id: 'critical', label: criticalCount ? t('saNotifications.criticalCount', 'Critical ({{count}})', { count: criticalCount }) : t('saNotifications.criticalTab', 'Critical') },
+    { id: 'warning', label: warningCount ? t('saNotifications.warningCount', 'Warning ({{count}})', { count: warningCount }) : t('saNotifications.warningTab', 'Warning') },
   ];
 
   return (
     <div className="space-y-4">
       <PageHeader
-        eyebrow="Account"
+        eyebrow={t('saNotifications.account', 'Account')}
         title={t('common.notifications', 'Notifications')}
-        lede={`${unreadCount > 0 ? `${unreadCount} unread` : 'Nothing unread'} · refreshed every ${Math.round(POLLING_INTERVAL_MS / 1000)}s`}
+        lede={`${unreadCount > 0 ? t('saNotifications.nUnread', '{{count}} unread', { count: unreadCount }) : t('saNotifications.nothingUnread', 'Nothing unread')} · ${t('saNotifications.refreshedEvery', 'refreshed every {{seconds}}s', { seconds: Math.round(POLLING_INTERVAL_MS / 1000) })}`}
         actions={
           <>
             <Button variant="secondary" onClick={() => fetchNotifications(false)}>
-              Refresh
+              {t('saNotifications.refresh', 'Refresh')}
             </Button>
             <Button disabled={unreadCount === 0} onClick={handleMarkAllAsRead}>
-              Mark all read
+              {t('saNotifications.markAllRead', 'Mark all read')}
             </Button>
           </>
         }
@@ -189,11 +191,11 @@ export default function SuperAdminNotificationsPage() {
         ) : visible.length === 0 ? (
           <EmptyState
             icon={<InboxIcon className="h-7 w-7" aria-hidden />}
-            title={activeTab === 'all' ? 'Nothing here yet' : 'Nothing in this filter'}
+            title={activeTab === 'all' ? t('saNotifications.nothingHereYet', 'Nothing here yet') : t('saNotifications.nothingInThisFilter', 'Nothing in this filter')}
             description={
               activeTab === 'unread'
-                ? 'Everything has been read.'
-                : 'Notifications appear here as events happen on the platform.'
+                ? t('saNotifications.everythingHasBeenRead', 'Everything has been read.')
+                : t('saNotifications.notificationsAppearHereAsEvents', 'Notifications appear here as events happen on the platform.')
             }
           />
         ) : (
@@ -208,7 +210,7 @@ export default function SuperAdminNotificationsPage() {
                       type="button"
                       disabled={n.isRead}
                       onClick={() => handleMarkRead(n.id)}
-                      aria-label={n.isRead ? undefined : `Mark as read: ${textOr(n.title, humanizeType(n.type))}`}
+                      aria-label={n.isRead ? undefined : t('saNotifications.markReadAria', 'Mark as read: {{title}}', { title: textOr(n.title, humanizeType(n.type)) })}
                       className={cn(
                         'flex min-h-14 min-w-0 flex-1 items-start gap-3 px-3 py-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-action',
                         n.isRead ? 'cursor-default' : 'cursor-pointer',
@@ -227,7 +229,7 @@ export default function SuperAdminNotificationsPage() {
                             {textOr(n.title, humanizeType(n.type))}
                           </span>
                           {!n.isRead && <span className="h-2 w-2 shrink-0 rounded-full bg-brass" aria-hidden />}
-                          {!n.isRead && <span className="sr-only">Unread</span>}
+                          {!n.isRead && <span className="sr-only">{t('saNotifications.unread', 'Unread')}</span>}
                         </span>
                         <span className="mt-0.5 line-clamp-2 block text-[14px] leading-relaxed text-muted">{textOr(n.message)}</span>
                         <span className="mt-1 block text-[12px] text-muted">
@@ -247,7 +249,7 @@ export default function SuperAdminNotificationsPage() {
                     <button
                       type="button"
                       onClick={() => handleDelete(n.id)}
-                      aria-label={`Delete notification: ${textOr(n.title, humanizeType(n.type))}`}
+                      aria-label={t('saNotifications.deleteAria', 'Delete notification: {{title}}', { title: textOr(n.title, humanizeType(n.type)) })}
                       className="grid h-11 w-11 shrink-0 place-items-center rounded-control text-muted transition-colors hover:bg-accent-wash hover:text-alert focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
                     >
                       <TrashIcon className="h-4 w-4" aria-hidden />

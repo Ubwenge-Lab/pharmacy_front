@@ -125,6 +125,22 @@ French gender: status labels are written in the feminine because most things tha
 
 Kinyarwanda weekday and month names: some browsers have no Kinyarwanda date data and answer in English, so `src/lib/time.ts` carries its own names (Kuwa mbere ... Ku cyumweru; Mut, Gas, Wer, Mat, Gic, Kam, Nya, Kan, Nze, Ukw, Ugu, Uku). CHECK the short forms.
 
+## Admin portal terms (part 3)
+
+| Idea | English | French | Kinyarwanda | Confidence | Note |
+|---|---|---|---|---|---|
+| platform | platform | plateforme | urubuga | CHECK | `urubuga` also means "web site" |
+| organisation | organisation | organisation | umuryango | CHECK | pharmacy, hospital or branch owner |
+| application (to join) | application | demande | ubusabe | OK | |
+| approve / reject | approve / reject | approuver / refuser | emera / anga | OK | same verbs as the button table |
+| audit log | audit log | journal d'audit | ububiko bw'ibikorwa | CHECK | |
+| licence (pharmacy) | licence | licence | uruhushya | CHECK | |
+| certificate (RDB) | certificate | certificat | icyemezo | CHECK | RDB is not translated |
+| user role | role | rôle | umwanya | CHECK | also used for job titles |
+| super administrator | super administrator | super administrateur | umuyobozi mukuru | CHECK | |
+| support / customer care | support | assistance, service client | ubufasha | CHECK | |
+| refresh | refresh | actualiser | vugurura | OK | |
+
 ## How to add a string
 
 1. Add the key to `src/lib/i18n/en.ts`, `fr.ts` and `rw.ts` in the same change. Keep `{{placeholder}}` names identical in all three.

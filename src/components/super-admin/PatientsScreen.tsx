@@ -111,15 +111,15 @@ export function PatientsScreen({
   const verifiedCount = patients.filter(isVerified).length;
 
   const tabs = [
-    { id: 'ALL', label: `All (${patients.length})` },
-    { id: 'VERIFIED', label: `Verified (${verifiedCount})` },
-    { id: 'UNVERIFIED', label: `Unverified (${patients.length - verifiedCount})` },
+    { id: 'ALL', label: t('saPatientsScreen.allCount', 'All ({{count}})', { count: patients.length }) },
+    { id: 'VERIFIED', label: t('saPatientsScreen.verifiedCount', 'Verified ({{count}})', { count: verifiedCount }) },
+    { id: 'UNVERIFIED', label: t('saPatientsScreen.unverifiedCount', 'Unverified ({{count}})', { count: patients.length - verifiedCount }) },
   ];
 
   const columns: Column<Patient>[] = [
     {
       key: 'patient',
-      header: 'Patient',
+      header: t('saPatientsScreen.patient', 'Patient'),
       cell: (p) => (
         <div className="flex items-center gap-2.5">
           <span aria-hidden className="font-display grid h-8 w-8 shrink-0 place-items-center rounded-full bg-wash text-[12px] text-action">
@@ -132,11 +132,11 @@ export function PatientsScreen({
         </div>
       ),
     },
-    { key: 'phone', header: 'Phone', cell: (p) => <span className="whitespace-nowrap tabular-nums text-ink">{p.phone || '\u2014'}</span> },
-    { key: 'loc', header: 'Location', hideMdToXl: true, cell: (p) => <p className="max-w-[26ch] truncate text-muted" title={p.address}>{p.address || '\u2014'}</p> },
-    { key: 'orders', header: 'Orders', numeric: true, cell: (p) => <span className="tabular-nums text-ink">{ordersOf(p)}</span> },
-    { key: 'joined', header: 'Joined', cell: (p) => <span className="whitespace-nowrap text-[12px] tabular-nums text-muted">{p.createdAt ? new Date(p.createdAt).toLocaleDateString() : '\u2014'}</span> },
-    { key: 'status', header: 'Status', cell: (p) => <Tag tone={isVerified(p) ? 'positive' : 'neutral'}>{isVerified(p) ? 'Verified' : 'Unverified'}</Tag> },
+    { key: 'phone', header: t('saPatientsScreen.phone', 'Phone'), cell: (p) => <span className="whitespace-nowrap tabular-nums text-ink">{p.phone || '\u2014'}</span> },
+    { key: 'loc', header: t('saPatientsScreen.location', 'Location'), hideMdToXl: true, cell: (p) => <p className="max-w-[26ch] truncate text-muted" title={p.address}>{p.address || '\u2014'}</p> },
+    { key: 'orders', header: t('saPatientsScreen.orders', 'Orders'), numeric: true, cell: (p) => <span className="tabular-nums text-ink">{ordersOf(p)}</span> },
+    { key: 'joined', header: t('saPatientsScreen.joined', 'Joined'), cell: (p) => <span className="whitespace-nowrap text-[12px] tabular-nums text-muted">{p.createdAt ? new Date(p.createdAt).toLocaleDateString() : '\u2014'}</span> },
+    { key: 'status', header: t('saPatientsScreen.status', 'Status'), cell: (p) => <Tag tone={isVerified(p) ? 'positive' : 'neutral'}>{isVerified(p) ? 'Verified' : 'Unverified'}</Tag> },
   ];
 
   if (error) {
@@ -152,12 +152,12 @@ export function PatientsScreen({
   return (
     <div className="space-y-4">
       <PageHeader
-        eyebrow="Platform"
+        eyebrow={t('saPatientsScreen.platform', 'Platform')}
         title={t('superAdmin.patients', 'Patients')}
-        lede="Identity only. This role sees no clinical records."
+        lede={t('saPatientsScreen.identityOnlyThisRoleSees', 'Identity only. This role sees no clinical records.')}
         facts={[
-          { label: 'Registered', value: String(patients.length) },
-          { label: 'Verified', value: String(verifiedCount) },
+          { label: t('saPatientsScreen.registered', 'Registered'), value: String(patients.length) },
+          { label: t('saPatientsScreen.verified', 'Verified'), value: String(verifiedCount) },
         ]}
         actions={
           <>
@@ -170,13 +170,13 @@ export function PatientsScreen({
                 type="search"
                 value={query}
                 onChange={(e) => onQueryChange(e.target.value)}
-                placeholder="Name, email, phone"
-                aria-label="Search patients"
+                placeholder={t('saPatientsScreen.nameEmailPhone', 'Name, email, phone')}
+                aria-label={t('saPatientsScreen.searchPatients', 'Search patients')}
                 className="w-full pl-9 sm:w-[260px]"
               />
             </div>
             <Button variant="secondary" onClick={onRefresh}>
-              Refresh
+              {t('saPatientsScreen.refresh', 'Refresh')}
             </Button>
           </>
         }
@@ -193,13 +193,13 @@ export function PatientsScreen({
             title={t('patients.noPatientsFound', 'No patients found')}
             description={
               query
-                ? 'Nothing matches that search. Try a name, an email or a phone number.'
-                : 'No patients have registered under this filter.'
+                ? t('saPatientsScreen.nothingMatchesThatSearchTry', 'Nothing matches that search. Try a name, an email or a phone number.')
+                : t('saPatientsScreen.noPatientsHaveRegisteredUnder', 'No patients have registered under this filter.')
             }
             action={
               query ? (
                 <Button size="sm" variant="secondary" onClick={() => onQueryChange('')}>
-                  Clear search
+                  {t('saPatientsScreen.clearSearch', 'Clear search')}
                 </Button>
               ) : undefined
             }
@@ -225,8 +225,7 @@ export function PatientsScreen({
         subtitle={selected ? emailOf(selected) : undefined}
         footer={
           <p className="text-[12px] leading-relaxed text-muted">
-            Platform administration sees identity and contact details only. Clinical records stay inside the
-            organisation that holds them.
+            {t('saPatientsScreen.platformAdministrationSeesIdentityAnd', 'Platform administration sees identity and contact details only. Clinical records stay inside the organisation that holds them.')}
           </p>
         }
       >
@@ -244,25 +243,25 @@ export function PatientsScreen({
             </div>
 
             <section>
-              <h3 className="mb-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Contact</h3>
-              <Record label="Email" value={emailOf(selected)} />
-              <Record label="Phone" value={selected.phone} />
-              <Record label="Address" value={selected.address} />
+              <h3 className="mb-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('saPatientsScreen.contact', 'Contact')}</h3>
+              <Record label={t('saPatientsScreen.email', 'Email')} value={emailOf(selected)} />
+              <Record label={t('saPatientsScreen.phone', 'Phone')} value={selected.phone} />
+              <Record label={t('saPatientsScreen.address', 'Address')} value={selected.address} />
             </section>
 
             <section>
-              <h3 className="mb-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Person</h3>
-              <Record label="Date of birth" value={selected.dateOfBirth ? new Date(selected.dateOfBirth).toLocaleDateString() : undefined} />
-              <Record label="Age" value={age(selected.dateOfBirth)} />
-              <Record label="Gender" value={selected.gender} />
+              <h3 className="mb-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('saPatientsScreen.person', 'Person')}</h3>
+              <Record label={t('saPatientsScreen.dateOfBirth', 'Date of birth')} value={selected.dateOfBirth ? new Date(selected.dateOfBirth).toLocaleDateString() : undefined} />
+              <Record label={t('saPatientsScreen.age', 'Age')} value={age(selected.dateOfBirth)} />
+              <Record label={t('saPatientsScreen.gender', 'Gender')} value={selected.gender} />
             </section>
 
             <section>
-              <h3 className="mb-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Account</h3>
-              <Record label="Joined" value={selected.createdAt ? new Date(selected.createdAt).toLocaleDateString() : undefined} />
-              <Record label="Orders" value={String(ordersOf(selected))} />
-              <Record label="Status" value={isVerified(selected) ? 'Verified' : 'Unverified'} />
-              <Record label="Patient ID" value={selected.id} />
+              <h3 className="mb-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('saPatientsScreen.account', 'Account')}</h3>
+              <Record label={t('saPatientsScreen.joined', 'Joined')} value={selected.createdAt ? new Date(selected.createdAt).toLocaleDateString() : undefined} />
+              <Record label={t('saPatientsScreen.orders', 'Orders')} value={String(ordersOf(selected))} />
+              <Record label={t('saPatientsScreen.status', 'Status')} value={isVerified(selected) ? 'Verified' : 'Unverified'} />
+              <Record label={t('saPatientsScreen.patientId', 'Patient ID')} value={selected.id} />
             </section>
           </div>
         )}

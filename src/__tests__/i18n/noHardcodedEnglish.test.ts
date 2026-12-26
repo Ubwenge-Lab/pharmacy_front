@@ -8,7 +8,7 @@ import path from 'node:path';
 import ts from 'typescript';
 
 const ROOT = path.resolve(__dirname, '../..');
-const AREAS = ['app/patient', 'components/patient'];
+const AREAS = ['app/patient', 'components/patient', 'app/super-admin', 'components/super-admin', 'app/system-admin', 'components/system-admin'];
 
 const ATTR = new Set(['eyebrow', 'lede', 'confirmLabel', 'cancelLabel', 'summary', 'caption', 'emptyTitle', 'emptyMessage', 'tooltip', 'placeholder', 'title', 'aria-label', 'alt', 'label', 'description', 'helper', 'hint', 'emptyText', 'subtitle', 'heading']);
 const PROP = new Set(['label', 'title', 'description', 'text', 'message', 'subtitle', 'hint', 'placeholder', 'heading', 'cta', 'body', 'desc', 'sub', 'note', 'tag']);

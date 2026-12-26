@@ -4,7 +4,7 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 const mockPush = jest.fn();
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (_k: string, d?: any) => (typeof d === 'string' ? d : _k) }),
+  useTranslation: () => ({ t: (_k: string, d?: any, o?: any) => (typeof d === 'string' ? d.replace(/\{\{(\w+)\}\}/g, (_m: string, k: string) => String(o?.[k] ?? '')) : _k) }),
 }));
 jest.mock('@/lib/api', () => {
   const apiObj = { get: jest.fn(), put: jest.fn(), delete: jest.fn() };

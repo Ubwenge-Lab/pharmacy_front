@@ -68,6 +68,7 @@ const STATUS_TONE: Record<string, 'neutral' | 'positive' | 'alert'> = {
 };
 
 function Credentials({ pharmacy }: { pharmacy: Pharmacy }) {
+  const { t } = useTranslation();
   // Real rows often have one or two of the three numbers, or none. Printing three
   // dashes for 'we have nothing' is noise: show only what exists, and say so once
   // when there is nothing.
@@ -79,7 +80,7 @@ function Credentials({ pharmacy }: { pharmacy: Pharmacy }) {
   const rows = all.filter(([, value]) => Boolean(value && String(value).trim()));
 
   if (rows.length === 0) {
-    return <span className="text-[12px] text-muted">Not provided</span>;
+    return <span className="text-[12px] text-muted">{t('saPharmaciesScreen.notProvided', 'Not provided')}</span>;
   }
 
   return (
@@ -152,10 +153,10 @@ export function PharmaciesScreen({
   const pageRows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const tabs = [
-    { id: 'ALL', label: `All (${pharmacies.length})` },
-    { id: 'PENDING', label: `Pending${pendingCount ? ` (${pendingCount})` : ''}` },
-    { id: 'APPROVED', label: 'Approved' },
-    { id: 'REJECTED', label: 'Rejected' },
+    { id: 'ALL', label: t('saPharmaciesScreen.allCount', 'All ({{count}})', { count: pharmacies.length }) },
+    { id: 'PENDING', label: pendingCount ? t('saPharmaciesScreen.pendingCount', 'Pending ({{count}})', { count: pendingCount }) : t('saPharmaciesScreen.pendingTab', 'Pending') },
+    { id: 'APPROVED', label: t('saPharmaciesScreen.approved', 'Approved') },
+    { id: 'REJECTED', label: t('saPharmaciesScreen.rejected', 'Rejected') },
   ];
 
   const closeAll = () => {
@@ -167,7 +168,7 @@ export function PharmaciesScreen({
   const columns: Column<Pharmacy>[] = [
     {
       key: 'pharmacy',
-      header: 'Pharmacy',
+      header: t('saPharmaciesScreen.pharmacy', 'Pharmacy'),
       cell: (p) => (
         <div className="flex items-center gap-2.5">
           <span aria-hidden className="font-display grid h-8 w-8 shrink-0 place-items-center rounded-control bg-wash text-[14px] text-action">
@@ -182,7 +183,7 @@ export function PharmaciesScreen({
     },
     {
       key: 'rep',
-      header: 'Representative',
+      header: t('saPharmaciesScreen.representative', 'Representative'),
       hideMdToXl: true,
       cell: (p) => (
         <>
@@ -191,10 +192,10 @@ export function PharmaciesScreen({
         </>
       ),
     },
-    { key: 'cred', header: 'Credentials', cell: (p) => <Credentials pharmacy={p} /> },
+    { key: 'cred', header: t('saPharmaciesScreen.credentials', 'Credentials'), cell: (p) => <Credentials pharmacy={p} /> },
     {
       key: 'status',
-      header: 'Status',
+      header: t('saPharmaciesScreen.status', 'Status'),
       cell: (p) => (
         <>
           <Tag tone={STATUS_TONE[p.status] ?? 'neutral'}>{p.status}</Tag>
@@ -205,21 +206,21 @@ export function PharmaciesScreen({
         </>
       ),
     },
-    { key: 'submitted', header: 'Submitted', cell: (p) => <span className="whitespace-nowrap text-[12px] tabular-nums text-muted">{p.createdAt ? new Date(p.createdAt).toLocaleDateString() : '\u2014'}</span> },
+    { key: 'submitted', header: t('saPharmaciesScreen.submitted', 'Submitted'), cell: (p) => <span className="whitespace-nowrap text-[12px] tabular-nums text-muted">{p.createdAt ? new Date(p.createdAt).toLocaleDateString() : '\u2014'}</span> },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('saPharmaciesScreen.actions', 'Actions'),
       cell: (p) => (
         <Button
           size="sm"
           variant="secondary"
-          aria-label={`Review ${p.name || 'application'}`}
+          aria-label={t('saPharmaciesScreen.reviewAria', 'Review {{name}}', { name: p.name || t('saPharmaciesScreen.application', 'application') })}
           onClick={(e) => {
             e.stopPropagation();
             setSelected(p);
           }}
         >
-          Review
+          {t('saPharmaciesScreen.review', 'Review')}
         </Button>
       ),
     },
@@ -238,12 +239,12 @@ export function PharmaciesScreen({
   return (
     <div className="space-y-4">
       <PageHeader
-        eyebrow="Platform"
+        eyebrow={t('saPharmaciesScreen.platform', 'Platform')}
         title={t('superAdminPages.pharmacyApplications', 'Pharmacy applications')}
         lede={t('superAdminPages.reviewVerify', 'Review licences and approve access to the platform.')}
         facts={[
-          { label: 'Applications', value: String(pharmacies.length) },
-          { label: 'Awaiting review', value: String(pendingCount) },
+          { label: t('saPharmaciesScreen.applications', 'Applications'), value: String(pharmacies.length) },
+          { label: t('saPharmaciesScreen.awaitingReview', 'Awaiting review'), value: String(pendingCount) },
         ]}
         actions={
           <>
@@ -256,13 +257,13 @@ export function PharmaciesScreen({
                 type="search"
                 value={query}
                 onChange={(e) => onQueryChange(e.target.value)}
-                placeholder="Name, email, RDB, licence"
-                aria-label="Search applications"
+                placeholder={t('saPharmaciesScreen.nameEmailRdbLicence', 'Name, email, RDB, licence')}
+                aria-label={t('saPharmaciesScreen.searchApplications', 'Search applications')}
                 className="w-full pl-9 sm:w-[260px]"
               />
             </div>
             <Button variant="secondary" onClick={onRefresh}>
-              Refresh
+              {t('saPharmaciesScreen.refresh', 'Refresh')}
             </Button>
           </>
         }
@@ -279,13 +280,13 @@ export function PharmaciesScreen({
             title={t('superAdminPages.noPharmaciesFound', 'No applications found')}
             description={
               query
-                ? 'Nothing matches that search. Try a name, an email, or one of the registration numbers.'
-                : 'No applications in this category yet.'
+                ? t('saPharmaciesScreen.nothingMatchesThatSearchTry', 'Nothing matches that search. Try a name, an email, or one of the registration numbers.')
+                : t('saPharmaciesScreen.noApplicationsInThisCategory', 'No applications in this category yet.')
             }
             action={
               query ? (
                 <Button size="sm" variant="secondary" onClick={() => onQueryChange('')}>
-                  Clear search
+                  {t('saPharmaciesScreen.clearSearch', 'Clear search')}
                 </Button>
               ) : undefined
             }
@@ -319,19 +320,19 @@ export function PharmaciesScreen({
                 onClick={() => setConfirm({ kind: 'reject', pharmacy: selected })}
               >
                 <XCircleIcon className="h-4 w-4" aria-hidden />
-                Reject
+                {t('saPharmaciesScreen.reject', 'Reject')}
               </Button>
               <Button
                 className="flex-1"
                 onClick={() => setConfirm({ kind: 'approve', pharmacy: selected })}
               >
                 <CheckCircleIcon className="h-4 w-4" aria-hidden />
-                Approve
+                {t('saPharmaciesScreen.approve', 'Approve')}
               </Button>
             </div>
           ) : (
             <p className="text-[12px] text-muted">
-              This application is already {selected?.status.toLowerCase()}.
+              {t('saPharmaciesScreen.thisApplicationIsAlready', 'This application is already')} {selected?.status.toLowerCase()}.
             </p>
           )
         }
@@ -349,27 +350,27 @@ export function PharmaciesScreen({
 
             <section>
               <h3 className="mb-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
-                Representative
+                {t('saPharmaciesScreen.representative', 'Representative')}
               </h3>
-              <Record label="Name" value={selected.representativeName} />
-              <Record label="Phone" value={selected.phone} />
-              <Record label="Email" value={selected.user?.email} />
-              <Record label="Address" value={selected.address} />
+              <Record label={t('saPharmaciesScreen.name', 'Name')} value={selected.representativeName} />
+              <Record label={t('saPharmaciesScreen.phone', 'Phone')} value={selected.phone} />
+              <Record label={t('saPharmaciesScreen.email', 'Email')} value={selected.user?.email} />
+              <Record label={t('saPharmaciesScreen.address', 'Address')} value={selected.address} />
             </section>
 
             <section>
               <h3 className="mb-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
-                Registration
+                {t('saPharmaciesScreen.registration', 'Registration')}
               </h3>
-              <Record label="RDB certificate" value={selected.rdbCertificate} />
-              <Record label="Pharmacy licence" value={selected.pharmacyLicense} />
-              <Record label="Business reg." value={selected.businessRegistration} />
+              <Record label={t('saPharmaciesScreen.rdbCertificate', 'RDB certificate')} value={selected.rdbCertificate} />
+              <Record label={t('saPharmaciesScreen.pharmacyLicence', 'Pharmacy licence')} value={selected.pharmacyLicense} />
+              <Record label={t('saPharmaciesScreen.businessReg', 'Business reg.')} value={selected.businessRegistration} />
             </section>
 
             {selected.status === 'REJECTED' && selected.rejectionReason && (
               <section>
                 <h3 className="mb-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
-                  Rejection reason
+                  {t('saPharmaciesScreen.rejectionReason', 'Rejection reason')}
                 </h3>
                 <p className="rounded-control bg-accent-wash px-2.5 py-2 text-[14px] leading-relaxed text-alert">
                   {selected.rejectionReason}
@@ -381,7 +382,7 @@ export function PharmaciesScreen({
               onClick={() => onOpenRecord(selected.id)}
               className="text-[14px] font-semibold text-action underline underline-offset-2"
             >
-              Open the full record
+              {t('saPharmaciesScreen.openTheFullRecord', 'Open the full record')}
             </button>
           </div>
         )}
@@ -391,11 +392,11 @@ export function PharmaciesScreen({
         open={confirm?.kind === 'approve'}
         onClose={() => setConfirm(null)}
         title={`Approve ${confirm?.pharmacy.name || 'this pharmacy'}?`}
-        description="They get access to the platform immediately, and the decision is written to the audit log."
+        description={t('saPharmaciesScreen.theyGetAccessToThe', 'They get access to the platform immediately, and the decision is written to the audit log.')}
         footer={
           <>
             <Button variant="secondary" onClick={() => setConfirm(null)}>
-              Cancel
+              {t('saPharmaciesScreen.cancel', 'Cancel')}
             </Button>
             <Button
               loading={!!actionId}
@@ -403,7 +404,7 @@ export function PharmaciesScreen({
                 if (confirm && (await onApprove(confirm.pharmacy.id))) closeAll();
               }}
             >
-              Approve application
+              {t('saPharmaciesScreen.approveApplication', 'Approve application')}
             </Button>
           </>
         }
@@ -416,7 +417,7 @@ export function PharmaciesScreen({
           setReason('');
         }}
         title={`Reject ${confirm?.pharmacy.name || 'this application'}?`}
-        description="The reason is shown to the pharmacy owner, so write it as you would say it to them."
+        description={t('saPharmaciesScreen.theReasonIsShownTo', 'The reason is shown to the pharmacy owner, so write it as you would say it to them.')}
         footer={
           <>
             <Button
@@ -426,7 +427,7 @@ export function PharmaciesScreen({
                 setReason('');
               }}
             >
-              Cancel
+              {t('saPharmaciesScreen.cancel', 'Cancel')}
             </Button>
             <Button
               variant="danger"
@@ -436,7 +437,7 @@ export function PharmaciesScreen({
                 if (confirm && (await onReject(confirm.pharmacy.id, reason))) closeAll();
               }}
             >
-              Confirm rejection
+              {t('saPharmaciesScreen.confirmRejection', 'Confirm rejection')}
             </Button>
           </>
         }
@@ -445,14 +446,14 @@ export function PharmaciesScreen({
           htmlFor="reject-reason"
           className="block text-[12px] font-semibold uppercase tracking-[0.1em] text-muted"
         >
-          Reason
+          {t('saPharmaciesScreen.reason', 'Reason')}
         </label>
         <textarea
           id="reject-reason"
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           rows={4}
-          placeholder="e.g. The licence number does not match the RDB certificate."
+          placeholder={t('saPharmaciesScreen.eGTheLicenceNumber', 'e.g. The licence number does not match the RDB certificate.')}
           className="mt-1 w-full resize-none rounded-control border border-rule bg-canvas px-2.5 py-2 text-[14px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
         />
       </Dialog>

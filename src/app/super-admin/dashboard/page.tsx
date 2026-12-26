@@ -1,5 +1,6 @@
 'use client';
 
+import { tr } from '@/lib/tr';
 import { useCallback } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
@@ -43,7 +44,7 @@ interface Queue {
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 const toRow = (kind: SubjectType) => (r: Record<string, any>): Row => ({
   id: String(r.id),
-  name: str(r.name) || (kind === 'PHARMACY' ? 'Unnamed pharmacy' : kind === 'HOSPITAL' ? 'Unnamed hospital' : 'Unnamed branch'),
+  name: str(r.name) || (kind === 'PHARMACY' ? tr('saDashboard.unnamedPharmacy', 'Unnamed pharmacy') : kind === 'HOSPITAL' ? tr('saDashboard.unnamedHospital', 'Unnamed hospital') : tr('saDashboard.unnamedBranch', 'Unnamed branch')),
   sub: kind === 'BRANCH' ? str(r.pharmacy?.name) : str(r.address) || str(r.user?.email) || str(r.email),
   createdAt: typeof r.createdAt === 'string' ? r.createdAt : undefined,
   documentCompleteness: r.documentCompleteness,

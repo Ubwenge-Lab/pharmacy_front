@@ -8,6 +8,8 @@ import { getErrorMessage } from '@/lib/errorHandler';
 import { useFetch } from '@/hooks/useFetch';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import { CheckCircleIcon, XCircleIcon } from '@heroicons/react/24/outline';
+import PageHeader from '@/components/shell/PageHeader';
+import { EmptyState, Panel, Table, Td, Th, Tr } from '@/components/ui';
 
 interface AttendanceRecord {
   id: string;
@@ -20,139 +22,145 @@ interface AttendanceRecord {
 }
 
 const STATUS_STYLES: Record<string, string> = {
-  PENDING:     'bg-yellow-100 text-yellow-700',
-  APPROVED:    'bg-blue-100   text-blue-700',
-  CLOCKED_OUT: 'bg-orange-100 text-orange-700',
-  COMPLETED:   'bg-emerald-100 text-emerald-700',
-  REJECTED:    'bg-red-100    text-red-700',
+  PENDING: 'bg-accent-wash text-alert',
+  APPROVED: 'bg-wash  text-action',
+  CLOCKED_OUT: 'bg-accent-wash text-alert',
+  COMPLETED: 'bg-wash text-action',
+  REJECTED: 'bg-accent-wash  text-alert',
 };
 
 export default function BranchAttendancePage() {
   const { t } = useTranslation();
   const [actionId, setActionId] = useState<string | null>(null);
-  const [filter, setFilter]     = useState<string>('all');
+  const [filter, setFilter]  = useState<string>('all');
 
   const fetchAttendanceData = useCallback(async (signal: AbortSignal) => {
-    const res = await api.get('/attendance/branch', { signal });
-    return res.data;
+  const res = await api.get('/attendance/branch', { signal });
+  return res.data;
   }, []);
 
   const { data, loading, error, refetch } = useFetch<AttendanceRecord[]>(fetchAttendanceData, []);
   const records = data ?? [];
 
-  useEffect(() => { if (error) toast.error(t('errors.failedToLoadAttendance')); }, [error, t]);
+  useEffect(() => { if (error) toast.error(t('errors.failedToLoadAttendance', 'Could not load attendance.')); }, [error, t]);
 
   const handleAction = async (
-    id: string,
-    action: 'approve-clock-in' | 'reject-clock-in' | 'approve-clock-out' | 'reject-clock-out',
+  id: string,
+  action: 'approve-clock-in' | 'reject-clock-in' | 'approve-clock-out' | 'reject-clock-out',
   ) => {
-    const isReject = action.includes('reject');
-    const reason   = isReject ? prompt('Reason for rejection (optional):') ?? '' : '';
-    setActionId(id + '-' + action);
-    try {
-      await api.put(`/attendance/${id}/${action}`, isReject ? { reason } : {});
-      toast.success(isReject ? t('attendance.rejected') : t('attendance.approved'));
-      await refetch();
-    } catch (e: unknown) { toast.error(getErrorMessage(e)); }
-    finally { setActionId(null); }
+  const isReject = action.includes('reject');
+  const reason  = isReject ? prompt(t('brC.rejectReasonPrompt', 'Reason for rejection (optional):')) ?? '' : '';
+  setActionId(id + '-' + action);
+  try {
+  await api.put(`/attendance/${id}/${action}`, isReject ? { reason } : {});
+  toast.success(isReject ? t('attendance.rejected') : t('attendance.approved'));
+  await refetch();
+  } catch (e: unknown) { toast.error(getErrorMessage(e)); }
+  finally { setActionId(null); }
   };
 
   const formatTime = (d?: string) =>
-    d ? new Date(d).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—';
+  d ? new Date(d).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—';
   const formatDate = (d: string) =>
-    new Date(d).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+  new Date(d).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
 
   const filtered = filter === 'all' ? records : records.filter(r => r.status === filter);
   const statuses = ['all', 'PENDING', 'APPROVED', 'CLOCKED_OUT', 'COMPLETED', 'REJECTED'];
 
   if (loading) return <div className="flex justify-center py-20"><LoadingSpinner /></div>;
 
-  return (
-    <div className="space-y-5">
-      {/* Hero */}
-      <div className="rounded-2xl p-6 bg-[#EBF4FF]">
-        <h1 className="text-2xl font-bold text-[#1E3A5F]">{t('attendance.attendance')}</h1>
-        <p className="text-sm font-medium text-[#29ABE2] mt-1">{records.length} {t('staffMgmt.records')}</p>
-      </div>
+  const pendingCount = records.filter((r) => r.status === 'PENDING' || r.status === 'CLOCKED_OUT').length;
+  const totalHours = records.reduce((sum, r) => sum + (r.totalHours || 0), 0);
 
-      {/* Filter pills */}
-      <div className="flex flex-wrap gap-2">
-        {statuses.map(s => (
-          <button key={s} onClick={() => setFilter(s)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              filter === s ? 'text-white' : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+  return (
+    <div className="space-y-3">
+      <PageHeader
+        eyebrow={t('bPg.branchAttendance', 'Branch - attendance')}
+        title={t('attendance.attendance', 'Attendance')}
+        lede={t('bPg.approveClockInsAndClock', 'Approve clock-ins and clock-outs for your branch team.')}
+        facts={[
+          { label: t('staffMgmt.totalRecords', 'Records'), value: String(records.length) },
+          { label: t('bPg.awaitingReview', 'Awaiting review'), value: String(pendingCount) },
+          { label: t('staffMgmt.totalHours', 'Total hours'), value: `${totalHours.toFixed(1)}h` },
+        ]}
+      />
+
+      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={t('bPg.filterByStatus', 'Filter by status')}>
+        {statuses.map((s) => (
+          <button
+            key={s}
+            role="tab"
+            aria-selected={filter === s}
+            onClick={() => setFilter(s)}
+            className={`min-h-8 rounded-full px-3 text-[12px] font-semibold transition-colors ${
+              filter === s ? 'bg-wash text-action' : 'border border-rule bg-tile text-muted hover:text-ink'
             }`}
-            style={filter === s ? { backgroundColor: '#29ABE2' } : {}}>
-            {s === 'all' ? t('attendance.all') : s.replace(/_/g, ' ')}
+          >
+            {s === 'all' ? t('attendance.all', 'All') : s.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase())}
           </button>
         ))}
       </div>
 
-      {/* Table */}
       {filtered.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-gray-100 py-16 text-center text-gray-400 text-sm">
-          {t('attendance.noRecordsFound')}
-        </div>
+        <Panel>
+          <EmptyState title={t('attendance.noRecordsFound', 'No attendance records found')} description={t('bPg.recordsAppearWhenYourTeam', 'Records appear when your team clocks in.')} />
+        </Panel>
       ) : (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-gray-50/60 border-b border-gray-100">
-                <tr>
-                  {['Staff', 'Date', 'Clock In', 'Clock Out', 'Hours', 'Status', 'Actions'].map(h => (
-                    <th key={h} className="text-left px-5 py-3.5 text-xs font-bold text-gray-400 uppercase tracking-wider">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50">
-                {filtered.map(r => (
-                  <tr key={r.id} className="hover:bg-gray-50/60 transition-colors">
-                    <td className="px-5 py-3.5">
-                      <p className="font-semibold text-gray-900">{r.staff.firstName} {r.staff.lastName}</p>
-                      <p className="text-xs text-gray-400">{r.staff.user.role}</p>
-                    </td>
-                    <td className="px-5 py-3.5 text-gray-500 text-xs">{formatDate(r.clockInTime)}</td>
-                    <td className="px-5 py-3.5 text-gray-600">{formatTime(r.clockInTime)}</td>
-                    <td className="px-5 py-3.5 text-gray-600">{formatTime(r.clockOutTime)}</td>
-                    <td className="px-5 py-3.5 text-gray-600">{r.totalHours ? `${r.totalHours.toFixed(1)}h` : '—'}</td>
-                    <td className="px-5 py-3.5">
-                      <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${STATUS_STYLES[r.status]}`}>
-                        {r.status.replace(/_/g, ' ')}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <div className="flex gap-1.5">
-                        {r.status === 'PENDING' && <>
-                          <button onClick={() => handleAction(r.id, 'approve-clock-in')} disabled={!!actionId}
-                            className="p-1.5 rounded-lg border border-emerald-200 text-emerald-600 hover:bg-emerald-50 disabled:opacity-50">
-                            <CheckCircleIcon className="w-4 h-4" />
-                          </button>
-                          <button onClick={() => handleAction(r.id, 'reject-clock-in')} disabled={!!actionId}
-                            className="p-1.5 rounded-lg border border-red-200 text-red-500 hover:bg-red-50 disabled:opacity-50">
-                            <XCircleIcon className="w-4 h-4" />
-                          </button>
-                        </>}
-                        {r.status === 'CLOCKED_OUT' && <>
-                          <button onClick={() => handleAction(r.id, 'approve-clock-out')} disabled={!!actionId}
-                            className="p-1.5 rounded-lg border border-emerald-200 text-emerald-600 hover:bg-emerald-50 disabled:opacity-50">
-                            <CheckCircleIcon className="w-4 h-4" />
-                          </button>
-                          <button onClick={() => handleAction(r.id, 'reject-clock-out')} disabled={!!actionId}
-                            className="p-1.5 rounded-lg border border-red-200 text-red-500 hover:bg-red-50 disabled:opacity-50">
-                            <XCircleIcon className="w-4 h-4" />
-                          </button>
-                        </>}
-                        {['APPROVED', 'COMPLETED', 'REJECTED'].includes(r.status) && (
-                          <span className="text-xs text-gray-300">—</span>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
+        <Panel className="overflow-hidden">
+          <Table>
+            <thead>
+              <tr>
+                {[t('analytics.staff', 'Staff'), t('common.date', 'Date'), t('brC.colIn', 'In'), t('brC.colOut', 'Out'), t('attendance.hours', 'Hours'), t('common.status', 'Status'), ''].map((h, i) => (
+                  <Th key={i}>{h}</Th>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((r) => (
+                <Tr key={r.id}>
+                  <Td>
+                    <p className="text-[14px] font-semibold text-ink">{r.staff.firstName} {r.staff.lastName}</p>
+                    <p className="text-[12px] text-muted">{r.staff.user.role.replace(/_/g, ' ').toLowerCase()}</p>
+                  </Td>
+                  <Td className="text-[14px] text-muted">{formatDate(r.clockInTime)}</Td>
+                  <Td className="text-[14px] tabular-nums text-ink">{formatTime(r.clockInTime)}</Td>
+                  <Td className="text-[14px] tabular-nums text-ink">{formatTime(r.clockOutTime)}</Td>
+                  <Td className="text-[14px] tabular-nums text-ink">{r.totalHours ? `${r.totalHours.toFixed(1)}h` : '—'}</Td>
+                  <Td>
+                    <span className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${STATUS_STYLES[r.status]}`}>
+                      {r.status.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase())}
+                    </span>
+                  </Td>
+                  <Td>
+                    {(r.status === 'PENDING' || r.status === 'CLOCKED_OUT') && (
+                      <div className="flex gap-1.5">
+                        <button
+                          onClick={() => handleAction(r.id, r.status === 'PENDING' ? 'approve-clock-in' : 'approve-clock-out')}
+                          disabled={!!actionId}
+                          aria-label={t('sTpl.approveFirstnameLastname', { defaultValue: 'Approve {{firstName}} {{lastName}}', firstName: r.staff.firstName, lastName: r.staff.lastName })}
+                          title={t('bPg.approve', 'Approve')}
+                          className="grid h-8 w-8 place-items-center rounded-control border border-action/30 text-action hover:bg-wash disabled:opacity-50"
+                        >
+                          <CheckCircleIcon className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={() => handleAction(r.id, r.status === 'PENDING' ? 'reject-clock-in' : 'reject-clock-out')}
+                          disabled={!!actionId}
+                          aria-label={t('sTpl.rejectFirstnameLastname', { defaultValue: 'Reject {{firstName}} {{lastName}}', firstName: r.staff.firstName, lastName: r.staff.lastName })}
+                          title={t('bPg.reject', 'Reject')}
+                          className="grid h-8 w-8 place-items-center rounded-control border border-accent/30 text-alert hover:bg-accent-wash disabled:opacity-50"
+                        >
+                          <XCircleIcon className="h-4 w-4" />
+                        </button>
+                      </div>
+                    )}
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
+          <p className="border-t border-rule px-4 py-2 text-[12px] tabular-nums text-muted">{t('bPg.endOfRecordsLengthOf', { defaultValue: 'End of records - {{length}} of {{length2}}', length: filtered.length, length2: records.length })}</p>
+        </Panel>
       )}
     </div>
   );

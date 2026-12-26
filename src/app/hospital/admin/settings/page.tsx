@@ -1,458 +1,334 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import Image from 'next/image';
-import {
-  Settings,
-  BadgeDollarSign,
-  Megaphone,
-  Building2,
-  UserCircle2,
-  Plus,
-  ChevronRight,
-  MoreVertical,
-  Save,
-  Loader2,
-} from 'lucide-react';
-import toast from 'react-hot-toast';
-import { useTranslation } from 'react-i18next';
-import { useHospitalId } from '@/lib/hospital';
+import { useCallback, useEffect, useState } from 'react';
+import { intlLocale } from '@/lib/tr';
 import api from '@/lib/api';
-import type { HospitalSettings } from '@/types/hospital';
-import type { HospitalFee, HospitalAnnouncement, HospitalDepartment } from '@/mock/hospital/settings';
+import { useHospitalId } from '@/lib/hospital';
+import { notifyError, notifySuccess } from '@/lib/notify';
+import {
+  buildHospitalProfilePayload, validateAnnouncement, validateFee,
+} from '@/lib/hospitalPortal';
+import PageHeader from '@/components/shell/PageHeader';
+import DataTable, { type Column } from '@/components/table/DataTable';
+import { Drawer, Panel, Tabs } from '@/components/ui';
+import { Pill, btnGhost, btnPrimary, field, label, ListFooter } from '@/components/hospital/portalKit';
+import { useTranslation } from 'react-i18next';
 
-const NAVY     = '#1E3A5F';
-const GRADIENT = 'linear-gradient(90deg, #1E4D8C 0%, #2D9B8A 100%)';
+interface Fee { id: string; service: string; price: number; status: string }
+interface Announcement { id: string; title: string; type: string; message?: string; createdAt?: string; date?: string }
+interface Department { id: string; name: string; doctorCount: number; nurseCount: number; status: string; head: string | null }
 
 type Tab = 'general' | 'fees' | 'announcements' | 'departments';
+const ANNOUNCEMENT_TYPES = ['General', 'Urgent', 'Formal'];
 
-const announcementBadge: Record<string, { bg: string; color: string }> = {
-  Urgent:  { bg: '#FFF3E0', color: '#E65100' },
-  Formal:  { bg: '#E3F2FD', color: '#1565C0' },
-  General: { bg: '#F3F4F6', color: '#374151' },
-};
-
-const EMPTY_SETTINGS: HospitalSettings = { hospitalName: '', address: '', phone: '', email: '' };
-
-// ── TODO: no backend endpoint yet — see gap doc ─────────────────────────────
-// src/docs/HOSPITAL_FRONTEND_BACKEND_GAPS.md (Gap S-2)
-// No HospitalFee model/table anywhere in schema.prisma and no
-// /hospitals/:id/fees route. Proposed endpoint spec is in the gap doc. Demo
-// data only, deliberately given a distinct "DEMO_" name (not the old
-// mock-file export name) so it's obvious at a glance this is a local
-// placeholder, not a wired integration.
-const DEMO_FEES: HospitalFee[] = [
-  { id: 'fee-001', service: 'Consultation', price: 10000, status: 'Active' },
-  { id: 'fee-002', service: 'X-RAY',        price: 70000, status: 'Active' },
-  { id: 'fee-003', service: 'Emergency',    price: 5000,  status: 'Active' },
-];
-
-// ── TODO: no backend endpoint yet — see gap doc ─────────────────────────────
-// src/docs/HOSPITAL_FRONTEND_BACKEND_GAPS.md (Gap S-3)
-// No HospitalAnnouncement model/table anywhere in schema.prisma. Proposed
-// endpoint spec is in the gap doc. Demo data only.
-const DEMO_ANNOUNCEMENTS: HospitalAnnouncement[] = [
-  { id: 'ann-001', title: 'Staff Meeting',      date: 'May 3, 2025',  time: '10 am', type: 'Urgent'  },
-  { id: 'ann-002', title: 'New Policy Update',  date: 'May 1, 2025',  time: '12 pm', type: 'Formal'  },
-];
+const formatDate = (a: Announcement) =>
+  a.date ?? (a.createdAt ? new Date(a.createdAt).toLocaleDateString(intlLocale(), { day: '2-digit', month: 'short', year: 'numeric' }) : '');
 
 export default function HospitalAdminSettingsPage() {
   const { t } = useTranslation();
   const hospitalId = useHospitalId();
+  const [tab, setTab] = useState<Tab>('general');
 
-  const TABS: { key: Tab; label: string; icon: React.ElementType }[] = [
-    { key: 'general',       label: t('hospital.general'),       icon: UserCircle2     },
-    { key: 'fees',          label: t('hospital.fees'),          icon: BadgeDollarSign },
-    { key: 'announcements', label: t('hospital.announcements'), icon: Megaphone       },
-    { key: 'departments',   label: t('hospital.departments'),   icon: Building2       },
-  ];
-
-  const [activeTab, setActiveTab] = useState<Tab>('general');
-
-  // ?? General / Hospital profile ?????????????????????????????????????????????????
-  // Read: GET /hospitals/:id (real, confirmed working).
-  // Write: PATCH /hospitals/:id ? see gap doc Gap S-1. This route does not
-  // exist on the backend as of this snapshot; a proposed spec (payload shape,
-  // ownership check to reuse) is in the gap doc. Save is wired to call it so
-  // no further frontend change is needed once the route ships ? until then it
-  // will surface a 404 as an error toast rather than pretending to persist.
-  const [settings, setSettings]   = useState<HospitalSettings>(EMPTY_SETTINGS);
+  const [profile, setProfile] = useState({ hospitalName: '', address: '', phone: '' });
+  const [loadedProfile, setLoadedProfile] = useState('');
   const [profileLoading, setProfileLoading] = useState(true);
-  const [profileError, setProfileError]     = useState(false);
+  const [profileError, setProfileError] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  // ── Departments ────────────────────────────────────────────────────────────
-  // No HospitalDepartment model/table exists (Gap S-4). Derived read-only from
-  // GET /hospitals/:id/doctors, grouped by specialization, same approach as
-  // admin/departments. "Head" has no backend source (no isDepartmentHead field
-  // exists on Doctor), so it's shown as "—" rather than invented.
-  const [departments, setDepartments] = useState<HospitalDepartment[]>([]);
-  const [deptLoading, setDeptLoading] = useState(true);
-  const [deptError, setDeptError]     = useState(false);
+  const [fees, setFees] = useState<Fee[]>([]);
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [listsLoading, setListsLoading] = useState(true);
+
+  const [feeOpen, setFeeOpen] = useState(false);
+  const [feeForm, setFeeForm] = useState({ service: '', price: '' });
+  const [annOpen, setAnnOpen] = useState(false);
+  const [annForm, setAnnForm] = useState({ title: '', type: 'General', message: '' });
+  const [busy, setBusy] = useState(false);
+
+  const loadLists = useCallback(() => {
+    if (!hospitalId) return;
+    Promise.allSettled([
+      api.get(`/hospitals/${hospitalId}/fees`),
+      api.get(`/hospitals/${hospitalId}/announcements`),
+      api.get(`/hospitals/${hospitalId}/departments`),
+    ]).then(([f, a, d]) => {
+      setFees(f.status === 'fulfilled' && Array.isArray(f.value.data) ? f.value.data : []);
+      setAnnouncements(a.status === 'fulfilled' && Array.isArray(a.value.data) ? a.value.data : []);
+      setDepartments(d.status === 'fulfilled' && Array.isArray(d.value.data) ? d.value.data : []);
+      setListsLoading(false);
+    });
+  }, [hospitalId]);
 
   useEffect(() => {
-    if (!hospitalId) { setProfileLoading(false); setDeptLoading(false); return; }
-
+    if (!hospitalId) { setProfileLoading(false); setListsLoading(false); return; }
     api.get(`/hospitals/${hospitalId}`)
-      .then(res => {
+      .then((res) => {
         const h = res.data ?? {};
-        setSettings({
-          hospitalName: h.name ?? '',
-          address: h.address ?? '',
-          phone: h.phone ?? '',
-          email: h.email ?? '',
-        });
+        const next = { hospitalName: h.name ?? '', address: h.address ?? '', phone: h.phone ?? '' };
+        setProfile(next);
+        setLoadedProfile(JSON.stringify(next));
       })
       .catch(() => setProfileError(true))
       .finally(() => setProfileLoading(false));
+    loadLists();
+  }, [hospitalId, loadLists]);
 
-    api.get(`/hospitals/${hospitalId}/doctors`)
-      .then(res => {
-        const doctors: any[] = Array.isArray(res.data) ? res.data : [];
-        const bySpec = doctors.reduce((acc: Record<string, number>, doc) => {
-          const key = doc.specialization ?? 'General';
-          acc[key] = (acc[key] ?? 0) + 1;
-          return acc;
-        }, {});
-        setDepartments(Object.entries(bySpec).map(([name, staffCount], i) => ({
-          id: `dept-${i}`,
-          name,
-          head: '—',
-          staffCount,
-        })));
-      })
-      .catch(() => setDeptError(true))
-      .finally(() => setDeptLoading(false));
-  }, [hospitalId]);
+  const dirty = JSON.stringify(profile) !== loadedProfile;
 
-  async function handleSave() {
+  async function saveProfile() {
     if (!hospitalId) return;
+    if (!profile.hospitalName.trim()) { notifyError(new Error('name'), t('hosC.nameRequired', 'The hospital needs a name.')); return; }
     setSaving(true);
     try {
-      await api.patch(`/hospitals/${hospitalId}`, {
-        name: settings.hospitalName,
-        address: settings.address,
-        phone: settings.phone,
-        email: settings.email,
-      });
-      toast.success(t('hospital.saveChanges'));
-    } catch (err: any) {
-      if (err?.response?.status === 404) {
-        toast.error('Save is not available yet ? the backend has no hospital-profile update endpoint (see gap doc).');
-      } else {
-        toast.error('Failed to save settings ? please try again.');
-      }
+      await api.patch(`/hospitals/${hospitalId}`, buildHospitalProfilePayload(profile));
+      setLoadedProfile(JSON.stringify(profile));
+      notifySuccess(t('hosC.detailsSaved', 'Hospital details saved'));
+    } catch (err) {
+      notifyError(err, t('hosC.detailsNotSaved', 'Hospital details could not be saved'));
     } finally {
       setSaving(false);
     }
   }
 
-  return (
-    <div className="space-y-6 w-full max-w-full overflow-x-hidden">
+  async function addFee() {
+    const problem = validateFee(feeForm.service, feeForm.price);
+    if (problem) { notifyError(new Error(problem), problem); return; }
+    setBusy(true);
+    try {
+      await api.post(`/hospitals/${hospitalId}/fees`, { service: feeForm.service.trim(), price: Number(feeForm.price), status: 'Active' });
+      notifySuccess(t('hosC.serviceAdded', { defaultValue: '{{name}} added to the fee list', name: feeForm.service.trim() }));
+      setFeeForm({ service: '', price: '' });
+      setFeeOpen(false);
+      loadLists();
+    } catch (err) {
+      notifyError(err, t('hosC.serviceNotAdded', 'The service could not be added'));
+    } finally {
+      setBusy(false);
+    }
+  }
 
-      {/* ── Hero ── */}
-      <div
-        className="rounded-2xl px-6 py-7 flex items-center justify-between"
-        style={{ background: '#EBF5FF' }}
-      >
-        <div className="min-w-0">
-          <h1 className="text-2xl sm:text-3xl font-semibold truncate" style={{ color: NAVY }}>
-            {t('hospital.settings')}
-          </h1>
-          <p className="mt-1 text-sm font-medium" style={{ color: '#0284C7' }}>
-            {t('hospital.settingsSubtitle')}
-          </p>
-        </div>
-        <div className="relative opacity-20 shrink-0 ml-4" style={{ color: NAVY }}>
-          <Settings size={56} />
-        </div>
-      </div>
+  async function addAnnouncement() {
+    const problem = validateAnnouncement(annForm.title, annForm.message);
+    if (problem) { notifyError(new Error(problem), problem); return; }
+    setBusy(true);
+    try {
+      await api.post(`/hospitals/${hospitalId}/announcements`, {
+        title: annForm.title.trim(),
+        type: annForm.type,
+        message: annForm.message.trim() || undefined,
+      });
+      notifySuccess(t('hosC.announcementPublished', 'Announcement published'));
+      setAnnForm({ title: '', type: 'General', message: '' });
+      setAnnOpen(false);
+      loadLists();
+    } catch (err) {
+      notifyError(err, t('hosC.announcementNotPublished', 'The announcement could not be published'));
+    } finally {
+      setBusy(false);
+    }
+  }
 
-      {profileError && (
-        <div className="rounded-xl bg-red-50 border border-red-200 px-5 py-3 text-sm text-red-700">
-          Could not load hospital profile — check your connection and refresh.
-        </div>
-      )}
-
-      {/* ── Tabs + Save Changes ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-        <div
-          className="flex items-center gap-2 min-w-0 flex-1"
-          style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}
-        >
-          {TABS.map(({ key, label, icon: Icon }) => (
-            <button
-              key={key}
-              onClick={() => setActiveTab(key)}
-              className="flex items-center gap-1.5 shrink-0 px-4 py-2 rounded-full text-sm font-semibold transition-all"
-              style={{
-                whiteSpace: 'nowrap',
-                ...(activeTab === key
-                  ? { background: '#EFF6FF', color: '#2563EB', border: '1px solid #BFDBFE' }
-                  : { background: '#fff', color: '#6b7280', border: '1px solid #d1d5db' }),
-              }}
-            >
-              <Icon size={14} />
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <button
-          onClick={handleSave}
-          disabled={saving || profileLoading}
-          className="flex items-center justify-center gap-2 w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-semibold text-white hover:opacity-90 transition-all min-h-11 shrink-0 disabled:opacity-60"
-          style={{ background: 'linear-gradient(to right, #0284C7, #38BDF8)' }}
-        >
-          {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-          {saving ? t('common.saving') : t('hospital.saveChanges')}
-        </button>
-      </div>
-
-      {/* ── Content ── */}
-      {activeTab === 'general' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <HospitalPageCard settings={settings} setSettings={setSettings} loading={profileLoading} />
-          <FeeStructureCard />
-          <AnnouncementsCard />
-          <DepartmentsCard departments={departments} loading={deptLoading} error={deptError} />
-        </div>
-      )}
-      {activeTab === 'fees'          && <FeeStructureCard full />}
-      {activeTab === 'announcements' && <AnnouncementsCard full />}
-      {activeTab === 'departments'   && <DepartmentsCard departments={departments} loading={deptLoading} error={deptError} full />}
-    </div>
-  );
-}
-
-/* ── Shared shell ── */
-function CardShell({
-  title, subtitle, action, children,
-}: {
-  title: string; subtitle?: string; action?: React.ReactNode; children: React.ReactNode;
-}) {
-  return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 w-full min-w-0">
-      <div className="flex items-start justify-between mb-4 gap-2">
-        <div className="min-w-0">
-          <h3 className="font-semibold text-sm truncate" style={{ color: NAVY }}>{title}</h3>
-          {subtitle && <p className="text-xs text-gray-400 mt-0.5">{subtitle}</p>}
-        </div>
-        {action && <div className="shrink-0">{action}</div>}
-      </div>
-      {children}
-    </div>
-  );
-}
-
-function ActionBtn({ label, onClick, disabled }: { label: string; onClick?: () => void; disabled?: boolean }) {
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      title={disabled ? 'Not available yet — see gap doc' : undefined}
-      className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg hover:opacity-90 transition-all whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
-      style={{ background: '#EFF6FF', color: '#2563EB' }}
-    >
-      <Plus size={12} />
-      {label}
-    </button>
-  );
-}
-
-/* ── Hospital Page ── */
-function HospitalPageCard({
-  settings, setSettings, loading,
-}: {
-  settings: HospitalSettings;
-  setSettings: React.Dispatch<React.SetStateAction<HospitalSettings>>;
-  loading: boolean;
-}) {
-  const { t } = useTranslation();
-
-  const fields: { key: keyof HospitalSettings; label: string }[] = [
-    { key: 'hospitalName', label: t('hospital.hospitalName') },
-    { key: 'phone',        label: t('hospital.phoneNumber')  },
-    { key: 'address',      label: t('hospital.address')      },
+  const feeColumns: Column<Fee>[] = [
+    { key: 'service', header: t('hosA.service', 'Service'), sortValue: (f) => f.service, cell: (f) => <span className="font-semibold text-ink">{f.service}</span> },
+    { key: 'price', header: t('hosA.priceRwf', 'Price (RWF)'), width: '120px', numeric: true, sortValue: (f) => Number(f.price), cell: (f) => <span className="tabular-nums text-ink">{Number(f.price).toLocaleString()}</span> },
+    { key: 'status', header: t('hosA.status', 'Status'), width: '90px', cell: (f) => <Pill tone={f.status === 'Active' ? 'action' : 'muted'}>{f.status}</Pill> },
+  ];
+  const deptColumns: Column<Department>[] = [
+    { key: 'name', header: t('hosA.department', 'Department'), cell: (d) => <span className="font-semibold text-ink">{d.name}</span> },
+    { key: 'head', header: t('hosA.head', 'Head'), cell: (d) => <span className="text-muted">{d.head ?? t('hosA.notAssigned', 'Not assigned')}</span> },
+    { key: 'doctors', header: t('hosA.doctors', 'Doctors'), width: '80px', numeric: true, cell: (d) => d.doctorCount },
+    { key: 'nurses', header: t('hosA.nurses', 'Nurses'), width: '80px', numeric: true, cell: (d) => d.nurseCount },
+    { key: 'status', header: t('hosA.status', 'Status'), width: '90px', cell: (d) => <Pill tone={d.status === 'ACTIVE' ? 'action' : 'muted'}>{d.status === 'ACTIVE' ? t('hosA.active', 'Active') : t('hosA.noDoctors', 'No doctors')}</Pill> },
   ];
 
-  return (
-    <CardShell title={t('hospital.hospitalPage')} subtitle={t('hospital.updateHospitalInfo')}>
-      <div className="flex flex-col sm:flex-row gap-5 items-start">
-        <div className="relative shrink-0 w-full sm:w-auto" style={{ height: 177 }}>
-          <div className="relative w-full sm:w-[177px] h-[177px]">
-            <Image
-              src="/hospital-logo.jpg"
-              alt="Hospital logo"
-              fill
-              className="object-cover rounded-lg"
-            />
-            <div
-              className="absolute -bottom-2 -right-2 w-7 h-7 rounded-full flex items-center justify-center shadow"
-              style={{ background: GRADIENT }}
-            >
-              <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="white">
-                <path d="M11.5 2.5a1.5 1.5 0 0 1 2.12 2.12L5 13.24l-3 .76.76-3L11.5 2.5z"/>
-              </svg>
-            </div>
-          </div>
-        </div>
-
-        <div className="space-y-2.5 flex-1 min-w-0 text-sm">
-          {loading ? (
-            [0, 1, 2].map(i => <div key={i} className="h-9 rounded-lg bg-gray-100 animate-pulse" />)
-          ) : (
-            fields.map(({ key, label }) => (
-              <div key={key}>
-                <label className="text-xs text-gray-400 font-medium block mb-0.5">{label}</label>
-                <input
-                  value={settings[key]}
-                  onChange={(e) => setSettings(prev => ({ ...prev, [key]: e.target.value }))}
-                  className="w-full text-gray-700 font-medium border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200"
-                />
-              </div>
-            ))
-          )}
-        </div>
-      </div>
-    </CardShell>
+  const tableShell = (children: React.ReactNode) => (
+    <div className="overflow-hidden rounded-tile border border-rule bg-tile"><div className="overflow-x-auto">{children}</div></div>
   );
-}
 
-/* ── Fee Structure ── */
-function FeeStructureCard({ full }: { full?: boolean }) {
-  const { t } = useTranslation();
   return (
-    <CardShell
-      title={t('hospital.feeStructure')}
-      subtitle={t('hospital.manageServiceFees')}
-      action={<ActionBtn label={t('hospital.addService')} disabled />}
-    >
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm min-w-[260px]">
-          <thead>
-            <tr className="text-xs text-gray-400 uppercase tracking-wide border-b border-gray-100">
-              <th className="text-left py-2 font-medium">{t('hospital.service')}</th>
-              <th className="text-left py-2 font-medium">{t('hospital.price')}</th>
-              <th className="text-left py-2 font-medium">{t('hospital.status')}</th>
-              <th className="py-2" />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-50">
-            {DEMO_FEES.map((fee) => (
-              <tr key={fee.id}>
-                <td className="py-2.5 font-medium text-gray-700">{fee.service}</td>
-                <td className="py-2.5 text-gray-600">{fee.price.toLocaleString()}</td>
-                <td className="py-2.5">
-                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">
-                    {fee.status === 'Active' ? t('hospital.feeStatusActive') : fee.status}
-                  </span>
-                </td>
-                <td className="py-2.5 text-right">
-                  <button className="text-gray-400 hover:text-gray-600">
-                    <MoreVertical size={14} />
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <button disabled className="mt-3 w-full text-xs font-semibold py-2 rounded-lg border border-dashed border-gray-200 text-gray-400 flex items-center justify-center gap-1 cursor-not-allowed">
-        <Plus size={12} /> {t('hospital.addService')}
-      </button>
-    </CardShell>
-  );
-}
+    <div className="mx-auto max-w-4xl space-y-3">
+      <PageHeader
+        eyebrow={t('hosA.hospitalAdminSettings', 'Hospital admin - settings')}
+        title={t('hosA.settings', 'Settings')}
+        lede={t('hosA.yourPublicDetailsWhatYou', 'Your public details, what you charge, what staff are told, and how departments are made up.')}
+        facts={[
+          { label: t('hosA.hospital', 'Hospital'), value: profile.hospitalName || t('hosA.notRecorded', 'Not recorded') },
+          { label: t('hosA.servicesPriced', 'Services priced'), value: listsLoading ? '-' : String(fees.length) },
+          { label: t('hosA.announcements', 'Announcements'), value: listsLoading ? '-' : String(announcements.length) },
+          { label: t('hosA.departments', 'Departments'), value: listsLoading ? '-' : String(departments.length) },
+        ]}
+      />
 
-/* ── Announcements ── */
-function AnnouncementsCard({ full }: { full?: boolean }) {
-  const { t } = useTranslation();
-  return (
-    <CardShell
-      title={t('hospital.announcements')}
-      subtitle={t('hospital.manageAnnouncements')}
-      action={<ActionBtn label={t('hospital.addAnnouncement')} disabled />}
-    >
-      <div className="space-y-3">
-        {DEMO_ANNOUNCEMENTS.map((ann) => {
-          const badge = announcementBadge[ann.type] ?? announcementBadge.General;
-          return (
-            <div
-              key={ann.id}
-              className="flex items-center justify-between p-3 rounded-xl border border-gray-100 hover:bg-gray-50 transition-all cursor-pointer gap-2"
-            >
-              <div className="flex flex-col gap-1 min-w-0">
-                <span
-                  className="text-xs font-bold px-2 py-0.5 rounded-full w-fit"
-                  style={{ background: badge.bg, color: badge.color }}
-                >
-                  {ann.type === 'Urgent' ? t('hospital.urgentType') : ann.type === 'Formal' ? t('hospital.formalType') : ann.type === 'General' ? t('hospital.generalType') : ann.type}
-                </span>
-                <p className="text-sm font-semibold text-gray-700 truncate">{ann.title}</p>
-                <p className="text-xs text-gray-400">{ann.date} · {ann.time}</p>
-              </div>
-              <ChevronRight size={16} className="text-gray-300 shrink-0" />
-            </div>
-          );
-        })}
-      </div>
-    </CardShell>
-  );
-}
-
-/* ── Departments ── */
-function DepartmentsCard({
-  departments, loading, error, full,
-}: {
-  departments: HospitalDepartment[];
-  loading: boolean;
-  error: boolean;
-  full?: boolean;
-}) {
-  const { t } = useTranslation();
-  return (
-    <CardShell
-      title={t('hospital.departments')}
-      subtitle={t('hospital.manageDepartments')}
-      action={<ActionBtn label={t('hospital.addDepartment')} disabled />}
-    >
-      {loading ? (
-        <div className="space-y-2">
-          {[0, 1, 2].map(i => <div key={i} className="h-8 rounded-lg bg-gray-100 animate-pulse" />)}
-        </div>
-      ) : error ? (
-        <div className="text-sm text-red-500 py-4 text-center">{t('hospital.couldNotLoadDepartments')}</div>
-      ) : departments.length === 0 ? (
-        <div className="text-sm text-gray-400 py-4 text-center">{t('hospital.noDepartmentsFound')}</div>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm min-w-[260px]">
-            <thead>
-              <tr className="text-xs text-gray-400 uppercase tracking-wide border-b border-gray-100">
-                <th className="text-left py-2 font-medium">{t('hospital.department')}</th>
-                <th className="text-left py-2 font-medium">{t('hospital.head')}</th>
-                <th className="text-left py-2 font-medium">{t('hospital.staffCount')}</th>
-                <th className="py-2" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50">
-              {departments.map((dept) => (
-                <tr key={dept.id}>
-                  <td className="py-2.5 font-medium text-gray-700">{dept.name}</td>
-                  <td className="py-2.5 text-gray-600">{dept.head}</td>
-                  <td className="py-2.5 text-gray-600">{dept.staffCount}</td>
-                  <td className="py-2.5 text-right">
-                    <button className="text-gray-400 hover:text-gray-600">
-                      <MoreVertical size={14} />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {profileError && (
+        <div role="alert" className="rounded-tile border border-rule bg-tile px-4 py-3 text-[14px] text-alert">
+          {t('hosA.theHospitalProfileDidNot', 'The hospital profile did not load. Check your connection and refresh.')}
         </div>
       )}
-    </CardShell>
+
+      <Tabs
+        items={[
+          { id: 'general', label: t('hosA.general', 'General') },
+          { id: 'fees', label: t('hosA.fees', 'Fees') },
+          { id: 'announcements', label: t('hosA.announcements', 'Announcements') },
+          { id: 'departments', label: t('hosA.departments', 'Departments') },
+        ]}
+        value={tab}
+        onChange={(id) => setTab(id as Tab)}
+      />
+
+      {tab === 'general' && (
+        <Panel className="p-4">
+          {profileLoading ? (
+            <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-9 animate-pulse rounded-control bg-canvas" />)}</div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label htmlFor="hs-name" className={label}>{t('hosA.hospitalName', 'Hospital name')}</label>
+                <input id="hs-name" value={profile.hospitalName} onChange={(e) => setProfile({ ...profile, hospitalName: e.target.value })} className={field} />
+              </div>
+              <div>
+                <label htmlFor="hs-phone" className={label}>{t('hosA.phoneNumber', 'Phone number')}</label>
+                <input id="hs-phone" value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} className={field} />
+              </div>
+              <div>
+                <label htmlFor="hs-addr" className={label}>{t('hosA.address', 'Address')}</label>
+                <input id="hs-addr" value={profile.address} onChange={(e) => setProfile({ ...profile, address: e.target.value })} className={field} />
+              </div>
+            </div>
+          )}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-3">
+            <p className="text-[12px] text-muted">{t('hosA.theSignInEmailBelongs', 'The sign-in email belongs to your account and is changed from your profile, not here.')}</p>
+            <button onClick={saveProfile} disabled={saving || profileLoading || !dirty} className={btnPrimary}>
+              {saving ? t('hosA.saving', 'Saving...') : t('hosA.saveChanges', 'Save changes')}
+            </button>
+          </div>
+        </Panel>
+      )}
+
+      {tab === 'fees' && (
+        <>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[12px] text-muted">{t('hosA.whatTheHospitalChargesFor', 'What the hospital charges for each service.')}</p>
+            <button onClick={() => setFeeOpen(true)} className={btnPrimary}>{t('hosA.addService', '+ Add service')}</button>
+          </div>
+          {tableShell(
+            <DataTable
+              columns={feeColumns}
+              rows={fees}
+              rowKey={(f) => f.id}
+              loading={listsLoading}
+              emptyTitle={t('hosA.noFeesConfiguredYet', 'No fees configured yet.')}
+              emptyBody={t('hosA.addTheFirstServiceAnd', 'Add the first service and its price.')}
+              footer={<ListFooter noun="services" shown={fees.length} total={fees.length} />}
+            />,
+          )}
+        </>
+      )}
+
+      {tab === 'announcements' && (
+        <>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[12px] text-muted">{t('hosA.noticesEveryStaffMemberSees', 'Notices every staff member sees.')}</p>
+            <button onClick={() => setAnnOpen(true)} className={btnPrimary}>{t('hosA.newAnnouncement', '+ New announcement')}</button>
+          </div>
+          <Panel className="overflow-hidden p-0">
+            {listsLoading ? (
+              <div className="p-4"><div className="h-9 animate-pulse rounded-control bg-canvas" /></div>
+            ) : announcements.length === 0 ? (
+              <div className="p-8 text-center">
+                <p className="text-[14px] font-semibold text-ink">{t('hosA.noAnnouncementsYet', 'No announcements yet.')}</p>
+                <p className="mt-1 text-[12px] text-muted">{t('hosA.publishOneAndStaffWill', 'Publish one and staff will see it on their dashboards.')}</p>
+              </div>
+            ) : (
+              <ul className="divide-y divide-rule">
+                {announcements.map((a) => (
+                  <li key={a.id} className="px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Pill tone={a.type === 'Urgent' ? 'accent' : a.type === 'Formal' ? 'amber' : 'muted'}>{a.type}</Pill>
+                      <p className="text-[14px] font-semibold text-ink">{a.title}</p>
+                      <span className="ml-auto text-[12px] text-muted">{formatDate(a)}</span>
+                    </div>
+                    {a.message && <p className="mt-1 text-[12px] leading-relaxed text-muted">{a.message}</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="border-t border-rule px-4 py-2"><ListFooter noun="announcements" shown={announcements.length} total={announcements.length} /></div>
+          </Panel>
+        </>
+      )}
+
+      {tab === 'departments' && (
+        <>
+          <p className="text-[12px] text-muted">{t('hosA.departmentsFollowYourDoctorsSpecialties', 'Departments follow your doctors\' specialties. There is no separate department record to add; register a doctor with a specialty and the department appears.')}</p>
+          {tableShell(
+            <DataTable
+              columns={deptColumns}
+              rows={departments}
+              rowKey={(d) => d.id}
+              loading={listsLoading}
+              emptyTitle={t('hosA.noDepartmentsYet', 'No departments yet.')}
+              emptyBody={t('hosA.theyAppearOnceDoctorsAre', 'They appear once doctors are registered.')}
+              footer={<ListFooter noun="departments" shown={departments.length} total={departments.length} />}
+            />,
+          )}
+        </>
+      )}
+
+      <Drawer
+        open={feeOpen}
+        onClose={() => setFeeOpen(false)}
+        title={t('hosA.addAService', 'Add a service')}
+        subtitle={t('hosA.itIsPricedInRwf', 'It is priced in RWF and appears on invoices.')}
+        footer={
+          <div className="flex gap-2">
+            <button onClick={() => setFeeOpen(false)} className={`${btnGhost} flex-1`}>{t('hosA.cancel', 'Cancel')}</button>
+            <button onClick={addFee} disabled={busy} className={`${btnPrimary} flex-1`}>{busy ? t('hosA.adding', 'Adding...') : t('hosA.addService2', 'Add service')}</button>
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-3">
+          <div>
+            <label htmlFor="fee-service" className={label}>{t('hosA.service', 'Service')}</label>
+            <input id="fee-service" maxLength={200} value={feeForm.service} onChange={(e) => setFeeForm({ ...feeForm, service: e.target.value })} placeholder={t('hosA.eGGeneralConsultation', 'e.g. General consultation')} className={field} />
+          </div>
+          <div>
+            <label htmlFor="fee-price" className={label}>{t('hosA.priceRwf', 'Price (RWF)')}</label>
+            <input id="fee-price" inputMode="decimal" value={feeForm.price} onChange={(e) => setFeeForm({ ...feeForm, price: e.target.value.replace(/[^0-9.]/g, '') })} placeholder="5000" className={field} />
+          </div>
+        </div>
+      </Drawer>
+
+      <Drawer
+        open={annOpen}
+        onClose={() => setAnnOpen(false)}
+        title={t('hosA.newAnnouncement2', 'New announcement')}
+        subtitle={t('hosA.visibleToDoctorsNursesAnd', 'Visible to doctors, nurses and reception.')}
+        footer={
+          <div className="flex gap-2">
+            <button onClick={() => setAnnOpen(false)} className={`${btnGhost} flex-1`}>{t('hosA.cancel', 'Cancel')}</button>
+            <button onClick={addAnnouncement} disabled={busy} className={`${btnPrimary} flex-1`}>{busy ? t('hosA.publishing', 'Publishing...') : t('hosA.publish', 'Publish')}</button>
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-3">
+          <div>
+            <label htmlFor="ann-title" className={label}>{t('hosA.title', 'Title')}</label>
+            <input id="ann-title" maxLength={200} value={annForm.title} onChange={(e) => setAnnForm({ ...annForm, title: e.target.value })} className={field} />
+          </div>
+          <div>
+            <label htmlFor="ann-type" className={label}>{t('hosA.type', 'Type')}</label>
+            <select id="ann-type" value={annForm.type} onChange={(e) => setAnnForm({ ...annForm, type: e.target.value })} className={field}>
+              {ANNOUNCEMENT_TYPES.map((a) => <option key={a} value={a}>{t(`hosC.annType_${a}`, a)}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="ann-msg" className={label}>{t('hosA.messageOptional', 'Message (optional)')}</label>
+            <textarea id="ann-msg" rows={4} maxLength={5000} value={annForm.message} onChange={(e) => setAnnForm({ ...annForm, message: e.target.value })} className={`${field} resize-none`} />
+          </div>
+        </div>
+      </Drawer>
+    </div>
   );
 }

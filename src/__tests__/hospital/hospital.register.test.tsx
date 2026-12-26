@@ -1,96 +1,139 @@
+/**
+ * /hospital/register used to be a standalone form that duplicated facility
+ * sign-up. It now redirects into the single flow on /signup, and the behaviour
+ * the old tests covered (fields, mismatched passwords, required documents, the
+ * POST to /auth/register/hospital) is exercised there.
+ */
 import React from 'react';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string, v?: string | Record<string, unknown>) => typeof v === 'string' ? v : key }),
-}));
-jest.mock('@/lib/api', () => ({ __esModule: true, default: { post: jest.fn() } }));
+const mockRedirect = jest.fn((url: string) => {
+  throw new Error(`NEXT_REDIRECT:${url}`);
+});
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+  redirect: (url: string) => mockRedirect(url),
 }));
-jest.mock('next/link', () => ({ __esModule: true, default: ({ children, href }: any) => <a href={href}>{children}</a> }));
+jest.mock('@/lib/api', () => ({ __esModule: true, default: { post: jest.fn() } }));
+jest.mock('next/link', () => ({ __esModule: true, default: ({ children, href, ...rest }: any) => <a href={href} {...rest}>{children}</a> }));
 jest.mock('react-hot-toast', () => {
   const fn = Object.assign(jest.fn(), { success: jest.fn(), error: jest.fn() });
   return { __esModule: true, default: fn, toast: fn };
 });
-jest.mock('@/lib/errorHandler', () => ({
-  getErrorMessage: jest.fn((e: any) => e?.message ?? 'Error'),
-}));
-jest.mock('@/components/shared/LocationPicker', () => ({
-  __esModule: true,
-  default: ({ onChange }: any) => (
-    <button type="button" data-testid="location-picker" onClick={() => onChange(1.234, 5.678)}>
-      Pick Location
-    </button>
-  ),
-}));
-jest.mock('@heroicons/react/24/outline', () => {
-  const i = () => <span />;
-  return { EnvelopeIcon: i, LockClosedIcon: i, UserIcon: i, PhoneIcon: i, BuildingOffice2Icon: i, EyeIcon: i, EyeSlashIcon: i, MapPinIcon: i, ClockIcon: i, UserGroupIcon: i, ShieldCheckIcon: i };
-});
+jest.mock('@/lib/errorHandler', () => ({ getErrorMessage: jest.fn((e: any) => e?.message ?? 'Error') }));
+jest.mock('@/components/shared/LanguageSwitcher', () => ({ __esModule: true, default: () => null }));
+jest.mock('@/lib/features', () => ({ isPatientEnabled: () => true, checkAndSetDevMode: jest.fn() }));
 
+import toast from 'react-hot-toast';
 import api from '@/lib/api';
-import HospitalRegisterPage from '@/app/hospital/register/page';
+import HospitalRegisterRedirect from '@/app/hospital/register/page';
+import SignupPage from '@/app/signup/page';
 
 const mockPost = api.post as jest.Mock;
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  window.history.pushState({}, '', '/signup');
+});
 
-describe('HospitalRegisterPage', () => {
-  test('renders without crashing', () => {
-    expect(() => render(<HospitalRegisterPage />)).not.toThrow();
+const type = (label: string | RegExp, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+function fillHospital({ withLicence = true, confirm = 'SecurePass1!' } = {}) {
+  type('Hospital name', 'Test Hospital');
+  type('Representative', 'Dr Rep');
+  type('Email', 'hospital@test.com');
+  type('Phone', '0788000000');
+  type('Address', 'KG 1 Ave');
+  type('RDB number', 'RDB-1');
+  if (withLicence) type('Hospital licence number', 'LIC-1');
+  type('Business registration number', 'BR-1');
+  type('Date incorporated', '2020-01-15');
+  type('Password', 'SecurePass1!');
+  type('Confirm password', confirm);
+}
+
+describe('/hospital/register (legacy)', () => {
+  test('redirects to the facility path on /signup', () => {
+    expect(() => HospitalRegisterRedirect()).toThrow('NEXT_REDIRECT:/signup?type=hospital');
+    expect(mockRedirect).toHaveBeenCalledWith('/signup?type=hospital');
+  });
+});
+
+describe('facility registration on /signup?type=hospital', () => {
+  beforeEach(() => window.history.pushState({}, '', '/signup?type=hospital'));
+
+  test('opens the hospital form with the expected fields and no staff roles', async () => {
+    render(<SignupPage />);
+    expect(await screen.findByLabelText('Hospital name')).toBeInTheDocument();
+    expect(screen.getByLabelText('Representative')).toBeInTheDocument();
+    expect(screen.getByLabelText('Hospital licence number')).toBeInTheDocument();
+    expect(document.querySelectorAll('input').length).toBeGreaterThan(8);
+    expect(screen.queryByText(/doctors, nurses, reception/i)).toBeNull();
   });
 
-  test('renders hospital name and representative name fields', () => {
-    render(<HospitalRegisterPage />);
-    expect(document.querySelectorAll('input').length).toBeGreaterThan(3);
+  test('shows a toast and does not post when passwords do not match', async () => {
+    render(<SignupPage />);
+    await screen.findByLabelText('Hospital name');
+    fillHospital({ confirm: 'Different1!' });
+    fireEvent.click(screen.getByRole('button', { name: 'Submit for review' }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Passwords do not match.'));
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
-  test('renders LocationPicker component', () => {
-    render(<HospitalRegisterPage />);
-    expect(screen.getByTestId('location-picker')).toBeInTheDocument();
+  test('submits without any document or reference number', async () => {
+    mockPost.mockResolvedValue({ data: { message: 'ok' } });
+    render(<SignupPage />);
+    await screen.findByLabelText('Hospital name');
+    fillHospital({ withLicence: false });
+    fireEvent.change(screen.getByLabelText('RDB number'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Business registration number'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Submit for review' }));
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+    const body = mockPost.mock.calls[0][1];
+    expect(body).not.toHaveProperty('hospitalLicense');
+    expect(body).not.toHaveProperty('rdbCertificate');
+    expect(body).not.toHaveProperty('businessRegistration');
   });
 
-  test('shows toast error when passwords do not match', async () => {
-    render(<HospitalRegisterPage />);
-    const passwordInputs = document.querySelectorAll('input[type="password"]');
-    if (passwordInputs.length >= 2) {
-      fireEvent.change(passwordInputs[0], { target: { value: 'Password1!' } });
-      fireEvent.change(passwordInputs[1], { target: { value: 'Different1!' } });
-    }
-    const submitBtn = document.querySelector('button[type="submit"]');
-    if (submitBtn) {
-      fireEvent.click(submitBtn);
-      await waitFor(() => expect(document.body).toBeTruthy());
-    }
+  test('posts to /auth/register/hospital and shows the Under review confirmation', async () => {
+    mockPost.mockResolvedValue({ data: { message: 'ok' } });
+    render(<SignupPage />);
+    await screen.findByLabelText('Hospital name');
+    fillHospital();
+    fireEvent.click(screen.getByRole('button', { name: 'Submit for review' }));
+
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+    const [url, body] = mockPost.mock.calls[0];
+    expect(url).toBe('/auth/register/hospital');
+    expect(body).toEqual(
+      expect.objectContaining({ hospitalName: 'Test Hospital', hospitalLicense: 'LIC-1', email: 'hospital@test.com' }),
+    );
+    expect(await screen.findByText('Application under review')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Enter verification code' })).toHaveAttribute(
+      'href',
+      '/verify-email?email=hospital%40test.com',
+    );
   });
 
-  test('shows toast error when location not selected', async () => {
-    render(<HospitalRegisterPage />);
-    const submitBtn = document.querySelector('button[type="submit"]');
-    if (submitBtn) {
-      fireEvent.click(submitBtn);
-      await waitFor(() => expect(document.body).toBeTruthy());
-    }
-  });
-
-  test('calls POST /auth/register/hospital after picking location and matching passwords', async () => {
-    mockPost.mockResolvedValue({ data: { message: 'Registration submitted' } });
-    render(<HospitalRegisterPage />);
-
-    fireEvent.click(screen.getByTestId('location-picker'));
-
-    const inputs = document.querySelectorAll('input');
-    inputs.forEach((input: HTMLInputElement) => {
-      if (input.type === 'password') fireEvent.change(input, { target: { value: 'SecurePass1!' } });
-      else if (input.type === 'email') fireEvent.change(input, { target: { value: 'hospital@test.com' } });
-      else if (input.type === 'text' || input.type === '') fireEvent.change(input, { target: { value: 'Test Value' } });
-    });
-
-    const submitBtn = document.querySelector('button[type="submit"]');
-    if (submitBtn) {
-      fireEvent.click(submitBtn);
-      await waitFor(() => expect(document.body).toBeTruthy());
-    }
+  test('a pharmacy owner posts to /auth/register/pharmacy', async () => {
+    window.history.pushState({}, '', '/signup?type=pharmacy');
+    mockPost.mockResolvedValue({ data: {} });
+    render(<SignupPage />);
+    await screen.findByLabelText('Pharmacy name');
+    type('Pharmacy name', 'Test Pharmacy');
+    type('Representative', 'Owner');
+    type('Email', 'p@test.com');
+    type('Phone', '0788000001');
+    type('Address', 'KG 2 Ave');
+    type('RDB number', 'RDB-2');
+    type('Pharmacy licence number', 'LIC-2');
+    type('Business registration number', 'BR-2');
+    type('Date incorporated', '2020-01-15');
+    type('Password', 'SecurePass1!');
+    type('Confirm password', 'SecurePass1!');
+    fireEvent.click(screen.getByRole('button', { name: 'Submit for review' }));
+    await waitFor(() => expect(mockPost).toHaveBeenCalledWith('/auth/register/pharmacy', expect.objectContaining({ pharmacyLicense: 'LIC-2' })));
   });
 });

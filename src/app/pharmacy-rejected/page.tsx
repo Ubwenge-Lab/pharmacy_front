@@ -1,27 +1,49 @@
-// frontend/src/app/pharmacy-rejected/page.tsx
-
+// src/app/pharmacy-rejected/page.tsx
 'use client';
 
+import { uiLang } from '@/lib/tr';
+import { formatKigaliDate } from '@/lib/time';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/context/AuthContext';
-import { useTranslation } from 'react-i18next';
-import api from '@/lib/api';
-import type { PharmacyProfile } from '@/types';
-import { getErrorMessage } from '@/lib/errorHandler';
 import toast from 'react-hot-toast';
-import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
+import api from '@/lib/api';
+import { getErrorMessage } from '@/lib/errorHandler';
+import { useAuth } from '@/context/AuthContext';
 import { SUPPORT_EMAIL } from '@/lib/constants';
+import AuthShell from '@/components/auth/AuthShell';
+import UploadDocumentsCta from '@/components/verification/UploadDocumentsCta';
+import { applicantVerificationHref } from '@/lib/applicantAccess';
+import { useTranslation } from 'react-i18next';
+
+/**
+ * Rejected application — say what happened, let them fix it, and keep the
+ * decision visible while they do.
+ *
+ * The old screen was a full-page warning with a long form underneath, which read
+ * as a dead end. This is a status card with the correction form inside it:
+ * rejected → edit → resubmit → pending.
+ */
+
+interface PharmacyProfile {
+  name?: string;
+  representativeName?: string;
+  phone?: string;
+  address?: string;
+  dateOfIncorporation?: string;
+  rdbCertificate?: string;
+  pharmacyLicense?: string;
+  rejectionReason?: string | null;
+  reviewedAt?: string | null;
+}
 
 export default function PharmacyRejectedPage() {
   const { t } = useTranslation();
   const { user, logout } = useAuth();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const [pharmacyData, setPharmacyData] = useState<PharmacyProfile | null>(null);
-  
-  // Form state
-  const [formData, setFormData] = useState({
+  const [profile, setProfile] = useState<PharmacyProfile | null>(null);
+
+  const [form, setForm] = useState({
     name: '',
     representativeName: '',
     phone: '',
@@ -31,60 +53,53 @@ export default function PharmacyRejectedPage() {
     pharmacyLicense: '',
   });
 
-  // Redirect if user is not rejected pharmacy
   useEffect(() => {
     if (!user) {
       router.push('/login');
       return;
     }
-
     if (user.role !== 'PHARMACY') {
       router.push('/dashboard');
       return;
     }
-
     if (user.pharmacyStatus === 'APPROVED') {
       router.push('/pharmacy/dashboard');
       return;
     }
-
     if (user.pharmacyStatus === 'PENDING') {
       router.push('/pending-approval');
       return;
     }
 
-    // Load existing pharmacy data
-    loadPharmacyData();
+    (async () => {
+      try {
+        const res = await api.get('/pharmacies/profile/me');
+        setProfile(res.data);
+        setForm({
+          name: res.data.name || '',
+          representativeName: res.data.representativeName || '',
+          phone: res.data.phone || '',
+          address: res.data.address || '',
+          dateOfIncorporation: res.data.dateOfIncorporation
+            ? new Date(res.data.dateOfIncorporation).toISOString().split('T')[0]
+            : '',
+          rdbCertificate: res.data.rdbCertificate || '',
+          pharmacyLicense: res.data.pharmacyLicense || '',
+        });
+      } catch {
+        // Leave the form empty; the user can still correct and resubmit.
+      }
+    })();
   }, [user, router]);
 
-  const loadPharmacyData = async () => {
-    try {
-      const res = await api.get('/pharmacies/profile/me');
-      setPharmacyData(res.data);
-      setFormData({
-        name: res.data.name || '',
-        representativeName: res.data.representativeName || '',
-        phone: res.data.phone || '',
-        address: res.data.address || '',
-        dateOfIncorporation: res.data.dateOfIncorporation 
-          ? new Date(res.data.dateOfIncorporation).toISOString().split('T')[0] 
-          : '',
-        rdbCertificate: res.data.rdbCertificate || '',
-        pharmacyLicense: res.data.pharmacyLicense || '',
-      });
-    } catch {
-      // Form stays with default empty values
-    }
-  };
+  if (!user || user.role !== 'PHARMACY' || user.pharmacyStatus !== 'REJECTED') return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
     setLoading(true);
-
     try {
-      await api.patch('/pharmacies/profile/resubmit', formData);
-      toast.success(t('success.applicationResubmitted'));
-      // Refresh user data to update status
+      await api.patch('/pharmacies/profile/resubmit', form);
+      toast.success(t('prC.resubmitted', 'Application resubmitted. You will be notified once reviewed.'));
       window.location.href = '/pending-approval';
     } catch (error: unknown) {
       toast.error(getErrorMessage(error));
@@ -93,226 +108,127 @@ export default function PharmacyRejectedPage() {
     }
   };
 
-  const handleLogout = async () => {
+  const signOut = async () => {
     await logout();
     router.push('/login');
   };
 
-  const handleFileUpload = async (field: 'rdbCertificate' | 'pharmacyLicense', file: File) => {
-    // In a real implementation, upload to S3 or your file storage
-    // For now, we'll use base64 encoding
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setFormData(prev => ({
-        ...prev,
-        [field]: reader.result as string,
-      }));
-      toast.success(t('success.documentUploaded'));
-    };
-    reader.readAsDataURL(file);
-  };
-
-  if (!user || user.role !== 'PHARMACY' || user.pharmacyStatus !== 'REJECTED') {
-    return null;
-  }
-
   return (
-    <div className="min-h-screen bg-linear-to-br from-red-600 via-orange-600 to-yellow-600 flex items-center justify-center px-4 py-8 relative overflow-hidden">
-    {/* Background Pattern */}
-      <div className="absolute inset-0 opacity-10">
-      <div className="absolute top-0 left-0 w-64 h-64 bg-white rounded-full blur-3xl"></div>
-      <div className="absolute bottom-0 right-0 w-96 h-96 bg-white rounded-full blur-3xl"></div>
-    </div>
-
-    {/* Language Switcher - Top Right */}
-      <div className="absolute top-6 right-6 z-20">
-      <LanguageSwitcher />
-    </div>
-
-    {/* Main Card */}
-      <div className="max-w-3xl w-full bg-white dark:bg-gray-800 rounded-3xl shadow-2xl p-8 md:p-12 relative z-10 max-h-[90vh] overflow-y-auto">
-      {/* Header */}
-        <div className="text-center mb-8">
-        <div className="text-6xl mb-4"></div>
-        <h1 className="text-3xl md:text-4xl font-bold text-red-600 dark:text-red-500 mb-4">
-          Application Rejected
-          </h1>
-        <p className="text-lg text-gray-700 dark:text-gray-300 mb-6">
-          Your pharmacy application was rejected. Please review the feedback and resubmit.
-          </p>
+    <AuthShell
+      wide
+      topLabel={t('prC.top', 'Registration')}
+      kicker={t('prC.kicker', 'Application declined')}
+      headline={
+        <>
+          {t('prC.h1', 'Fix what was')}
+          <br />
+          {t('prC.h2', 'missing, and resubmit.')}
+        </>
+      }
+      lede={t('prC.lede', 'Nothing is deleted. Correct the details below and the application goes back into the review queue.')}
+      footLeft={t('prC.footL', 'Typical re-review: 24 to 48 hours')}
+      footRight={t('pharmacy.pharmacy', 'Pharmacy')}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            borderRadius: 999,
+            padding: '3px 8px',
+            background: '#F7E9E4',
+            color: 'var(--color-accent, #B4552D)',
+            fontSize: 12,
+            fontWeight: 600,
+            letterSpacing: '0.06em',
+            textTransform: 'uppercase',
+          }}
+        >
+          {t('prC.notApproved', 'Not approved')}
+        </span>
+        {profile?.reviewedAt && (
+          <span style={{ fontSize: 12.5, color: 'var(--color-muted, #5B6670)' }}>
+            {t('prC.reviewed', { defaultValue: 'Reviewed {{date}}', date: formatKigaliDate(profile.reviewedAt, uiLang()) })}
+          </span>
+        )}
       </div>
 
-      {/* Rejection Reason */}
-        {pharmacyData?.rejectionReason && (
-          <div className="bg-red-50 dark:bg-red-900/20 border-2 border-red-200 dark:border-red-700 rounded-2xl p-6 mb-8">
-          <div className="flex items-start gap-4">
-            <div className="text-3xl"></div>
-            <div className="flex-1">
-              <h3 className="font-bold text-gray-900 dark:text-gray-100 mb-2">
-                Rejection Reason
-                </h3>
-              <p className="text-gray-700 dark:text-gray-300">
-                {pharmacyData.rejectionReason}
-                </p>
-            </div>
-          </div>
-        </div>
-      )}
+      <h1>{profile?.name || t('prC.yourApp', 'Your pharmacy application')}</h1>
 
-        {/* Resubmission Form */}
-        <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-              Pharmacy Name *
-              </label>
-            <input
-                type="text"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                required
-                className="w-full px-4 py-3 border-2 border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none"
-              />
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-              Representative Name *
-              </label>
-            <input
-                type="text"
-                value={formData.representativeName}
-                onChange={(e) => setFormData({ ...formData, representativeName: e.target.value })}
-                required
-                className="w-full px-4 py-3 border-2 border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none"
-              />
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-              Phone Number *
-              </label>
-            <input
-                type="tel"
-                value={formData.phone}
-                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                required
-                className="w-full px-4 py-3 border-2 border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none"
-              />
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-              Date of Incorporation *
-              </label>
-            <input
-                type="date"
-                value={formData.dateOfIncorporation}
-                onChange={(e) => setFormData({ ...formData, dateOfIncorporation: e.target.value })}
-                required
-                className="w-full px-4 py-3 border-2 border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none"
-              />
-          </div>
-        </div>
-
-        <div>
-          <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-            Address *
-            </label>
-          <textarea
-              value={formData.address}
-              onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-              required
-              rows={3}
-              className="w-full px-4 py-3 border-2 border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none"
-            />
-        </div>
-
-        {/* Document Uploads */}
-          <div className="space-y-4">
-          <div className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-xl p-6">
-            <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-              RDB Certificate * (Upload new document if needed)
-              </label>
-            <input
-                type="file"
-                accept=".pdf,.jpg,.jpeg,.png"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) handleFileUpload('rdbCertificate', file);
-                }}
-                className="w-full"
-              />
-            {formData.rdbCertificate && (
-                <p className="text-sm text-green-600 dark:text-green-400 mt-2">
-                 Document uploaded
-                </p>
-            )}
-            </div>
-
-          <div className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-xl p-6">
-            <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-              Pharmacy License * (Upload new document if needed)
-              </label>
-            <input
-                type="file"
-                accept=".pdf,.jpg,.jpeg,.png"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) handleFileUpload('pharmacyLicense', file);
-                }}
-                className="w-full"
-              />
-            {formData.pharmacyLicense && (
-                <p className="text-sm text-green-600 dark:text-green-400 mt-2">
-                 Document uploaded
-                </p>
-            )}
-            </div>
-        </div>
-
-        {/* Action Buttons */}
-          <div className="flex flex-col sm:flex-row gap-4 pt-6">
-          <button
-              type="submit"
-              disabled={loading}
-              className="flex-1 bg-linear-to-r from-orange-600 to-red-600 text-white py-4 rounded-xl font-bold hover:from-orange-700 hover:to-red-700 transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-            {loading ? (
-                <div className="flex items-center justify-center gap-2">
-                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                <span>{t('pharmacyRejected.resubmitting')}</span>
-              </div>
-            ) : (
-                'Resubmit Application'
-              )}
-            </button>
-            
-          <button
-              type="button"
-              onClick={handleLogout}
-              className="px-8 py-4 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 border-2 border-gray-300 dark:border-gray-600 rounded-xl font-bold hover:bg-gray-50 dark:hover:bg-gray-600 transition-all"
-            >
-            Logout
-            </button>
-        </div>
-      </form>
-
-      {/* Contact Info */}
-        <div className="mt-8 pt-6 border-t-2 border-gray-200 dark:border-gray-700 text-center">
-        <p className="text-sm text-gray-600 dark:text-gray-400">
-          Need help? Contact our support team
-          </p>
-        <p className="text-sm text-gray-500 dark:text-gray-500 mt-2">
-          Email: <span className="text-orange-600 dark:text-orange-400 font-medium">{SUPPORT_EMAIL}</span>
+      <div style={{ borderLeft: '2px solid #E7C9BE', paddingLeft: 10, margin: '8px 0 12px' }}>
+        <p style={{ margin: 0, fontSize: 12, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--color-muted, #5B6670)' }}>
+          {t('prC.reason', 'Reason given')}
+        </p>
+        <p style={{ margin: '3px 0 0', fontSize: 14, lineHeight: 1.6, color: 'var(--color-ink, #1B211C)' }}>
+          {profile?.rejectionReason?.trim()
+            ? profile.rejectionReason
+            : t('prC.noReason', 'No reason was recorded against this application. Contact support if you need the detail before resubmitting.')}
         </p>
       </div>
-    </div>
 
-    {/* Footer */}
-      <div className="absolute bottom-4 left-0 right-0 text-center text-white text-sm opacity-75">
-      © 2025 E-Vuze Healthcare Platform. All rights reserved.
+      <UploadDocumentsCta href={applicantVerificationHref(user) ?? '/pharmacy/verification'} />
+
+      <form onSubmit={submit}>
+        <Field label={t('signC.pharmacyName', 'Pharmacy name')} value={form.name} onChange={(value) => setForm({ ...form, name: value })} required />
+        <div className="auth-grid2">
+          <Field label={t('signC.representative', 'Representative')} value={form.representativeName} onChange={(value) => setForm({ ...form, representativeName: value })} />
+          <Field label={t('signC.phone', 'Phone')} value={form.phone} onChange={(value) => setForm({ ...form, phone: value })} />
+        </div>
+        <Field label={t('signC.address', 'Address')} value={form.address} onChange={(value) => setForm({ ...form, address: value })} />
+        <div className="auth-grid2">
+          <Field label={t('signC.dateIncorporated', 'Date incorporated')} type="date" value={form.dateOfIncorporation} onChange={(value) => setForm({ ...form, dateOfIncorporation: value })} />
+          <Field label={t('prC.rdbCert', 'RDB certificate')} value={form.rdbCertificate} onChange={(value) => setForm({ ...form, rdbCertificate: value })} placeholder={t('prC.numberOrUrl', 'Number or URL')} />
+        </div>
+        <Field label={t('prC.pharmLicence', 'Pharmacy licence')} value={form.pharmacyLicense} onChange={(value) => setForm({ ...form, pharmacyLicense: value })} placeholder={t('prC.licenceNumber', 'Licence number')} />
+
+        <button type="submit" disabled={loading} className="auth-btn">
+          {loading ? t('prC.resubmitting', 'Resubmitting…') : t('prC.resubmit', 'Resubmit for review')}
+        </button>
+      </form>
+
+      <div className="auth-card-foot">
+        <a href={`mailto:${SUPPORT_EMAIL}`} style={{ color: 'var(--color-action, #1F5D4C)', fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>
+          {t('prC.contact', 'Contact support')}
+        </a>
+        <span style={{ margin: '0 6px', color: 'var(--color-rule, #E6E1D6)' }}>·</span>
+        <button type="button" onClick={signOut} style={{ background: 'none', border: 0, padding: '0 4px', minHeight: 44, font: 'inherit', color: 'var(--color-muted, #5B6670)', cursor: 'pointer' }}>
+          {t('common.logout', 'Sign out')}
+        </button>
       </div>
-  </div>
-);
+    </AuthShell>
+  );
+}
+
+function Field({
+  label,
+  value,
+  onChange,
+  type = 'text',
+  placeholder,
+  required,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  type?: string;
+  placeholder?: string;
+  required?: boolean;
+}) {
+  const id = `rejected-${label.toLowerCase().replace(/[^a-z]+/g, '-')}`;
+  return (
+    <div className="auth-field">
+      <div className="auth-lab">
+        <label htmlFor={id}>{label}</label>
+      </div>
+      <input
+        id={id}
+        type={type}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        required={required}
+        className="auth-input"
+      />
+    </div>
+  );
 }

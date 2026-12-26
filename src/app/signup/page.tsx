@@ -1,664 +1,487 @@
-// frontend/src/app/signup/page.tsx
+// src/app/signup/page.tsx
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useTranslation } from 'react-i18next';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { rememberNext, safeNextPath, verifyEmailUrl, withNext } from '@/lib/safeNext';
 import toast from 'react-hot-toast';
 import api from '@/lib/api';
 import { getErrorMessage } from '@/lib/errorHandler';
-import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
-import LocationPicker from '@/components/shared/LocationPicker';
-import {
-  EnvelopeIcon, LockClosedIcon, UserIcon, PhoneIcon,
-  BuildingStorefrontIcon, BuildingOffice2Icon, EyeIcon, EyeSlashIcon,
-  MapPinIcon, ClockIcon, UserGroupIcon, ShieldCheckIcon,
-} from '@heroicons/react/24/outline';
 import { isPatientEnabled, checkAndSetDevMode } from '@/lib/features';
+import AuthShell from '@/components/auth/AuthShell';
+import PasswordField from '@/components/auth/PasswordField';
+import NextSteps from '@/components/verification/NextSteps';
+import { slotsFromResponse, VERIFICATION_PAGE, type SignupVerification } from '@/lib/signupVerification';
+import { useTranslation, Trans } from 'react-i18next';
 
-type Role = 'PATIENT' | 'PHARMACY' | 'HOSPITAL';
+/**
+ * Create an account.
+ *
+ * Patients are the default: a short form, no role question. Facility owners take a
+ * separate, clearly labelled path ("Register a pharmacy or hospital"). Facility
+ * accounts are created PENDING and a super administrator must approve them before
+ * any access; staff (doctors, nurses, reception, pharmacists, cashiers) never
+ * self-register — their facility's administrator creates them.
+ *
+ *   /signup                    patient form
+ *   /signup?type=pharmacy      facility owner path, pharmacy selected
+ *   /signup?type=hospital      facility owner path, hospital selected
+ *   /hospital/register         redirects to /signup?type=hospital
+ */
 
-export default function SignupPage() {
+type Facility = 'PHARMACY' | 'HOSPITAL';
+type View = 'patient' | 'facility-pick' | 'facility-form' | 'submitted';
+
+const KIGALI: [number, number] = [-1.9441, 30.0619];
+
+// i18n-fallback: English defaults, translated through t() where rendered.
+const FACILITY_COPY: Record<Facility, { title: string; line: string; noun: string; scope: string; line2: string }> = {
+  PHARMACY: {
+    title: 'Pharmacy owner',
+    line: 'Register your pharmacy and its branches',
+    noun: 'pharmacy',
+    scope: 'Pharmacy workspace',
+    line2: 'Stock, orders, branches and point of sale for one pharmacy.',
+  },
+  HOSPITAL: {
+    title: 'Hospital or clinic owner',
+    line: 'Register your hospital or clinic',
+    noun: 'hospital',
+    scope: 'Hospital workspace',
+    line2: 'Patients, ward, consultations and billing for one facility.',
+  },
+};
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function SignupInner() {
   const { t } = useTranslation();
   const router = useRouter();
+  const next = safeNextPath(useSearchParams()?.get('next'));
   const patientEnabled = isPatientEnabled();
-  const [role, setRole] = useState<Role>(patientEnabled ? 'PATIENT' : 'PHARMACY');
+
+  const [view, setView] = useState<View>(patientEnabled ? 'patient' : 'facility-pick');
+  const [facility, setFacility] = useState<Facility>('PHARMACY');
   const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [submittedEmail, setSubmittedEmail] = useState('');
+  const [nextSlots, setNextSlots] = useState<SignupVerification>(slotsFromResponse(null, 'PHARMACY'));
+  const [centre, setCentre] = useState<{ lat: number; lng: number; label: string }>({
+    lat: KIGALI[0],
+    lng: KIGALI[1],
+    label: 'kigali',
+  });
 
   useEffect(() => {
     checkAndSetDevMode();
+    const type = new URLSearchParams(window.location.search).get('type');
+    if (type === 'pharmacy' || type === 'hospital') {
+      setFacility(type === 'pharmacy' ? 'PHARMACY' : 'HOSPITAL');
+      setView('facility-form');
+    }
   }, []);
 
-  // ── Patient form state ───────────────────────────────────────────────────
-  const [patientForm, setPatientForm] = useState({
-    firstName: '', lastName: '', email: '', phone: '',
-    password: '', confirmPassword: '', address: '',
-    dateOfBirth: '', gender: 'MALE',
-    latitude: undefined as number | undefined,
-    longitude: undefined as number | undefined,
-  });
+  const [touched, setTouched] = useState<{ password?: boolean; confirm?: boolean }>({});
+  const touch = (key: 'password' | 'confirm') => setTouched((current) => ({ ...current, [key]: true }));
+  const passwordError = (value: string) => (touched.password && value.length < 8 ? t('signC.min8', 'Use at least 8 characters.') : null);
+  const confirmError = (value: string, confirm: string) =>
+    touched.confirm && confirm && value !== confirm ? t('signC.noMatch2', 'The two passwords do not match.') : null;
 
-  // ── Pharmacy form state ──────────────────────────────────────────────────
-  const [pharmacyForm, setPharmacyForm] = useState({
-    email: '', password: '', confirmPassword: '',
-    pharmacyName: '', representativeName: '', phone: '',
-    address: '', dateOfIncorporation: '',
+  const [patient, setPatient] = useState({ firstName: '', lastName: '', email: '', phone: '', password: '', confirmPassword: '' });
+  const [org, setOrg] = useState({
+    name: '',
+    representativeName: '',
+    email: '',
+    phone: '',
+    address: '',
+    dateOfIncorporation: '',
     rdbCertificate: '',
-    pharmacyLicense: '',
+    license: '',
     businessRegistration: '',
-    latitude: undefined as number | undefined,
-    longitude: undefined as number | undefined,
+    password: '',
+    confirmPassword: '',
   });
 
-  // ── Hospital form state ──────────────────────────────────────────────────
-  const [hospitalForm, setHospitalForm] = useState({
-    email: '', password: '', confirmPassword: '',
-    hospitalName: '', representativeName: '', phone: '',
-    address: '', dateOfIncorporation: '',
-    rdbCertificate: '',
-    hospitalLicense: '',
-    businessRegistration: '',
-    latitude: undefined as number | undefined,
-    longitude: undefined as number | undefined,
-  });
-
-  // ── Patient submit ───────────────────────────────────────────────────────
-  const handlePatientSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (patientForm.password !== patientForm.confirmPassword) {
-      toast.error(t('signup.passwordsDoNotMatch')); return;
-    }
-    if (patientForm.password.length < 8) {
-      toast.error(t('signup.passwordTooShort')); return;
-    }
-    if (patientForm.latitude === undefined || patientForm.longitude === undefined) {
-      toast.error('Please pin your home location on the map before submitting.');
+  const useMyLocation = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      toast.error(t('signC.noGeo', 'This browser cannot share a location. The Kigali centre is used instead.'));
       return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setCentre({ lat: position.coords.latitude, lng: position.coords.longitude, label: 'mine' });
+        setLocating(false);
+      },
+      () => {
+        setLocating(false);
+        toast.error(t('signC.geoDeclined', 'Location declined. The Kigali centre is used instead.'));
+      },
+      { enableHighAccuracy: true, timeout: 8000 },
+    );
+  };
+
+  /** Show the inline messages and put the cursor on the first field that needs fixing. */
+  const flagInvalid = () => {
+    touch('password');
+    touch('confirm');
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('input[aria-invalid="true"]')?.focus());
+  };
+
+  const submitPatient = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (patient.password !== patient.confirmPassword) {
+      flagInvalid();
+      return void toast.error(t('signC.noMatch', 'Passwords do not match.'));
+    }
+    if (patient.password.length < 8) {
+      flagInvalid();
+      return void toast.error(t('signC.min8', 'Use at least 8 characters.'));
     }
     setLoading(true);
     try {
-      const payload = {
-        ...patientForm,
-        // Only include lat/lng if the user actually pinned a location
-        latitude: patientForm.latitude,
-        longitude: patientForm.longitude,
+      const res = await api.post('/auth/register/patient', patient);
+      toast.success(res.data.message || t('signC.accountCreated', 'Account created. Check your email.'));
+      rememberNext(next);
+      router.push(verifyEmailUrl(patient.email, next));
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const submitFacility = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (org.password !== org.confirmPassword) {
+      flagInvalid();
+      return void toast.error(t('signC.noMatch', 'Passwords do not match.'));
+    }
+    if (org.password.length < 8) {
+      flagInvalid();
+      return void toast.error(t('signC.min8', 'Use at least 8 characters.'));
+    }
+    if (!org.dateOfIncorporation) {
+      return void toast.error(t('signC.dateRequired', 'The date your business was incorporated is required.'));
+    }
+    setLoading(true);
+    try {
+      const common = {
+        email: org.email,
+        password: org.password,
+        confirmPassword: org.confirmPassword,
+        representativeName: org.representativeName,
+        phone: org.phone,
+        address: org.address,
+        dateOfIncorporation: org.dateOfIncorporation,
+        // Plain reference numbers only (optional). The documents themselves are uploaded after sign-in.
+        ...(org.rdbCertificate.trim() ? { rdbCertificate: org.rdbCertificate.trim() } : {}),
+        ...(org.businessRegistration.trim() ? { businessRegistration: org.businessRegistration.trim() } : {}),
+        latitude: centre.lat,
+        longitude: centre.lng,
       };
-      const res = await api.post('/auth/register/patient', payload);
-      toast.success(res.data.message || t('signup.accountCreated'));
-      router.push(`/verify-email?email=${encodeURIComponent(patientForm.email)}`);
+      const licence = org.license.trim();
+      const res =
+        facility === 'PHARMACY'
+          ? await api.post('/auth/register/pharmacy', { ...common, pharmacyName: org.name, ...(licence ? { pharmacyLicense: licence } : {}) })
+          : await api.post('/auth/register/hospital', { ...common, hospitalName: org.name, ...(licence ? { hospitalLicense: licence } : {}) });
+      const { required, optional } = slotsFromResponse(res?.data, facility);
+      setNextSlots({ required, optional });
+      setSubmittedEmail(org.email);
+      setView('submitted');
     } catch (error: unknown) {
       toast.error(getErrorMessage(error));
-    } finally { setLoading(false); }
+    } finally {
+      setLoading(false);
+    }
   };
 
-  // ── Pharmacy submit ──────────────────────────────────────────────────────
-  const handlePharmacySubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (pharmacyForm.password !== pharmacyForm.confirmPassword) {
-      toast.error(t('signup.passwordsDoNotMatch')); return;
-    }
-    if (!pharmacyForm.rdbCertificate || !pharmacyForm.pharmacyLicense || !pharmacyForm.businessRegistration) {
-      toast.error(t('signup.fillDocuments')); return;
-    }
-    // Coordinates are required for pharmacies
-    if (pharmacyForm.latitude === undefined || pharmacyForm.longitude === undefined) {
-      toast.error('Please pin your pharmacy location on the map before submitting.');
-      return;
-    }
-    setLoading(true);
-    try {
-      const res = await api.post('/auth/register/pharmacy', pharmacyForm);
-      toast.success(res.data.message || t('signup.applicationSubmitted'));
-      router.push(`/verify-email?email=${encodeURIComponent(pharmacyForm.email)}`);
-    } catch (error: unknown) {
-      toast.error(getErrorMessage(error));
-    } finally { setLoading(false); }
-  };
+  const fcopy = (fac: Facility) => ({
+    title: t(`signC.facTitle_${fac}`, FACILITY_COPY[fac].title),
+    line: t(`signC.facLine_${fac}`, FACILITY_COPY[fac].line),
+    noun: t(`signC.facNoun_${fac}`, FACILITY_COPY[fac].noun),
+    scope: t(`signC.facScope_${fac}`, FACILITY_COPY[fac].scope),
+    line2: t(`signC.facLine2_${fac}`, FACILITY_COPY[fac].line2),
+  });
+  const f = fcopy(facility);
+  const setOrgField = (key: keyof typeof org) => (value: string) => setOrg((current) => ({ ...current, [key]: value }));
 
-  // ── Hospital submit ──────────────────────────────────────────────────────
-  const handleHospitalSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (hospitalForm.password !== hospitalForm.confirmPassword) {
-      toast.error(t('signup.passwordsDoNotMatch')); return;
-    }
-    if (hospitalForm.latitude === undefined || hospitalForm.longitude === undefined) {
-      toast.error('Please pin your hospital location on the map before submitting.');
-      return;
-    }
-    setLoading(true);
-    try {
-      const res = await api.post('/auth/register/hospital', hospitalForm);
-      toast.success(res.data.message || 'Hospital application submitted for review.');
-      router.push(`/verify-email?email=${encodeURIComponent(hospitalForm.email)}`);
-    } catch (error: unknown) {
-      toast.error(getErrorMessage(error));
-    } finally { setLoading(false); }
-  };
+  const shell =
+    view === 'patient'
+      ? {
+          kicker: t('signC.kickerPatient', 'Create an account'),
+          headline: (
+            <>
+              {t('signC.patientH1', 'Your care,')}
+              <br />
+              {t('signC.patientH2', 'in one place.')}
+            </>
+          ),
+          lede: t('signC.ledePatient', 'Order medicine, keep your prescriptions and message your doctor.'),
+          scope: undefined,
+          footLeft: t('signC.footPatientL', 'Patient accounts start with an email code'),
+          footRight: t('signup.patientTab', 'Patient'),
+        }
+      : {
+          kicker: view === 'submitted' ? t('signC.kickerReview', 'Under review') : t('signC.kickerFacility', 'Register a facility'),
+          headline:
+            view === 'submitted' ? (
+              <>
+                {t('signC.subH1', 'Nothing is lost')}
+                <br />
+                {t('signC.subH2', 'while you wait.')}
+              </>
+            ) : (
+              <>
+                {t('signC.facH1', 'Facilities are')}
+                <br />
+                {t('signC.facH2', 'reviewed first.')}
+              </>
+            ),
+          lede:
+            view === 'submitted'
+              ? t('signC.ledeSub', 'Your facility details sit with an administrator. You will get an email the moment there is a decision.')
+              : t('signC.ledeFac', 'A facility account cannot be used until an administrator has checked it against the register. Staff accounts are created by the facility, never here.'),
+          scope:
+            view === 'facility-form' || view === 'submitted'
+              ? {
+                  label: t('signC.scopeLabel', 'Facility registration'),
+                  tag: t('signC.scopeTag', 'REVIEWED'),
+                  title: f.scope,
+                  line: f.line2,
+                  steps: [t('signC.step1', 'Facility details'), t('signC.step2', 'Email code'), t('signC.step3', 'Administrator review')],
+                  active: view === 'submitted' ? 2 : 0,
+                }
+              : undefined,
+          footLeft: t('signC.footFacL', 'Facility accounts are reviewed before first use'),
+          footRight: t('signC.footFacR', 'Facility owner'),
+        };
 
-  const inputCls = "w-full pl-11 pr-4 py-2.5 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-all text-gray-900 text-sm";
-  const labelCls = "block text-xs font-semibold text-gray-700 mb-1";
-
-  const sidebarFeatures = [
-    { icon: MapPinIcon, titleKey: 'auth.findPharmacies', descKey: 'auth.findPharmaciesDesc' },
-    { icon: ClockIcon, titleKey: 'auth.saveTime', descKey: 'auth.saveTimeDesc' },
-    { icon: UserGroupIcon, titleKey: 'auth.connectHealthcare', descKey: 'auth.connectHealthcareDesc' },
-    { icon: ShieldCheckIcon, titleKey: 'auth.securePrivate', descKey: 'auth.securePrivateDesc' },
-  ];
+  const signInFoot = (
+    <div className="auth-card-foot">
+      {t('signC.haveAccount', 'Already have an account?')} <Link href={withNext('/login', next)}>{t('auth.signIn', 'Sign in')}</Link>
+    </div>
+  );
 
   return (
-    <div className="min-h-screen flex relative">
-      {/* Language Switcher */}
-      <div className="absolute top-4 right-4 z-10"><LanguageSwitcher /></div>
+    <AuthShell wide {...shell}>
+      {view === 'patient' && (
+        <form onSubmit={submitPatient}>
+          <h1>{t('signC.createYour', 'Create your account')}</h1>
+          <p className="auth-sub">{t('signC.patientSub', 'For patients. It takes a minute, and we will email you a 5-digit code to confirm your address.')}</p>
 
-      {/* LEFT PANEL */}
-      <div className="hidden lg:flex lg:w-5/12 bg-linear-to-br from-brand-navy via-[#2563a8] to-brand-navy-dark p-10 flex-col justify-between text-white">
-        <div>
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold mb-1">E-Vuze</h1>
-            <p className="text-blue-200 text-sm">{t('auth.healthcarePlatform')}</p>
+          <div className="auth-grid2">
+            <Field label={t('signC.firstName', 'First name')} autoComplete="given-name" value={patient.firstName} onChange={(v) => setPatient({ ...patient, firstName: v })} required />
+            <Field label={t('signC.lastName', 'Last name')} autoComplete="family-name" value={patient.lastName} onChange={(v) => setPatient({ ...patient, lastName: v })} required />
           </div>
-          <div className="mb-8">
-            <h2 className="text-3xl font-bold mb-3">{t('auth.joinEvuze')}</h2>
-            <p className="text-blue-100 text-sm leading-relaxed">
-              {t('auth.joinDescExtended')}
-            </p>
+          <Field label={t('signC.email', 'Email')} type="email" autoComplete="email" value={patient.email} onChange={(v) => setPatient({ ...patient, email: v })} required />
+          <Field label={t('signC.phone', 'Phone')} type="tel" autoComplete="tel" value={patient.phone} onChange={(v) => setPatient({ ...patient, phone: v })} required />
+          <PasswordField label={t('signC.password', 'Password')} meter value={patient.password} onChange={(v) => setPatient({ ...patient, password: v })} required error={passwordError(patient.password)} onBlur={() => touch('password')} />
+          <PasswordField label={t('signC.confirmPassword', 'Confirm password')} value={patient.confirmPassword} onChange={(v) => setPatient({ ...patient, confirmPassword: v })} required error={confirmError(patient.password, patient.confirmPassword)} onBlur={() => touch('confirm')} />
+
+          <button type="submit" disabled={loading} className="auth-btn">
+            {loading ? t('signC.creating', 'Creating account…') : t('signC.create', 'Create account')}
+          </button>
+          <p className="auth-below" style={{ marginTop: 10 }}>
+            {t('signC.agree', "By creating an account you agree to E-Vuze's terms of use and privacy policy.")}
+          </p>
+
+          {signInFoot}
+
+          <div className="auth-note">
+            <b>{t('signC.facOwners', 'Facility owners:')}</b>{' '}
+            <button type="button" className="auth-linkbtn" onClick={() => setView('facility-pick')}>
+              {t('signC.regPharmHosp', 'Register a pharmacy or hospital')}
+            </button>
           </div>
-          <div className="space-y-4">
-            {sidebarFeatures.map(({ icon: Icon, titleKey, descKey }) => (
-              <div key={titleKey} className="flex items-start gap-3">
-                <Icon className="w-5 h-5 shrink-0 mt-0.5 text-teal-300" />
-                <div>
-                  <h3 className="font-semibold text-sm mb-0.5">{t(titleKey)}</h3>
-                  <p className="text-blue-200 text-xs">{t(descKey)}</p>
-                </div>
-              </div>
+        </form>
+      )}
+
+      {view === 'facility-pick' && (
+        <>
+          <h1>{t('signC.regPharmHosp', 'Register a pharmacy or hospital')}</h1>
+          <p className="auth-sub">{t('signC.forOwners', 'For facility owners and administrators.')}</p>
+
+          <div style={{ marginBottom: 14 }} role="radiogroup" aria-label={t('signC.facType', 'Facility type')}>
+            {(['PHARMACY', 'HOSPITAL'] as Facility[]).map((option) => (
+              <button
+                key={option}
+                type="button"
+                role="radio"
+                aria-checked={facility === option}
+                onClick={() => setFacility(option)}
+                className={`auth-role${facility === option ? ' is-on' : ''}`}
+              >
+                <span className="dot" aria-hidden />
+                <span className="body">
+                  <b>{fcopy(option).title}</b>
+                  <span>{fcopy(option).line}</span>
+                </span>
+              </button>
             ))}
           </div>
-        </div>
-        <p className="text-blue-300 text-xs">{t('signup.copyrightYear')}</p>
-      </div>
 
-      {/* RIGHT PANEL — only form area scrolls */}
-      <div className="w-full lg:w-7/12 flex flex-col bg-gray-50 h-screen overflow-hidden">
-        {/* Fixed header */}
-        <div className="px-8 pt-6 pb-3 bg-gray-50 shrink-0">
-          <h2 className="text-2xl font-bold text-gray-900">{t('signup.createAccount')}</h2>
-          <p className="text-gray-500 text-sm mt-1">{t('signup.createAccountSubtitle')}</p>
+          <div className="auth-note" style={{ marginTop: 0, marginBottom: 16 }}>
+            {t('signC.pickNote', "Facility accounts are reviewed and approved before first use. Doctors, nurses, receptionists, pharmacists and cashiers do not sign up here: their facility's administrator creates their accounts.")}
+          </div>
 
-          {/* Role Switcher — Pharmacy/Hospital always shown; Patient only when the feature flag is on */}
-          <div className="flex mt-4 bg-gray-200 rounded-lg p-1 w-fit">
-            {patientEnabled && (
-              <button
-                onClick={() => setRole('PATIENT')}
-                className={`flex items-center gap-2 px-5 py-2 rounded-md text-sm font-semibold transition-all ${role === 'PATIENT' ? 'bg-white text-gray-900 shadow' : 'text-gray-600 hover:text-gray-900'}`}
-              >
-                <UserIcon className="w-4 h-4" /> {t('signup.patientTab')}
-              </button>
-            )}
-            <button
-              onClick={() => setRole('PHARMACY')}
-              className={`flex items-center gap-2 px-5 py-2 rounded-md text-sm font-semibold transition-all ${role === 'PHARMACY' ? 'bg-white text-gray-900 shadow' : 'text-gray-600 hover:text-gray-900'}`}
-            >
-              <BuildingStorefrontIcon className="w-4 h-4" /> {t('signup.pharmacyOwnerTab')}
+          <button type="button" className="auth-btn" onClick={() => setView('facility-form')}>
+            {t('signC.continue', 'Continue')}
+          </button>
+          {patientEnabled && (
+            <button type="button" className="auth-linkbtn" style={{ display: 'block', margin: '12px auto 0' }} onClick={() => setView('patient')}>
+              {t('signC.backPatient', 'Back to patient sign-up')}
             </button>
-            <button
-              onClick={() => setRole('HOSPITAL')}
-              className={`flex items-center gap-2 px-5 py-2 rounded-md text-sm font-semibold transition-all ${role === 'HOSPITAL' ? 'bg-white text-gray-900 shadow' : 'text-gray-600 hover:text-gray-900'}`}
-            >
-              <BuildingOffice2Icon className="w-4 h-4" /> Hospital
+          )}
+          {signInFoot}
+        </>
+      )}
+
+      {view === 'facility-form' && (
+        <form onSubmit={submitFacility}>
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 4 }}>
+            <p className="auth-kicker" style={{ margin: 0, color: 'var(--color-muted, #5B6670)' }}>
+              {f.title}
+            </p>
+            <button type="button" className="auth-linkbtn" onClick={() => setView('facility-pick')}>
+              {t('signC.change', 'Change')}
             </button>
           </div>
+          <h1>{t('signC.facDetails', 'Facility details.')}</h1>
+          <p className="auth-sub">
+            {t('signC.facSub', 'These are checked against the register before the account can operate. Staff accounts are created later by your administrator.')}
+          </p>
+
+          <Field label={facility === 'PHARMACY' ? t('signC.pharmacyName', 'Pharmacy name') : t('signC.hospitalName', 'Hospital name')} value={org.name} onChange={setOrgField('name')} required />
+          <Field label={t('signC.representative', 'Representative')} value={org.representativeName} onChange={setOrgField('representativeName')} required />
+          <div className="auth-grid2">
+            <Field label={t('signC.email', 'Email')} type="email" autoComplete="email" value={org.email} onChange={setOrgField('email')} required />
+            <Field label={t('signC.phone', 'Phone')} type="tel" autoComplete="tel" value={org.phone} onChange={setOrgField('phone')} required />
+          </div>
+          <Field label={t('signC.address', 'Address')} value={org.address} onChange={setOrgField('address')} required />
+          <div className="auth-grid2">
+            <Field label={t('signC.dateIncorporated', 'Date incorporated')} type="date" value={org.dateOfIncorporation} onChange={setOrgField('dateOfIncorporation')} required />
+            <Field label={t('signC.rdbNumber', 'RDB number')} value={org.rdbCertificate} onChange={setOrgField('rdbCertificate')} placeholder={t('signC.optional', 'Optional')} />
+          </div>
+          <div className="auth-grid2">
+            <Field label={facility === 'PHARMACY' ? t('signC.pharmacyLicence', 'Pharmacy licence number') : t('signC.hospitalLicence', 'Hospital licence number')} value={org.license} onChange={setOrgField('license')} placeholder={t('signC.optional', 'Optional')} />
+            <Field label={t('signC.bizReg', 'Business registration number')} value={org.businessRegistration} onChange={setOrgField('businessRegistration')} placeholder={t('signC.optional', 'Optional')} />
+          </div>
+          <p className="auth-hint" style={{ marginTop: -4, marginBottom: 12 }}>
+            {t('signC.numbersOptional', 'Numbers are optional. You upload the documents themselves after you verify your email and sign in.')}
+          </p>
+          <div className="auth-grid2">
+            <PasswordField label={t('signC.password', 'Password')} meter value={org.password} onChange={setOrgField('password')} required error={passwordError(org.password)} onBlur={() => touch('password')} />
+            <PasswordField label={t('signC.confirmPassword', 'Confirm password')} value={org.confirmPassword} onChange={setOrgField('confirmPassword')} required error={confirmError(org.password, org.confirmPassword)} onBlur={() => touch('confirm')} />
+          </div>
+
+          <div className="auth-field" style={{ marginTop: 4 }}>
+            <div className="auth-lab">
+              <label htmlFor="facility-location">{t('signC.location', 'Location')}</label>
+              <button type="button" className="auth-linkbtn" onClick={useMyLocation} disabled={locating}>
+                {locating ? t('signC.locating', 'Locating…') : t('signC.useMyLocation', 'Use my location')}
+              </button>
+            </div>
+            <input id="facility-location" className="auth-input" readOnly value={`${centre.lat.toFixed(4)}, ${centre.lng.toFixed(4)} · ${t(`signC.loc_${centre.label}`, centre.label)}`} />
+            <p className="auth-hint">{t('signC.locHint', 'Used to place the facility on the map. You can refine it later in settings.')}</p>
+          </div>
+
+          <button type="submit" disabled={loading} className="auth-btn">
+            {loading ? t('signC.submitting', 'Submitting…') : t('signC.submitReview', 'Submit for review')}
+          </button>
+          <p className="auth-below">
+            <Trans i18nKey="signC.reviewTime" defaults="Review usually takes 24 to 48 hours. We will email <b>{{email}}</b>." values={{ email: org.email || t('signC.yourAddress', 'your address') }} components={{ b: <b /> }} />
+          </p>
+          {signInFoot}
+        </form>
+      )}
+
+      {view === 'submitted' && (
+        <div role="status">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', borderRadius: 999, padding: '3px 8px', background: '#F6EFDD', color: '#6B5216', fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+              {t('signC.pendingReview', 'Pending review')}
+            </span>
+          </div>
+          <h1 style={{ fontSize: 26 }}>{t('signC.underReview', 'Application under review')}</h1>
+          <p className="auth-sub">
+            <Trans i18nKey="signC.received" defaults="Your {{noun}} registration was received from <b>{{email}}</b>. It cannot be used until an administrator approves it." values={{ noun: f.noun, email: submittedEmail }} components={{ b: <b /> }} />
+          </p>
+
+          <NextSteps
+            slots={nextSlots}
+            uploadHref={VERIFICATION_PAGE[facility]}
+            verifyHref={verifyEmailUrl(submittedEmail, next)}
+            loginHref={withNext('/login', next)}
+          />
+
+          <div className="auth-note">
+            {t('signC.staffNote', 'Doctors, nurses, receptionists, pharmacists and cashiers do not register here. Once approved, you create their accounts from your own dashboard.')}
+          </div>
         </div>
+      )}
+    </AuthShell>
+  );
+}
 
-        {/* Scrollable form */}
-        <div className="flex-1 overflow-y-auto px-8 pb-8">
-
-          {/* ═══════════════════════════════════════════════════════════════
-              PATIENT FORM
-          ═══════════════════════════════════════════════════════════════ */}
-          {role === 'PATIENT' ? (
-            <form onSubmit={handlePatientSubmit} className="space-y-4 max-w-lg">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className={labelCls}>{t('signup.firstName')}</label>
-                  <div className="relative">
-                    <UserIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input type="text" required value={patientForm.firstName}
-                      onChange={e => setPatientForm({...patientForm, firstName: e.target.value})}
-                      className={inputCls} placeholder="John" />
-                  </div>
-                </div>
-                <div>
-                  <label className={labelCls}>{t('signup.lastName')}</label>
-                  <div className="relative">
-                    <UserIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input type="text" required value={patientForm.lastName}
-                      onChange={e => setPatientForm({...patientForm, lastName: e.target.value})}
-                      className={inputCls} placeholder="Doe" />
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <label className={labelCls}>{t('signup.email')}</label>
-                <div className="relative">
-                  <EnvelopeIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input type="email" required value={patientForm.email}
-                    onChange={e => setPatientForm({...patientForm, email: e.target.value})}
-                    className={inputCls} placeholder="you@example.com" />
-                </div>
-              </div>
-
-              <div>
-                <label className={labelCls}>{t('signup.phone')}</label>
-                <div className="relative">
-                  <PhoneIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input type="tel" required value={patientForm.phone}
-                    onChange={e => setPatientForm({...patientForm, phone: e.target.value})}
-                    className={inputCls} placeholder="+250 7XX XXX XXX" />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className={labelCls}>{t('signup.dateOfBirth')}</label>
-                  <input type="date" required value={patientForm.dateOfBirth}
-                    max={new Date().toISOString().split('T')[0]}
-                    onChange={e => setPatientForm({...patientForm, dateOfBirth: e.target.value})}
-                    className={inputCls.replace('pl-11','pl-3')} />
-                </div>
-                <div>
-                  <label className={labelCls}>{t('signup.gender')}</label>
-                  <select value={patientForm.gender}
-                    onChange={e => setPatientForm({...patientForm, gender: e.target.value})}
-                    className={inputCls.replace('pl-11','pl-3')}>
-                    <option value="MALE">{t('signup.genderMale')}</option>
-                    <option value="FEMALE">{t('signup.genderFemale')}</option>
-                    <option value="OTHER">{t('signup.genderOther')}</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Text address */}
-              <div>
-                <label className={labelCls}>{t('signup.address')}</label>
-                <div className="relative">
-                  <MapPinIcon className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
-                  <textarea value={patientForm.address}
-                    onChange={e => setPatientForm({...patientForm, address: e.target.value})}
-                    className={`${inputCls} resize-none`} rows={2} placeholder={t('signup.yourAddress')} />
-                </div>
-              </div>
-
-              {/* Map picker — optional for patients */}
-              <LocationPicker
-                latitude={patientForm.latitude}
-                longitude={patientForm.longitude}
-                onChange={(lat, lng) => setPatientForm(f => ({ ...f, latitude: lat, longitude: lng }))}
-                required={true}
-                label="Pin Your Home Location"
-                height="260px"
-              />
-
-              <div>
-                <label className={labelCls}>{t('signup.password')}</label>
-                <div className="relative">
-                  <LockClosedIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input type={showPassword ? 'text' : 'password'} required minLength={8}
-                    value={patientForm.password}
-                    onChange={e => setPatientForm({...patientForm, password: e.target.value})}
-                    className={`${inputCls} pr-10`} placeholder={t('signup.minChars')} />
-                  <button type="button" onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">
-                    {showPassword ? <EyeSlashIcon className="w-4 h-4"/> : <EyeIcon className="w-4 h-4"/>}
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label className={labelCls}>{t('signup.confirmPassword')}</label>
-                <div className="relative">
-                  <LockClosedIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input type={showConfirm ? 'text' : 'password'} required
-                    value={patientForm.confirmPassword}
-                    onChange={e => setPatientForm({...patientForm, confirmPassword: e.target.value})}
-                    className={`${inputCls} pr-10`} placeholder={t('signup.repeatPassword')} />
-                  <button type="button" onClick={() => setShowConfirm(!showConfirm)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">
-                    {showConfirm ? <EyeSlashIcon className="w-4 h-4"/> : <EyeIcon className="w-4 h-4"/>}
-                  </button>
-                </div>
-              </div>
-
-              <button type="submit" disabled={loading}
-                className="w-full bg-teal-500 hover:bg-teal-600 text-white py-3 rounded-lg font-semibold text-sm transition-all shadow-md disabled:opacity-50 disabled:cursor-not-allowed">
-                {loading
-                  ? <span className="flex items-center justify-center gap-2"><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"/> {t('auth.creatingAccount')}</span>
-                  : t('signup.createAccount')}
-              </button>
-
-              <p className="text-center text-sm text-gray-600">
-                {t('auth.alreadyHaveAccount')}{' '}
-                <Link href="/login" className="text-teal-600 font-semibold hover:underline">{t('auth.signIn')}</Link>
-              </p>
-            </form>
-
-          ) : role === 'PHARMACY' ? (
-          /* ═══════════════════════════════════════════════════════════════
-              PHARMACY FORM
-          ═══════════════════════════════════════════════════════════════ */
-            <form onSubmit={handlePharmacySubmit} className="space-y-4 max-w-lg">
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-xs text-blue-700">
-                ℹ {t('signup.applicationNotice')}
-              </div>
-
-              <div>
-                <label className={labelCls}>{t('signup.pharmacyName')}</label>
-                <div className="relative">
-                  <BuildingStorefrontIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input type="text" required value={pharmacyForm.pharmacyName}
-                    onChange={e => setPharmacyForm({...pharmacyForm, pharmacyName: e.target.value})}
-                    className={inputCls} placeholder={t('signup.pharmacyNamePlaceholder')} />
-                </div>
-              </div>
-
-              <div>
-                <label className={labelCls}>{t('signup.representativeName')}</label>
-                <div className="relative">
-                  <UserIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input type="text" required value={pharmacyForm.representativeName}
-                    onChange={e => setPharmacyForm({...pharmacyForm, representativeName: e.target.value})}
-                    className={inputCls} placeholder={t('signup.representativeNamePlaceholder')} />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className={labelCls}>{t('signup.email')}</label>
-                  <div className="relative">
-                    <EnvelopeIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input type="email" required value={pharmacyForm.email}
-                      onChange={e => setPharmacyForm({...pharmacyForm, email: e.target.value})}
-                      className={inputCls} placeholder="pharmacy@email.com" />
-                  </div>
-                </div>
-                <div>
-                  <label className={labelCls}>{t('signup.phone')}</label>
-                  <div className="relative">
-                    <PhoneIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input type="tel" required value={pharmacyForm.phone}
-                      onChange={e => setPharmacyForm({...pharmacyForm, phone: e.target.value})}
-                      className={inputCls} placeholder="+250 7XX XXX XXX" />
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className={labelCls}>{t('signup.dateOfIncorporation')}</label>
-                  <input type="date" required value={pharmacyForm.dateOfIncorporation}
-                    onChange={e => setPharmacyForm({...pharmacyForm, dateOfIncorporation: e.target.value})}
-                    className={inputCls.replace('pl-11','pl-3')} />
-                </div>
-                <div>
-                  <label className={labelCls}>{t('signup.address')}</label>
-                  <div className="relative">
-                    <MapPinIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input type="text" required value={pharmacyForm.address}
-                      onChange={e => setPharmacyForm({...pharmacyForm, address: e.target.value})}
-                      className={inputCls} placeholder={t('signup.pharmacyAddressPlaceholder')} />
-                  </div>
-                </div>
-              </div>
-
-              {/* Map picker — REQUIRED for pharmacies */}
-              <LocationPicker
-                latitude={pharmacyForm.latitude}
-                longitude={pharmacyForm.longitude}
-                onChange={(lat, lng) => setPharmacyForm(f => ({ ...f, latitude: lat, longitude: lng }))}
-                required={true}
-                label="Pin Pharmacy Location on Map"
-                height="300px"
-              />
-
-              {/* Documents */}
-              <div className="space-y-4">
-                <div>
-                  <label className={labelCls}>
-                    {t('signup.rdbCertificateNumber')} <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <ShieldCheckIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input type="text" required value={pharmacyForm.rdbCertificate}
-                      onChange={e => setPharmacyForm({...pharmacyForm, rdbCertificate: e.target.value})}
-                      className={inputCls} placeholder={t('signup.rdbCertificatePlaceholder')} />
-                  </div>
-                </div>
-                <div>
-                  <label className={labelCls}>
-                    {t('signup.pharmacyLicenseNumber')} <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <ShieldCheckIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input type="text" required value={pharmacyForm.pharmacyLicense}
-                      onChange={e => setPharmacyForm({...pharmacyForm, pharmacyLicense: e.target.value})}
-                      className={inputCls} placeholder={t('signup.pharmacyLicensePlaceholder')} />
-                  </div>
-                </div>
-                <div>
-                  <label className={labelCls}>
-                    {t('signup.businessRegistrationNumber')} <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <BuildingStorefrontIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input type="text" required value={pharmacyForm.businessRegistration}
-                      onChange={e => setPharmacyForm({...pharmacyForm, businessRegistration: e.target.value})}
-                      className={inputCls} placeholder={t('signup.businessRegistrationPlaceholder')} />
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <label className={labelCls}>{t('signup.password')}</label>
-                <div className="relative">
-                  <LockClosedIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input type={showPassword ? 'text' : 'password'} required minLength={8}
-                    value={pharmacyForm.password}
-                    onChange={e => setPharmacyForm({...pharmacyForm, password: e.target.value})}
-                    className={`${inputCls} pr-10`} placeholder={t('signup.minChars')} />
-                  <button type="button" onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">
-                    {showPassword ? <EyeSlashIcon className="w-4 h-4"/> : <EyeIcon className="w-4 h-4"/>}
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label className={labelCls}>{t('signup.confirmPassword')}</label>
-                <div className="relative">
-                  <LockClosedIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input type={showConfirm ? 'text' : 'password'} required
-                    value={pharmacyForm.confirmPassword}
-                    onChange={e => setPharmacyForm({...pharmacyForm, confirmPassword: e.target.value})}
-                    className={`${inputCls} pr-10`} placeholder={t('signup.repeatPassword')} />
-                  <button type="button" onClick={() => setShowConfirm(!showConfirm)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">
-                    {showConfirm ? <EyeSlashIcon className="w-4 h-4"/> : <EyeIcon className="w-4 h-4"/>}
-                  </button>
-                </div>
-              </div>
-
-              <button type="submit" disabled={loading}
-                className="w-full bg-teal-500 hover:bg-teal-600 text-white py-3 rounded-lg font-semibold text-sm transition-all shadow-md disabled:opacity-50">
-                {loading
-                  ? <span className="flex items-center justify-center gap-2"><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"/> {t('auth.submitting')}</span>
-                  : t('auth.submitApplication')}
-              </button>
-
-              <p className="text-center text-sm text-gray-600">
-                {t('auth.alreadyRegistered')}{' '}
-                <Link href="/login" className="text-teal-600 font-semibold hover:underline">{t('auth.signIn')}</Link>
-              </p>
-            </form>
-
-          ) : (
-          /* ═══════════════════════════════════════════════════════════════
-              HOSPITAL FORM
-          ═══════════════════════════════════════════════════════════════ */
-            <form onSubmit={handleHospitalSubmit} className="space-y-4 max-w-lg">
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-xs text-blue-700">
-                ℹ Your application will be reviewed by our team within 24–48 hours.
-              </div>
-
-              <div>
-                <label className={labelCls}>Hospital Name</label>
-                <div className="relative">
-                  <BuildingOffice2Icon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input type="text" required value={hospitalForm.hospitalName}
-                    onChange={e => setHospitalForm({...hospitalForm, hospitalName: e.target.value})}
-                    className={inputCls} placeholder="e.g. King Faisal Hospital" />
-                </div>
-              </div>
-
-              <div>
-                <label className={labelCls}>Representative Name</label>
-                <div className="relative">
-                  <UserIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input type="text" required value={hospitalForm.representativeName}
-                    onChange={e => setHospitalForm({...hospitalForm, representativeName: e.target.value})}
-                    className={inputCls} placeholder="Full name of the hospital admin" />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className={labelCls}>Email</label>
-                  <div className="relative">
-                    <EnvelopeIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input type="email" required value={hospitalForm.email}
-                      onChange={e => setHospitalForm({...hospitalForm, email: e.target.value})}
-                      className={inputCls} placeholder="admin@hospital.com" />
-                  </div>
-                </div>
-                <div>
-                  <label className={labelCls}>Phone Number</label>
-                  <div className="relative">
-                    <PhoneIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input type="tel" required value={hospitalForm.phone}
-                      onChange={e => setHospitalForm({...hospitalForm, phone: e.target.value})}
-                      className={inputCls} placeholder="+250 7XX XXX XXX" />
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className={labelCls}>Date of Incorporation</label>
-                  <input type="date" value={hospitalForm.dateOfIncorporation}
-                    max={new Date().toISOString().split('T')[0]}
-                    onChange={e => setHospitalForm({...hospitalForm, dateOfIncorporation: e.target.value})}
-                    className={inputCls.replace('pl-11','pl-3')} />
-                </div>
-                <div>
-                  <label className={labelCls}>Address</label>
-                  <div className="relative">
-                    <MapPinIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input type="text" required value={hospitalForm.address}
-                      onChange={e => setHospitalForm({...hospitalForm, address: e.target.value})}
-                      className={inputCls} placeholder="Hospital street address" />
-                  </div>
-                </div>
-              </div>
-
-              {/* Map picker — REQUIRED for hospitals */}
-              <LocationPicker
-                latitude={hospitalForm.latitude}
-                longitude={hospitalForm.longitude}
-                onChange={(lat, lng) => setHospitalForm(f => ({ ...f, latitude: lat, longitude: lng }))}
-                required={true}
-                label="Pin Hospital Location on Map"
-                height="300px"
-              />
-
-              {/* Documents */}
-              <div className="space-y-4">
-                <div>
-                  <label className={labelCls}>RDB Certificate Number <span className="text-gray-400">(optional)</span></label>
-                  <div className="relative">
-                    <ShieldCheckIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input type="text" value={hospitalForm.rdbCertificate}
-                      onChange={e => setHospitalForm({...hospitalForm, rdbCertificate: e.target.value})}
-                      className={inputCls} placeholder="RDB-XXXXXXXX" />
-                  </div>
-                </div>
-                <div>
-                  <label className={labelCls}>Hospital License Number <span className="text-gray-400">(optional)</span></label>
-                  <div className="relative">
-                    <ShieldCheckIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input type="text" value={hospitalForm.hospitalLicense}
-                      onChange={e => setHospitalForm({...hospitalForm, hospitalLicense: e.target.value})}
-                      className={inputCls} placeholder="License number" />
-                  </div>
-                </div>
-                <div>
-                  <label className={labelCls}>Business Registration Number <span className="text-gray-400">(optional)</span></label>
-                  <div className="relative">
-                    <BuildingOffice2Icon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input type="text" value={hospitalForm.businessRegistration}
-                      onChange={e => setHospitalForm({...hospitalForm, businessRegistration: e.target.value})}
-                      className={inputCls} placeholder="Business registration number" />
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <label className={labelCls}>Password</label>
-                <div className="relative">
-                  <LockClosedIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input type={showPassword ? 'text' : 'password'} required minLength={8}
-                    value={hospitalForm.password}
-                    onChange={e => setHospitalForm({...hospitalForm, password: e.target.value})}
-                    className={`${inputCls} pr-10`} placeholder={t('signup.minChars')} />
-                  <button type="button" onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">
-                    {showPassword ? <EyeSlashIcon className="w-4 h-4"/> : <EyeIcon className="w-4 h-4"/>}
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label className={labelCls}>{t('signup.confirmPassword')}</label>
-                <div className="relative">
-                  <LockClosedIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input type={showConfirm ? 'text' : 'password'} required
-                    value={hospitalForm.confirmPassword}
-                    onChange={e => setHospitalForm({...hospitalForm, confirmPassword: e.target.value})}
-                    className={`${inputCls} pr-10`} placeholder={t('signup.repeatPassword')} />
-                  <button type="button" onClick={() => setShowConfirm(!showConfirm)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">
-                    {showConfirm ? <EyeSlashIcon className="w-4 h-4"/> : <EyeIcon className="w-4 h-4"/>}
-                  </button>
-                </div>
-              </div>
-
-              <button type="submit" disabled={loading}
-                className="w-full bg-teal-500 hover:bg-teal-600 text-white py-3 rounded-lg font-semibold text-sm transition-all shadow-md disabled:opacity-50">
-                {loading
-                  ? <span className="flex items-center justify-center gap-2"><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"/> Submitting…</span>
-                  : 'Submit Application'}
-              </button>
-
-              <p className="text-center text-sm text-gray-600">
-                {t('auth.alreadyRegistered')}{' '}
-                <Link href="/login" className="text-teal-600 font-semibold hover:underline">{t('auth.signIn')}</Link>
-              </p>
-            </form>
-          )}
-        </div>
+function Field({
+  label,
+  value,
+  onChange,
+  type = 'text',
+  placeholder,
+  required,
+  autoComplete,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  type?: string;
+  placeholder?: string;
+  required?: boolean;
+  autoComplete?: string;
+}) {
+  const { t } = useTranslation();
+  const id = `f-${label.toLowerCase().replace(/[^a-z]+/g, '-')}`;
+  const [touched, setTouched] = useState(false);
+  const message =
+    touched && required && !value.trim()
+      ? t('signC.required', { defaultValue: '{{label}} is required.', label })
+      : touched && type === 'email' && value && !EMAIL_RE.test(value)
+        ? t('signC.validEmail', 'Enter a valid email address.')
+        : null;
+  return (
+    <div className="auth-field">
+      <div className="auth-lab">
+        <label htmlFor={id}>{label}</label>
       </div>
+      <input
+        id={id}
+        type={type}
+        value={value}
+        autoComplete={autoComplete}
+        onChange={(event) => onChange(event.target.value)}
+        onBlur={() => setTouched(true)}
+        placeholder={placeholder}
+        required={required}
+        aria-invalid={message ? true : undefined}
+        aria-describedby={message ? `${id}-err` : undefined}
+        className="auth-input"
+      />
+      {message && (
+        <p id={`${id}-err`} role="alert" className="auth-fieldmsg">
+          {message}
+        </p>
+      )}
     </div>
+  );
+}
+
+export default function SignupPage() {
+  return (
+    <Suspense fallback={null}>
+      <SignupInner />
+    </Suspense>
   );
 }

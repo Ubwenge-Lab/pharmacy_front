@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { roleLabel } from '@/lib/statusLabels';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import api from '@/lib/api';
@@ -9,11 +10,13 @@ import { useFetch } from '@/hooks/useFetch';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import { PlusIcon, EyeIcon, ArrowPathIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { getErrorMessage } from '@/lib/errorHandler';
+import PageHeader from '@/components/shell/PageHeader';
+import { Button, EmptyState, Panel, Table, Tag, Td, Th, Tr } from '@/components/ui';
 
 const ROLE_COLORS: Record<string, string> = {
-  CASHIER:    'bg-blue-100 text-blue-700',
-  PHARMACIST: 'bg-purple-100 text-purple-700',
-  NURSE:      'bg-pink-100 text-pink-700',
+  CASHIER: 'bg-wash text-action',
+  PHARMACIST: 'bg-canvas text-muted',
+  NURSE: 'bg-accent-wash text-alert',
 };
 
 interface StaffMember {
@@ -32,151 +35,124 @@ export default function BranchStaffPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const fetchStaff = useCallback(async (signal: AbortSignal) => {
-    const res = await api.get('/staff', { signal });
-    return Array.isArray(res.data) ? res.data : [];
+  const res = await api.get('/staff', { signal });
+  return Array.isArray(res.data) ? res.data : [];
   }, []);
 
   const { data: staff, loading, error, refetch } = useFetch<StaffMember[]>(fetchStaff, []);
 
-  useEffect(() => { if (error) toast.error(t('errors.failedToLoadStaff')); }, [error, t]);
+  useEffect(() => { if (error) toast.error(t('errors.failedToLoadStaff', 'Could not load staff.')); }, [error, t]);
 
   const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`Remove ${name} from the branch?`)) return;
-    setDeletingId(id);
-    try {
-      await api.delete(`/staff/${id}`);
-      toast.success(`${name} removed`);
-      refetch();
-    } catch (err: unknown) {
-      toast.error(getErrorMessage(err));
-    } finally {
-      setDeletingId(null);
-    }
+  if (!confirm(t('brC.removeConfirm', { defaultValue: 'Remove {{name}} from the branch?', name }))) return;
+  setDeletingId(id);
+  try {
+  await api.delete(`/staff/${id}`);
+  toast.success(t('sTpl.nameRemoved', { defaultValue: '{{name}} removed', name }));
+  refetch();
+  } catch (err: unknown) {
+  toast.error(getErrorMessage(err));
+  } finally {
+  setDeletingId(null);
+  }
   };
 
   if (loading) return <div className="flex justify-center py-20"><LoadingSpinner /></div>;
 
   const list = staff ?? [];
 
-  return (
-    <div className="space-y-5">
-      {/* Hero */}
-      <div className="rounded-2xl p-6 bg-[#EBF4FF] flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#1E3A5F]">{t('staffMgmt.staffManagement')}</h1>
-          <p className="text-sm font-medium mt-1" style={{ color: '#29ABE2' }}>
-            {list.length} {t('staffMgmt.membersInBranch')}
-          </p>
-        </div>
-        <button
-          onClick={() => router.push('/branch/staff/new')}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl text-white text-sm font-semibold shadow-sm transition-opacity hover:opacity-90 shrink-0"
-          style={{ backgroundColor: '#29ABE2' }}
-        >
-          <PlusIcon className="w-4 h-4" />
-          {t('staffMgmt.addStaff')}
-        </button>
-      </div>
+  const activeCount = list.filter((s) => s.status === 'ACTIVE').length;
 
-      {/* Table */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+  return (
+    <div className="space-y-3">
+      <PageHeader
+        eyebrow={t('bPg.branchTeam', 'Branch - team')}
+        title={t('staffMgmt.staffManagement')}
+        lede={t('bPg.addStaffReviewTheirPermissions', 'Add staff, review their permissions and remove people who have left the branch.')}
+        facts={[
+          { label: t('bPg.members', 'Members'), value: String(list.length) },
+          { label: t('bPg.active', 'Active'), value: String(activeCount) },
+          { label: t('bPg.inactive', 'Inactive'), value: String(list.length - activeCount) },
+        ]}
+        actions={
+          <Button size="sm" onClick={() => router.push('/branch/staff/new')}>
+            <PlusIcon className="h-4 w-4" aria-hidden />
+            {t('staffMgmt.addStaff')}
+          </Button>
+        }
+      />
+
+      <Panel className="overflow-hidden">
         {list.length === 0 ? (
-          <div className="py-16 text-center text-gray-400 text-sm">
-            {t('staffMgmt.noStaffFound')}
-          </div>
+          <EmptyState title={t('staffMgmt.noStaffFound')} action={<Button size="sm" onClick={() => router.push('/branch/staff/new')}>{t('staffMgmt.addStaff')}</Button>} />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <>
+            <Table>
               <thead>
-                <tr className="border-b border-gray-100">
-                  {['NAME', 'ROLE', 'PHONE', 'PERMISSIONS', 'STATUS', 'ACTIONS'].map(h => (
-                    <th key={h} className="text-left px-6 py-4 text-xs font-bold text-gray-500 tracking-wider">
-                      {h}
-                    </th>
+                <tr>
+                  {[t('common.name', 'Name'), t('common.role', 'Role'), t('common.phone', 'Phone'), t('staffMgmt.permissions', 'Permissions'), t('common.status', 'Status'), ''].map((h, i) => (
+                    <Th key={i}>{h}</Th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
-                {list.map(s => {
+              <tbody>
+                {list.map((s) => {
                   const permCount = s.permissions?.permissions?.length ?? 0;
+                  const name = `${s.firstName} ${s.lastName}`;
                   return (
-                    <tr key={s.id} className="hover:bg-gray-50/60 transition-colors">
-                      {/* Name + email */}
-                      <td className="px-6 py-4">
-                        <p className="font-bold text-gray-900">
-                          {s.firstName} {s.lastName}
-                        </p>
-                        <p className="text-xs text-gray-400 mt-0.5">{s.user.email}</p>
-                      </td>
-
-                      {/* Role badge */}
-                      <td className="px-6 py-4">
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-semibold uppercase tracking-wide ${ROLE_COLORS[s.user.role] ?? 'bg-gray-100 text-gray-600'}`}>
-                          {s.user.role}
+                    <Tr key={s.id}>
+                      <Td>
+                        <p className="text-[14px] font-semibold text-ink">{name}</p>
+                        <p className="text-[12px] text-muted">{s.user.email}</p>
+                      </Td>
+                      <Td>
+                        <span className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${ROLE_COLORS[s.user.role] ?? 'bg-canvas text-muted'}`}>
+                          {roleLabel(t, s.user.role)}
                         </span>
-                      </td>
-
-                      {/* Phone */}
-                      <td className="px-6 py-4 text-gray-600">
-                        {s.phone ?? '—'}
-                      </td>
-
-                      {/* Permissions count */}
-                      <td className="px-6 py-4 text-gray-600">
-                        {permCount} {t('staffMgmt.permissions')}
-                      </td>
-
-                      {/* Status */}
-                      <td className="px-6 py-4">
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                          s.status === 'ACTIVE'
-                            ? 'bg-green-100 text-green-700'
-                            : 'bg-gray-100 text-gray-500'
-                        }`}>
-                          {s.status}
-                        </span>
-                      </td>
-
-                      {/* Actions */}
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-2">
-                          {/* View */}
+                      </Td>
+                      <Td className="text-[14px] text-muted">{s.phone ?? '—'}</Td>
+                      <Td className="text-[14px] tabular-nums text-muted">{permCount}</Td>
+                      <Td>
+                        <Tag tone={s.status === 'ACTIVE' ? 'positive' : 'neutral'}>{s.status === 'ACTIVE' ? t('bPg.active', 'Active') : t('bPg.inactive', 'Inactive')}</Tag>
+                      </Td>
+                      <Td>
+                        <div className="flex items-center gap-1.5">
                           <button
                             onClick={() => router.push(`/branch/staff/${s.id}`)}
-                            className="p-1.5 rounded-lg border border-gray-200 text-[#29ABE2] hover:bg-blue-50 transition-colors"
+                            className="grid h-8 w-8 place-items-center rounded-control border border-rule text-action hover:bg-wash"
                             title={t('common.view')}
+                            aria-label={t('sTpl.viewName', { defaultValue: 'View {{name}}', name })}
                           >
-                            <EyeIcon className="w-4 h-4" />
+                            <EyeIcon className="h-4 w-4" />
                           </button>
-
-                          {/* Reset / reassign (placeholder — navigates to detail) */}
                           <button
                             onClick={() => router.push(`/branch/staff/${s.id}`)}
-                            className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 transition-colors"
+                            className="grid h-8 w-8 place-items-center rounded-control border border-rule text-muted hover:bg-canvas"
                             title={t('staffMgmt.resetPassword')}
+                            aria-label={t('sTpl.resetPasswordForName', { defaultValue: 'Reset password for {{name}}', name })}
                           >
-                            <ArrowPathIcon className="w-4 h-4" />
+                            <ArrowPathIcon className="h-4 w-4" />
                           </button>
-
-                          {/* Delete */}
                           <button
-                            onClick={() => handleDelete(s.id, `${s.firstName} ${s.lastName}`)}
+                            onClick={() => handleDelete(s.id, name)}
                             disabled={deletingId === s.id}
-                            className="p-1.5 rounded-lg border border-gray-200 text-red-400 hover:bg-red-50 transition-colors disabled:opacity-50"
+                            className="grid h-8 w-8 place-items-center rounded-control border border-rule text-alert hover:bg-accent-wash disabled:opacity-50"
                             title={t('staffMgmt.remove')}
+                            aria-label={t('sTpl.removeName', { defaultValue: 'Remove {{name}}', name })}
                           >
-                            <TrashIcon className="w-4 h-4" />
+                            <TrashIcon className="h-4 w-4" />
                           </button>
                         </div>
-                      </td>
-                    </tr>
+                      </Td>
+                    </Tr>
                   );
                 })}
               </tbody>
-            </table>
-          </div>
+            </Table>
+            <p className="border-t border-rule px-4 py-2 text-[12px] tabular-nums text-muted">{t('bPg.endOfStaffLengthOf', { defaultValue: 'End of staff - {{length}} of {{length2}}', length: list.length, length2: list.length })}</p>
+          </>
         )}
-      </div>
+      </Panel>
     </div>
   );
 }

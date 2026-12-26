@@ -1,114 +1,118 @@
-// frontend/src/app/forgot-password/page.tsx
+// src/app/forgot-password/page.tsx
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useTranslation } from 'react-i18next';
+import { useTranslation, Trans } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { authApi } from '@/lib/api';
 import { getErrorMessage } from '@/lib/errorHandler';
-import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
-import { EnvelopeIcon, ShieldCheckIcon, ClockIcon, MapPinIcon, UserGroupIcon } from '@heroicons/react/24/outline';
+import AuthShell from '@/components/auth/AuthShell';
 
+/**
+ * Forgot password.
+ *
+ * Two states on one screen: the request, then what happened. The old version
+ * pushed straight to /reset-password after sending, which read as if the code
+ * had already been accepted — and its submit button was pale green with white
+ * text, so the action was nearly invisible. Both are fixed here.
+ */
 export default function ForgotPasswordPage() {
   const { t } = useTranslation();
-  const router = useRouter();
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
+  const [sent, setSent] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim()) { toast.error(t('form.enterEmail')); return; }
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!email.trim()) {
+      toast.error(t('form.enterEmail', 'Enter your email address.'));
+      return;
+    }
     setLoading(true);
     try {
       await authApi.forgotPassword({ email });
-      toast.success(t('forgotPassword.success'));
-      router.push(`/reset-password?email=${encodeURIComponent(email)}`);
+      setSent(true);
     } catch (error: unknown) {
       toast.error(getErrorMessage(error));
-    } finally { setLoading(false); }
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <div className="min-h-screen flex relative">
-    <div className="absolute top-4 right-4 z-10"><LanguageSwitcher /></div>
+    <AuthShell
+      kicker={t('fpC.kicker', 'Account recovery')}
+      topLabel={t('fpC.kicker', 'Account recovery')}
+      headline={
+        <>
+          {t('fpC.h1', 'A way back in,')}
+          <br />
+          {t('fpC.h2', 'without a phone call.')}
+        </>
+      }
+      lede={t('fpC.lede', 'We send one link to the address on your staff record. It expires in 30 minutes and can only be used once.')}
+      footLeft={t('fpC.footL', 'No password is ever sent by email')}
+      footRight={t('fpC.footR', '30-minute link')}
+    >
+      {sent ? (
+        <>
+          <h1>{t('forgotPassword.checkEmail', 'Check your inbox.')}</h1>
+          <p className="auth-sub">
+            <Trans i18nKey="fpC.sent" defaults="If <b>{{email}}</b> is on a staff record, a reset link is on its way. It expires in 30 minutes." values={{ email }} components={{ b: <b /> }} />
+          </p>
 
-    {/* LEFT PANEL */}
-      <div className="hidden lg:flex lg:w-5/12 bg-linear-to-br from-brand-navy via-[#2563a8] to-brand-navy-dark p-10 flex-col justify-between text-white">
-      <div>
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-1">E-Vuze</h1>
-          <p className="text-blue-200 text-sm">{t('auth.healthcarePlatform')}</p>
-        </div>
-        <div className="mb-8">
-          <h2 className="text-2xl font-bold mb-3">{t('forgotPassword.title')}</h2>
-          <p className="text-blue-100 text-sm leading-relaxed">
-            We'll send a secure reset code to your registered email address.
-            </p>
-        </div>
-        <div className="space-y-4">
-          {[
-              { icon: MapPinIcon, title: 'Find Nearby Pharmacies', desc: 'Locate pharmacies with real-time availability.' },
-              { icon: ClockIcon, title: 'Save Time', desc: 'Check availability before visiting.' },
-              { icon: UserGroupIcon, title: 'Connect with Healthcare', desc: 'Bridge patients and pharmacies.' },
-              { icon: ShieldCheckIcon, title: 'Secure & Private', desc: 'Enterprise-grade security.' },
-            ].map(({ icon: Icon, title, desc }) => (
-              <div key={title} className="flex items-start gap-3">
-              <Icon className="w-5 h-5 shrink-0 mt-0.5 text-teal-300" />
-              <div>
-                <h3 className="font-semibold text-sm mb-0.5">{title}</h3>
-                <p className="text-blue-200 text-xs">{desc}</p>
-              </div>
-            </div>
-          ))}
-          </div>
-      </div>
-      <p className="text-blue-300 text-xs">© 2026 E-Vuze Healthcare Platform. All rights reserved.</p>
-    </div>
+          <Link href={`/reset-password?email=${encodeURIComponent(email)}`} className="auth-btn" style={{ display: 'block', textAlign: 'center', lineHeight: '44px', textDecoration: 'none' }}>
+            {t('fpC.enterCode', 'Enter a reset code')}
+          </Link>
 
-    {/* RIGHT PANEL */}
-      <div className="w-full lg:w-7/12 flex items-center justify-center bg-gray-50 p-8">
-      <div className="w-full max-w-md">
-        <div className="w-14 h-14 bg-blue-100 rounded-2xl flex items-center justify-center mb-6">
-          <EnvelopeIcon className="w-7 h-7 text-blue-600" />
-        </div>
-
-        <h2 className="text-2xl font-bold text-gray-900 mb-1">{t('forgotPassword.title')}</h2>
-        <p className="text-gray-500 text-sm mb-8">{t('forgotPassword.infoText')}</p>
-
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">{t('auth.email')}</label>
-            <div className="relative">
-              <EnvelopeIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <input type="email" required value={email} onChange={e => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className="w-full pl-10 pr-4 py-2.5 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none text-sm transition-all" />
-            </div>
-          </div>
-
-          <button type="submit" disabled={loading}
-              className="w-full bg-teal-500 hover:bg-teal-600 text-white py-3 rounded-lg font-semibold text-sm transition-all shadow-md disabled:opacity-50 flex items-center justify-center gap-2">
-            {loading
-                ? <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> Sending...</>
-              : t('forgotPassword.sendCode')}
+          <div className="auth-card-foot">
+            {t('fpC.wrongAddress', 'Wrong address?')}{' '}
+            <button type="button" onClick={() => setSent(false)} style={{ background: 'none', border: 0, padding: 0, font: 'inherit', color: 'var(--color-action, #1F5D4C)', fontWeight: 600, cursor: 'pointer' }}>
+              {t('fpC.tryAnother', 'Try another')}
             </button>
-        </form>
+          </div>
 
-        <div className="mt-6 text-center">
-          <Link href="/login" className="text-sm text-teal-600 font-semibold hover:underline">
-            ← {t('forgotPassword.backToLogin')}
-            </Link>
-        </div>
+          <div className="auth-note">
+            {t('fpC.notOnRecord', 'If the address is not on a staff record, nothing is sent. Ask your administrator to add you first.')}
+          </div>
+        </>
+      ) : (
+        <>
+          <h1>{t('fpC.forgot', 'Forgot your password?')}</h1>
+          <p className="auth-sub">{t('fpC.enterEmail', 'Enter the email on your account and we’ll send a link to reset it.')}</p>
 
-        <div className="mt-8 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-          <p className="text-xs text-blue-700">
-             Check your spam folder if you don't see the email within a few minutes.
-            </p>
-        </div>
-      </div>
-    </div>
-  </div>
-);
+          <form onSubmit={handleSubmit}>
+            <div className="auth-field">
+              <div className="auth-lab">
+                <label htmlFor="email">{t('auth.email', 'Email address')}</label>
+              </div>
+              <input
+                id="email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="you@example.com"
+                className="auth-input"
+              />
+            </div>
+
+            <button type="submit" disabled={loading} className="auth-btn">
+              {loading ? t('forgotPassword.sending', 'Sending…') : t('forgotPassword.sendLink', 'Send reset link')}
+            </button>
+          </form>
+
+          <div className="auth-card-foot">
+            <Link href="/login">← {t('forgotPassword.backToLogin', 'Back to sign in')}</Link>
+          </div>
+
+          <div className="auth-note">
+            {t('fpC.spam', 'Check your spam folder if nothing arrives within a few minutes.')}
+          </div>
+        </>
+      )}
+    </AuthShell>
+  );
 }

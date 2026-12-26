@@ -15,6 +15,7 @@
 
 'use client';
 
+import { useTranslation } from 'react-i18next';
 import React from 'react';
 import { LockClosedIcon } from '@heroicons/react/24/outline';
 import { useStaffPermissions } from '@/hooks/useStaffPermissions';
@@ -37,8 +38,10 @@ export default function PermissionGate({
   permission,
   children,
   showLocked = false,
-  lockedMessage = 'Permission required',
+  lockedMessage,
 }: PermissionGateProps) {
+  const { t } = useTranslation();
+  const lockedMessageText = lockedMessage ?? t('lfPermissionGate.permissionRequired', 'Permission required');
   const { can, loading } = useStaffPermissions();
 
   // While loading, render children optimistically so the UI doesn't flash.
@@ -50,11 +53,11 @@ export default function PermissionGate({
 
   return (
     <span
-      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-gray-100 text-gray-400 cursor-not-allowed select-none"
-      title={lockedMessage}
+      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-control text-xs font-medium bg-canvas text-muted cursor-not-allowed select-none"
+      title={lockedMessageText}
     >
       <LockClosedIcon className="w-3 h-3" />
-      {lockedMessage}
+      {lockedMessageText}
     </span>
   );
 }

@@ -4,7 +4,7 @@
 
 'use client';
 
-const GRAY = '#9ca3af';
+const GRAY = 'var(--color-muted)';
 
 export type MarkerVariant = 'default' | 'selected' | 'inactive';
 
@@ -21,10 +21,10 @@ interface MarkerOptions {
 export function buildMarkerHtml({ status, selected = false, isActive = true }: MarkerOptions): string {
   const isOpen = status === 'OPEN' && isActive;
   const size = selected ? 44 : 32;
-  const fillColor = isOpen ? '#2D9B8A' : GRAY;
-  const borderColor = selected ? '#ffffff' : isOpen ? '#1E4D8C' : '#6b7280';
+  const fillColor = isOpen ? 'var(--color-action)' : GRAY;
+  const borderColor = selected ? '#ffffff' : isOpen ? 'var(--color-action)' : 'var(--color-muted)';
   const shadow = selected
-    ? `0 0 0 4px #1E4D8C55, 0 4px 16px rgba(0,0,0,0.4)`
+    ? `0 0 0 4px var(--color-action)55, 0 4px 16px rgba(0,0,0,0.4)`
     : '0 2px 8px rgba(0,0,0,0.25)';
 
   return `
@@ -62,7 +62,7 @@ export function buildMarkerHtml({ status, selected = false, isActive = true }: M
         position: absolute;
         inset: -6px;
         border-radius: 50% 50% 50% 0;
-        border: 2px solid #2D9B8A;
+        border: 2px solid var(--color-action);
         transform: rotate(-45deg);
         animation: markerPulse 1.2s ease-in-out infinite;
         opacity: 0.5;

@@ -1,443 +1,287 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import {
-    Search,
-    Filter,
-    Calendar,
-    CheckCircle2,
-    Clock,
-    AlertCircle,
-    XCircle,
-    RotateCcw,
-    Pill,
-} from 'lucide-react';
-// NOTE: the nurse-portal integration ticket originally asked to wire this page
-// to GET /hospitals/:hospitalId/drug-stock (inventory: brandName/quantity/
-// reorderLevel/expiryDate/lowStockAlert). That's a different concept from the
-// MAR (Medication Administration Record) shown here — which patient needs
-// which dose administered when — and this page was already live via
-// /inpatient/admissions + /mar before that ticket was written. Kept as-is;
-// drug-stock instead feeds the dashboard's medication-count stat card
-// (see src/app/hospital/nurse/dashboard/page.tsx).
-import { MOCK_MEDICATIONS, MOCK_MEDICATION_STATS } from '@/mock/hospital/medications';
-import { MedicationAdministration, MedicationStatus } from '@/types/hospital';
-import api from '@/lib/api';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { intlLocale, tr } from '@/lib/tr';
+import api, { unwrapData } from '@/lib/api';
+import { notifyError, notifySuccess } from '@/lib/notify';
 import { useHospitalId } from '@/lib/hospital';
+import { MedicationStatus } from '@/types/hospital';
+import PageHeader from '@/components/shell/PageHeader';
+import { Panel } from '@/components/ui';
+import DataTable, { type Column } from '@/components/table/DataTable';
+import { Pill, type PillTone, btnGhost, btnPrimary, field, label, ListFooter } from '@/components/hospital/portalKit';
+import { useTranslation } from 'react-i18next';
 
 interface MarRecordPayload {
-    id: string;
-    medicationName?: string;
-    dose?: string;
-    route?: string;
-    scheduledAt?: string;
-    administeredAt?: string;
-    notes?: string;
-    nurse?: { firstName?: string; lastName?: string };
-    admission?: { patient?: { firstName?: string; lastName?: string } };
+  id: string;
+  medicationName?: string;
+  dose?: string;
+  route?: string;
+  scheduledAt?: string;
+  administeredAt?: string;
+  notes?: string;
+  nurse?: { firstName?: string; lastName?: string } | null;
+  admission?: { patient?: { firstName?: string; lastName?: string } | null } | null;
 }
 
-interface MedicationStatsSummary {
-    missedDoses: number;
-    dueToday: number;
-    upcomingMedications: number;
-    administeredToday: number;
+interface MarRow {
+  id: string;
+  admissionId: string;
+  patientName: string;
+  medicationName: string;
+  dosage: string;
+  route: string;
+  scheduledAt?: string;
+  scheduledTime: string;
+  status: MedicationStatus;
+  assignedNurse: string;
 }
 
-const EMPTY_STATS: MedicationStatsSummary = {
-    missedDoses: 0,
-    dueToday: 0,
-    upcomingMedications: 0,
-    administeredToday: 0,
+const STATUS_LABEL: Record<string, string> = {
+  ADMINISTERED: 'Administered',
+  DUE: 'Due',
+  OVERDUE: 'Overdue',
+  MISSED: 'Missed',
+  UPCOMING: 'Upcoming',
 };
 
+const STATUS_TONE: Record<string, PillTone> = {
+  ADMINISTERED: 'action',
+  DUE: 'amber',
+  OVERDUE: 'accent',
+  MISSED: 'accent',
+  UPCOMING: 'muted',
+};
+
+const NOT_RECORDED = 'Not recorded'; // data sentinel, translated only when shown
+const nr = (v: string) => (v === NOT_RECORDED ? tr('hosB.notRecorded', 'Not recorded') : v);
+
 function formatTime(value?: string) {
-    if (!value) return '—';
-    const parsed = new Date(value);
-    if (Number.isNaN(parsed.getTime())) return '—';
-    return parsed.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  if (!value) return NOT_RECORDED;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return NOT_RECORDED;
+  return parsed.toLocaleString(intlLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
 function deriveMedicationStatus(item: MarRecordPayload): MedicationStatus {
-    if (item.administeredAt) return 'ADMINISTERED';
-
-    const scheduled = item.scheduledAt ? new Date(item.scheduledAt) : null;
-    if (!scheduled || Number.isNaN(scheduled.getTime())) return 'UPCOMING';
-
-    const now = new Date();
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-
-    if (scheduled >= startOfToday && scheduled < endOfToday) return 'DUE';
-    if (scheduled < now) return 'OVERDUE';
-    return 'UPCOMING';
+  if (item.administeredAt) return 'ADMINISTERED';
+  const scheduled = item.scheduledAt ? new Date(item.scheduledAt) : null;
+  if (!scheduled || Number.isNaN(scheduled.getTime())) return 'UPCOMING';
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  if (scheduled >= startOfToday && scheduled < endOfToday) return 'DUE';
+  if (scheduled < now) return 'OVERDUE';
+  return 'UPCOMING';
 }
 
-function buildStats(rows: MedicationAdministration[]): MedicationStatsSummary {
-    const counts = rows.reduce((acc, row) => {
-        if (row.status === 'ADMINISTERED') acc.administeredToday += 1;
-        if (row.status === 'DUE') acc.dueToday += 1;
-        if (row.status === 'OVERDUE' || row.status === 'MISSED') acc.missedDoses += 1;
-        if (row.status === 'UPCOMING') acc.upcomingMedications += 1;
-        return acc;
-    }, { ...EMPTY_STATS });
-
-    return counts;
-}
+const localDay = (iso?: string) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 
 export default function MedicationAdministrationPage() {
-    const { t } = useTranslation();
-    const hospitalId = useHospitalId();
+  const { t } = useTranslation();
+  const hospitalId = useHospitalId();
 
-    const [searchTerm, setSearchTerm] = useState('');
-    const [medicationSearch, setMedicationSearch] = useState('');
-    const [statusFilter, setStatusFilter] = useState<string>(t('hospital.allStatus'));
-    const [selectedDate, setSelectedDate] = useState('');
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
-    const [useMockFallback, setUseMockFallback] = useState(false);
-    const [medications, setMedications] = useState<MedicationAdministration[]>([]);
-    const [stats, setStats] = useState<MedicationStatsSummary>(EMPTY_STATS);
+  const [patientSearch, setPatientSearch] = useState('');
+  const [medicationSearch, setMedicationSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [selectedDate, setSelectedDate] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [medications, setMedications] = useState<MarRow[]>([]);
+  const [recordingId, setRecordingId] = useState<string | null>(null);
 
-    useEffect(() => {
-        let cancelled = false;
+  const loadMar = useCallback(async () => {
+    if (!hospitalId) {
+      setMedications([]);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError(false);
+    try {
+      const admissionsResponse = await api.get(`/inpatient/admissions?hospitalId=${hospitalId}`);
+      const admissionList = unwrapData<{ id: string }>(admissionsResponse.data).filter((a) => a && a.id);
 
-        if (!hospitalId) {
-            setUseMockFallback(true);
-            setMedications(MOCK_MEDICATIONS);
-            setStats(MOCK_MEDICATION_STATS);
-            setError(null);
-            setLoading(false);
-            return () => {
-                cancelled = true;
-            };
-        }
+      const results = await Promise.allSettled(
+        admissionList.map((admission) =>
+          api.get(`/inpatient/admissions/${admission.id}/mar`).then((res) => ({ admissionId: admission.id, res })),
+        ),
+      );
 
-        const loadMar = async () => {
-            setLoading(true);
-            setError(null);
-            setUseMockFallback(false);
+      const rows = results.flatMap((result) => {
+        if (result.status !== 'fulfilled') return [];
+        const { admissionId, res } = result.value;
+        return unwrapData<MarRecordPayload>(res.data).map((item): MarRow => ({
+          id: item.id,
+          admissionId,
+          patientName:
+            [item.admission?.patient?.firstName, item.admission?.patient?.lastName].filter(Boolean).join(' ') || t('hosB.unknownPatient', 'Unknown patient'),
+          medicationName: item.medicationName || t('hosB.medication', 'Medication'),
+          dosage: item.dose || NOT_RECORDED,
+          route: item.route || NOT_RECORDED,
+          scheduledAt: item.scheduledAt || item.administeredAt,
+          scheduledTime: formatTime(item.scheduledAt || item.administeredAt),
+          status: deriveMedicationStatus(item),
+          assignedNurse: [item.nurse?.firstName, item.nurse?.lastName].filter(Boolean).join(' ') || NOT_RECORDED,
+        }));
+      });
+      setMedications(rows);
+    } catch {
+      setMedications([]);
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  }, [hospitalId]);
 
-            try {
-                const admissionsResponse = await api.get(`/inpatient/admissions?hospitalId=${hospitalId}`);
-                const admissionPayload = admissionsResponse.data;
-                const admissionList = Array.isArray(admissionPayload)
-                    ? admissionPayload
-                    : Array.isArray(admissionPayload?.data)
-                        ? admissionPayload.data
-                        : [];
+  useEffect(() => { loadMar(); }, [loadMar]);
 
-                const results = await Promise.allSettled(
-                    admissionList.map((admission: any) => api.get(`/inpatient/admissions/${admission.id}/mar`))
-                );
+  const submit = useCallback(async (med: MarRow, missed: boolean) => {
+    setRecordingId(med.id);
+    try {
+      await api.post(`/inpatient/admissions/${med.admissionId}/mar`, {
+        medicationName: med.medicationName,
+        dose: med.dosage,
+        route: med.route !== NOT_RECORDED ? med.route : undefined,
+        administeredAt: new Date().toISOString(),
+        ...(missed ? { notes: 'DOSE NOT ADMINISTERED - marked as missed by nurse' } : {}),
+      });
+      setMedications((prev) => prev.map((m) => (m.id === med.id ? { ...m, status: missed ? 'MISSED' : 'ADMINISTERED' } : m)));
+      notifySuccess(missed ? t('hosC.markedMissed', { defaultValue: '{{name}} marked as missed', name: med.medicationName }) : t('hosC.recordedGiven', { defaultValue: '{{name}} recorded as administered', name: med.medicationName }));
+    } catch (err) {
+      notifyError(err, missed ? t('hosB.failedToMarkTheDose', 'Failed to mark the dose as missed') : t('hosB.failedToRecordAdministration', 'Failed to record administration'));
+    } finally {
+      setRecordingId(null);
+    }
+  }, []);
 
-                const rows = results.flatMap((result) => {
-                    if (result.status !== 'fulfilled') return [];
-                    const payload = result.value.data;
-                    const marList = Array.isArray(payload)
-                        ? payload
-                        : Array.isArray(payload?.data)
-                            ? payload.data
-                            : [];
-
-                    return marList.map((item: MarRecordPayload) => {
-                        const patientName = [item.admission?.patient?.firstName ?? '', item.admission?.patient?.lastName ?? '']
-                            .filter(Boolean)
-                            .join(' ') || 'Unknown patient';
-
-                        return {
-                            id: item.id,
-                            patientName,
-                            medicationName: item.medicationName || 'Medication',
-                            dosage: item.dose || '—',
-                            route: item.route || '—',
-                            scheduledTime: formatTime(item.scheduledAt || item.administeredAt),
-                            status: deriveMedicationStatus(item),
-                            assignedNurse: [item.nurse?.firstName ?? '', item.nurse?.lastName ?? '']
-                                .filter(Boolean)
-                                .join(' ') || 'Nurse',
-                        } as MedicationAdministration;
-                    });
-                });
-
-                if (!cancelled) {
-                    setMedications(rows);
-                    setStats(buildStats(rows));
-                }
-            } catch (err) {
-                if (!cancelled) {
-                    if (process.env.NODE_ENV !== 'production') {
-                        setUseMockFallback(true);
-                        setMedications(MOCK_MEDICATIONS);
-                        setStats(MOCK_MEDICATION_STATS);
-                    } else {
-                        setError('Unable to load medication records right now.');
-                        setMedications([]);
-                        setStats(EMPTY_STATS);
-                    }
-                }
-            } finally {
-                if (!cancelled) setLoading(false);
-            }
-        };
-
-        loadMar();
-
-        return () => {
-            cancelled = true;
-        };
-    }, [hospitalId]);
-
-    const filteredMedications = useMemo(() => medications.filter((med) => {
-        const matchesPatient = med.patientName.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchesMed = med.medicationName.toLowerCase().includes(medicationSearch.toLowerCase());
-        const matchesStatus = statusFilter === t('hospital.allStatus') || med.status === statusFilter;
-        const matchesDate = !selectedDate || med.scheduledTime.includes(selectedDate);
-        return matchesPatient && matchesMed && matchesStatus && matchesDate;
-    }), [medications, medicationSearch, searchTerm, selectedDate, statusFilter, t]);
-
-    const getStatusStyle = (status: MedicationStatus) => {
-        switch (status) {
-            case 'ADMINISTERED':
-                return 'bg-[#F0FDF4] text-[#16A34A] border-[#DCFCE7]';
-            case 'DUE':
-                return 'bg-[#FFFBEB] text-[#D97706] border-[#FEF3C7]';
-            case 'OVERDUE':
-            case 'MISSED':
-                return 'bg-[#FEF2F2] text-[#DC2626] border-[#FEE2E2]';
-            case 'UPCOMING':
-                return 'bg-[#EFF6FF] text-[#2563EB] border-[#DBEAFE]';
-            default:
-                return 'bg-gray-100 text-gray-600 border-gray-200';
-        }
-    };
-
-    return (
-        <div className="p-6 lg:p-8 space-y-8">
-            {/* Header */}
-            <div className="rounded-3xl p-8 shadow-sm relative overflow-hidden" style={{ background: '#EBF5FF' }}>
-                <div className="relative z-10">
-                    <h1 className="text-3xl font-bold text-[#1E3A5F]">{t('hospital.medicationsTitle')}</h1>
-                    <p className="mt-2 max-w-2xl font-medium" style={{ color: '#0284C7' }}>
-                       {t('hospital.medicationsSubtitle')}
-                    </p>
-                </div>
-                <div className="absolute top-0 right-0 w-64 h-64 bg-[#38BDF8] opacity-5 rounded-full -mr-20 -mt-20 blur-3xl" />
-            </div>
-
-            {useMockFallback && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
-                    {t('hospital.devFallbackMessage', 'Showing mock medication data because the backend is unavailable or no hospital context is available in development.')}
-                </div>
-            )}
-
-            {error && (
-                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                    {error}
-                </div>
-            )}
-
-            {/* Stats Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <StatCard
-                    label={t('hospital.missedDoses')}
-                    value={loading ? 0 : stats.missedDoses}
-                    icon={<XCircle className="w-6 h-6 text-[#DC2626]" />}
-                    bgColor="bg-[#FEF2F2]"
-                    borderColor="border-[#FEE2E2]"
-                />
-                <StatCard
-                    label={t('hospital.dueToday')}
-                    value={loading ? 0 : stats.dueToday}
-                    icon={<Clock className="w-6 h-6 text-[#38BDF8]" />}
-                    bgColor="bg-[#F0F9FF]"
-                    borderColor="border-[#E0F2FE]"
-                />
-                <StatCard
-                    label={t('hospital.upcomingMedications')}
-                    value={loading ? 0 : stats.upcomingMedications}
-                    icon={<AlertCircle className="w-6 h-6 text-[#D97706]" />}
-                    bgColor="bg-[#FFFBEB]"
-                    borderColor="border-[#FEF3C7]"
-                />
-                <StatCard
-                    label={t('hospital.administeredToday')}
-                    value={loading ? 0 : stats.administeredToday}
-                    icon={<CheckCircle2 className="w-6 h-6 text-[#16A34A]" />}
-                    bgColor="bg-[#F0FDF4]"
-                    borderColor="border-[#DCFCE7]"
-                />
-            </div>
-
-            {/* Filters Section */}
-            <div className="bg-white rounded-2xl p-5 border border-[#E2E8F0] shadow-sm flex flex-wrap items-center gap-4">
-                <div className="relative flex-1 min-w-[200px]">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8] w-4 h-4" />
-                    <input
-                        type="text"
-                        placeholder={t('hospital.searchPlaceholder')}
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#38BDF8] transition-all"
-                    />
-                </div>
-                <div className="relative flex-1 min-w-[200px]">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8] w-4 h-4" />
-                    <input
-                        type="text"
-                        placeholder={t('hospital.searchMedications')}
-                        value={medicationSearch}
-                        onChange={(e) => setMedicationSearch(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#38BDF8] transition-all"
-                    />
-                </div>
-                <div className="relative min-w-[160px]">
-                    <select
-                        value={statusFilter}
-                        onChange={(e) => setStatusFilter(e.target.value)}
-                        className="w-full pl-4 pr-10 py-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#38BDF8] appearance-none cursor-pointer"
-                    >
-                        <option>{t('hospital.allStatus')}</option>
-                        <option value="ADMINISTERED">{t('hospital.administered')}</option>
-                        <option value="DUE">{t('hospital.due')}</option>
-                        <option value="UPCOMING">{t('hospital.upcoming')}</option>
-                        <option value="MISSED">{t('hospital.missed')}</option>
-                        <option value="OVERDUE">{t('hospital.overdue')}</option>
-                    </select>
-                    <Filter className="absolute right-3 top-1/2 -translate-y-1/2 text-[#94A3B8] w-4 h-4 pointer-events-none" />
-                </div>
-                <div className="relative min-w-[160px]">
-                    <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8] w-4 h-4" />
-                    <input
-                        type="date"
-                        value={selectedDate}
-                        onChange={(e) => setSelectedDate(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#38BDF8]"
-                    />
-                </div>
-                <button
-                    onClick={() => {
-                        setSearchTerm('');
-                        setMedicationSearch('');
-                        setStatusFilter(t('hospital.allStatus'));
-                        setSelectedDate('');
-                    }}
-                    className="px-6 py-2.5 border border-[#E2E8F0] text-[#64748B] text-sm font-bold rounded-xl hover:bg-gray-50 transition-all flex items-center gap-2"
-                >
-                    <RotateCcw className="w-4 h-4" />
-                    {t('hospital.resetFilters')}
-                </button>
-            </div>
-
-            {/* Table Section */}
-            <div className="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm overflow-hidden">
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left">
-                        <thead>
-                            <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
-                                <th className="px-6 py-5 text-[11px] font-bold text-[#64748B] uppercase tracking-wider">{t('hospital.patientName')}</th>
-                                <th className="px-6 py-5 text-[11px] font-bold text-[#64748B] uppercase tracking-wider">{t('hospital.medicationsTitle')}</th>
-                                <th className="px-6 py-5 text-[11px] font-bold text-[#64748B] uppercase tracking-wider">{t('hospital.dosage')}</th>
-                                <th className="px-6 py-5 text-[11px] font-bold text-[#64748B] uppercase tracking-wider">{t('hospital.route')}</th>
-                                <th className="px-6 py-5 text-[11px] font-bold text-[#64748B] uppercase tracking-wider">{t('hospital.scheduledTime')}</th>
-                                <th className="px-6 py-5 text-[11px] font-bold text-[#64748B] uppercase tracking-wider">{t('hospital.status')}</th>
-                                <th className="px-6 py-5 text-[11px] font-bold text-[#64748B] uppercase tracking-wider">{t('hospital.assignedNurse')}</th>
-                                <th className="px-6 py-5 text-[11px] font-bold text-[#64748B] uppercase tracking-wider">{t('hospital.actions')}</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[#E2E8F0]">
-                            {loading ? (
-                                Array.from({ length: 4 }).map((_, idx) => (
-                                    <tr key={idx}>
-                                        <td colSpan={8} className="px-6 py-8">
-                                            <div className="h-8 animate-pulse rounded-lg bg-gray-100" />
-                                        </td>
-                                    </tr>
-                                ))
-                            ) : filteredMedications.length === 0 ? (
-                                <tr>
-                                    <td colSpan={8} className="px-6 py-16 text-center">
-                                        <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                                            <Search className="w-8 h-8 text-gray-300" />
-                                        </div>
-                                        <h3 className="text-[#1E3A5F] font-bold">{t('hospital.noMedications')}</h3>
-                                        <p className="text-[#64748B] text-sm mt-1">{t('hospital.tryAdjustingFilters')}</p>
-                                    </td>
-                                </tr>
-                            ) : filteredMedications.map((med) => (
-                                <tr key={med.id} className="hover:bg-gray-50/50 transition-colors group">
-                                    <td className="px-6 py-5">
-                                        <span className="text-sm font-bold text-[#1E3A5F]">{med.patientName}</span>
-                                    </td>
-                                    <td className="px-6 py-5">
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center">
-                                                <Pill className="w-4 h-4 text-[#38BDF8]" />
-                                            </div>
-                                            <span className="text-sm font-medium text-[#1E3A5F]">{med.medicationName}</span>
-                                        </div>
-                                    </td>
-                                    <td className="px-6 py-5">
-                                        <span className="text-sm text-[#64748B]">{med.dosage}</span>
-                                    </td>
-                                    <td className="px-6 py-5">
-                                        <span className="text-sm text-[#64748B]">{med.route}</span>
-                                    </td>
-                                    <td className="px-6 py-5">
-                                        <span className="text-sm font-bold text-[#1E3A5F]">{med.scheduledTime}</span>
-                                    </td>
-                                    <td className="px-6 py-5">
-                                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase border ${getStatusStyle(med.status)}`}>
-                                            {med.status === 'ADMINISTERED' ? t('hospital.administered') : med.status === 'DUE' ? t('hospital.due') : med.status === 'OVERDUE' ? t('hospital.overdue') : med.status === 'MISSED' ? t('hospital.missed') : med.status === 'UPCOMING' ? t('hospital.upcoming') : med.status}
-                                        </span>
-                                    </td>
-                                    <td className="px-6 py-5">
-                                        <span className="text-sm text-[#64748B]">{med.assignedNurse}</span>
-                                    </td>
-                                    <td className="px-6 py-5">
-                                        <div className="flex items-center gap-2">
-                                            {med.status === 'DUE' || med.status === 'OVERDUE' ? (
-                                                <>
-                                                    <button className="px-4 py-2 bg-[#38BDF8] text-white rounded-lg text-xs font-bold hover:bg-[#0EA5E9] transition-all shadow-sm">
-                                                       {t('hospital.record')}
-                                                    </button>
-                                                    <button className="px-3 py-2 text-[#64748B] hover:text-[#DC2626] rounded-lg text-xs font-bold transition-all">
-                                                        {t('hospital.missed')}
-                                                    </button>
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <button className="px-4 py-2 bg-gray-100 text-[#1E3A5F] rounded-lg text-xs font-bold hover:bg-gray-200 transition-all">
-                                                        {t('hospital.details')}
-                                                    </button>
-                                                    <button className="px-3 py-2 text-[#38BDF8] hover:text-[#0EA5E9] rounded-lg text-xs font-bold transition-all">
-                                                        {t('hospital.history')}
-                                                    </button>
-                                                </>
-                                            )}
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
+  const filtered = useMemo(() => {
+    const p = patientSearch.trim().toLowerCase();
+    const m = medicationSearch.trim().toLowerCase();
+    return medications.filter(
+      (med) =>
+        med.patientName.toLowerCase().includes(p) &&
+        med.medicationName.toLowerCase().includes(m) &&
+        (statusFilter === 'ALL' || med.status === statusFilter) &&
+        (!selectedDate || localDay(med.scheduledAt) === selectedDate),
     );
-}
+  }, [medications, patientSearch, medicationSearch, statusFilter, selectedDate]);
 
-function StatCard({ label, value, icon, bgColor, borderColor }: { label: string; value: number; icon: React.ReactNode; bgColor: string; borderColor: string }) {
-    return (
-        <div className={`p-6 rounded-3xl bg-white border ${borderColor} shadow-sm flex items-center gap-5 hover:shadow-md transition-all group`}>
-            <div className={`w-14 h-14 rounded-2xl ${bgColor} flex items-center justify-center group-hover:scale-110 transition-transform`}>
-                {icon}
-            </div>
-            <div>
-                <p className="text-2xl font-black text-[#1E3A5F]">{value}</p>
-                <p className="text-xs font-bold text-[#64748B] uppercase tracking-wide mt-0.5">{label}</p>
-            </div>
+  const count = (s: string) => medications.filter((m) => m.status === s).length;
+  const filtersOn = !!(patientSearch || medicationSearch || selectedDate || statusFilter !== 'ALL');
+
+  const columns: Column<MarRow>[] = [
+    {
+      key: 'patient',
+      header: t('hosB.patient', 'Patient'),
+      sortValue: (r) => r.patientName.toLowerCase(),
+      cell: (r) => (
+        <>
+          <span className="block text-[14px] font-semibold text-ink">{r.patientName}</span>
+          <span className="block text-[12px] text-muted">{r.assignedNurse === NOT_RECORDED ? t('hosB.nurseNotRecorded', 'Nurse not recorded') : r.assignedNurse}</span>
+        </>
+      ),
+    },
+    {
+      key: 'medication',
+      header: t('hosB.medication', 'Medication'),
+      sortValue: (r) => r.medicationName.toLowerCase(),
+      cell: (r) => (
+        <>
+          <span className="block text-ink">{r.medicationName}</span>
+          <span className="block text-[12px] text-muted">{nr(r.dosage)} - {nr(r.route)}</span>
+        </>
+      ),
+    },
+    { key: 'time', header: t('hosB.scheduled', 'Scheduled'), cell: (r) => <span className="whitespace-nowrap text-muted">{nr(r.scheduledTime)}</span> },
+    { key: 'status', header: t('hosB.status', 'Status'), cell: (r) => <Pill tone={STATUS_TONE[r.status] ?? 'muted'}>{STATUS_LABEL[r.status] ?? r.status}</Pill> },
+    {
+      key: 'actions',
+      header: '',
+      cell: (r) =>
+        r.status === 'DUE' || r.status === 'OVERDUE' ? (
+          <div className="flex justify-end gap-1.5">
+            <button onClick={() => submit(r, false)} disabled={recordingId === r.id} className={btnPrimary}>
+              {recordingId === r.id ? t('hosB.saving2', 'Saving...') : t('hosB.record', 'Record')}
+            </button>
+            <button onClick={() => submit(r, true)} disabled={recordingId === r.id} className={btnGhost}>{t('hosB.missed', 'Missed')}</button>
+          </div>
+        ) : null,
+    },
+  ];
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-3">
+      <PageHeader
+        eyebrow={t('hosB.nurseWard', 'Nurse - ward')}
+        title={t('hosB.medications', 'Medications')}
+        lede={t('hosB.dosesForAdmittedPatientsRecord', 'Doses for admitted patients. Record a dose as given, or mark it missed, as soon as the round is done.')}
+        facts={[
+          { label: t('hosB.dueToday', 'Due today'), value: loading ? '-' : String(count('DUE')) },
+          { label: t('hosB.overdueOrMissed', 'Overdue or missed'), value: loading ? '-' : String(count('OVERDUE') + count('MISSED')) },
+          { label: t('hosB.upcoming', 'Upcoming'), value: loading ? '-' : String(count('UPCOMING')) },
+          { label: t('hosB.administered', 'Administered'), value: loading ? '-' : String(count('ADMINISTERED')) },
+        ]}
+      />
+
+      <Panel className="overflow-hidden p-0">
+        <div className="grid grid-cols-2 gap-3 border-b border-rule p-3 lg:grid-cols-5">
+          <div className="col-span-2 lg:col-span-1">
+            <label htmlFor="md-patient" className={label}>{t('hosB.patient', 'Patient')}</label>
+            <input id="md-patient" value={patientSearch} onChange={(e) => setPatientSearch(e.target.value)} placeholder={t('hosB.searchPatients', 'Search patients')} className={field} />
+          </div>
+          <div className="col-span-2 lg:col-span-1">
+            <label htmlFor="md-med" className={label}>{t('hosB.medication', 'Medication')}</label>
+            <input id="md-med" value={medicationSearch} onChange={(e) => setMedicationSearch(e.target.value)} placeholder={t('hosB.searchMedications', 'Search medications')} className={field} />
+          </div>
+          <div>
+            <label htmlFor="md-status" className={label}>{t('hosB.status', 'Status')}</label>
+            <select id="md-status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={field}>
+              <option value="ALL">{t('hosB.allStatuses', 'All statuses')}</option>
+              {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="md-date" className={label}>{t('hosB.date', 'Date')}</label>
+            <input id="md-date" type="date" value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)} className={field} />
+          </div>
+          <div className="col-span-2 flex items-end lg:col-span-1">
+            <button
+              onClick={() => { setPatientSearch(''); setMedicationSearch(''); setStatusFilter('ALL'); setSelectedDate(''); }}
+              disabled={!filtersOn}
+              className={`${btnGhost} w-full`}
+            >
+              {t('hosB.resetFilters', 'Reset filters')}
+            </button>
+          </div>
         </div>
-    );
+
+        {error ? (
+          <div className="px-3 py-8 text-center">
+            <p className="text-[14px] text-ink">{t('hosB.medicationRecordsDidNotLoad', 'Medication records did not load.')}</p>
+            <button onClick={loadMar} className={`${btnGhost} mt-2`}>{t('hosB.tryAgain', 'Try again')}</button>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <DataTable
+              columns={columns}
+              rows={filtered}
+              rowKey={(r) => r.id}
+              loading={loading}
+              emptyTitle={filtersOn ? t('hosB.noDosesMatchTheseFilters', 'No doses match these filters.') : t('hosB.noMedicationRecordsYet', 'No medication records yet.')}
+              emptyBody={filtersOn ? t('hosB.widenTheFiltersOrReset', 'Widen the filters or reset them to see every dose.') : t('hosB.dosesAppearHereOnceMedication', 'Doses appear here once medication is logged for an admitted patient.')}
+            />
+          </div>
+        )}
+        <div className="border-t border-rule px-3 py-2">
+          <ListFooter noun="doses" shown={filtered.length} total={medications.length} />
+        </div>
+      </Panel>
+    </div>
+  );
 }

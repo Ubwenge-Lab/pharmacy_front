@@ -11,10 +11,10 @@ jest.mock('react-i18next', () => ({
   }),
 }));
 
-jest.mock('@/lib/api', () => ({
-  __esModule: true,
-  default: { get: jest.fn(), post: jest.fn(), patch: jest.fn() },
-}));
+jest.mock('@/lib/api', () => {
+  const apiObj = { get: jest.fn(), post: jest.fn(), patch: jest.fn() };
+  return { __esModule: true, default: apiObj, api: apiObj };
+});
 
 // Stats shape must match what the page actually accesses (see page.tsx lines 70-114)
 const HOOK_STATS = {
@@ -47,10 +47,6 @@ jest.mock('next/link', () => ({
   default: ({ children, href }: any) => <a href={href}>{children}</a>,
 }));
 
-jest.mock('@heroicons/react/24/outline', () => {
-  const icon = () => <span />;
-  return { CalendarIcon: icon, UsersIcon: icon, BanknotesIcon: icon, ExclamationTriangleIcon: icon };
-});
 
 jest.mock('recharts', () => ({
   LineChart: ({ children }: any) => <div>{children}</div>,
@@ -67,7 +63,10 @@ const mockGet = api.get as jest.Mock;
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockGet.mockResolvedValue({ data: [] });
+  mockGet.mockImplementation((url: string) => {
+    if (url.includes('dashboard/stats')) return Promise.resolve({ data: HOOK_STATS });
+    return Promise.resolve({ data: [] });
+  });
 });
 
 describe('AdminDashboardPage', () => {
@@ -77,12 +76,11 @@ describe('AdminDashboardPage', () => {
     expect(document.body).toBeTruthy();
   });
 
-  test('renders admin greeting — heading includes first name from userName', async () => {
+  test('renders hospital overview header with the hospital name', async () => {
     const { default: AdminDashboardPage } = await import('@/app/hospital/admin/dashboard/page');
     await act(async () => { render(<AdminDashboardPage />); });
-    // userName = 'Admin User' → firstName = 'Admin'
-    const allAdminText = screen.getAllByText(/Admin/i);
-    expect(allAdminText.length).toBeGreaterThan(0);
+    await waitFor(() => expect(screen.getByText('Hospital overview')).toBeInTheDocument());
+    expect(screen.getAllByText(/Test Hospital/).length).toBeGreaterThan(0);
   });
 
   test('stat card shows 340 appointments this month after data loads', async () => {
@@ -93,19 +91,19 @@ describe('AdminDashboardPage', () => {
     });
   });
 
-  test('stat card shows 15 active doctors after data loads', async () => {
+  test('hero metric shows 20 doctors after data loads', async () => {
     const { default: AdminDashboardPage } = await import('@/app/hospital/admin/dashboard/page');
     render(<AdminDashboardPage />);
     await waitFor(() => {
-      expect(screen.getAllByText('15').length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText('20').length).toBeGreaterThanOrEqual(1);
     });
   });
 
-  test('page still renders hook stats when secondary API calls fail (drug-stock / daily-appts non-fatal)', async () => {
-    mockGet.mockRejectedValue(new Error('secondary call failed'));
+  test('page still renders stats when departments/staff calls fail (non-fatal)', async () => {
+    mockGet.mockImplementation((url: string) =>
+      url.includes('dashboard/stats') ? Promise.resolve({ data: HOOK_STATS }) : Promise.reject(new Error('secondary call failed')));
     const { default: AdminDashboardPage } = await import('@/app/hospital/admin/dashboard/page');
     render(<AdminDashboardPage />);
-    // Stats come from hook (not api.get) — 340 appointments from hook should still appear
     await waitFor(() => {
       expect(screen.getAllByText('340').length).toBeGreaterThanOrEqual(1);
     });

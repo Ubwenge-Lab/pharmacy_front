@@ -45,12 +45,12 @@ describe('ReceptionistCheckingQueuePage', () => {
     expect(container.querySelectorAll('.animate-pulse').length).toBeGreaterThan(0);
   });
 
-  test('calls GET /receptionist/queue and /receptionist/dashboard-stats on mount', async () => {
+  test('calls GET /receptionist/queue and /receptionist/appointments on mount', async () => {
     mockGet.mockResolvedValue({ data: [] });
     render(<ReceptionistCheckingQueuePage />);
     await waitFor(() => {
       expect(mockGet).toHaveBeenCalledWith(expect.stringContaining('/receptionist/queue'));
-      expect(mockGet).toHaveBeenCalledWith(expect.stringContaining('/receptionist/dashboard-stats'));
+      expect(mockGet).toHaveBeenCalledWith(expect.stringContaining('/receptionist/appointments'));
     });
   });
 
@@ -62,10 +62,11 @@ describe('ReceptionistCheckingQueuePage', () => {
     await waitFor(() => expect(screen.getAllByText('John D').length).toBeGreaterThanOrEqual(1));
   });
 
-  test('hardcoded metric cards are visible (Average Wait Time)', async () => {
+  test('no fabricated wait-time figures are shown', async () => {
     mockGet.mockResolvedValue({ data: [] });
     render(<ReceptionistCheckingQueuePage />);
-    await waitFor(() => expect(document.body.innerHTML).toContain('28 min'));
+    await waitFor(() => expect(screen.getByText('Nobody is in the queue.')).toBeTruthy());
+    expect(document.body.innerHTML).not.toContain('28 min');
   });
 
   test('shows error state when API fails', async () => {

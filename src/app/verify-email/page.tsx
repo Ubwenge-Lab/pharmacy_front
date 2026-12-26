@@ -1,199 +1,180 @@
-// frontend/src/app/verify-email/page.tsx 
-
+// src/app/verify-email/page.tsx
 'use client';
 
-import { useState, useRef, Suspense } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useTranslation } from 'react-i18next';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Trans, useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
+import { CheckIcon } from '@heroicons/react/24/outline';
 import { authApi } from '@/lib/api';
 import { getErrorMessage } from '@/lib/errorHandler';
-import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
-import { EnvelopeIcon, ShieldCheckIcon, MapPinIcon, ClockIcon, UserGroupIcon } from '@heroicons/react/24/outline';
+import { forgetNext, recallNext, withNext } from '@/lib/safeNext';
+import AuthShell from '@/components/auth/AuthShell';
 
+/**
+ * Verify email.
+ *
+ * The backend issues a FIVE-digit code (authApi.verifyEmail), so the card has
+ * five boxes — the comp showed six, which would have made the button dead.
+ */
 function VerifyEmailForm() {
   const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
   const email = searchParams.get('email') || '';
+  const urlNext = searchParams.get('next');
 
   const [code, setCode] = useState(['', '', '', '', '']);
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
-  const handleChange = (idx: number, val: string) => {
-    if (val.length > 1 || !/^\d*$/.test(val)) return;
-    const next = [...code]; next[idx] = val; setCode(next);
-    if (val && idx < 4) inputRefs.current[idx + 1]?.focus();
+  const handleChange = (index: number, value: string) => {
+    if (value.length > 1 || !/^\d*$/.test(value)) return;
+    const next = [...code];
+    next[index] = value;
+    setCode(next);
+    if (value && index < 4) inputRefs.current[index + 1]?.focus();
   };
 
-  const handleKeyDown = (idx: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Backspace' && !code[idx] && idx > 0) inputRefs.current[idx - 1]?.focus();
+  const handleKeyDown = (index: number, event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Backspace' && !code[index] && index > 0) inputRefs.current[index - 1]?.focus();
   };
 
-  const handlePaste = (e: React.ClipboardEvent) => {
-    e.preventDefault();
-    const p = e.clipboardData.getData('text').slice(0, 5);
-    if (!/^\d+$/.test(p)) return;
-    setCode(p.split('').concat(Array(5 - p.length).fill('')));
-    inputRefs.current[Math.min(p.length, 4)]?.focus();
+  const handlePaste = (event: React.ClipboardEvent) => {
+    event.preventDefault();
+    const pasted = event.clipboardData.getData('text').slice(0, 5);
+    if (!/^\d+$/.test(pasted)) return;
+    setCode(pasted.split('').concat(Array(5 - pasted.length).fill('')));
+    inputRefs.current[Math.min(pasted.length, 4)]?.focus();
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const codeStr = code.join('');
-    if (codeStr.length !== 5) { toast.error(t('verify.invalidCode')); return; }
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const codeString = code.join('');
+    if (codeString.length !== 5) {
+      toast.error(t('verify.invalidCode', 'Enter the 5-digit code.'));
+      return;
+    }
     setLoading(true);
     try {
-      const res = await authApi.verifyEmail({ email, code: codeStr });
-      toast.success(res.message || t('verify.success'));
-      setTimeout(() => router.push('/login'), 1500);
+      const response = await authApi.verifyEmail({ email, code: codeString });
+      toast.success(response.message || t('verify.success', 'Email verified.'));
+      const back = withNext('/login', recallNext(urlNext));
+      forgetNext();
+      setTimeout(() => router.push(back), 1200);
     } catch (error: unknown) {
       toast.error(getErrorMessage(error));
-    } finally { setLoading(false); }
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleResend = async () => {
-    if (!email) { toast.error(t('verify.noEmail')); return; }
+    if (!email) {
+      toast.error(t('verify.noEmail', 'No email on this link — start again from sign up.'));
+      return;
+    }
     setResending(true);
     try {
       await authApi.resendVerificationCode({ email });
-      toast.success(t('verify.codeSent'));
+      toast.success(t('verify.codeSent', 'A new code is on its way.'));
       setCode(['', '', '', '', '']);
       inputRefs.current[0]?.focus();
     } catch (error: unknown) {
       toast.error(getErrorMessage(error));
-    } finally { setResending(false); }
+    } finally {
+      setResending(false);
+    }
   };
 
   return (
-    <div className="min-h-screen flex relative">
-      <div className="absolute top-4 right-4 z-10"><LanguageSwitcher /></div>
+    <AuthShell
+      kicker={t('vfyC.kicker', 'One more step')}
+      topLabel={t('vfyC.top', 'Verify email')}
+      headline={
+        <>
+          {t('vfyC.head1', 'Prove the inbox')}
+          <br />
+          {t('vfyC.head2', 'is yours.')}
+        </>
+      }
+      lede={t('vfyC.lede', 'A five-digit code was sent to your work address. It expires shortly and can only be used once.')}
+      footLeft={t('vfyC.footL', 'Codes are single use')}
+      footRight={t('vfyC.footR', 'Identity check')}
+    >
+      <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--color-wash, #EAF2EE)', display: 'grid', placeItems: 'center', marginBottom: 12 }}>
+        <CheckIcon className="h-5 w-5" style={{ color: 'var(--color-action, #1F5D4C)' }} aria-hidden />
+      </div>
 
-      {/* LEFT PANEL */}
-      <div
-        className="hidden lg:flex lg:w-5/12 p-10 flex-col justify-between text-white"
-        style={{ background: 'linear-gradient(135deg, var(--color-brand-navy) 0%, #2563a8 50%, var(--color-brand-navy-dark) 100%)' }}
-      >
-        <div>
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold mb-1">E-Vuze</h1>
-            <p className="text-sm" style={{ color: 'rgba(191,219,254,0.9)' }}>{t('auth.healthcarePlatform')}</p>
+      <h1>{t('vfyC.h1', 'Check your inbox.')}</h1>
+      <p className="auth-sub">
+        {email ? (
+          <>
+            <Trans i18nKey="vfyC.sent" values={{ email }} defaults="We sent a code to <b>{{email}}</b>. Enter it below to activate the account." components={{ b: <b /> }} />
+          </>
+        ) : (
+          t('vfyC.enter', 'Enter the five-digit code from the verification email.')
+        )}
+      </p>
+
+      <form onSubmit={handleSubmit}>
+        <div className="auth-field">
+          <div className="auth-lab">
+            <label>{t('verify.enterCode', 'Verification code')}</label>
           </div>
-          <div className="mb-8">
-            <h2 className="text-2xl font-bold mb-3">{t('verify.title')}</h2>
-            <p className="text-sm leading-relaxed" style={{ color: 'rgba(219,234,254,0.85)' }}>
-              Almost there! Verify your email to activate your account and start using E-Vuze.
-            </p>
-          </div>
-          <div className="space-y-4">
-            {[
-              { icon: MapPinIcon, title: 'Find Nearby Pharmacies', desc: 'Locate pharmacies with real-time availability.' },
-              { icon: ClockIcon, title: 'Save Time', desc: 'Check availability before visiting.' },
-              { icon: UserGroupIcon, title: 'Connect with Healthcare', desc: 'Bridge patients and pharmacies.' },
-              { icon: ShieldCheckIcon, title: 'Secure & Private', desc: 'Enterprise-grade security.' },
-            ].map(({ icon: Icon, title, desc }) => (
-              <div key={title} className="flex items-start gap-3">
-                <Icon className="w-5 h-5 shrink-0 mt-0.5 text-brand-teal" />
-                <div>
-                  <h3 className="font-semibold text-sm mb-0.5">{title}</h3>
-                  <p className="text-xs" style={{ color: 'rgba(191,219,254,0.8)' }}>{desc}</p>
-                </div>
-              </div>
+          <div style={{ display: 'flex', gap: 10 }}>
+            {code.map((digit, index) => (
+              <input
+                key={index}
+                ref={(element) => {
+                  inputRefs.current[index] = element;
+                }}
+                type="text"
+                inputMode="numeric"
+                autoComplete={index === 0 ? 'one-time-code' : 'off'}
+                maxLength={1}
+                value={digit}
+                onChange={(event) => handleChange(index, event.target.value)}
+                onKeyDown={(event) => handleKeyDown(index, event)}
+                onPaste={handlePaste}
+                disabled={loading}
+                aria-label={t('vfyC.digit', 'Digit {{n}}', { n: index + 1 })}
+                className="auth-input"
+                style={{ flex: 1, minWidth: 0, height: 52, textAlign: 'center', fontSize: 20, fontWeight: 600, padding: 0 }}
+              />
             ))}
           </div>
         </div>
-        <p className="text-xs" style={{ color: 'rgba(147,197,253,0.7)' }}>© 2026 E-Vuze Healthcare Platform. All rights reserved.</p>
+
+        <button type="submit" disabled={loading || code.join('').length !== 5} className="auth-btn">
+          {loading ? t('vfyC.verifying', 'Verifying…') : t('verify.verifyButton', 'Verify and continue')}
+        </button>
+      </form>
+
+      <div className="auth-card-foot">
+        {t('verify.didntReceive', "Didn't get it?")}{' '}
+        <button
+          type="button"
+          onClick={handleResend}
+          disabled={resending}
+          style={{ background: 'none', border: 0, padding: 0, font: 'inherit', color: 'var(--color-action, #1F5D4C)', fontWeight: 600, cursor: resending ? 'default' : 'pointer', opacity: resending ? 0.6 : 1 }}
+        >
+          {resending ? t('verify.resending', 'Sending…') : t('verify.resendCode', 'Resend code')}
+        </button>
       </div>
 
-      {/* RIGHT PANEL */}
-      <div className="w-full lg:w-7/12 flex items-center justify-center bg-gray-50 p-8">
-        <div className="w-full max-w-md">
-          {/* Icon */}
-          <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-6"
-            style={{ background: '#EBF4FF' }}>
-            <EnvelopeIcon className="w-7 h-7 text-brand-navy" />
-          </div>
-
-          <h2 className="text-2xl font-bold text-gray-900 mb-1">{t('verify.title')}</h2>
-          <p className="text-gray-500 text-sm mb-1">{t('verify.subtitle')}</p>
-          {email && (
-            <p className="text-xs font-medium mb-6 text-brand-teal">
-              Sent to: {email}
-            </p>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-3">
-                {t('verify.enterCode')}
-              </label>
-              {/* FIX: was w-13 h-13 (invalid) → now w-12 h-12 (valid Tailwind) */}
-              <div className="flex gap-3 justify-start">
-                {code.map((digit, idx) => (
-                  <input
-                    key={idx}
-                    ref={el => { inputRefs.current[idx] = el; }}
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={1}
-                    value={digit}
-                    onChange={e => handleChange(idx, e.target.value)}
-                    onKeyDown={e => handleKeyDown(idx, e)}
-                    onPaste={handlePaste}
-                    disabled={loading}
-                    className={`w-12 h-12 text-center text-xl font-bold border-2 rounded-lg outline-none transition-all focus:border-brand-teal ${digit ? 'border-brand-teal' : 'border-gray-300'}`}
-                  />
-                ))}
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading || code.join('').length !== 5}
-              className="w-full text-white py-3 rounded-lg font-semibold text-sm transition-all shadow-md disabled:opacity-50 flex items-center justify-center gap-2 bg-brand-teal"
-            >
-              {loading ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  Verifying...
-                </>
-              ) : t('verify.verifyButton')}
-            </button>
-          </form>
-
-          <div className="mt-6 text-center space-y-3">
-            <p className="text-sm text-gray-500">{t('verify.didntReceive')}</p>
-            <button
-              onClick={handleResend}
-              disabled={resending}
-              className="text-sm font-semibold hover:underline disabled:opacity-50 text-brand-teal"
-            >
-              {resending ? t('verify.resending') : t('verify.resendCode')}
-            </button>
-          </div>
-
-          <div className="mt-6 text-center">
-            <Link href="/login" className="text-sm text-gray-400 hover:text-gray-600">
-              ← Back to Login
-            </Link>
-          </div>
-        </div>
-      </div>
-    </div>
+      <p className="auth-below">
+        <Link href={withNext('/login', recallNext(urlNext))}>← {t('verify.backToLogin', 'Back to sign in')}</Link>
+      </p>
+    </AuthShell>
   );
 }
 
 export default function VerifyEmailPage() {
-  const { t } = useTranslation();
   return (
-    <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-gray-500 text-sm">{t('common.loading')}</div>
-      </div>
-    }>
+    <Suspense fallback={<div className="auth-shell"><div className="auth-side" /></div>}>
       <VerifyEmailForm />
     </Suspense>
   );

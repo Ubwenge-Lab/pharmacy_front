@@ -1,6 +1,17 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { isApplicantVerificationPath } from '@/lib/applicantAccess';
+import { patientFeaturesFlagValue } from '@/lib/patientFlag';
 
+/**
+ * UX redirect only - NOT a security boundary.
+ *
+ * This middleware decodes the access-token cookie WITHOUT verifying its signature, and
+ * that cookie is client-controlled, so anyone can forge a token that passes these checks.
+ * All it does is send the wrong role away from a portal early. Every API route enforces
+ * authentication and roles on the back-end, and that is the real protection. Never rely
+ * on this file (or on anything that only reads the cookie) to guard data or actions.
+ */
 function decodeToken(token: string): { role?: string; pharmacyStatus?: string; status?: string; hospitalId?: string } | null {
   try {
     const payload = token.split('.')[1];
@@ -51,7 +62,11 @@ export function middleware(request: NextRequest) {
     }
     
     const status = payload.pharmacyStatus || payload.status;
-    
+
+    // Applicants under review may upload documents; every other pharmacy route stays gated.
+    if ((status === 'PENDING' || status === 'REJECTED') && isApplicantVerificationPath(pathname)) {
+      return NextResponse.next();
+    }
     if (status === 'PENDING') {
       return NextResponse.redirect(new URL('/pending-approval', request.url));
     }
@@ -65,10 +80,13 @@ export function middleware(request: NextRequest) {
   }
 
   if (isPatientRoute) {
-    const isDevMode = request.cookies.get('dev_mode')?.value === 'true';
-    const isPatientEnabled = process.env.NEXT_PUBLIC_ENABLE_PATIENT_FEATURES === 'true';
-    
-    // Block if neither env flag nor dev_mode is active
+    // dev_mode is a development convenience; it is ignored in production builds.
+    const isDevMode =
+      process.env.NODE_ENV !== 'production' && request.cookies.get('dev_mode')?.value === 'true';
+    // On by default; only an explicit NEXT_PUBLIC_ENABLE_PATIENT_FEATURES=false switches it off.
+    const isPatientEnabled = patientFeaturesFlagValue(process.env.NEXT_PUBLIC_ENABLE_PATIENT_FEATURES);
+
+    // Block only when the kill switch is on and dev_mode is not active
     if (!isPatientEnabled && !isDevMode) {
       return NextResponse.redirect(new URL('/', request.url));
     }
@@ -145,6 +163,9 @@ export function middleware(request: NextRequest) {
 
     if (payload.role === 'HOSPITAL_ADMIN') {
       const hospitalStatus = payload.status;
+      if (hospitalStatus === 'PENDING' && isApplicantVerificationPath(pathname)) {
+        return NextResponse.next();
+      }
       if (hospitalStatus === 'PENDING') {
         return NextResponse.redirect(new URL('/pending-approval', request.url));
       }
@@ -162,6 +183,7 @@ export function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     '/super-admin/:path*',
+    '/system-admin/:path*',
     '/pharmacy/:path*',
     '/patient/:path*',
     '/branch/:path*',

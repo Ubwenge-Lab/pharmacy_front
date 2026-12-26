@@ -1,408 +1,270 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { ClipboardCheck, BedDouble, AlertCircle, FilePlus } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
-import api from '@/lib/api';
+import { formatKigaliDateTime } from '@/lib/time';
+import { tr, uiLang } from '@/lib/tr';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import api, { unwrapData } from '@/lib/api';
+import { notifyError, notifySuccess } from '@/lib/notify';
 import { useHospitalId } from '@/lib/hospital';
-
-const RECENT_RECORDS = [
-  { date: '20/07/25', time: '14:00', summary: 'Temp- 38.0 C BP- 120/80 HR- 72', nurse: 'Ange' },
-  { date: '19/07/25', time: '08:45', summary: 'Temp- 38.0 C BP- 120/80 HR- 72', nurse: 'Beni' },
-  { date: '10/07/25', time: '12:30', summary: 'Temp- 38.0 C BP- 120/80 HR- 72', nurse: 'Clare' },
-];
+import PageHeader from '@/components/shell/PageHeader';
+import { Panel } from '@/components/ui';
+import DataTable, { type Column } from '@/components/table/DataTable';
+import { btnGhost, btnPrimary, field, label, ListFooter } from '@/components/hospital/portalKit';
+import { useTranslation } from 'react-i18next';
 
 interface AdmissionSummary {
   id: string;
   status?: string;
   reason?: string;
-  wardName?: string;
-  bedNumber?: string;
-  patient?: {
-    id?: string;
-    firstName?: string;
-    lastName?: string;
-  };
+  wardName?: string | null;
+  bedNumber?: string | null;
+  patient?: { firstName?: string; lastName?: string } | null;
 }
 
 interface VitalRecord {
   id: string;
-  admissionId?: string;
   recordedAt?: string;
-  nurseNotes?: string;
+  nurseNotes?: string | null;
   readings?: unknown;
-  nurse?: {
-    firstName?: string;
-    lastName?: string;
-  };
+  nurse?: { firstName?: string; lastName?: string } | null;
 }
 
-interface RecentRecordRow {
-  date: string;
-  time: string;
-  summary: string;
-  nurse: string;
-}
+type FieldKey = 'temperature' | 'bloodPressure' | 'heartRate' | 'respiratoryRate' | 'oxygen' | 'weight';
 
-const DEFAULT_VITALS = {
-  temperature: '35',
-  bloodPressure: '120/80',
-  heartRate: '72',
-  respiratoryRate: '16',
-  oxygen: '98',
-  weight: '60.0',
+// i18n-fallback: English defaults, translated through t() where rendered.
+const FIELDS: { key: FieldKey; text: string; unit: string; placeholder: string; name: string; match: string[] }[] = [
+  { key: 'temperature', text: 'Temperature', unit: 'C', placeholder: '36.8', name: 'Temperature', match: ['temp'] },
+  { key: 'bloodPressure', text: 'Blood pressure', unit: 'mmHg', placeholder: '120/80', name: 'Blood Pressure', match: ['blood', 'pressure', 'bp'] },
+  { key: 'heartRate', text: 'Heart rate', unit: 'bpm', placeholder: '72', name: 'Heart Rate', match: ['heart', 'pulse'] },
+  { key: 'respiratoryRate', text: 'Respiratory rate', unit: 'breaths/min', placeholder: '16', name: 'Respiratory Rate', match: ['resp'] },
+  { key: 'oxygen', text: 'Oxygen saturation', unit: '%', placeholder: '98', name: 'Oxygen Saturation', match: ['oxygen', 'spo2'] },
+  { key: 'weight', text: 'Weight', unit: 'kg', placeholder: '60', name: 'Weight', match: ['weight'] },
+];
+
+const EMPTY: Record<FieldKey, string> = { temperature: '', bloodPressure: '', heartRate: '', respiratoryRate: '', oxygen: '', weight: '' };
+
+const nameOf = (a?: AdmissionSummary | null) =>
+  [a?.patient?.firstName, a?.patient?.lastName].filter(Boolean).join(' ') || tr('hosB.unnamedPatient', 'Unnamed patient');
+
+const when = (iso?: string) => {
+  if (!iso) return tr('hosB.notRecorded', 'Not recorded');
+  return formatKigaliDateTime(iso, uiLang(), { weekday: false, label: true }) || tr('hosB.notRecorded', 'Not recorded');
 };
 
-function toDisplayDate(value?: string) {
-  if (!value) return '—';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return '—';
-  return parsed.toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' });
-}
-
-function toDisplayTime(value?: string) {
-  if (!value) return '—';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return '—';
-  return parsed.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-}
-
-function mapVitalReadings(readings: unknown) {
-  const values: Record<string, string> = {};
-  const entries = Array.isArray(readings) ? readings : [];
-
-  for (const entry of entries) {
-    const item = entry as Record<string, unknown> | undefined;
-    const name = String(item?.name ?? item?.key ?? '').toLowerCase();
-    const value = item?.value ?? item?.reading ?? item?.measurement ?? item?.amount;
-
-    if (typeof value === 'number' || typeof value === 'string') {
-      const text = String(value);
-      if (name.includes('temp')) values.temperature = text;
-      else if (name.includes('blood') || name.includes('pressure') || name.includes('bp')) values.bloodPressure = text;
-      else if (name.includes('heart') || name.includes('pulse')) values.heartRate = text;
-      else if (name.includes('resp')) values.respiratoryRate = text;
-      else if (name.includes('oxygen') || name.includes('spo2')) values.oxygen = text;
-      else if (name.includes('weight')) values.weight = text;
-    }
+function valuesOf(readings: unknown): Partial<Record<FieldKey, string>> {
+  const out: Partial<Record<FieldKey, string>> = {};
+  if (!Array.isArray(readings)) return out;
+  for (const entry of readings) {
+    const item = entry as Record<string, unknown> | null;
+    if (!item || typeof item !== 'object') continue;
+    const name = String(item.name ?? item.key ?? '').toLowerCase();
+    const value = item.value ?? item.reading ?? item.measurement ?? item.amount;
+    if (typeof value !== 'number' && typeof value !== 'string') continue;
+    const field = FIELDS.find((f) => f.match.some((m) => name.includes(m)));
+    if (field) out[field.key] = String(value);
   }
-
-  return values;
+  return out;
 }
+
+const summaryOf = (record: VitalRecord) => {
+  const v = valuesOf(record.readings);
+  return [v.temperature && `${tr('hosB.temp', 'Temp')} ${v.temperature}`, v.bloodPressure && `${tr('hosC.abbrBP', 'BP')} ${v.bloodPressure}`, v.heartRate && `${tr('hosC.abbrHR', 'HR')} ${v.heartRate}`, v.oxygen && `SpO2 ${v.oxygen}`]
+    .filter(Boolean)
+    .join(' - ') || tr('hosB.noReadings', 'No readings');
+};
 
 export default function NurseVitalsPage() {
   const { t } = useTranslation();
   const hospitalId = useHospitalId();
-  const VITAL_FIELDS = useMemo(() => [
-    { key: 'temperature', label: t('hospital.temperature') },
-    { key: 'bloodPressure', label: t('hospital.bloodPressure') },
-    { key: 'heartRate', label: t('hospital.heartRate') },
-    { key: 'respiratoryRate', label: t('hospital.respiratoryRate') },
-    { key: 'oxygen', label: t('hospital.oxygen') },
-    { key: 'weight', label: t('hospital.weight') },
-  ] as const, [t]);
-
-  const [vitals, setVitals] = useState<Record<string, string>>(DEFAULT_VITALS);
-  const [condition, setCondition] = useState('stable');
-  const [painLevel, setPainLevel] = useState(4);
-  const [mobility, setMobility] = useState('independent');
-  const [observation, setObservation] = useState('Patient is alert and oriented');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [useMockFallback, setUseMockFallback] = useState(false);
   const [admissions, setAdmissions] = useState<AdmissionSummary[]>([]);
-  const [recentRecords, setRecentRecords] = useState<RecentRecordRow[]>(RECENT_RECORDS);
+  const [activeId, setActiveId] = useState('');
+  const [records, setRecords] = useState<VitalRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [recordsLoading, setRecordsLoading] = useState(false);
+  const [error, setError] = useState(false);
+  const [values, setValues] = useState<Record<FieldKey, string>>(EMPTY);
+  const [notes, setNotes] = useState('');
+  const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-
+  const loadAdmissions = useCallback(async () => {
     if (!hospitalId) {
-      setUseMockFallback(true);
       setLoading(false);
-      setError(null);
-      setRecentRecords(RECENT_RECORDS);
-      setVitals(DEFAULT_VITALS);
-      return () => {
-        cancelled = true;
-      };
+      return;
     }
-
-    const loadVitals = async () => {
-      setLoading(true);
-      setError(null);
-      setUseMockFallback(false);
-
-      try {
-        const admissionsResponse = await api.get(`/inpatient/admissions?hospitalId=${hospitalId}`);
-        const admissionsPayload = admissionsResponse.data;
-        const admissionList = Array.isArray(admissionsPayload)
-          ? admissionsPayload
-          : Array.isArray(admissionsPayload?.data)
-            ? admissionsPayload.data
-            : [];
-
-        const normalizedAdmissions = admissionList.map((item: any) => ({
-          id: item.id,
-          status: item.status,
-          reason: item.reason,
-          wardName: item.wardName,
-          bedNumber: item.bedNumber,
-          patient: item.patient,
-        })) as AdmissionSummary[];
-
-        if (!cancelled) {
-          setAdmissions(normalizedAdmissions);
-        }
-
-        const primaryAdmission = normalizedAdmissions.find((item) => item.status === 'ACTIVE') ?? normalizedAdmissions[0];
-
-        if (!primaryAdmission) {
-          if (!cancelled) {
-            setRecentRecords([]);
-            setError(null);
-          }
-          return;
-        }
-
-        const vitalsResponse = await api.get(`/inpatient/admissions/${primaryAdmission.id}/vitals`);
-        const vitalsPayload = vitalsResponse.data;
-        const vitalsList = Array.isArray(vitalsPayload)
-          ? vitalsPayload
-          : Array.isArray(vitalsPayload?.data)
-            ? vitalsPayload.data
-            : [];
-
-        const mappedRecords = vitalsList
-          .slice()
-          .reverse()
-          .map((item: any) => {
-            const mappedValues = mapVitalReadings(item.readings);
-            return {
-              date: toDisplayDate(item.recordedAt),
-              time: toDisplayTime(item.recordedAt),
-              summary: [
-                mappedValues.temperature ? `Temp ${mappedValues.temperature}` : null,
-                mappedValues.bloodPressure ? `BP ${mappedValues.bloodPressure}` : null,
-                mappedValues.heartRate ? `HR ${mappedValues.heartRate}` : null,
-              ].filter(Boolean).join(' • '),
-              nurse: `${item.nurse?.firstName ?? ''} ${item.nurse?.lastName ?? ''}`.trim() || 'Nurse',
-            } as RecentRecordRow;
-          });
-
-        if (!cancelled) {
-          setRecentRecords(mappedRecords.length > 0 ? mappedRecords : []);
-          if (mappedValuesFromList(vitalsList)) {
-            const latestValues = mapVitalReadings(vitalsList[vitalsList.length - 1]?.readings);
-            setVitals((current) => ({ ...current, ...latestValues }));
-          }
-          if (vitalsList[0]?.nurseNotes) {
-            setObservation(vitalsList[0].nurseNotes);
-          }
-        }
-      } catch (err) {
-        if (!cancelled) {
-          if (process.env.NODE_ENV !== 'production') {
-            setUseMockFallback(true);
-            setRecentRecords(RECENT_RECORDS);
-            setVitals(DEFAULT_VITALS);
-            setObservation('Patient is alert and oriented');
-          } else {
-            setError('Unable to load vitals data right now.');
-            setRecentRecords([]);
-          }
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    };
-
-    loadVitals();
-
-    return () => {
-      cancelled = true;
-    };
+    setLoading(true);
+    setError(false);
+    try {
+      const res = await api.get(`/inpatient/admissions?hospitalId=${hospitalId}`);
+      const list = unwrapData<AdmissionSummary>(res.data).filter((a) => a && a.id && (a.status ?? 'ACTIVE') === 'ACTIVE');
+      setAdmissions(list);
+      setActiveId((cur) => (list.some((a) => a.id === cur) ? cur : list[0]?.id ?? ''));
+    } catch {
+      setAdmissions([]);
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
   }, [hospitalId]);
 
-  const summaryLabel = useMemo(() => {
-    if (loading) return t('hospital.loading');
-    if (useMockFallback) return t('hospital.devFallback', 'Development fallback');
-    if (error) return error;
-    if (admissions.length === 0) return t('hospital.noAdmissionsFound', 'No inpatient admissions found for this hospital.');
-    if (recentRecords.length === 0) return t('hospital.noVitalsRecords', 'No vitals records found for the latest admission.');
-    return t('hospital.liveDataLoaded', 'Latest vitals loaded from the backend.');
-  }, [admissions.length, error, loading, recentRecords.length, t, useMockFallback]);
+  useEffect(() => { loadAdmissions(); }, [loadAdmissions]);
+
+  const loadRecords = useCallback(async (id: string, signal?: AbortSignal) => {
+    setRecordsLoading(true);
+    try {
+      const res = await api.get(`/inpatient/admissions/${id}/vitals`, { signal });
+      const rows = unwrapData<VitalRecord>(res.data);
+      setRecords([...rows].sort((a, b) => new Date(b.recordedAt ?? 0).getTime() - new Date(a.recordedAt ?? 0).getTime()));
+    } catch {
+      if (!signal?.aborted) setRecords([]);
+    } finally {
+      if (!signal?.aborted) setRecordsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    setValues(EMPTY);
+    setNotes('');
+    if (!activeId) {
+      setRecords([]);
+      return;
+    }
+    const controller = new AbortController();
+    loadRecords(activeId, controller.signal);
+    return () => controller.abort();
+  }, [activeId, loadRecords]);
+
+  const active = admissions.find((a) => a.id === activeId);
+  const filled = useMemo(() => FIELDS.filter((f) => values[f.key].trim()), [values]);
+
+  const save = async () => {
+    if (!activeId) {
+      notifyError(null, t('hosC.chooseAdmitted', 'Choose an admitted patient before saving vitals.'));
+      return;
+    }
+    if (filled.length === 0) {
+      notifyError(null, t('hosC.enterOneReading', 'Enter at least one reading before saving.'));
+      return;
+    }
+    setSaving(true);
+    try {
+      await api.post(`/inpatient/admissions/${activeId}/vitals`, {
+        readings: filled.map((f) => ({ name: f.name, value: values[f.key].trim(), unit: f.unit })),
+        checklist: {
+          temperatureChecked: !!values.temperature.trim(),
+          bloodPressureChecked: !!values.bloodPressure.trim(),
+          heartRateChecked: !!values.heartRate.trim(),
+          oxygenSaturationChecked: !!values.oxygen.trim(),
+          respiratoryRateChecked: !!values.respiratoryRate.trim(),
+          weightChecked: !!values.weight.trim(),
+        },
+        nurseNotes: notes.trim() || undefined,
+      });
+      notifySuccess(t('hosC.vitalsSavedFor', { defaultValue: 'Vitals saved for {{name}}', name: nameOf(active) }));
+      setValues(EMPTY);
+      setNotes('');
+      loadRecords(activeId);
+    } catch (e) {
+      notifyError(e, t('hosC.vitalsFailed', 'Failed to save vitals'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const columns: Column<VitalRecord>[] = [
+    { key: 'taken', header: t('hosB.taken', 'Taken'), cell: (r) => <span className="whitespace-nowrap text-muted">{when(r.recordedAt)}</span> },
+    { key: 'summary', header: t('hosB.readings', 'Readings'), cell: (r) => <span className="text-ink">{summaryOf(r)}</span> },
+    {
+      key: 'nurse',
+      header: t('hosB.nurse', 'Nurse'),
+      cell: (r) => <span className="text-muted">{[r.nurse?.firstName, r.nurse?.lastName].filter(Boolean).join(' ') || t('hosB.notRecorded', 'Not recorded')}</span>,
+    },
+  ];
 
   return (
-    <div className="space-y-6">
-      {/* Hero */}
-      <div className="rounded-2xl p-8" style={{ background: '#EBF5FF' }}>
-        <h1 className="text-3xl font-bold" style={{ color: '#1E3A5F' }}>{t('hospital.vitalsTitle')}</h1>
-        <p className="mt-1 text-sm font-medium" style={{ color: '#0284C7' }}>{t('hospital.vitalsSubtitle')}</p>
-      </div>
+    <div className="mx-auto max-w-6xl space-y-3">
+      <PageHeader
+        eyebrow={t('hosB.nurseWard', 'Nurse - ward')}
+        title={t('hosB.vitals', 'Vitals')}
+        lede={t('hosB.recordAWardRoundReading', 'Record a ward round reading for an admitted patient. Readings are saved with your name and the time.')}
+        facts={[
+          { label: t('hosB.admittedPatients', 'Admitted patients'), value: loading ? '-' : String(admissions.length) },
+          { label: t('hosB.recordingFor', 'Recording for'), value: active ? nameOf(active) : t('hosB.noOneSelected', 'No one selected') },
+          { label: t('hosB.readingsOnFile', 'Readings on file'), value: recordsLoading ? '-' : active ? String(records.length) : t('hosB.notRecorded', 'Not recorded') },
+        ]}
+      />
 
-      {useMockFallback && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
-          {t('hospital.devFallbackMessage', 'Showing mock vitals data because the backend is unavailable or no hospital context is available in development.')}
-        </div>
-      )}
-
-      {/* Stat cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label={t('hospital.completeAssessment')} value={loading ? 0 : recentRecords.length} icon={<ClipboardCheck className="w-6 h-6" />} color="red" sub={t('hospital.today')} />
-        <StatCard label={t('hospital.admitPatients')} value={admissions.filter((item) => item.status === 'ACTIVE').length} icon={<BedDouble className="w-6 h-6" />} color="purple" sub={t('hospital.admitted')} />
-        <StatCard label={t('hospital.criticalAlert')} value={0} icon={<AlertCircle className="w-6 h-6" />} color="blue" sub={t('hospital.today')} />
-        <StatCard label={t('hospital.newAssessment')} value={recentRecords.length} icon={<FilePlus className="w-6 h-6" />} color="green" sub={t('hospital.today')} />
-      </div>
-
-      <div className="rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-600">
-        {summaryLabel}
-      </div>
-
-      {/* Main grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        {/* Vitals Entry */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-          <h3 className="text-base font-bold mb-4" style={{ color: '#1E3A5F' }}>{t('hospital.vitalsEntry')}</h3>
-          {loading ? (
-            <div className="space-y-3">
-              {Array.from({ length: 6 }).map((_, index) => (
-                <div key={index} className="h-9 animate-pulse rounded-lg bg-gray-100" />
+      {error ? (
+        <Panel className="p-4 text-center">
+          <p className="text-[14px] text-ink">{t('hosB.theWardDidNotLoad', 'The ward did not load.')}</p>
+          <button onClick={loadAdmissions} className={`${btnGhost} mt-2`}>{t('hosB.tryAgain', 'Try again')}</button>
+        </Panel>
+      ) : loading ? (
+        <div className="h-64 animate-pulse rounded-tile bg-canvas" />
+      ) : admissions.length === 0 ? (
+        <Panel className="p-8 text-center">
+          <p className="text-[14px] font-semibold text-ink">{t('hosB.noAdmittedPatients', 'No admitted patients.')}</p>
+          <p className="mx-auto mt-1 max-w-[46ch] text-[12px] text-muted">{t('hosB.vitalsCanBeRecordedOnce', 'Vitals can be recorded once a clinician admits a patient at this hospital.')}</p>
+        </Panel>
+      ) : (
+        <div className="grid gap-3 lg:grid-cols-5">
+          <Panel className="p-4 lg:col-span-2">
+            <label htmlFor="vt-patient" className={label}>{t('hosB.patient', 'Patient')}</label>
+            <select id="vt-patient" value={activeId} onChange={(e) => setActiveId(e.target.value)} className={field}>
+              {admissions.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {nameOf(a)}{a.wardName ? ` - ${a.wardName}` : ''}{a.bedNumber ? t('hosB.bedBednumber', { defaultValue: ' bed {{bedNumber}}', bedNumber: a.bedNumber }) : ''}
+                </option>
               ))}
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {VITAL_FIELDS.map((f) => (
-                <div key={f.key} className="flex items-center justify-between gap-3">
-                  <label className="text-sm text-gray-600">{f.label}</label>
+            </select>
+
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              {FIELDS.map((f) => (
+                <div key={f.key}>
+                  <label htmlFor={`vt-${f.key}`} className={label}>{tr(`hosB.field_${f.key}`, f.text)} <span className="normal-case tracking-normal">({f.unit})</span></label>
                   <input
+                    id={`vt-${f.key}`}
                     type="text"
-                    value={vitals[f.key]}
-                    onChange={(e) => setVitals((current) => ({ ...current, [f.key]: e.target.value }))}
-                    className="w-24 px-3 py-1.5 text-sm border border-gray-200 rounded-lg text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                    inputMode={f.key === 'bloodPressure' ? 'text' : 'decimal'}
+                    value={values[f.key]}
+                    onChange={(e) => setValues((cur) => ({ ...cur, [f.key]: e.target.value }))}
+                    placeholder={f.placeholder}
+                    className={field}
                   />
                 </div>
               ))}
             </div>
-          )}
-        </div>
 
-        {/* Assessment */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-          <h3 className="text-base font-bold mb-4" style={{ color: '#1E3A5F' }}>{t('hospital.assessment')}</h3>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <label className="text-sm text-gray-600">{t('hospital.generalCondition')}</label>
-              <select value={condition} onChange={e => setCondition(e.target.value)} className="px-3 py-1.5 text-sm border border-gray-200 rounded-lg text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400">
-                <option value="stable">{t('hospital.stable')}</option>
-                <option value="critical">{t('hospital.critical')}</option>
-                <option value="improving">{t('hospital.improving')}</option>
-              </select>
+            <div className="mt-3">
+              <label htmlFor="vt-notes" className={label}>{t('hosB.nursingNotes', 'Nursing notes')}</label>
+              <textarea id="vt-notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('hosB.observationsComplaintsInterventions', 'Observations, complaints, interventions')} className={`${field} resize-none`} />
             </div>
-            <div>
-              <label className="text-sm text-gray-600 block mb-2">{t('hospital.painLevel')}</label>
-              <input type="range" min={0} max={10} value={painLevel} onChange={(e) => setPainLevel(Number(e.target.value))} className="w-full accent-blue-500" />
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-3">
+              <p className="text-[12px] text-muted">{t('hosB.lengthOfLength2ReadingsEntered', { defaultValue: '{{length}} of {{length2}} readings entered', length: filled.length, length2: FIELDS.length })}</p>
+              <button onClick={save} disabled={saving || !activeId} className={btnPrimary}>{saving ? t('hosB.saving2', 'Saving...') : t('hosB.saveVitals', 'Save vitals')}</button>
             </div>
-            <div className="flex items-center justify-between gap-3">
-              <label className="text-sm text-gray-600">{t('hospital.mobilityStatus')}</label>
-              <select value={mobility} onChange={e => setMobility(e.target.value)} className="px-3 py-1.5 text-sm border border-gray-200 rounded-lg text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400">
-                <option value="independent">{t('hospital.independent')}</option>
-                <option value="assisted">{t('hospital.assisted')}</option>
-                <option value="bedridden">{t('hospital.bedridden')}</option>
-              </select>
+          </Panel>
+
+          <Panel className="overflow-hidden p-0 lg:col-span-3">
+            <div className="border-b border-rule px-3 py-2">
+              <p className={label}>{t('hosB.recentReadingsV', { defaultValue: 'Recent readings{{v}}', v: active ? ` - ${nameOf(active)}` : '' })}</p>
             </div>
-            <div>
-              <label className="text-sm text-gray-600 block mb-2">{t('hospital.additionalObservation')}</label>
-              <textarea
-                value={observation}
-                onChange={(e) => setObservation(e.target.value)}
-                rows={3}
-                className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none"
+            <div className="overflow-x-auto">
+              <DataTable
+                columns={columns}
+                rows={records}
+                rowKey={(r) => r.id}
+                loading={recordsLoading}
+                emptyTitle={t('hosB.noVitalsRecordedYetFor', 'No vitals recorded yet for this patient.')}
+                emptyBody={t('hosB.saveAReadingAndIt', 'Save a reading and it appears here with its time and nurse.')}
               />
             </div>
-          </div>
-        </div>
-
-        {/* Recent Records */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-          <h3 className="text-base font-bold mb-4" style={{ color: '#1E3A5F' }}>{t('hospital.recentRecords')}</h3>
-          {loading ? (
-            <div className="space-y-3">
-              {Array.from({ length: 3 }).map((_, index) => (
-                <div key={index} className="h-12 animate-pulse rounded-lg bg-gray-100" />
-              ))}
+            <div className="border-t border-rule px-3 py-2">
+              <ListFooter noun="readings" shown={records.length} total={records.length} />
             </div>
-          ) : recentRecords.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-gray-200 px-4 py-8 text-center text-sm text-gray-500">
-              {t('hospital.noVitalsRecords', 'No vitals records are available yet for this hospital.')}
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left">
-                <thead>
-                  <tr className="text-[11px] font-bold text-gray-400 uppercase tracking-wider border-b border-gray-100">
-                    <th className="pb-2 pr-2">{t('hospital.date')}</th>
-                    <th className="pb-2 pr-2">{t('hospital.time')}</th>
-                    <th className="pb-2 pr-2">{t('hospital.vitalsSummary')}</th>
-                    <th className="pb-2">{t('hospital.nurse')}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-50 text-xs">
-                  {recentRecords.map((record, index) => (
-                    <tr key={`${record.date}-${record.time}-${index}`}>
-                      <td className="py-3 pr-2 text-gray-600 whitespace-nowrap">{record.date}</td>
-                      <td className="py-3 pr-2 text-gray-600">{record.time}</td>
-                      <td className="py-3 pr-2 text-gray-500">{record.summary}</td>
-                      <td className="py-3 text-gray-600">{record.nurse}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          </Panel>
         </div>
-      </div>
-
-      {/* Action buttons */}
-      <div className="flex flex-wrap items-center justify-center gap-4">
-        <button className="px-8 py-2.5 rounded-xl text-sm font-semibold text-white" style={{ background: '#1E3A5F' }}>
-          {t('hospital.saveAssessment')}
-        </button>
-        <button className="px-8 py-2.5 rounded-xl text-sm font-semibold text-blue-600 border border-blue-200 hover:bg-blue-50 transition-colors">
-          {t('hospital.updateAssessment')}
-        </button>
-        <button className="px-8 py-2.5 rounded-xl text-sm font-semibold text-gray-600 border border-gray-200 hover:bg-gray-50 transition-colors">
-          {t('hospital.viewHistory')}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function mappedValuesFromList(vitalsList: any[]) {
-  return vitalsList.length > 0;
-}
-
-function StatCard({ label, value, icon, color, sub }: {
-  label: string; value: number; icon: React.ReactNode; color: 'red' | 'purple' | 'blue' | 'green'; sub: string;
-}) {
-  const palette = {
-    red:    { bg: 'bg-red-50',    text: 'text-red-500',    border: 'border-red-100' },
-    purple: { bg: 'bg-purple-50', text: 'text-purple-500', border: 'border-purple-100' },
-    blue:   { bg: 'bg-blue-50',   text: 'text-blue-500',   border: 'border-blue-100' },
-    green:  { bg: 'bg-green-50',  text: 'text-green-500',  border: 'border-green-100' },
-  }[color];
-  return (
-    <div className={`bg-white rounded-xl p-5 border ${palette.border} shadow-sm`}>
-      <div className="flex items-start justify-between mb-3">
-        <div>
-          <p className="text-sm text-gray-500">{label}</p>
-          <p className="text-3xl font-bold text-gray-900 mt-1">{value}</p>
-          <p className="text-xs text-gray-400 mt-1">{sub}</p>
-        </div>
-        <div className={`w-10 h-10 ${palette.bg} ${palette.text} rounded-lg flex items-center justify-center shrink-0`}>{icon}</div>
-      </div>
+      )}
     </div>
   );
 }

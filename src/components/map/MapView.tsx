@@ -2,6 +2,7 @@
 // Core reusable map component using Leaflet via dynamic import (SSR-safe)
 'use client';
 
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { PharmacyLocation, DEFAULT_CENTER, DEFAULT_ZOOM } from '@/features/map/pharmacyData';
 import { MapSkeleton, MapErrorState, MissingCoordsState } from './MapStates';
@@ -45,6 +46,7 @@ export default function MapView({
   className = '',
   showZoomControls = true,
 }: MapViewProps) {
+  const { t } = useTranslation();
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const leafletMap = useRef<any>(null);
   const markersRef = useRef<Record<string, any>>({});
@@ -80,7 +82,7 @@ export default function MapView({
       heatScript.onload = () => setLeafletLoaded(true);
       document.head.appendChild(heatScript);
     };
-    script.onerror = () => setError('Failed to load map library. Check your connection.');
+    script.onerror = () => setError(t('lfMapView.failedToLoadMapLibrary', 'Failed to load map library. Check your connection.'));
     document.head.appendChild(script);
   }, []);
 
@@ -107,15 +109,19 @@ export default function MapView({
         map.zoomControl.setPosition('bottomright');
       }
 
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '© <a href="https://openstreetmap.org">OpenStreetMap</a>',
-        maxZoom: 19,
+      // Esri Light Gray Canvas: keyless, muted basemap so the markers carry the
+      // colour. (CARTO's positron now returns an "API KEY REQUIRED" watermark.)
+      L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+        {
+          attribution: 'Tiles © Esri — Esri, HERE, Garmin, © OpenStreetMap contributors',
+          maxZoom: 16,
       }).addTo(map);
 
       leafletMap.current = map;
       setLoading(false);
     } catch {
-      setError('Failed to initialize map.');
+      setError(t('lfMapView.failedToInitializeMap', 'Failed to initialize map.'));
     }
 
     return () => {
@@ -156,7 +162,7 @@ export default function MapView({
         iconAnchor: anchor,
       });
 
-      const marker = L.marker([pharmacy.latitude, pharmacy.longitude], { icon })
+      const marker = L.marker([pharmacy.latitude, pharmacy.longitude], { icon, alt: pharmacy.name, title: pharmacy.name })
         .addTo(map)
         .on('click', () => {
           setPopupPharmacy(pharmacy);
@@ -170,7 +176,7 @@ export default function MapView({
     if (routes && routes.length > 0) {
       routes.forEach(r => {
         const line = L.polyline(r.points, {
-          color: r.color ?? '#1E4D8C',
+          color: r.color ?? 'var(--color-action)',
           weight: r.weight ?? 3,
           opacity: 0.8,
           dashArray: r.dashed ? '8 8' : undefined,
@@ -207,14 +213,16 @@ export default function MapView({
 
     const pulseHtml = `
       <div style="position:relative;width:20px;height:20px;">
-        <div style="position:absolute;inset:0;border-radius:50%;background:#1E4D8C;opacity:0.2;animation:userPulse 1.8s infinite;"></div>
-        <div style="position:absolute;inset:4px;border-radius:50%;background:#1E4D8C;border:2.5px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3);"></div>
+        <div style="position:absolute;inset:0;border-radius:50%;background:var(--color-action);opacity:0.2;animation:userPulse 1.8s infinite;"></div>
+        <div style="position:absolute;inset:4px;border-radius:50%;background:var(--color-action);border:2.5px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3);"></div>
       </div>
     `;
 
     userMarkerRef.current = L.marker(userLocation, {
       icon: L.divIcon({ html: pulseHtml, className: '', iconSize: [20, 20], iconAnchor: [10, 10] }),
       zIndexOffset: 1000,
+      alt: 'You are here',
+      keyboard: false,
     })
       .addTo(leafletMap.current)
       .bindTooltip('📍 You are here', { permanent: false, direction: 'top', offset: [0, -12] });
@@ -230,7 +238,7 @@ export default function MapView({
   if (error) return <MapErrorState message={error} onRetry={handleRetry} />;
 
   return (
-    <div className={`relative w-full ${className}`} style={{ minHeight: 350 }}>
+    <div className={`map-shell relative w-full ${className}`} style={{ minHeight: 350 }}>
       {loading && (
         <div className="absolute inset-0 z-10">
           <MapSkeleton />
@@ -248,7 +256,7 @@ export default function MapView({
       {/* Pharmacy count badge */}
       {!loading && validPharmacies.length > 0 && (
         <div
-          className="absolute top-3 left-3 z-20 px-3 py-1.5 rounded-xl text-white text-xs font-bold shadow-lg pointer-events-none bg-brand-navy"
+          className="absolute top-3 left-3 z-20 px-3 py-1.5 rounded-control text-white text-xs font-bold shadow-sm pointer-events-none bg-action-press"
         >
           {validPharmacies.length} {validPharmacies.length === 1 ? 'Pharmacy' : 'Pharmacies'}
         </div>
@@ -263,7 +271,7 @@ export default function MapView({
 
       <div
         ref={mapContainerRef}
-        className="w-full h-full rounded-2xl overflow-hidden"
+        className="w-full h-full rounded-tile overflow-hidden"
         style={{ minHeight: 350 }}
       />
 

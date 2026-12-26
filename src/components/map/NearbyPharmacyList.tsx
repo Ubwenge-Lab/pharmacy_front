@@ -26,13 +26,13 @@ interface Props {
 
 function SkeletonCard() {
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-2xl p-4 shadow animate-pulse">
+    <div className="bg-tile rounded-tile p-4 shadow animate-pulse">
       <div className="flex gap-3">
-        <div className="w-12 h-12 bg-gray-200 dark:bg-gray-700 rounded-xl shrink-0" />
+        <div className="w-12 h-12 bg-rule rounded-control shrink-0" />
         <div className="flex-1 space-y-2">
-          <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4" />
-          <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-full" />
-          <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-1/2" />
+          <div className="h-4 bg-rule rounded w-3/4" />
+          <div className="h-3 bg-rule rounded w-full" />
+          <div className="h-3 bg-rule rounded w-1/2" />
         </div>
       </div>
     </div>
@@ -59,9 +59,9 @@ export default function NearbyPharmacyList({
 
   if (pharmacies.length === 0) {
     return (
-      <div className="bg-white dark:bg-gray-800 rounded-2xl p-8 text-center shadow">
+      <div className="bg-tile rounded-tile p-8 text-center shadow">
         <p className="text-4xl mb-3">🔍</p>
-        <p className="text-gray-500 dark:text-gray-400 text-sm font-medium">
+        <p className="text-muted text-sm font-medium">
           {t('search.noPharmaciesNearby')}
         </p>
       </div>
@@ -79,23 +79,23 @@ export default function NearbyPharmacyList({
             key={pharmacy.id}
             onClick={() => onSelect(pharmacy)}
             className={`
-              bg-white dark:bg-gray-800 rounded-2xl p-4 shadow cursor-pointer
-              transition-all duration-200 hover:shadow-lg
+              bg-tile rounded-tile p-4 shadow cursor-pointer
+              transition-all duration-200 hover:shadow-sm
               ${isSelected
-                ? 'ring-2 ring-brand-navy ring-offset-1 dark:ring-offset-gray-900'
+                ? 'ring-2 ring-action-press ring-offset-1'
                 : 'hover:scale-[1.01]'}
             `}
           >
             {/* Inner ring via border when selected */}
             <div
-              className={`rounded-xl ${isSelected ? 'p-0.5' : ''}`}
-              style={isSelected ? { background: 'linear-gradient(135deg, var(--color-brand-navy), var(--color-brand-teal))' } : {}}
+              className={`rounded-control ${isSelected ? 'p-0.5' : ''}`}
+              style={isSelected ? { background: 'var(--color-action)' } : {}}
             >
-              <div className={`${isSelected ? 'bg-white dark:bg-gray-800 rounded-xl p-3' : ''}`}>
+              <div className={`${isSelected ? 'bg-tile rounded-control p-3' : ''}`}>
                 <div className="flex items-start gap-3">
                   {/* Icon */}
                   <div
-                    className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-xl ${isOpen ? 'bg-brand-teal/10' : 'bg-gray-100'}`}
+                    className={`w-12 h-12 rounded-control flex items-center justify-center shrink-0 text-xl ${isOpen ? 'bg-action/10' : 'bg-canvas'}`}
                   >
                     🏥
                   </div>
@@ -103,7 +103,7 @@ export default function NearbyPharmacyList({
                   {/* Info */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
-                      <h4 className="font-bold text-gray-800 dark:text-gray-100 text-sm leading-tight truncate">
+                      <h4 className="font-bold text-ink text-sm leading-tight truncate">
                         {pharmacy.name}
                       </h4>
                       <StatusBadge
@@ -113,19 +113,19 @@ export default function NearbyPharmacyList({
                       />
                     </div>
 
-                    <div className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    <div className="flex items-center gap-1 text-xs text-muted mt-1">
                       <MapPinIcon className="w-3 h-3 shrink-0" />
                       <span className="truncate">{pharmacy.address}</span>
                     </div>
 
-                    <div className="flex items-center gap-3 mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                    <div className="flex items-center gap-3 mt-1.5 text-xs text-muted">
                       <span className="flex items-center gap-1">
                         <ClockIcon className="w-3 h-3" />
                         {pharmacy.hours}
                       </span>
                       {pharmacy.distance !== undefined && (
                         <span
-                          className="font-semibold text-brand-teal"
+                          className="font-semibold text-action"
                         >
                           {pharmacy.distance} km
                         </span>
@@ -134,11 +134,11 @@ export default function NearbyPharmacyList({
 
                     {/* Rating + phone row */}
                     <div className="flex items-center justify-between mt-2">
-                      <div className="flex items-center gap-3 text-xs text-gray-500">
+                      <div className="flex items-center gap-3 text-xs text-muted">
                         {pharmacy.rating && (
-                          <span className="flex items-center gap-1 text-yellow-500">
-                            <StarIcon className="w-3 h-3 fill-yellow-400 text-yellow-400" />
-                            <span className="text-gray-700 dark:text-gray-300 font-medium">
+                          <span className="flex items-center gap-1 text-alert">
+                            <StarIcon className="w-3 h-3 fill-yellow-400 text-alert" />
+                            <span className="text-ink font-medium">
                               {pharmacy.rating}
                             </span>
                           </span>
@@ -155,7 +155,7 @@ export default function NearbyPharmacyList({
                             e.stopPropagation();
                             onViewDetails(pharmacy.id);
                           }}
-                          className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg text-white transition-all hover:opacity-90 bg-brand-navy"
+                          className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-control text-white transition-all hover:opacity-90 bg-action-press"
                         >
                           {t('search.details')}
                           <ChevronRightIcon className="w-3 h-3" />

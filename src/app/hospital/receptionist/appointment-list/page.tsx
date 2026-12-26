@@ -1,282 +1,237 @@
-//src/app/hospital/receptionist/appointment-list/page.tsx
-
 'use client';
 
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import api, { unwrapData } from '@/lib/api';
+import { useHospitalId } from '@/lib/hospital';
+import { notifyError, notifySuccess } from '@/lib/notify';
+import PageHeader from '@/components/shell/PageHeader';
+import DataTable, { type Column } from '@/components/table/DataTable';
+import { Dialog } from '@/components/ui';
+import BookAppointmentDrawer from '@/components/hospital/BookAppointmentDrawer';
+import { Pill, btnGhost, btnPrimary, ListFooter, type PillTone } from '@/components/hospital/portalKit';
+import { normalizeAppointment } from './normalizeAppointment';
+import { formatDayLabel, shiftDay, kigaliDayValue } from '@/lib/receptionistDay';
 import { useTranslation } from 'react-i18next';
-import { useState, useEffect } from 'react';
-import { CalendarIcon, CheckCircleIcon, ClockIcon, PlusIcon, MagnifyingGlassIcon, XCircleIcon } from '@heroicons/react/24/outline';
 
-import { useAuth } from '@/context/AuthContext';
-import { api, unwrapData } from '@/lib/api';
+type Row = ReturnType<typeof normalizeAppointment>;
 
-const BLUE = '#1E3A8A';
-const lightBlue = '#0284C7';
+const STATUS_TONE: Record<string, PillTone> = {
+  SCHEDULED: 'amber',
+  ARRIVED: 'action',
+  'IN TRIAGE': 'action',
+  'READY FOR DOCTOR': 'action',
+  COMPLETED: 'muted',
+  CANCELLED: 'accent',
+};
+const FILTERS = ['ALL', 'SCHEDULED', 'ARRIVED', 'CANCELLED'] as const;
 
-export default function HospitalReceptionistAppointmentListPage() {
-    const { t } = useTranslation();
-    const { user } = useAuth();
-    const hospitalId = (user as any)?.hospitalId || '';
+export default function ReceptionistAppointmentsPage() {
+  const { t } = useTranslation();
+  const hospitalId = useHospitalId();
+  const [rows, setRows] = useState<Row[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>('ALL');
+  const [search, setSearch] = useState('');
+  const [booking, setBooking] = useState(false);
+  const [cancelling, setCancelling] = useState<Row | null>(null);
+  const [busyId, setBusyId] = useState('');
+  const today = kigaliDayValue();
+  const [date, setDate] = useState(today);
+  const isToday = date === today;
 
-    const [queue, setQueue] = useState<any[]>([]);
-    const [stats, setStats] = useState<any>({ totalBookings: 8, confirmedToday: 4, checkedIn: 3, cancelled: 1 });
-    const [loading, setLoading] = useState(true);
-    const [errorProp, setErrorProp] = useState('');
+  const load = useCallback(() => {
+    if (!hospitalId) return;
+    setLoading(true);
+    api.get(`/hospitals/${hospitalId}/receptionist/appointments`, { params: { date } })
+      .then((res) => { setRows((unwrapData(res.data) || []).map(normalizeAppointment)); setError(''); })
+      .catch(() => setError(t('hosB.appointmentsDidNotLoad', 'Appointments did not load.')))
+      .finally(() => setLoading(false));
+  }, [hospitalId, date]);
 
-    useEffect(() => {
-        if (!hospitalId) {
-            setLoading(false);
-            setErrorProp('No hospital session found. Please log in.');
-            return;
-        }
-        api.get(`/hospitals/${hospitalId}/receptionist/appointments`)
-            .then((res) => {
-                setQueue(unwrapData(res.data) || []);
-                // Assume the API might send some stats in metadata or just fallback
-            })
-            .catch(() => setErrorProp('Failed to fetch appointments.'))
-            .finally(() => setLoading(false));
-    }, [hospitalId]);
+  useEffect(() => { load(); }, [load]);
 
-    // Overview Cards STATS
-    const overviewCards = [
-        {
-            title: 8,
-            label: t('hospital.totalBookings', 'Total Bookings'),
-            icon: CalendarIcon,
-            borderColor: '#3B82F6',
-            iconColor: '#0284C7',
-            iconBg: '#EBF8FF',
-        },
-        { title: '4', label: t('hospital.confirmedToday', 'Confirmed Today'), icon: CheckCircleIcon, borderColor: '#10B981', iconColor: '#10B981', iconBg: '#D1FAE5' },
-        { title: '3', label: t('hospital.checkedIn', 'Checked In'), icon: ClockIcon, borderColor: '#F59E0B', iconColor: '#F59E0B', iconBg: '#FEF3C7' },
-        { title: 1, label: t('hospital.cancelled', 'Cancelled'), icon: XCircleIcon, borderColor: '#EF4444', iconColor: '#EF4444', iconBg: '#FEE2E2' },
-    ];
+  async function checkIn(row: Row) {
+    setBusyId(row.id);
+    try {
+      await api.put(`/appointments/${row.id}/check-in`);
+      notifySuccess(t('hosC.checkedInTriage', { defaultValue: '{{name}} checked in - sent to triage', name: row.name }));
+      load();
+    } catch (err) {
+      notifyError(err, t('hosC.checkInFailed', 'Check-in failed'));
+    } finally {
+      setBusyId('');
+    }
+  }
 
-    const [searchTerm, setSearchTerm] = useState('');
-    const [department, setDepartment] = useState('ALL');
-    const [doctor, setDoctor] = useState('ALL');
-    const [status, setStatus] = useState('ALL');
-    const [dateFilter, setDateFilter] = useState('');
+  async function cancel(row: Row) {
+    setBusyId(row.id);
+    try {
+      await api.patch(`/hospitals/${hospitalId}/receptionist/appointments/${row.id}`, { status: 'CANCELLED' });
+      notifySuccess(t('hosC.apptCancelledFor', { defaultValue: 'Appointment for {{name}} cancelled', name: row.name }));
+      setCancelling(null);
+      load();
+    } catch (err) {
+      notifyError(err, t('hosC.cancelFailed', 'Cancellation failed'));
+    } finally {
+      setBusyId('');
+    }
+  }
 
-    const [selectedPatient, setSelectedPatient] = useState<any | null>(null);
+  const count = (s: string) => rows.filter((r) => r.status === s).length;
+  const visible = useMemo(
+    () =>
+      rows.filter(
+        (r) =>
+          (filter === 'ALL' || r.status === filter) &&
+          (!search.trim() || `${r.name} ${r.doctor}`.toLowerCase().includes(search.trim().toLowerCase())),
+      ),
+    [rows, filter, search],
+  );
 
-    const departments = ['ALL', ...new Set(queue.map((p) => p.department)),];
-    const doctors = ['ALL', ...new Set(queue.map((p) => p.doctor)),];
-    const statuses = ['ALL', ...new Set(queue.map((p) => p.status)),];
+  const columns: Column<Row>[] = [
+    { key: 'time', header: t('hosB.timeKigali', 'Time (Kigali)'), width: '96px', sortValue: (r) => r.scheduledAt ?? '', cell: (r) => <span className="font-semibold tabular-nums text-ink">{r.appointmentTime || '-'}</span> },
+    {
+      key: 'patient',
+      header: t('hosB.patient', 'Patient'),
+      sortValue: (r) => r.name,
+      cell: (r) => (
+        <span className="block min-w-0">
+          <span className="block truncate text-[14px] font-semibold text-ink">{r.name}</span>
+          <span className="block truncate text-[12px] text-muted">{r.patientPhone || t('hosB.noPhoneRecorded', 'No phone recorded')}</span>
+        </span>
+      ),
+    },
+    {
+      key: 'doctor',
+      header: t('hosB.doctor', 'Doctor'),
+      sortValue: (r) => r.doctor,
+      cell: (r) => (
+        <span className="block min-w-0">
+          <span className="block truncate text-ink">{r.doctor}</span>
+          <span className="block truncate text-[12px] text-muted">{r.department}</span>
+        </span>
+      ),
+    },
+    { key: 'reason', header: t('hosB.reason', 'Reason'), cell: (r) => <span className="block max-w-[200px] truncate text-muted">{r.reason || t('hosB.notRecorded', 'Not recorded')}</span> },
+    { key: 'status', header: t('hosB.status', 'Status'), width: '110px', sortValue: (r) => r.status, cell: (r) => <Pill tone={STATUS_TONE[r.status] ?? 'muted'}>{r.status.charAt(0) + r.status.slice(1).toLowerCase()}</Pill> },
+    {
+      key: 'actions',
+      header: '',
+      width: '150px',
+      numeric: true,
+      cell: (r) =>
+        r.status === 'SCHEDULED' ? (
+          <span className="inline-flex gap-1.5">
+            <button onClick={() => checkIn(r)} disabled={busyId === r.id} className={`${btnPrimary} !min-h-[44px] !px-2.5 sm:!min-h-7`}>{t('hosB.checkIn', 'Check in')}</button>
+            <button onClick={() => setCancelling(r)} disabled={busyId === r.id} className={`${btnGhost} !min-h-[44px] !px-2.5 sm:!min-h-7`}>{t('hosB.cancel', 'Cancel')}</button>
+          </span>
+        ) : null,
+    },
+  ];
 
-    const filteredQueue = queue.filter((patient) => {
-        const matchesSearch =
-            patient.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            patient.id.toLowerCase().includes(searchTerm.toLowerCase());
-
-        const matchesDepartment = department === 'ALL' || patient.department === department;
-        const matchesDoctor = doctor === 'ALL' || patient.doctor === doctor;
-        const matchesStatus = status === 'ALL' || patient.status === status;
-        const matchesDate = !dateFilter || patient.date === dateFilter;
-
-        return (
-            matchesSearch &&
-            matchesDepartment &&
-            matchesDoctor &&
-            matchesStatus &&
-            matchesDate
-        );
-    });
-
-    // Status label translator (data-driven badge values)
-    const STATUS_LABEL: Record<string, string> = {
-        'SCHEDULED': 'hospital.scheduled',
-        'CHECKED IN': 'hospital.checkedIn',
-        'CANCELLED': 'hospital.cancelled',
-        'WAITING': 'hospital.statusWaiting',
-    };
-    const statusLabel = (s: string) => (STATUS_LABEL[s] ? t(STATUS_LABEL[s]) : s);
-
-    // Helper color picker
-    const getStatusStyle = (status: string) => {
-        switch (status) {
-            case 'SCHEDULED':
-                return 'inline-flex items-center px-3 py-1 text-xs font-semibold rounded-full bg-sky-50 text-sky-600';
-            case 'CHECKED IN':
-                return 'inline-flex items-center px-3 py-1 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-600';
-            case 'CANCELLED':
-                return 'inline-flex items-center px-3 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-600';
-            case 'WAITING':
-                return 'inline-flex items-center px-3 py-1 text-xs font-semibold rounded-full bg-purple-50 text-purple-600';
-            default:
-                return 'inline-flex items-center px-3 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-600';
-        }
-    };
-
-    return (
-        <div className="space-y-6">
-            {/* Hero Header */}
-            <div className="rounded-2xl p-8" style={{ background: '#EBF5FF' }}>
-                <h1 className="text-3xl font-extrabold" style={{ color: BLUE }}>{t('hospital.appointmentsTitle', 'Scheduled Appointment Bookings')}</h1>
-                <p className="mt-1 text-sm" style={{ color: lightBlue }}>{t('hospital.appointmentsSubtitle', 'Review, search, filters, reschedule or check-in upcoming patient visits.')}</p>
+  return (
+    <div className="mx-auto max-w-6xl space-y-3">
+      <PageHeader
+        eyebrow={t('hosB.receptionAppointments', 'Reception - appointments')}
+        title={isToday ? t('hosB.todaySAppointments', 'Today\'s appointments') : t('hosB.appointmentsFormatdaylabel', { defaultValue: 'Appointments · {{formatDayLabel}}', formatDayLabel: formatDayLabel(date) })}
+        lede={t('hosB.checkPatientsInAsThey', 'Check patients in as they arrive, look at another day\'s list, or book a visit for someone at the desk.')}
+        facts={[
+          { label: isToday ? t('hosB.bookedToday', 'Booked today') : t('hosB.bookedThatDay', 'Booked that day'), value: loading ? '-' : String(rows.length) },
+          { label: t('hosB.stillToArrive', 'Still to arrive'), value: loading ? '-' : String(count('SCHEDULED')) },
+          { label: t('hosB.checkedIn', 'Checked in'), value: loading ? '-' : String(rows.length - count('SCHEDULED') - count('CANCELLED')) },
+          { label: t('hosB.cancelled', 'Cancelled'), value: loading ? '-' : String(count('CANCELLED')) },
+        ]}
+        actions={
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                aria-label={t('hosB.previousDay', 'Previous day')}
+                onClick={() => setDate((d) => shiftDay(d, -1))}
+                className={`${btnGhost} !min-h-[36px] !px-2.5`}
+              >
+                {'<'}
+              </button>
+              <input
+                type="date"
+                aria-label={t('hosB.showAppointmentsForThisDay', 'Show appointments for this day')}
+                value={date}
+                onChange={(e) => { if (e.target.value) setDate(e.target.value); }}
+                className="min-h-[36px] rounded-control border border-rule bg-tile px-2 text-[14px] text-ink focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30"
+              />
+              <button
+                type="button"
+                aria-label={t('hosB.nextDay', 'Next day')}
+                onClick={() => setDate((d) => shiftDay(d, 1))}
+                className={`${btnGhost} !min-h-[36px] !px-2.5`}
+              >
+                {'>'}
+              </button>
             </div>
-
-            {errorProp && (
-                <div className="bg-red-50 text-red-600 p-4 rounded-xl text-sm border border-red-100">
-                    {errorProp}
-                </div>
+            {!isToday && (
+              <button type="button" onClick={() => setDate(today)} className={`${btnGhost} !min-h-[36px] !px-2.5`}>
+                {t('hosB.today', 'Today')}
+              </button>
             )}
-            {loading && (
-                <div className="p-8 text-center text-gray-500 animate-pulse">Loading appointments...</div>
-            )}
+            <button onClick={() => setBooking(true)} className={btnPrimary}>{t('hosB.bookAppointment', '+ Book appointment')}</button>
+          </div>
+        }
+      />
 
-            {/* Metric Cards Grid */}
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-                {overviewCards.map((card) => {
-                    const Icon = card.icon;
-                    return (
-                        <div key={card.label} className="rounded-xl bg-white p-5 shadow-sm" style={{ borderLeft: `4px solid ${card.borderColor}` }}>
-                            <div className="flex items-center justify-between">
-                                <div className="flex h-12 w-12 items-center justify-center rounded-full" style={{ backgroundColor: card.iconBg }}>
-                                    <Icon className="h-6 w-6" style={{ color: card.iconColor }} />
-                                </div>
-                                <div>
-                                    <h2 className="text-3xl font-bold text-gray-900">{card.title}</h2>
-                                    <p className="mt-1 text-sm text-gray-500">{card.label}</p>
-                                </div>
-                            </div>
-                        </div>
-                    );
-                })}
-            </div>
-
-            {/* Filter Bar */}
-            <div className="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">                <div className="relative w-64">
-                <MagnifyingGlassIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                <input
-                    type="text"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    placeholder={t('hospital.searchPatient', 'Search Patient...')}
-                    className="w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
-                />
-            </div>
-                <select
-                    value={department}
-                    onChange={(e) => setDepartment(e.target.value)}
-                    className="rounded-xl border border-gray-300 px-4 py-2.5 text-sm">
-                    {departments.map((dept) => (<option key={dept} value={dept}> {dept === 'ALL' ? t('hospital.allDepartments') : dept}</option>))}
-                </select>
-
-                <select
-                    value={doctor}
-                    onChange={(e) => setDoctor(e.target.value)}
-                    className="rounded-xl border border-gray-300 px-4 py-2.5 text-sm">
-                    {doctors.map((doc) => (<option key={doc} value={doc}>{doc === 'ALL' ? t('hospital.allDoctors') : doc}</option>))}
-                </select>
-
-                <select
-                    value={status}
-                    onChange={(e) => setStatus(e.target.value)}
-                    className="rounded-xl border border-gray-300 px-4 py-2.5 text-sm" >
-                    {statuses.map((s) => (<option key={s} value={s}>{s === 'ALL' ? t('hospital.allStatuses') : statusLabel(s)} </option>))}
-                </select>
-
-                <input
-                    type="date"
-                    value={dateFilter}
-                    onChange={(e) => setDateFilter(e.target.value)}
-                    className="rounded-xl border border-gray-300 px-4 py-2.5 text-sm" />
-
-                <div className="flex items-center gap-2 ">
-                    <button
-                        onClick={() => {
-                            setSearchTerm('');
-                            setDepartment('ALL');
-                            setDoctor('ALL');
-                            setStatus('ALL');
-                            setDateFilter('');
-                            setSelectedPatient(null);
-                        }}
-                        className="rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50"
-                    >
-                        {t('hospital.resetFilter')}
-                    </button>
-                </div>
-            </div>
-
-            {/* Table*/}
-            <div className="flex-1 w-full overflow-hidden bg-white rounded-2xl border border-gray-100 shadow-sm">
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
-                        <thead>
-                            <tr className="border-b border-gray-100 bg-gray-50/50 text-xs font-semibold uppercase tracking-wider text-gray-400">
-                                <th className="py-4 px-6">{t('hospital.thApptId')}</th>
-                                <th className="py-4 px-6">{t('hospital.thPatientName')}</th>
-                                <th className="py-4 px-6">{t('hospital.thAssignedDoctor')}</th>
-                                <th className="py-4 px-6">{t('hospital.thDepartment')}</th>
-                                <th className="py-4 px-6">{t('hospital.thAppointmentTime')}</th>
-                                <th className="py-4 px-6">{t('hospital.status')}</th>
-                                <th className="py-4 px-6 text-right">{t('hospital.actions')}</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-50 text-sm text-gray-700">
-                            {filteredQueue.length === 0 && (
-                                <tr><td colSpan={7} className="py-8 text-center text-gray-400">No appointments found.</td></tr>
-                            )}
-                            {filteredQueue.map((patient) => (
-                                <tr
-                                    key={patient.id}
-                                    onClick={() => setSelectedPatient(patient)}
-                                    className={`hover:bg-slate-50/80 transition-colors cursor-pointer ${selectedPatient?.id === patient.id ? 'bg-blue-50/40' : ''}`}
-                                >
-                                    <td className="py-4 px-6 font-bold text-gray-900 w-28">{patient.id}</td>
-                                    <td className="py-4 px-6 font-medium text-gray-900">{patient.name}</td>
-                                    <td className="py-4 px-6 text-gray-500 whitespace-pre-line">{patient.doctor}</td>
-                                    <td className="py-4 px-6 text-gray-500">{patient.department}</td>
-                                    <td className="py-4 px-6 font-semibold text-gray-800">{patient.appointmentTime}</td>
-                                    <td className="py-4 px-6">
-                                        <span className={getStatusStyle(patient.status)}>
-                                            {statusLabel(patient.status)}
-                                        </span>
-                                    </td>
-                                    <td className="py-4 px-6 text-right">
-                                        <div className="inline-flex items-center gap-2">
-                                            {patient.status === 'SCHEDULED' && (
-                                                <button
-                                                    onClick={(e) => { e.stopPropagation(); }}
-                                                    className="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium bg-emerald-600 text-white hover:bg-emerald-700"
-                                                >
-                                                    {t('hospital.checkIn')}
-                                                </button>
-                                            )}
-                                            <button
-                                                onClick={(e) => { e.stopPropagation(); setSelectedPatient(patient); }}
-                                                className="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium border border-gray-200 bg-white text-gray-700 hover:bg-gray-50"
-                                            >
-                                                {t('hospital.details')}
-                                            </button>
-
-                                            {patient.status !== 'CANCELLED' && (
-                                                <button
-                                                    onClick={(e) => { e.stopPropagation(); }}
-                                                    className="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium border border-gray-200 bg-white text-gray-700 hover:bg-gray-50"
-                                                >
-                                                    {t('hospital.reschedule')}
-                                                </button>
-                                            )}
-
-                                            {patient.status !== 'CANCELLED' && (
-                                                <button
-                                                    onClick={(e) => { e.stopPropagation(); }}
-                                                    className="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium bg-red-500 text-white hover:bg-red-600"
-                                                >
-                                                    {t('common.cancel')}
-                                                </button>
-                                            )}
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+      {error && (
+        <div role="alert" className="flex items-center justify-between rounded-tile border border-rule bg-tile px-4 py-3 text-[14px] text-ink">
+          {error}
+          <button onClick={load} className={btnGhost}>{t('hosB.tryAgain', 'Try again')}</button>
         </div>
-    );
+      )}
+
+      <div className="overflow-hidden rounded-tile border border-rule bg-tile">
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-rule px-3 py-2">
+          {FILTERS.map((f) => (
+            <button
+              key={f}
+              onClick={() => setFilter(f)}
+              className={`min-h-[44px] rounded-full border px-3 text-[12px] sm:min-h-0 sm:px-2.5 sm:py-1 ${filter === f ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted hover:text-ink'}`}
+            >
+              {f === 'ALL' ? t('hosB.allLength', { defaultValue: 'All {{length}}', length: rows.length }) : `${f.charAt(0) + f.slice(1).toLowerCase()} ${count(f)}`}
+            </button>
+          ))}
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t('hosB.searchPatientOrDoctor', 'Search patient or doctor')}
+            aria-label={t('hosB.searchAppointments', 'Search appointments')}
+            className="ml-auto min-h-[44px] w-full rounded-control border border-rule bg-tile px-2.5 py-1.5 text-[14px] text-ink placeholder:text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 sm:min-h-8 sm:w-[220px]"
+          />
+        </div>
+        <div className="overflow-x-auto">
+          <DataTable
+            columns={columns}
+            rows={visible}
+            rowKey={(r) => r.id}
+            loading={loading}
+            emptyTitle={isToday ? t('hosB.noAppointmentsForToday', 'No appointments for today.') : t('hosB.noAppointmentsOnFormatdaylabel', { defaultValue: 'No appointments on {{formatDayLabel}}.', formatDayLabel: formatDayLabel(date) })}
+            emptyBody={t('hosB.bookOneWithTheButton', 'Book one with the button above, pick another day, or register a walk-in.')}
+            footer={<ListFooter noun="appointments" shown={visible.length} total={rows.length} />}
+          />
+        </div>
+      </div>
+
+      <BookAppointmentDrawer open={booking} onClose={() => setBooking(false)} onBooked={load} />
+
+      <Dialog
+        open={!!cancelling}
+        onClose={() => setCancelling(null)}
+        title={t('hosB.cancelThisAppointment', 'Cancel this appointment?')}
+        description={cancelling ? t('hosB.nameWithDoctorAtAppointmenttime', { defaultValue: '{{name}} with {{doctor}} at {{appointmentTime}}.', name: cancelling.name, doctor: cancelling.doctor, appointmentTime: cancelling.appointmentTime }) : undefined}
+        footer={
+          <div className="flex justify-end gap-2">
+            <button onClick={() => setCancelling(null)} className={btnGhost}>{t('hosB.keepIt', 'Keep it')}</button>
+            <button onClick={() => cancelling && cancel(cancelling)} disabled={!!busyId} className={btnPrimary}>{t('hosB.cancelAppointment', 'Cancel appointment')}</button>
+          </div>
+        }
+      />
+    </div>
+  );
 }

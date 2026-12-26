@@ -5,23 +5,18 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import Link from 'next/link';
+import PageHeader from '@/components/shell/PageHeader';
 import { api, unwrapData } from '@/lib/api';
-import {
-  CalendarIcon,
-  CheckCircleIcon,
-  XCircleIcon,
-  ClockIcon,
-  MagnifyingGlassIcon,
-  FunnelIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  EllipsisVerticalIcon,
-  ArrowPathIcon,
-} from '@heroicons/react/24/outline';
+import { MagnifyingGlassIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
+import { useKigaliTime } from '@/hooks/useKigaliTime';
+import { appointmentInstant, kigaliDayKey } from '@/lib/time';
+import DataTable, { type Column } from '@/components/table/DataTable';
+import { Button, Input, Pagination, Tag, type TagTone } from '@/components/ui';
 
 interface BackendAppointment {
   id: string;
   date: string;
+  startsAt?: string;
   scheduledAt?: string;
   status: string;
   type?: string;
@@ -35,16 +30,16 @@ interface BackendAppointment {
 
 const PAGE_SIZE = 8;
 
-const statusMap: Record<string, { bg: string; color: string; dot: string }> = {
-  PENDING:          { bg: '#EBF5FF', color: '#2563EB', dot: '#3B82F6' },
-  SCHEDULED:        { bg: '#FFFBEB', color: '#D97706', dot: '#F59E0B' },
-  CONFIRMED:        { bg: '#EBF5FF', color: '#2563EB', dot: '#3B82F6' },
-  ARRIVED:          { bg: '#F0FDF4', color: '#16A34A', dot: '#22C55E' },
-  IN_TRIAGE:        { bg: '#FFF7ED', color: '#C2410C', dot: '#FB923C' },
-  READY_FOR_DOCTOR: { bg: '#FFF7ED', color: '#EA580C', dot: '#F97316' },
-  COMPLETED:        { bg: '#ECFDF5', color: '#059669', dot: '#10B981' },
-  CANCELLED:        { bg: '#FEF2F2', color: '#DC2626', dot: '#EF4444' },
-  NO_SHOW:          { bg: '#F3F4F6', color: '#6B7280', dot: '#9CA3AF' },
+const STATUS_TONE: Record<string, TagTone> = {
+  SCHEDULED: 'brass',
+  CONFIRMED: 'brass',
+  PENDING: 'neutral',
+  ARRIVED: 'caution',
+  IN_TRIAGE: 'caution',
+  READY_FOR_DOCTOR: 'positive',
+  COMPLETED: 'positive',
+  CANCELLED: 'alert',
+  NO_SHOW: 'neutral',
 };
 
 function patientName(a: BackendAppointment) {
@@ -55,274 +50,171 @@ function getAptDate(a: BackendAppointment): string {
   return a.scheduledAt || a.date;
 }
 
-function isToday(dateStr: string) {
-  if (!dateStr) return false;
-  const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return false;
-  const now = new Date();
-  return d.getFullYear() === now.getFullYear() &&
-    d.getMonth() === now.getMonth() &&
-    d.getDate() === now.getDate();
+/** Real start instant (ms): the API's startsAt, else the stored Kigali wall clock minus 2 h. */
+const aptMs = (a: BackendAppointment) => appointmentInstant(a)?.getTime() ?? NaN;
+
+/** Today in Kigali, whatever the browser's zone. */
+function isToday(a: BackendAppointment) {
+  const at = appointmentInstant(a);
+  return !!at && kigaliDayKey(at) === kigaliDayKey();
 }
 
 export default function HospitalDoctorAppointmentsPage() {
   const { t } = useTranslation();
+  const kt = useKigaliTime();
   const [appointments, setAppointments] = useState<BackendAppointment[]>([]);
-  const [loading, setLoading]           = useState(true);
-  const [error, setError]               = useState<string | null>(null);
-  const [searchTerm, setSearchTerm]     = useState('');
-  const [activeTab, setActiveTab]       = useState<string>('ALL');
-  const [page, setPage]                 = useState(1);
+  const [loading, setLoading]  = useState(true);
+  const [error, setError]  = useState<string | null>(null);
+  const [searchTerm, setSearchTerm]  = useState('');
+  const [activeTab, setActiveTab]  = useState<string>('ALL');
+  const [page, setPage]  = useState(1);
 
   const fetchAppointments = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await api.get('/appointments');
-      const raw = unwrapData<BackendAppointment>(res.data);
-      setAppointments(raw.sort((a, b) => new Date(getAptDate(b)).getTime() - new Date(getAptDate(a)).getTime()));
-    } catch (err: any) {
-      setError(err?.response?.data?.message ?? err?.message ?? 'Failed to load appointments.');
-    } finally {
-      setLoading(false);
-    }
+  setLoading(true);
+  setError(null);
+  try {
+  const res = await api.get('/appointments');
+  const raw = unwrapData<BackendAppointment>(res.data);
+  setAppointments(raw.sort((a, b) => (aptMs(b) || 0) - (aptMs(a) || 0)));
+  } catch (err: any) {
+  setError(err?.response?.data?.message ?? err?.message ?? t('hosB.failedToLoadAppointments', 'Failed to load appointments.'));
+  } finally {
+  setLoading(false);
+  }
   }, []);
 
   useEffect(() => { fetchAppointments(); }, [fetchAppointments]);
 
-  const todayCount = appointments.filter(a => isToday(getAptDate(a))).length;
+  const todayCount = appointments.filter(a => isToday(a)).length;
   // CONFIRMED doesn't exist on the real enum. SCHEDULED is the closest ? see Gap A-1.
-  const upcomingCount   = appointments.filter(a => a.status === 'SCHEDULED').length;
+  const upcomingCount  = appointments.filter(a => a.status === 'SCHEDULED').length;
   const completedCount = appointments.filter(a => a.status === 'COMPLETED').length;
   const cancelledCount = appointments.filter(a => a.status === 'CANCELLED').length;
 
-  const statCards = [
-    { label: t('hospital.today', 'Today'), value: todayCount, icon: CalendarIcon, iconColor: '#7C3AED', bgColor: '#F3E8FF' },
-    { label: t('hospital.upcoming', 'Upcoming'), value: upcomingCount, icon: ClockIcon, iconColor: '#0284C7', bgColor: '#E0F2FE' },
-    { label: t('hospital.completed', 'Completed'), value: completedCount, icon: CheckCircleIcon, iconColor: '#16A34A', bgColor: '#DCFCE7' },
-    { label: t('hospital.cancelled', 'Cancelled'), value: cancelledCount, icon: XCircleIcon, iconColor: '#EA580C', bgColor: '#FEE2E2' },
-  ];
-
   const filterTabs = [
-    { id: 'ALL', label: t('hospital.allTabs', 'All') },
-    { id: 'SCHEDULED', label: t('hospital.scheduled', 'Scheduled') },
-    { id: 'ARRIVED', label: t('hospital.arrived', 'Arrived') },
-    { id: 'IN_TRIAGE', label: t('hospital.inTriage', 'In Triage') },
-    { id: 'READY_FOR_DOCTOR', label: t('hospital.readyForDoctor', 'Ready for Doctor') },
-    { id: 'COMPLETED', label: t('hospital.completed', 'Completed') },
-    { id: 'CANCELLED', label: t('hospital.cancelled', 'Cancelled') },
-    { id: 'NO_SHOW', label: t('hospital.noShow', 'No Show') },
+  { id: 'ALL', label: t('hospital.allTabs', 'All') },
+  { id: 'SCHEDULED', label: t('hospital.scheduled', 'Scheduled') },
+  { id: 'ARRIVED', label: t('hospital.arrived', 'Arrived') },
+  { id: 'IN_TRIAGE', label: t('hospital.inTriage', 'In Triage') },
+  { id: 'READY_FOR_DOCTOR', label: t('hospital.readyForDoctor', 'Ready for Doctor') },
+  { id: 'COMPLETED', label: t('hospital.completed', 'Completed') },
+  { id: 'CANCELLED', label: t('hospital.cancelled', 'Cancelled') },
+  { id: 'NO_SHOW', label: t('hospital.noShow', 'No Show') },
   ];
 
   const filtered = appointments.filter(apt => {
-    const matchesTab    = activeTab === 'ALL' || apt.status === activeTab;
-    const name          = patientName(apt).toLowerCase();
-    const matchesSearch = name.includes(searchTerm.toLowerCase()) ||
-      (apt.reason ?? '').toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesTab && matchesSearch;
+  const matchesTab  = activeTab === 'ALL' || apt.status === activeTab;
+  const name  = patientName(apt).toLowerCase();
+  const matchesSearch = name.includes(searchTerm.toLowerCase()) ||
+  (apt.reason ?? '').toLowerCase().includes(searchTerm.toLowerCase());
+  return matchesTab && matchesSearch;
   });
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const safePage   = Math.min(page, totalPages);
+  const safePage  = Math.min(page, totalPages);
   const pageItems  = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
-  const formatTime = (d: string) => {
-    if (!d) return '—';
-    const parsed = new Date(d);
-    return isNaN(parsed.getTime()) ? '—' : parsed.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  };
+  const formatTime = (a: BackendAppointment) => kt.time(appointmentInstant(a)) || '—';
+
+  const columns: Column<BackendAppointment>[] = [
+    { key: 'patient', header: t('hospital.thPatient', 'Patient'), cell: (apt) => <span className="font-semibold text-ink">{patientName(apt)}</span> },
+    { key: 'time', header: `${t('hospital.thTime', 'Time')} (Kigali)`, width: '100px', cell: (apt) => <span className="tabular-nums text-muted">{formatTime(apt)}</span> },
+    { key: 'type', header: t('hospital.thType', 'Type'), width: '130px', cell: (apt) => <Tag>{(apt.type || t('hospital.general', 'General')).replaceAll('_', ' ')}</Tag> },
+    { key: 'reason', header: t('hospital.thNotes', 'Reason'), cell: (apt) => <span className="block max-w-[260px] truncate text-muted md:max-w-[140px] xl:max-w-[260px]">{apt.reason ?? '—'}</span> },
+    {
+      key: 'status',
+      header: t('hospital.thStatus', 'Status'),
+      width: '150px',
+      cell: (apt) => (
+        <Tag tone={STATUS_TONE[apt.status] ?? 'neutral'}>
+          <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
+          {apt.status.replaceAll('_', ' ')}
+        </Tag>
+      ),
+    },
+    {
+      key: 'open',
+      header: '',
+      width: '96px',
+      numeric: true,
+      cell: (apt) => (
+        <Link
+          href={`/hospital/doctor/appointments/${apt.id}`}
+          aria-label={`${t('hospital.openAppointment', 'Open')}: ${patientName(apt)}`}
+          className="inline-flex min-h-11 items-center justify-center rounded-control border border-rule-strong bg-tile px-3 text-[14px] font-semibold text-action transition-colors hover:border-action hover:bg-wash"
+        >
+          {t('hospital.openAppointment', 'Open')}
+        </Link>
+      ),
+    },
+  ];
 
   return (
-    <div className="space-y-6">
-      {/* Hero */}
-      <div className="rounded-2xl p-8" style={{ background: '#EBF5FF' }}>
-        <h1 className="text-3xl font-bold" style={{ color: '#1E3A5F' }}>{t('hospital.doctorAppointmentsTitle', 'Appointments')}</h1>
-        <p className="mt-1 text-sm" style={{ color: '#0284C7' }}>{t('hospital.doctorAppointmentsSubtitle', 'Manage and track patient appointments')}</p>
-      </div>
+    <div className="mx-auto max-w-6xl space-y-4">
+      <PageHeader
+        eyebrow={t('hosB.doctorSchedule', 'Doctor · schedule')}
+        title={t('hospital.doctorAppointmentsTitle', 'Appointments')}
+        lede={t('hospital.doctorAppointmentsSubtitle', 'Manage and track patient appointments')}
+        facts={[
+          { label: t('hosB.all', 'All'), value: loading ? '-' : String(appointments.length) },
+          { label: t('hosB.upcoming', 'Upcoming'), value: loading ? '-' : String(upcomingCount) },
+          { label: t('hosB.completed', 'Completed'), value: loading ? '-' : String(completedCount) },
+          { label: t('hosB.cancelled', 'Cancelled'), value: loading ? '-' : String(cancelledCount) },
+        ]}
+      />
 
-      {/* Error banner */}
       {error && (
-        <div className="flex items-center justify-between bg-red-50 border border-red-200 rounded-2xl px-5 py-4">
-          <p className="text-sm text-red-700">{error}</p>
-          <button onClick={fetchAppointments} className="flex items-center gap-1.5 text-xs font-semibold text-red-600 hover:text-red-800">
-            <ArrowPathIcon className="w-4 h-4" /> {t('common.retry', 'Retry')}
-          </button>
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-tile border border-alert/30 bg-accent-wash px-4 py-3">
+          <p className="text-[14px] text-alert">{error}</p>
+          <Button variant="secondary" size="sm" onClick={fetchAppointments}>
+            <ArrowPathIcon className="h-4 w-4" aria-hidden /> {t('common.retry', 'Retry')}
+          </Button>
         </div>
       )}
 
-      {/* Stat cards */}
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-        {statCards.map(stat => {
-          const Icon = stat.icon;
-          return (
-            <div key={stat.label} className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm">
-              <div className="flex items-start justify-between">
-                <div>
-                  <h3 className="text-sm font-semibold text-gray-700">{stat.label}</h3>
-                  {loading
-                    ? <div className="mt-2 h-7 w-14 bg-gray-200 rounded animate-pulse" />
-                    : <p className="mt-2 text-3xl font-bold text-gray-900">{stat.value}</p>
-                  }
-                  <p className="text-xs text-gray-400 mt-0.5">{t('hospital.appointmentsWord', 'Appointments')}</p>
-                </div>
-                <div className="rounded-xl p-2.5 shrink-0" style={{ backgroundColor: stat.bgColor }}>
-                  <Icon className="w-5 h-5" style={{ color: stat.iconColor }} />
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Filters */}
-      <div className="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="relative flex-1 max-w-md">
-          <MagnifyingGlassIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-          <input
-            type="text"
-            placeholder={t('hospital.searchPlaceholder', 'Search by patient name or reason...')}
-            value={searchTerm}
-            onChange={e => { setSearchTerm(e.target.value); setPage(1); }}
-            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
-          />
-        </div>
-        <div className="flex flex-wrap gap-2 items-center">
-          <span className="text-xs font-bold text-gray-400 uppercase tracking-wider hidden lg:inline">{t('hospital.statusFilter', 'Status')}:</span>
-          <div className="flex flex-wrap gap-1">
+      <div className="overflow-hidden rounded-tile border border-rule bg-tile">
+        <div className="space-y-2.5 border-b border-rule p-3">
+          <div className="relative max-w-md">
+            <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" aria-hidden />
+            <Input
+              type="search"
+              aria-label={t('hospital.searchPlaceholder', 'Search by patient name or reason...')}
+              placeholder={t('hospital.searchPlaceholder', 'Search by patient name or reason...')}
+              value={searchTerm}
+              onChange={e => { setSearchTerm(e.target.value); setPage(1); }}
+              className="pl-10"
+            />
+          </div>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('hospital.statusFilter', 'Status')}>
             {filterTabs.map(tab => {
               const count = tab.id === 'ALL' ? appointments.length : appointments.filter(a => a.status === tab.id).length;
+              const on = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
+                  type="button"
+                  aria-pressed={on}
                   onClick={() => { setActiveTab(tab.id); setPage(1); }}
-                  className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 ${
-                    activeTab === tab.id ? 'bg-blue-600 text-white shadow-sm' : 'bg-gray-50 border border-gray-200 text-gray-600 hover:border-gray-300'
-                  }`}
+                  className={`min-h-11 rounded-full border px-3 text-[14px] transition-colors sm:min-h-9 ${on ? 'border-transparent bg-wash font-semibold text-action-press' : 'border-rule text-muted hover:border-rule-strong hover:text-ink'}`}
                 >
-                  {tab.label}
-                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${activeTab === tab.id ? 'bg-blue-700 text-white' : 'bg-gray-200 text-gray-700'}`}>{count}</span>
+                  {tab.label} <span className="tabular-nums">{count}</span>
                 </button>
               );
             })}
           </div>
-          <button className="p-2 border border-gray-200 rounded-xl hover:bg-gray-50 text-gray-500">
-            <FunnelIcon className="w-5 h-5" />
-          </button>
         </div>
-      </div>
 
-      {/* Table */}
-      <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-gray-50 border-b border-gray-200 text-xs font-bold text-gray-500 uppercase tracking-wider">
-                <th className="px-6 py-4">{t('hospital.thPatient', 'Patient')}</th>
-                <th className="px-6 py-4">{t('hospital.thTime', 'Time')}</th>
-                <th className="px-6 py-4">{t('hospital.thType', 'Type')}</th>
-                <th className="px-6 py-4">{t('hospital.thNotes', 'Reason')}</th>
-                <th className="px-6 py-4">{t('hospital.thStatus', 'Status')}</th>
-                <th className="px-6 py-4 text-right" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 text-sm">
-              {loading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <tr key={i} className="animate-pulse">
-                    <td className="px-6 py-4"><div className="h-3 w-32 bg-gray-200 rounded" /></td>
-                    <td className="px-6 py-4"><div className="h-3 w-16 bg-gray-200 rounded" /></td>
-                    <td className="px-6 py-4"><div className="h-5 w-20 bg-gray-200 rounded-full" /></td>
-                    <td className="px-6 py-4"><div className="h-3 w-40 bg-gray-200 rounded" /></td>
-                    <td className="px-6 py-4"><div className="h-5 w-24 bg-gray-200 rounded-full" /></td>
-                    <td className="px-6 py-4" />
-                  </tr>
-                ))
-              ) : pageItems.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="text-center py-12 text-gray-400 font-medium">
-                    {t('hospital.noAppointmentsFound', 'No appointments found matching the selected criteria.')}
-                  </td>
-                </tr>
-              ) : (
-                pageItems.map(apt => {
-                  const st = statusMap[apt.status] ?? { bg: '#F3F4F6', color: '#6B7280', dot: '#9CA3AF' };
-                  return (
-                    <tr key={apt.id} className="hover:bg-gray-50/70 transition-colors">
-                      <td className="px-6 py-4 font-semibold text-gray-900">{patientName(apt)}</td>
-                      <td className="px-6 py-4 text-gray-600">{formatTime(getAptDate(apt))}</td>
-                      <td className="px-6 py-4">
-                        <span className="px-2 py-1 bg-gray-100 text-gray-700 rounded-md text-xs font-medium">
-                          {apt.type || t('hospital.general', 'General')}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-gray-500 max-w-[220px] truncate">{apt.reason ?? '—'}</td>
-                      <td className="px-6 py-4">
-                        <span className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold"
-                          style={{ backgroundColor: st.bg, color: st.color }}>
-                          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: st.dot }} />
-                          {apt.status.replaceAll('_', ' ')}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <Link
-                          href={`/hospital/doctor/appointments/${apt.id}`}
-                          className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
-                        >
-                          <EllipsisVerticalIcon className="w-5 h-5" />
-                        </Link>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-        <div className="flex items-center justify-between px-6 py-4 bg-gray-50 border-t border-gray-200 text-xs text-gray-500">
-          <span>
-            {t('hospital.showingCount', 'Showing {{count}} of {{total}} Appointments', { count: pageItems.length, total: filtered.length })}
-          </span>
-          <div className="flex items-center gap-1">
-            <AptNavButton onClick={() => setPage(p => Math.max(1, p - 1))} disabled={safePage === 1}>
-              <ChevronLeftIcon className="w-3.5 h-3.5" />
-            </AptNavButton>
-            {aptPageNumbers(safePage, totalPages).map((n, i) =>
-              n === '...'
-                ? <span key={`e-${i}`} className="px-1 text-gray-400">...</span>
-                : <AptPageButton key={n} label={n} active={n === safePage} onClick={() => setPage(n)} />
-            )}
-            <AptNavButton onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={safePage === totalPages}>
-              <ChevronRightIcon className="w-3.5 h-3.5" />
-            </AptNavButton>
-          </div>
-        </div>
+        <DataTable
+          columns={columns}
+          rows={pageItems}
+          rowKey={(apt) => apt.id}
+          loading={loading}
+          emptyTitle={t('hospital.noAppointmentsFound', 'No appointments found matching the selected criteria.')}
+          emptyBody={appointments.length === 0 ? t('hosB.bookedPatientsAppearHere', 'Booked patients appear here.') : t('hosB.clearTheSearchOrPick', 'Clear the search or pick another status to see the rest.')}
+          emptyAction={(searchTerm || activeTab !== 'ALL') ? <Button variant="secondary" size="sm" onClick={() => { setSearchTerm(''); setActiveTab('ALL'); setPage(1); }}>{t('hosB.showAllAppointments', 'Show all appointments')}</Button> : undefined}
+        />
+        <Pagination page={safePage} pageSize={PAGE_SIZE} total={filtered.length} onChange={setPage} />
       </div>
     </div>
-  );
-}
-
-function aptPageNumbers(current: number, total: number): (number | '...')[] {
-  if (total <= 5) return Array.from({ length: total }, (_, i) => i + 1);
-  const pages: (number | '...')[] = [1];
-  if (current > 3) pages.push('...');
-  for (let i = Math.max(2, current - 1); i <= Math.min(total - 1, current + 1); i++) pages.push(i);
-  if (current < total - 2) pages.push('...');
-  pages.push(total);
-  return pages;
-}
-
-function AptPageButton({ label, active, onClick }: { label: number; active: boolean; onClick: () => void }) {
-  return (
-    <button onClick={onClick} className={`w-7 h-7 text-xs rounded flex items-center justify-center transition-colors ${active ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'}`}>
-      {label}
-    </button>
-  );
-}
-
-function AptNavButton({ onClick, disabled, children }: { onClick: () => void; disabled: boolean; children: React.ReactNode }) {
-  return (
-    <button onClick={onClick} disabled={disabled} className="w-7 h-7 flex items-center justify-center rounded transition-colors disabled:text-gray-300 disabled:cursor-default text-gray-600 hover:bg-gray-100 disabled:hover:bg-transparent">
-      {children}
-    </button>
   );
 }

@@ -5,11 +5,11 @@ import { useTranslation } from 'react-i18next';
 export default function HospitalDoctorInventoryPage() {
   const { t } = useTranslation();
   return (
-    <div className="space-y-6">
-      <div className="rounded-2xl p-8" style={{ background: '#EBF5FF' }}>
-        <h1 className="text-3xl font-bold" style={{ color: '#1E3A5F' }}>{t('hospital.inventory')}</h1>
-        <p className="mt-1 text-sm font-medium" style={{ color: '#0284C7' }}>{t('hospital.platform')}</p>
-      </div>
-    </div>
+  <div className="space-y-6">
+  <div className="rounded-tile p-8" style={{ background: 'var(--color-wash)' }}>
+  <h1 className="font-display text-[24px] tracking-[-0.02em]" style={{ color: 'var(--color-action-press)' }}>{t('hospital.inventory')}</h1>
+  <p className="mt-1 text-sm font-medium" style={{ color: 'var(--color-action)' }}>{t('hospital.platform')}</p>
+  </div>
+  </div>
   );
 }

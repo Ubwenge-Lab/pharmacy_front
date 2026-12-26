@@ -1,232 +1,217 @@
+// src/app/hospital/receptionist/dashboard/page.tsx
+
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { appointmentInstant, formatKigaliTime, kigaliDayKey } from '@/lib/time';
+import { useCallback, useMemo } from 'react';
+import { api } from '@/lib/api';
+import { useFetch } from '@/hooks/useFetch';
+import { useHospitalId } from '@/lib/hospital';
 import {
-  LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell,
-} from 'recharts';
-import { Users, ChevronRight } from 'lucide-react';
-import { useAuth } from '@/context/AuthContext';
-import { api, unwrapData } from '@/lib/api';
-type QueueStatus = 'WAITING' | 'IN_CONSULTATION' | 'COMPLETED';
-type TodayAppointmentStatus = 'COMPLETED' | 'UPCOMING' | 'CHECKED_IN';
+  DashShell,
+  DashHeader,
+  DashGrid,
+  Greeting,
+  Hero,
+  WorkList,
+  DarkCard,
+  RightColumn,
+  SplitCard,
+  type WorkRow,
+} from '@/components/dashboard/DashKit';
+import HelpTourCard from '@/components/help/HelpTourCard';
+import { useTranslation } from 'react-i18next';
+import { statusLabel, visitTypeLabel } from '@/lib/statusLabels';
 
-const NAVY = '#1E3A5F';
-const TEAL = '#38BDF8';
+/**
+ * The front desk's home.
+ *
+ * Two endpoints drive it:
+ *   /receptionist/appointments  the day's list, with patient, doctor and slot
+ *   /receptionist/dashboard     check-ins and new patients per day
+ *
+ * The list is today only, and says so. Anything in it that has already arrived
+ * is highlighted; the desk's job is the next person, not the whole week.
+ */
 
-const BAR_COLORS = ['#1D4ED8', '#60A5FA', '#38BDF8', '#2563EB', '#3B82F6', '#1E40AF', '#0EA5E9'];
+interface Appointment {
+  id: string;
+  patientName?: string;
+  doctorName?: string;
+  specialty?: string;
+  scheduledAt?: string;
+  status?: string;
+  reason?: string;
+}
 
-const queueStatusStyles: Record<QueueStatus, { bg: string; color: string; labelKey: string }> = {
-  WAITING: { bg: '#EBF5FF', color: '#2563EB', labelKey: 'hospital.statusWaiting' },
-  IN_CONSULTATION: { bg: '#ECFDF5', color: '#059669', labelKey: 'hospital.statusInConsultation' },
-  COMPLETED: { bg: '#F1F5F9', color: '#475569', labelKey: 'hospital.completed' },
-};
+interface WeekPoint {
+  label: string;
+  value: number;
+}
 
-const apptStatusStyles: Record<TodayAppointmentStatus, { bg: string; color: string; labelKey: string }> = {
-  COMPLETED: { bg: '#ECFDF5', color: '#059669', labelKey: 'hospital.completed' },
-  UPCOMING: { bg: '#EFF6FF', color: '#2563EB', labelKey: 'hospital.upcoming' },
-  CHECKED_IN: { bg: '#EEF2FF', color: '#4F46E5', labelKey: 'hospital.checkedIn' },
-};
+interface ReceptionDashboard {
+  newPatientsWeek?: WeekPoint[];
+  checkinsWeek?: WeekPoint[];
+  queue?: unknown[];
+}
+
+const human = (s: string) => s.toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+
+/** `scheduledAt` is the stored date (Kigali wall clock labelled UTC); show it as Kigali time. */
+const timeOf = (iso?: string) => formatKigaliTime(appointmentInstant({ scheduledAt: iso })) || '—';
+const kigaliDayOf = (iso?: string) => kigaliDayKey(appointmentInstant({ scheduledAt: iso }));
 
 export default function ReceptionistDashboardPage() {
   const { t } = useTranslation();
-  const { user } = useAuth();
-  const hospitalId = (user as any)?.hospitalId || '';
-  const firstName = (user as any)?.firstName || 'Receptionist';
+  const hospitalId = useHospitalId();
 
-  const [mounted, setMounted] = useState(false);
-  const [data, setData] = useState<any>({
-    newPatientsWeek: [],
-    checkinsWeek: [],
-    queue: [],
-    todayAppointments: []
-  });
-  const [loading, setLoading] = useState(true);
-  const [errorProp, setErrorProp] = useState('');
-
-  useEffect(() => {
-    setMounted(true);
-    if (!hospitalId) {
-      setLoading(false);
-      setErrorProp('No hospital session found. Please log in.');
-      return;
-    }
-    api.get(`/hospitals/${hospitalId}/receptionist/dashboard`)
-      .then(res => {
-        setData((res.data?.data) || res.data || { newPatientsWeek: [], checkinsWeek: [], queue: [], todayAppointments: [] });
-      })
-      .catch(err => {
-        setErrorProp('Failed to load dashboard data or endpoint not available.');
-      })
-      .finally(() => setLoading(false));
+  const load = useCallback(async (signal: AbortSignal) => {
+    const [dash, appointments] = await Promise.all([
+      api.get<ReceptionDashboard>(`/hospitals/${hospitalId}/receptionist/dashboard`, { signal }).catch(() => ({ data: {} })),
+      api
+        .get<Appointment[] | { data: Appointment[] }>(`/hospitals/${hospitalId}/receptionist/appointments`, { signal })
+        .catch(() => ({ data: [] })),
+    ]);
+    const list = Array.isArray(appointments.data) ? appointments.data : (appointments.data?.data ?? []);
+    return { dash: dash.data as ReceptionDashboard, appointments: list };
   }, [hospitalId]);
 
-  if (loading) return <div className="p-8 text-center text-gray-500 animate-pulse">Loading dashboard...</div>;
+  const { data, loading, error, refetch } = useFetch(load, []);
+
+  const dash = data?.dash ?? {};
+  const appointments = data?.appointments ?? [];
+
+  const todayKey = kigaliDayKey();
+  const today = useMemo(
+    () =>
+      appointments
+        .filter((a) => kigaliDayOf(a.scheduledAt) === todayKey)
+        .sort((a, b) => (appointmentInstant({ scheduledAt: a.scheduledAt })?.getTime() ?? 0) - (appointmentInstant({ scheduledAt: b.scheduledAt })?.getTime() ?? 0)),
+    [appointments, todayKey],
+  );
+
+  const checkins = (dash.checkinsWeek ?? []).reduce((sum, point) => sum + Number(point.value ?? 0), 0);
+  const newPatients = (dash.newPatientsWeek ?? []).reduce((sum, point) => sum + Number(point.value ?? 0), 0);
+
+  const rows: WorkRow[] = today.slice(0, 8).map((appointment) => ({
+    ref: timeOf(appointment.scheduledAt),
+    title: appointment.patientName ?? t('hosB.patient', 'Patient'),
+    sub: `${appointment.doctorName ?? t('hosB.doctor', 'Doctor')}${appointment.specialty ? ` · ${appointment.specialty}` : ''}`,
+    meta: appointment.reason ?? '—',
+    state: {
+      text: statusLabel(t, appointment.status ?? 'SCHEDULED'),
+      tone: ['SCHEDULED', 'CONFIRMED'].includes(appointment.status ?? '') ? 'ok' : 'wt',
+    },
+    highlight: appointment === today[0],
+  }));
+
+  const next = today.find((a) => ['SCHEDULED', 'CONFIRMED', 'ARRIVED'].includes(a.status ?? 'SCHEDULED'));
+
+  if (error) {
+    return (
+      <div className="rounded-tile border border-rule bg-tile p-6">
+        <p className="text-[14px] font-semibold text-ink">{t('hosB.theFrontDeskViewDid', 'The front desk view did not load.')}</p>
+        <p className="mt-1 text-[14px] text-muted">{error}</p>
+        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action">
+          {t('hosB.tryAgain', 'Try again')}
+        </button>
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <DashShell>
+        <DashGrid>
+          <div className="col-span-12 h-[176px] animate-pulse rounded-tile bg-canvas lg:col-span-7" />
+          <div className="col-span-12 h-[176px] animate-pulse rounded-tile bg-canvas lg:col-span-5" />
+          <div className="col-span-12 h-[320px] animate-pulse rounded-tile bg-canvas lg:col-span-7" />
+          <div className="col-span-12 h-[320px] animate-pulse rounded-tile bg-canvas lg:col-span-5" />
+        </DashGrid>
+      </DashShell>
+    );
+  }
 
   return (
-    <div className="space-y-6">
-      {errorProp && (
-        <div className="bg-red-50 text-red-600 p-4 rounded-xl text-sm mb-4 border border-red-100">
-          {errorProp}
-        </div>
-      )}
+    <DashShell>
+      <DashHeader title={t('hosB.frontDesk', 'Front desk')} scope={t('hosB.scopeToday', 'Today')} action={t('hosB.checkInBtn', 'Check in')} href="/hospital/receptionist/checkingQueue" />
+      <HelpTourCard role="hospital" />
 
-      {/* ── Hero header ── */}
-      <div className="rounded-2xl px-6 sm:px-10 py-8" style={{ background: '#EBF5FF' }}>
-        <h1 className="text-3xl sm:text-4xl font-bold" style={{ color: NAVY }}>
-          {t('hospital.welcomeBack')}, {firstName}
-        </h1>
-        <p className="mt-2 text-sm sm:text-base" style={{ color: TEAL }}>
-          {t('hospital.receptionistDashboardSubtitle')}
-        </p>
-      </div>
+      <DashGrid>
+        <Greeting
+          eyebrow={t('hosB.frontDeskToday', 'Front desk · today')}
+          title={
+            <>
+              {t(today.length === 1 ? 'hosB.bookedTodayOne' : 'hosB.bookedTodayCount', { defaultValue: today.length === 1 ? '{{count}} appointment booked today.' : '{{count}} appointments booked today.', count: today.length })}
+            </>
+          }
+          sentence={
+            next
+              ? t('hosB.nextInIs', { defaultValue: 'Next in is {{p}} at {{t}}.', p: next.patientName ?? t('hosC.aPatient', 'a patient'), t: timeOf(next.scheduledAt) })
+              : t('hosB.nothingElseIsBookedFor', 'Nothing else is booked for today.')
+          }
+          chips={[
+            { text: t('hosB.nToday', { defaultValue: '{{n}} today', n: today.length }) },
+            { text: t('hosB.nCheckinsWeek', { defaultValue: '{{n}} check-ins this week', n: checkins }), tone: 'wt' },
+            { text: t('hosB.nNewPatients', { defaultValue: '{{n}} new patients', n: newPatients }), tone: 'wt' },
+          ]}
+        />
 
-      {/* ── Charts ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* New Patients this week */}
-        <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
-          <h3 className="text-sm font-bold text-center mb-4" style={{ color: NAVY }}>
-            {t('hospital.newPatientsThisWeek')}
-          </h3>
-          <div className="h-56">
-            {mounted && (
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={data.newPatientsWeek} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                  <CartesianGrid vertical={false} stroke="#F1F5F9" />
-                  <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#94A3B8' }} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#94A3B8' }} domain={[0, 400]} />
-                  <Tooltip />
-                  <Line type="monotone" dataKey="value" stroke={TEAL} strokeWidth={2}
-                    dot={{ r: 4, fill: '#fff', stroke: TEAL, strokeWidth: 2 }} activeDot={{ r: 5 }} />
-                </LineChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-        </div>
+        <Hero
+          label={t('hosB.todaySList', 'Today\'s list')}
+          badge={t('hosB.nBooked', { defaultValue: '{{n}} booked', n: appointments.length })}
+          value={String(today.length)}
+          caption={t('hosB.appointmentsScheduledToday', 'appointments scheduled today')}
+          metrics={[
+            { label: t('hosB.checkIns', 'Check-ins'), value: String(checkins) },
+            { label: t('hosB.newPatients', 'New patients'), value: String(newPatients) },
+            { label: t('hosB.week', 'Week'), value: '7d' },
+          ]}
+        />
 
-        {/* Check-ins This Week */}
-        <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
-          <h3 className="text-sm font-bold text-center mb-4" style={{ color: NAVY }}>
-            {t('hospital.checkInsThisWeek')}
-          </h3>
-          <div className="h-56">
-            {mounted && (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data.checkinsWeek} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                  <CartesianGrid vertical={false} stroke="#F1F5F9" />
-                  <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#94A3B8' }} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#94A3B8' }} domain={[0, 200]} />
-                  <Tooltip cursor={{ fill: '#F8FAFC' }} />
-                  <Bar dataKey="value" radius={[6, 6, 0, 0]} barSize={22}>
-                    {(data.checkinsWeek || []).map((_: any, i: number) => (
-                      <Cell key={i} fill={BAR_COLORS[i % BAR_COLORS.length]} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-        </div>
-      </div>
+        <WorkList
+          title={t('hosB.todaySAppointments', 'Today\'s appointments')}
+          meta={t('hosB.nBooked', { defaultValue: '{{n}} booked', n: today.length })}
+          action={t('hosB.fullList', 'Full list')}
+          href="/hospital/receptionist/appointment-list"
+          columns={[t('hosB.time', 'Time'), t('hosB.patient', 'Patient'), t('booking.stepReason', 'Reason'), t('hosA.state', 'State')]}
+          rows={rows}
+          emptyTitle={t('hosB.nothingBookedForToday', 'Nothing booked for today.')}
+          emptyBody={t('hosB.appointmentsBookedForTodayAppear', 'Appointments booked for today appear here; tomorrow\'s are on the appointment list.')}
+          right
+        />
 
-      {/* ── Check-ins & Queue overview ── */}
-      <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
-        <div className="flex items-center justify-between mb-5">
-          <div className="flex items-center gap-2">
-            <Users size={18} style={{ color: TEAL }} />
-            <h2 className="text-base font-bold" style={{ color: NAVY }}>{t('hospital.checkInsQueueOverview')}</h2>
-          </div>
-          <button className="text-sm font-semibold" style={{ color: TEAL }}>{t('common.viewAll')}</button>
-        </div>
+        <RightColumn>
+          <DarkCard
+            label={t('hosB.nextIn', 'Next in')}
+            right={next ? timeOf(next.scheduledAt) : '—'}
+            title={next?.patientName ?? ''}
+            sub={next ? `${next.doctorName ?? t('hosB.doctor', 'Doctor')}${next.specialty ? ` · ${next.specialty}` : ''}` : ''}
+            cells={[
+              { label: t('hosB.time', 'Time'), value: next ? timeOf(next.scheduledAt) : '—' },
+              { label: t('hosB.reason', 'Reason'), value: next?.reason ?? '—' },
+              { label: t('hosB.state', 'State'), value: next?.status ? statusLabel(t, next.status) : '—' },
+            ]}
+            cta={t('hosB.checkInBtn', 'Check in')}
+            href="/hospital/receptionist/checkingQueue"
+            empty={t('hosB.noOneToCheckIn', 'No one else is waiting to be checked in today.')}
+          />
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                <th className="py-3 px-4 rounded-l-lg">#</th>
-                <th className="py-3 px-4">{t('hospital.thPatientName')}</th>
-                <th className="py-3 px-4">{t('hospital.tokenNo')}</th>
-                <th className="py-3 px-4">{t('hospital.thDepartment')}</th>
-                <th className="py-3 px-4 text-right rounded-r-lg">{t('hospital.thStatus')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 text-sm">
-              {data.queue?.length === 0 && (
-                <tr><td colSpan={5} className="py-4 text-center text-gray-400">No queue data</td></tr>
-              )}
-              {data.queue?.map((row: any, idx: number) => {
-                const s = queueStatusStyles[row.status as QueueStatus] || queueStatusStyles.WAITING;
-                return (
-                  <tr key={row.id} className="hover:bg-gray-50/60 transition-colors">
-                    <td className="py-4 px-4 text-gray-500">{idx + 1}</td>
-                    <td className="py-4 px-4 font-medium text-gray-800">{row.patientName}</td>
-                    <td className="py-4 px-4 text-gray-600">{row.token}</td>
-                    <td className="py-4 px-4 text-gray-600">{row.department}</td>
-                    <td className="py-4 px-4 text-right">
-                      <span
-                        className="inline-flex px-3 py-1 rounded-full text-xs font-semibold"
-                        style={{ backgroundColor: s.bg, color: s.color }}
-                      >
-                        {t(s.labelKey)}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="flex justify-center mt-6">
-          <button
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors hover:bg-blue-100"
-            style={{ backgroundColor: '#EBF5FF', color: '#2563EB' }}
-          >
-            <Users size={16} />
-            {t('hospital.manageQueue')}
-          </button>
-        </div>
-      </div>
-
-      {/* ── Today's Appointments ── */}
-      <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
-        <div className="flex items-center justify-between mb-5">
-          <div className="flex items-center gap-2">
-            <svg className="w-5 h-5" fill="none" stroke={TEAL} viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-            <h2 className="text-base font-bold" style={{ color: NAVY }}>{t('hospital.todaysAppointments')}</h2>
-          </div>
-          <button className="text-sm font-semibold" style={{ color: TEAL }}>{t('common.viewAll')}</button>
-        </div>
-
-        <div className="divide-y divide-gray-100">
-          {data.todayAppointments?.length === 0 && (
-            <div className="py-4 text-center text-sm text-gray-400">No appointments today</div>
-          )}
-          {data.todayAppointments?.map((appt: any) => {
-            const s = apptStatusStyles[appt.status as TodayAppointmentStatus] || apptStatusStyles.UPCOMING;
-            return (
-              <button
-                key={appt.id}
-                className="w-full flex items-center gap-4 py-4 text-left hover:bg-gray-50/60 transition-colors rounded-lg px-2"
-              >
-                <span className="w-20 text-sm font-semibold text-gray-700 shrink-0">{appt.time}</span>
-                <span className="flex-1 text-sm font-medium text-gray-800">{appt.patientName}</span>
-                <span className="flex-1 text-sm text-gray-500 hidden sm:block">{appt.doctorName}</span>
-                <span
-                  className="inline-flex px-3 py-1 rounded-full text-xs font-semibold shrink-0"
-                  style={{ backgroundColor: s.bg, color: s.color }}
-                >
-                  {t(s.labelKey)}
-                </span>
-                <ChevronRight size={18} className="text-gray-400 shrink-0" />
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </div>
+          <SplitCard
+            label={t('hosB.thisWeek', 'This week')}
+            meta={t('hosB.nEvents', { defaultValue: '{{n}} events', n: checkins + newPatients })}
+            segments={[
+              { width: checkins + newPatients ? Math.round((checkins / (checkins + newPatients)) * 100) : 0, color: 'var(--color-action)' },
+              { width: checkins + newPatients ? Math.round((newPatients / (checkins + newPatients)) * 100) : 0, color: '#C9B37E' },
+            ]}
+            legend={[
+              { label: t('hosB.checkinsLower', 'check-ins'), value: String(checkins) },
+              { label: t('hosB.newPatients2', 'new patients'), value: String(newPatients) },
+            ]}
+            footnote={t('hosB.footSevenDays', 'Both counts cover the last seven days, not today alone.')}
+          />
+        </RightColumn>
+      </DashGrid>
+    </DashShell>
   );
 }

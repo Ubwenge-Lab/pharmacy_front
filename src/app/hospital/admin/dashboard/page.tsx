@@ -1,242 +1,226 @@
 // src/app/hospital/admin/dashboard/page.tsx
+
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useMemo } from 'react';
+import { api } from '@/lib/api';
+import { useFetch } from '@/hooks/useFetch';
+import { useHospitalId, useHospitalAdminUser } from '@/lib/hospital';
+import { formatCurrency } from '@/lib/currency';
+import {
+  DashShell,
+  DashHeader,
+  DashGrid,
+  Greeting,
+  Hero,
+  WorkList,
+  DarkCard,
+  RightColumn,
+  SplitCard,
+  CheckList,
+  type WorkRow,
+} from '@/components/dashboard/DashKit';
+import HelpTourCard from '@/components/help/HelpTourCard';
 import { useTranslation } from 'react-i18next';
-import Link from 'next/link';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { useHospitalAdminUser, useHospitalId, useHospitalDashboardStats } from '@/lib/hospital';
-import { CalendarIcon, UsersIcon, BanknotesIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
-import api from '@/lib/api';
+
+/**
+ * The hospital administrator's home.
+ *
+ * Everything comes from three endpoints that already exist:
+ *   /dashboard/stats   appointments, revenue, doctors, patients
+ *   /departments       department list with head counts
+ *   /staff             who is employed
+ *
+ * There is no rota endpoint, so the page does not draw a rota. The staffing
+ * card reports what is known — how many staff exist per department — rather
+ * than implying a shift schedule the database cannot answer.
+ */
+
+interface Stats {
+  totalAppointments?: { thisMonth?: number; allTime?: number };
+  appointmentsByStatus?: Record<string, number>;
+  totalRevenue?: number;
+  monthlyRevenue?: number;
+  totalDoctors?: number;
+  activeDoctors?: number;
+  totalPatients?: number;
+}
+
+interface Department {
+  id: string;
+  name: string;
+  doctorCount?: number;
+  nurseCount?: number;
+  status?: string;
+  head?: string | null;
+}
+
+interface StaffMember {
+  id: string;
+  firstName?: string;
+  lastName?: string;
+  department?: string;
+  status?: string;
+  user?: { role?: string };
+}
 
 export default function HospitalAdminDashboardPage() {
   const { t } = useTranslation();
-  const { userName } = useHospitalAdminUser();
   const hospitalId = useHospitalId();
+  const hospitalUser = useHospitalAdminUser();
 
-  const firstName = userName.split(' ')[0];
-
-  // Shared with doctor/dashboard — see src/lib/hospital.ts useHospitalDashboardStats.
-  // Keeps both dashboards pulling from the same fetch helper and the same
-  // DashboardStats/WeeklyRevenue types in src/types/hospital.ts, instead of
-  // each page maintaining its own copy that can silently drift apart.
-  const { stats: apiStats, weeklyRevenue, loading: statsLoading } = useHospitalDashboardStats(hospitalId);
-
-  const [spendData, setSpendData]         = useState<{ label: string; value: number }[]>([]);
-  const [volumeData, setVolumeData]       = useState<{ label: string; value: number }[]>([]);
-  const [chartMode, setChartMode]         = useState<'spend' | 'volume'>('spend');
-  const [lowStockCount, setLowStockCount] = useState<number | null>(null);
-  const [loading, setLoading]             = useState(true);
-
-  const chartData = chartMode === 'spend' ? spendData : volumeData;
-
-  const getGreeting = () => {
-    const h = new Date().getHours();
-    if (h < 12) return t('hospital.goodMorning');
-    if (h < 17) return t('hospital.goodAfternoon');
-    return t('hospital.goodEvening');
-  };
-
-  useEffect(() => {
-    setSpendData(weeklyRevenue.map(r => ({ label: r.label, value: r.revenue })));
-  }, [weeklyRevenue]);
-
-  useEffect(() => {
-    if (!hospitalId) { setLoading(false); return; }
-    (async () => {
-      const [appointmentsRes, stockRes] = await Promise.allSettled([
-        api.get(`/hospitals/${hospitalId}/dashboard/daily-appointments`),
-        api.get(`/hospitals/${hospitalId}/drug-stock`),
-      ]);
-      if (appointmentsRes.status === 'fulfilled') {
-        const rows: { label: string; count: number }[] = Array.isArray(appointmentsRes.value.data)
-          ? appointmentsRes.value.data
-          : [];
-        setVolumeData(rows.map(r => ({ label: r.label, value: r.count })));
-      }
-      if (stockRes.status === 'fulfilled') {
-        const items = Array.isArray(stockRes.value.data) ? stockRes.value.data : [];
-        setLowStockCount(items.filter((d: any) => d.lowStockAlert).length);
-      }
-      setLoading(false);
-    })();
+  const load = useCallback(async (signal: AbortSignal) => {
+    const [stats, departments, staff] = await Promise.all([
+      api.get<Stats>(`/hospitals/${hospitalId}/dashboard/stats`, { signal }),
+      api.get<Department[] | { data: Department[] }>(`/hospitals/${hospitalId}/departments`, { signal }).catch(() => ({ data: [] })),
+      api.get<StaffMember[] | { data: StaffMember[] }>(`/hospitals/${hospitalId}/staff`, { signal }).catch(() => ({ data: [] })),
+    ]);
+    const list = <T,>(payload: T[] | { data: T[] }): T[] => (Array.isArray(payload) ? payload : (payload?.data ?? []));
+    return { stats: stats.data, departments: list(departments.data), staff: list(staff.data) };
   }, [hospitalId]);
 
-  const loadingCombined = loading || statsLoading;
+  const { data, loading, error, refetch } = useFetch(load, []);
 
-  const stats = [
-    {
-      label: t('hospital.appointments'),
-      value: loadingCombined ? '—' : (apiStats?.totalAppointments.thisMonth ?? '—'),
-      statusText: apiStats ? `${apiStats.totalAppointments.allTime} ${t('hospital.allTime')}` : '—',
-      statusColor: 'text-emerald-600',
-      up: true,
-      accent: 'border-brand-navy',
-      iconBg: 'bg-brand-navy/10',
-      iconColor: 'text-brand-navy',
-      labelClass: 'text-brand-navy',
-      icon: CalendarIcon,
-    },
-    {
-      label: t('hospital.activeDoctors'),
-      value: loadingCombined ? '—' : (apiStats?.activeDoctors ?? '—'),
-      statusText: apiStats ? `${apiStats.totalDoctors} ${t('hospital.totalDoctors')}` : '—',
-      statusColor: 'text-slate-500',
-      up: false,
-      accent: 'border-amber-500',
-      iconBg: 'bg-amber-100',
-      iconColor: 'text-amber-600',
-      labelClass: 'text-slate-500',
-      icon: UsersIcon,
-    },
-    {
-      label: t('hospital.procuredValue'),
-      value: loadingCombined ? '—' : (apiStats ? `${apiStats.monthlyRevenue.toLocaleString()} RWF` : '—'),
-      statusText: apiStats ? `${apiStats.totalRevenue.toLocaleString()} RWF total` : '—',
-      statusColor: 'text-emerald-600',
-      up: true,
-      accent: 'border-emerald-500',
-      iconBg: 'bg-emerald-100',
-      iconColor: 'text-emerald-600',
-      labelClass: 'text-slate-500',
-      icon: BanknotesIcon,
-    },
-    {
-      label: t('hospital.lowStockExpiry'),
-      value: loadingCombined ? '—' : (lowStockCount ?? '—'),
-      statusText: t('hospital.requiresImmediateAttention'),
-      statusColor: lowStockCount && lowStockCount > 0 ? 'text-red-500' : 'text-emerald-600',
-      up: false,
-      accent: 'border-red-500',
-      iconBg: 'bg-red-100',
-      iconColor: 'text-red-600',
-      labelClass: 'text-slate-500',
-      icon: ExclamationTriangleIcon,
-    },
-  ];
+  const stats = data?.stats ?? {};
+  const departments = data?.departments ?? [];
+  const staff = data?.staff ?? [];
 
+  const byStatus = stats.appointmentsByStatus ?? {};
+  const thisMonth = stats.totalAppointments?.thisMonth ?? 0;
+  const total = stats.totalAppointments?.allTime ?? 0;
+  const seen = byStatus.COMPLETED ?? 0;
+  const waiting = (byStatus.PENDING ?? 0) + (byStatus.CONFIRMED ?? 0);
+  const cancelled = byStatus.CANCELLED ?? 0;
+
+  const rows: WorkRow[] = useMemo(
+    () =>
+      departments.slice(0, 8).map((dept) => ({
+        ref: dept.head ? dept.head.split(' ').map((w) => w[0]).join('').slice(0, 2) : '—',
+        title: dept.name,
+        sub: dept.head ? t('hosC.headV', { defaultValue: 'Head: {{v}}', v: dept.head }) : t('hosA.noHeadAssigned', 'No head assigned'),
+        meta: t('hosC.docNurse', { defaultValue: '{{d}} doc · {{n}} nurse', d: dept.doctorCount ?? 0, n: dept.nurseCount ?? 0 }),
+        state: { text: (dept.status ?? 'ACTIVE').toLowerCase(), tone: (dept.status ?? 'ACTIVE') === 'ACTIVE' ? ('ok' as const) : ('wt' as const) },
+      })),
+    [departments],
+  );
+
+  const shortDepartments = departments.filter((d) => (d.status ?? 'ACTIVE') !== 'ACTIVE');
+  const activeDepartments = departments.length - shortDepartments.length;
+
+  if (error) {
+    return (
+      <div className="rounded-tile border border-rule bg-tile p-6">
+        <p className="text-[14px] font-semibold text-ink">{t('hosA.theHospitalViewDidNot', 'The hospital view did not load.')}</p>
+        <p className="mt-1 text-[14px] text-muted">{error}</p>
+        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action">
+          {t('hosA.tryAgain', 'Try again')}
+        </button>
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <DashShell>
+        <DashGrid>
+          <div className="col-span-12 h-[176px] animate-pulse rounded-tile bg-canvas lg:col-span-7" />
+          <div className="col-span-12 h-[176px] animate-pulse rounded-tile bg-canvas lg:col-span-5" />
+          <div className="col-span-12 h-[320px] animate-pulse rounded-tile bg-canvas lg:col-span-7" />
+          <div className="col-span-12 h-[320px] animate-pulse rounded-tile bg-canvas lg:col-span-5" />
+        </DashGrid>
+      </DashShell>
+    );
+  }
 
   return (
-    <div className="space-y-6">
-      {/* Hero */}
-      <div className="rounded-2xl relative overflow-hidden w-full bg-brand-hero p-7 sm:p-12">
-        {/* Heartbeat SVG */}
-        <svg
-          className="absolute right-0 top-1/2 -translate-y-1/2 opacity-45 pointer-events-none hidden sm:block sm:w-48 md:w-64 lg:w-96 xl:w-[500px]"
-          viewBox="0 0 320 140"
-          fill="none"
-          preserveAspectRatio="xMidYMid meet"
-        >
-          <polyline
-            points="0,70 55,70 80,15 108,125 135,30 162,105 188,70 320,70"
-            stroke="var(--color-brand-blue-light)"
-            strokeWidth="7"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+    <DashShell>
+      <DashHeader title={t('hosA.hospitalOverview', 'Hospital overview')} scope={hospitalUser.hospitalName || t('hosA.thisHospital', 'This hospital')} action={t('hosA.addStaffBtn', 'Add staff')} href="/hospital/admin/staff" />
+      <HelpTourCard role="hospital" />
+
+      <DashGrid>
+        <Greeting
+          eyebrow={hospitalUser.hospitalName || t('hosA.hospital', 'Hospital')}
+          title={<>{t('hosA.activedepartmentsOfLengthDepartmentsActive', { defaultValue: '{{activeDepartments}} of {{length}} departments active.', activeDepartments, length: departments.length })}</>}
+          sentence={
+            waiting > 0
+              ? t('hosC.waitingAcross', { count: waiting, defaultValue_one: '{{count}} appointment is waiting across the hospital this month.', defaultValue_other: '{{count}} appointments are waiting across the hospital this month.' })
+              : t('hosA.noAppointmentIsWaiting', 'No appointment is waiting.')
+          }
+          chips={[
+            { text: t('hosA.nThisMonth', { defaultValue: '{{n}} this month', n: thisMonth }) },
+            { text: t('hosA.nWaiting', { defaultValue: '{{n}} waiting', n: waiting }), tone: waiting > 0 ? 'al' : 'wt' },
+            { text: t('hosA.nSeen', { defaultValue: '{{n}} seen', n: seen }), tone: 'wt' },
+            { text: t('hosA.nPatients', { defaultValue: '{{n}} patients', n: stats.totalPatients ?? 0 }), tone: 'wt' },
+          ]}
+        />
+
+        <Hero
+          label={t('hosA.appointments', 'Appointments')}
+          badge={t('hosA.nAllTime', { defaultValue: '{{n}} all time', n: total })}
+          value={String(thisMonth)}
+          caption={t('hosA.bookedThisMonth', 'booked this month')}
+          metrics={[
+            { label: t('hosA.seen', 'Seen'), value: String(seen) },
+            { label: t('hosA.revenue', 'Revenue'), value: formatCurrency(Number(stats.monthlyRevenue ?? 0)).replace(' RWF', '') },
+            { label: t('hosA.doctors', 'Doctors'), value: String(stats.totalDoctors ?? 0) },
+          ]}
+        />
+
+        <WorkList
+          title={t('hosA.departments', 'Departments')}
+          meta={t('hosA.nActiveInactive', { defaultValue: '{{a}} active · {{i}} inactive', a: activeDepartments, i: shortDepartments.length })}
+          action={t('hosA.manageBtn', 'Manage')}
+          href="/hospital/admin/departments"
+          columns={[t('hosC.colDept', 'Dept'), t('hosA.department', 'Department'), t('hosA.staffing', 'Staffing'), t('hosA.state', 'State')]}
+          rows={rows}
+          emptyTitle={t('hosA.noDepartmentsYet', 'No departments yet.')}
+          emptyBody={t('hosA.departmentsAppearHereOnceThey', 'Departments appear here once they are created for this hospital.')}
+          right
+        />
+
+        <RightColumn>
+          <DarkCard
+            label={t('hosA.needsAttention', 'Needs attention')}
+            right={`${shortDepartments.length} inactive`}
+            title={shortDepartments[0]?.name ?? ''}
+            sub={shortDepartments[0] ? t('hosA.departmentIsNotActive', 'Department is not active') : ''}
+            cells={[
+              { label: t('hosA.inactive', 'Inactive'), value: String(shortDepartments.length) },
+              { label: t('hosA.active', 'Active'), value: String(activeDepartments) },
+              { label: t('hosA.staff', 'Staff'), value: String(staff.length) },
+            ]}
+            cta={t('hosA.openDepartments', 'Open departments')}
+            href="/hospital/admin/departments"
+            empty={t('hosA.allDeptActive', 'Every department is active.')}
           />
-        </svg>
 
-        <div className="relative z-10 max-w-3xl">
-          <h1 className="text-4xl sm:text-5xl font-black mb-3 text-brand-blue-light">
-            {getGreeting()}, {firstName}.
-          </h1>
-          <p className="text-lg" style={{ color: '#0284C7' }}>
-            {t('hospital.adminWelcomeMessage')}
-          </p>
-          <Link
-            href="/hospital/admin/appointments"
-            className="mt-6 inline-flex min-w-[185px] h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-navy to-sky-400 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 whitespace-nowrap"
-          >
-            <CalendarIcon className="w-4 h-4" />
-            {t('hospital.viewAppointments')}
-          </Link>
-        </div>
-      </div>
+          <SplitCard
+            label={t('hosA.appointmentsByState', 'Appointments by state')}
+            meta={t('hosA.nTotal', { defaultValue: '{{n}} total', n: total })}
+            segments={[
+              { width: total ? Math.round((seen / total) * 100) : 0, color: 'var(--color-action)' },
+              { width: total ? Math.round((waiting / total) * 100) : 0, color: 'var(--color-accent)' },
+              { width: total ? Math.round((cancelled / total) * 100) : 0, color: '#B9B0A0' },
+            ]}
+            legend={[
+              { label: t('hosA.seenLower', 'seen'), value: String(seen) },
+              { label: t('hosA.waitingLower', 'waiting'), value: String(waiting) },
+              { label: t('hosA.cancelledLower', 'cancelled'), value: String(cancelled) },
+            ]}
+            footnote={t('hosA.footAllAppts', 'Counts cover every appointment in this hospital, not one doctor\'s list.')}
+          />
 
-      {/* Overview cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {stats.map((card) => (
-          <div
-            key={card.label}
-            className={`rounded-2xl border ${card.accent} border-l-4 bg-white shadow-sm p-5 transition-all duration-300 hover:shadow-md`}
-          >
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className={`text-xs font-bold uppercase tracking-wider ${card.labelClass}`}>
-                  {card.label}
-                </p>
-                <h3 className="mt-2 text-3xl font-bold text-slate-900">
-                  {card.value}
-                </h3>
-              </div>
-              <div className={`rounded-xl p-3 ${card.iconBg}`}>
-                <card.icon className={`w-6 h-6 ${card.iconColor}`} />
-              </div>
-            </div>
-            <p className={`mt-4 text-sm font-medium ${card.statusColor}`}>
-              {card.up && <span className="mr-0.5">↑</span>}{card.statusText}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      {/* Monthly Logistics & Procurement Value */}
-      <div className="grid grid-cols-1 xl:grid-cols-[2fr_1fr] gap-6">
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-            <div>
-              <h2 className="text-lg font-semibold text-slate-900">{t('hospital.monthlyLogistics')}</h2>
-            </div>
-            <div className="flex items-center gap-2 bg-slate-100 rounded-full p-1">
-              <button
-                onClick={() => setChartMode('spend')}
-                className={`rounded-full px-4 py-2 text-sm font-semibold transition ${chartMode === 'spend' ? 'text-white bg-brand-navy shadow-sm' : 'text-slate-500 hover:bg-slate-200'}`}
-              >
-                {t('hospital.spend')}
-              </button>
-              <button
-                onClick={() => setChartMode('volume')}
-                className={`rounded-full px-4 py-2 text-sm font-semibold transition ${chartMode === 'volume' ? 'text-white bg-brand-navy shadow-sm' : 'text-slate-500 hover:bg-slate-200'}`}
-              >
-                {t('hospital.volume')}
-              </button>
-            </div>
-          </div>
-
-          <div className="h-[300px]">
-            {loadingCombined ? (
-              <div className="h-full rounded-xl bg-gray-100 animate-pulse" />
-            ) : chartData.length === 0 ? (
-              <div className="flex items-center justify-center h-full text-sm text-gray-400">
-                {chartMode === 'spend' ? t('hospital.noRevenueData') : t('hospital.noAppointmentData')}
-              </div>
-            ) : (
-              <ResponsiveContainer width="98%" height="100%">
-                <LineChart data={chartData}>
-                  <CartesianGrid vertical={false} />
-                  <XAxis dataKey="label" axisLine={false} tickLine={false} />
-                  <YAxis axisLine={false} tickLine={false} />
-                  <Tooltip
-                    formatter={(v) =>
-                      chartMode === 'spend'
-                        ? [`${(v as number).toLocaleString()} RWF`, t('hospital.revenue')]
-                        : [`${(v as number).toLocaleString()}`, t('hospital.appointments')]
-                    }
-                  />
-                  <Line type="monotone" dataKey="value" dot={false} />
-                </LineChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-          <h2 className="text-lg font-semibold text-slate-900 mb-4">{t('hospital.recentActivity')}</h2>
-          <div className="flex items-center justify-center h-32 text-sm text-gray-400">
-            {t('hospital.noRecentActivity')}
-          </div>
-        </div>
-      </div>
-    </div>
+          <CheckList
+            label={t('hosA.staffing', 'Staffing')}
+            badge={t('hosA.nPeople', { defaultValue: '{{n}} people', n: staff.length })}
+            rows={[
+              { label: t('hosA.activeDepartments', 'Active departments'), value: String(activeDepartments), done: shortDepartments.length === 0 },
+              { label: t('hosA.doctors', 'Doctors'), value: String(stats.totalDoctors ?? 0), done: (stats.totalDoctors ?? 0) > 0 },
+              { label: t('hosA.patientsOnFile', 'Patients on file'), value: String(stats.totalPatients ?? 0), done: true },
+            ]}
+          />
+        </RightColumn>
+      </DashGrid>
+    </DashShell>
   );
 }

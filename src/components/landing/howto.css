@@ -1,0 +1,104 @@
+/* ============================================================================
+   "See how it works" stepper (landing section and /how-it-works). Scoped under .hw, used inside .lv.
+   - Motion lives in prefers-reduced-motion: no-preference. Reduced motion: a plain readable list, every step with its
+     own screen inline, no sticky frame, no pulse, no transitions.
+   - Only transform and clip-path animate (never text opacity), so contrast and CLS are unaffected.
+   - The progress rail uses a CSS scroll timeline where supported; elsewhere the IntersectionObserver in the component
+     sets --p (0 to 1) on .hw-stage.
+   Palette: tokens only. Brass for hairlines, dots and the tap ring.
+   ============================================================================ */
+
+.hw { --hw-h: min(640px, calc(100vh - 150px)); display: grid; gap: 28px; }
+.hw-head { display: grid; gap: 14px; }
+.hw-title { font-family: var(--font-fraunces), "Iowan Old Style", "Palatino Linotype", Georgia, serif; font-weight: 500; letter-spacing: -0.02em; font-size: clamp(2rem, 4.2vw, 3rem); line-height: 1.1; text-wrap: balance; margin: 0; }
+.hw-lede { color: var(--color-muted); max-width: 58ch; font-size: 1.0625rem; margin: 0; }
+
+/* Tabs */
+.hw-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.hw-tab { min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--color-rule-strong); background: var(--color-tile); color: var(--color-ink); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; transition: background-color 150ms, color 150ms, border-color 150ms; }
+.hw-tab:hover { border-color: var(--color-action); }
+.hw-tab[aria-selected="true"] { background: var(--color-action); border-color: var(--color-action); color: #fff; }
+.hw-tab:focus-visible { outline: 2px solid var(--color-action); outline-offset: 3px; }
+
+.hw-panel { display: grid; gap: 20px; }
+.hw-track-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding-bottom: 16px; border-bottom: 1px solid var(--color-rule); }
+.hw-track-lede { margin: 0; color: var(--color-ink); font-size: 1.0625rem; max-width: 62ch; }
+
+/* Stage: steps on the left, the device frame on the right (desktop) */
+.hw-stage { display: grid; gap: 24px; }
+.hw-frame { display: none; }
+.hw-list { position: relative; }
+.hw-steps { position: relative; display: grid; gap: 40px; margin: 0; padding: 0; list-style: none; }
+.hw-rail { position: absolute; left: 27px; top: 28px; bottom: 28px; width: 2px; background: var(--color-rule); border-radius: 2px; }
+.hw-rail-fill { position: absolute; inset: 0; background: linear-gradient(var(--color-brass), var(--color-action)); border-radius: 2px; transform-origin: top; transform: scaleY(var(--p, 0)); }
+.hw-step { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: 20px; row-gap: 14px; align-items: start; align-content: start; scroll-margin-top: 96px; }
+.hw-n { grid-row: span 2; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--color-tile); border: 2px solid var(--color-brass); font-family: var(--font-fraunces), "Iowan Old Style", "Palatino Linotype", Georgia, serif; font-size: 1.5rem; color: var(--color-action); position: relative; z-index: 1; }
+.hw-step.is-done .hw-n { background: var(--color-action); border-color: var(--color-action); color: #fff; }
+.hw-step.is-active .hw-n { box-shadow: 0 0 0 5px var(--color-wash); }
+.hw-copy h3 { font-family: var(--font-fraunces), "Iowan Old Style", "Palatino Linotype", Georgia, serif; font-weight: 500; letter-spacing: -0.01em; font-size: 1.5rem; line-height: 1.2; margin: 6px 0 6px; }
+.hw-copy p { margin: 0; color: var(--color-muted); max-width: 52ch; font-size: 1.0625rem; }
+.hw-inline { grid-column: 2; margin: 0; }
+
+/* A device: phone or desktop window. Outline via box-shadow so the aspect ratio stays exactly the screenshot's. */
+.hw-device { position: relative; display: block; overflow: hidden; background: var(--color-tile); box-shadow: 0 0 0 6px var(--color-forest), 0 22px 40px -22px rgba(15, 42, 34, .45); }
+.hw-device.is-phone { width: min(100%, 280px); border-radius: 26px; }
+.hw-device.is-desktop { width: min(100%, 560px); border-radius: 10px; }
+.hw-device img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hw-ring { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 2px solid var(--color-brass); background: color-mix(in srgb, var(--color-brass) 18%, transparent); pointer-events: none; }
+
+.hw-demo-note { margin: 0; color: var(--color-muted); font-size: 16px; max-width: 70ch; padding-left: 14px; border-left: 2px solid var(--color-brass); }
+.hw-more { margin: 4px 0 0; }
+.hw.is-compact .hw-demo-note { font-size: 16px; }
+
+/* Tablet and up, still a list: copy beside its screen */
+@media (min-width: 640px) and (max-width: 959px) {
+  .hw-step { grid-template-columns: 56px minmax(0, 1fr) 240px; }
+  .hw-inline { grid-column: 3; grid-row: 1 / span 2; }
+  .hw-device.is-phone, .hw-device.is-desktop { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-tab { transition: none; }
+  .hw-rail-fill { transform: scaleY(1); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hw-rail-fill { transition: transform 360ms var(--ease-out); }
+  .hw-ring { animation: hw-pulse 1.8s var(--ease-out) infinite; }
+  @keyframes hw-pulse { 0% { transform: scale(.7); } 70% { transform: scale(1.25); } 100% { transform: scale(1.25); } }
+
+  @supports (animation-timeline: view()) {
+    .hw-rail-fill { transform: scaleY(0); transition: none; animation: hw-fill linear both; animation-duration: 1ms; animation-timeline: view(); animation-range: cover 28% cover 72%; }
+    @keyframes hw-fill { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  }
+
+  /* From 960 px: one sticky device frame that changes per step */
+  @media (min-width: 960px) {
+    .hw-stage { grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: 56px; align-items: start; }
+    .hw-list { order: 1; }
+    .hw-frame { order: 2; display: block; position: sticky; top: 100px; height: var(--hw-h); }
+    .hw-frame-inner { position: relative; height: 100%; }
+    .hw-shot { position: absolute; inset: 10px; display: grid; place-items: center; transform: translateY(32px); clip-path: inset(100% 0 0 0 round 28px); transition: transform 520ms var(--ease-out), clip-path 520ms var(--ease-out); }
+    .hw-shot.is-active { transform: none; clip-path: inset(-12px round 28px); }
+    .hw-shot.is-past { transform: translateY(-32px); clip-path: inset(0 0 100% 0 round 28px); }
+    .hw-shot .hw-device.is-phone { height: 100%; width: auto; max-width: 100%; }
+    .hw-shot .hw-device.is-desktop { width: 100%; height: auto; }
+    .hw-inline { display: none; }
+    .hw-step { min-height: calc(var(--hw-h) * .72); }
+    .hw-step:last-child { min-height: 0; }
+    .hw-step .hw-copy { padding-top: 0; }
+  }
+}
+
+/* Reduced motion at desktop width: the same plain list, copy beside its screen */
+@media (prefers-reduced-motion: reduce) and (min-width: 960px) {
+  .hw-step { grid-template-columns: 56px minmax(0, 1fr) 260px; }
+  .hw-inline { grid-column: 3; grid-row: 1 / span 2; }
+  .hw-device.is-phone, .hw-device.is-desktop { width: 100%; }
+}
+
+.hw-page { padding-block: clamp(36px, 6vw, 72px) clamp(40px, 6vw, 80px); }
+.hw-back { margin-top: 28px; }
+.hw-back--top { margin: 16px 0 0; }
+.hw-back--top .lv-link { display: inline-flex; align-items: center; min-height: 44px; }
+.lv-tutorial { background: linear-gradient(var(--color-canvas), var(--color-tile)); }

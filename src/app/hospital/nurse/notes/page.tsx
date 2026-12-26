@@ -1,273 +1,265 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
-import {
-    Search,
-    FileText,
-    Clock,
-    Users,
-    AlertCircle,
-    Calendar,
-    Save,
-    RotateCcw,
-    ChevronDown,
-} from 'lucide-react';
-import type { NursingNote } from '@/types/hospital';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import api, { unwrapData } from '@/lib/api';
+import { notifySuccess, notifyError } from '@/lib/notify';
+import { useHospitalId, useHospitalAdmissions } from '@/lib/hospital';
+import PageHeader from '@/components/shell/PageHeader';
+import { Panel } from '@/components/ui';
+import DataTable, { type Column } from '@/components/table/DataTable';
+import SlideOver from '@/components/overlay/SlideOver';
+import { btnGhost, btnPrimary, field, label, ListFooter } from '@/components/hospital/portalKit';
 import { useTranslation } from 'react-i18next';
-import { useHospitalId, useHospitalNurseUser, useHospitalAdmissions } from '@/lib/hospital';
+import { tr } from '@/lib/tr';
 
-function formatDateTimeInput(date: Date): string {
-    const datePart = date.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
-    const timePart = date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
-    return `${datePart} ${timePart}`;
+interface NoteRow {
+  id: string;
+  patientName: string;
+  nurseName: string;
+  date: string;
+  time: string;
+  observationNotes: string;
+  careActivities: string;
+  additionalComments: string;
 }
 
+const NOT_RECORDED = 'Not recorded'; // data sentinel, translated only when shown
+const nr = (v: string) => (v === NOT_RECORDED ? tr('hosB.notRecorded', 'Not recorded') : v);
+const today = () => new Date().toISOString().split('T')[0];
+
 export default function NursingNotesPage() {
-    const { t } = useTranslation();
-    const hospitalId = useHospitalId();
-    const nurseUser = useHospitalNurseUser();
-    const { patients, loading: patientsLoading } = useHospitalAdmissions(hospitalId);
+  const { t } = useTranslation();
+  const hospitalId = useHospitalId();
+  const { patients, loading: patientsLoading, error: patientsError } = useHospitalAdmissions(hospitalId);
 
-    const [today] = useState(() => new Date());
-    const todayIso = useMemo(() => today.toISOString().slice(0, 10), [today]);
+  const [notes, setNotes] = useState<NoteRow[]>([]);
+  const [loadingNotes, setLoadingNotes] = useState(true);
+  const [error, setError] = useState(false);
+  const [search, setSearch] = useState('');
+  const [patientFilter, setPatientFilter] = useState('');
+  const [dateFilter, setDateFilter] = useState(today);
+  const [open, setOpen] = useState<'new' | string | null>(null);
 
-    // No backend endpoint exists for nursing notes yet — starts empty, stays local-only.
-    const [notes, setNotes] = useState<NursingNote[]>([]);
-    const [search, setSearch] = useState('');
-    const [patientFilter, setPatientFilter] = useState('');
-    const [dateFilter, setDateFilter] = useState(todayIso);
+  const [selectedPatientId, setSelectedPatientId] = useState('');
+  const [observationNotes, setObservationNotes] = useState('');
+  const [careActivities, setCareActivities] = useState('');
+  const [additionalComments, setAdditionalComments] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-    const [selectedPatientId, setSelectedPatientId] = useState('');
-    const [dateTime, setDateTime] = useState(() => formatDateTimeInput(today));
-    const [observationNotes, setObservationNotes] = useState('');
-    const [careActivities, setCareActivities] = useState('');
-    const [additionalComments, setAdditionalComments] = useState('');
+  const loadNotes = useCallback(() => {
+    if (!hospitalId) {
+      setLoadingNotes(false);
+      return;
+    }
+    setLoadingNotes(true);
+    setError(false);
+    const params = new URLSearchParams();
+    if (dateFilter) params.set('date', dateFilter);
+    api
+      .get(`/hospitals/${hospitalId}/nurse/notes?${params.toString()}`)
+      .then((res) => {
+        setNotes(
+          unwrapData<Record<string, string | undefined>>(res.data).map((n, i) => ({
+            id: n.id ?? `note-${i}`,
+            patientName: n.patientName ?? t('hosB.unknownPatient', 'Unknown patient'),
+            nurseName: n.nurseName ?? NOT_RECORDED,
+            date: n.date ?? dateFilter,
+            time: n.time ?? NOT_RECORDED,
+            observationNotes: n.observationNotes ?? '',
+            careActivities: n.careActivities ?? '',
+            additionalComments: n.additionalComments ?? '',
+          })),
+        );
+      })
+      .catch(() => {
+        setNotes([]);
+        setError(true);
+      })
+      .finally(() => setLoadingNotes(false));
+  }, [hospitalId, dateFilter]);
 
-    const filteredNotes = useMemo(() => {
-        const q = search.toLowerCase();
-        return notes.filter((note) => {
-            if (patientFilter && note.patientName !== patientFilter) return false;
-            if (dateFilter && note.date !== dateFilter) return false;
-            if (q && !note.patientName.toLowerCase().includes(q) && !note.observationNotes.toLowerCase().includes(q)) return false;
-            return true;
-        });
-    }, [notes, search, patientFilter, dateFilter]);
+  useEffect(() => { loadNotes(); }, [loadNotes]);
 
-    const stats = [
-        { label: t('hospital.notesToday'), value: notes.filter((n) => n.date === todayIso).length, icon: <FileText className="w-5 h-5 text-[#38BDF8]" />, bgColor: 'bg-[#F0F9FF]', borderColor: 'border-[#E0F2FE]' },
-        { label: t('hospital.recentNotes'), value: notes.length, icon: <Clock className="w-5 h-5 text-purple-500" />, bgColor: 'bg-purple-50', borderColor: 'border-purple-100' },
-        { label: t('hospital.patientsMonitored'), value: new Set(notes.map((n) => n.patientName)).size, icon: <Users className="w-5 h-5 text-green-500" />, bgColor: 'bg-green-50', borderColor: 'border-green-100' },
-        // No backend endpoint tracks pending documentation yet — placeholder until one exists.
-        { label: t('hospital.pendingDocumentation'), value: 0, icon: <AlertCircle className="w-5 h-5 text-red-500" />, bgColor: 'bg-red-50', borderColor: 'border-red-100' },
-    ];
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return notes.filter((n) => {
+      if (patientFilter && n.patientName !== patientFilter) return false;
+      return !q || n.patientName.toLowerCase().includes(q) || n.observationNotes.toLowerCase().includes(q);
+    });
+  }, [notes, search, patientFilter]);
 
-    const resetForm = () => {
-        setSelectedPatientId('');
-        setDateTime(formatDateTimeInput(new Date()));
-        setObservationNotes('');
-        setCareActivities('');
-        setAdditionalComments('');
-    };
+  const resetForm = () => {
+    setSelectedPatientId('');
+    setObservationNotes('');
+    setCareActivities('');
+    setAdditionalComments('');
+  };
 
-    const submitDocumentation = () => {
-        const patient = patients.find((p) => p.patientId === selectedPatientId);
-        if (!patient || !observationNotes) return;
-        // No backend endpoint exists for nursing notes yet — saved to local state only.
-        console.warn('Nursing note submission has no backend endpoint yet — saved to local state only.');
-        const [datePart, ...timeParts] = dateTime.split(' ');
-        const [mm, dd, yyyy] = datePart.split('/');
-        const isoDate = yyyy && mm && dd ? `${yyyy}-${mm}-${dd}` : todayIso;
-        const newNote: NursingNote = {
-            id: `note-${Date.now()}`,
-            patientName: patient.name,
-            nurseName: nurseUser.userName,
-            date: isoDate,
-            time: timeParts.join(' ') || dateTime,
-            observationNotes,
-            careActivities,
-            additionalComments,
-        };
-        setNotes((prev) => [newNote, ...prev]);
-        resetForm();
-    };
+  const submit = async () => {
+    if (!selectedPatientId || !observationNotes.trim() || !hospitalId) return;
+    setSubmitting(true);
+    try {
+      await api.post(`/hospitals/${hospitalId}/nurse/notes`, {
+        patientId: selectedPatientId,
+        observationNotes,
+        careActivities,
+        additionalComments,
+        noteDate: new Date().toISOString(),
+      });
+      resetForm();
+      setOpen(null);
+      loadNotes();
+      notifySuccess(t('hosC.noteSaved', 'Note saved'));
+    } catch (err) {
+      notifyError(err, t('hosC.noteNotSaved', 'Note could not be saved'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-    return (
-        <div className="p-6 lg:p-8 space-y-8 bg-[#F8FAFC]">
-            {/* Header */}
-            <div className="rounded-3xl p-6 sm:p-8 shadow-sm relative overflow-hidden" style={{ background: '#EBF5FF' }}>
-                <div className="relative z-10">
-                    <h1 className="text-2xl sm:text-3xl font-bold text-[#1E3A5F]">{t('hospital.nursesNotesTitle')}</h1>
-                    <p className="mt-2 max-w-2xl font-medium" style={{ color: '#0284C7' }}>{t('hospital.nursesNotesSubtitle')}</p>
-                </div>
-                <div className="absolute top-0 right-0 w-64 h-64 bg-purple-500 opacity-5 rounded-full -mr-20 -mt-20 blur-3xl" />
+  const viewing = open && open !== 'new' ? notes.find((n) => n.id === open) ?? null : null;
+
+  const columns: Column<NoteRow>[] = [
+    {
+      key: 'patient',
+      header: t('hosB.patient', 'Patient'),
+      sortValue: (n) => n.patientName.toLowerCase(),
+      cell: (n) => (
+        <>
+          <span className="block text-[14px] font-semibold text-ink">{n.patientName}</span>
+          <span className="block text-[12px] text-muted">{nr(n.nurseName)}</span>
+        </>
+      ),
+    },
+    {
+      key: 'note',
+      header: t('hosB.observation', 'Observation'),
+      cell: (n) => <span className="line-clamp-2 min-w-[180px] text-ink">{n.observationNotes || nr(NOT_RECORDED)}</span>,
+    },
+    { key: 'when', header: t('hosB.when', 'When'), cell: (n) => <span className="whitespace-nowrap text-muted">{n.date} {n.time !== NOT_RECORDED ? n.time : ''}</span> },
+  ];
+
+  const canSave = !!selectedPatientId && !!observationNotes.trim() && !submitting;
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-3">
+      <PageHeader
+        eyebrow={t('hosB.nurseWard', 'Nurse - ward')}
+        title={t('hosB.nursingNotes', 'Nursing notes')}
+        lede={t('hosB.documentObservationsAndCareGiven', 'Document observations and care given. Notes appear on the patient\'s record for the care team.')}
+        facts={[
+          { label: t('hosB.notesOnThisDate', 'Notes on this date'), value: loadingNotes ? '-' : String(notes.length) },
+          { label: t('hosB.patientsCovered', 'Patients covered'), value: loadingNotes ? '-' : String(new Set(notes.map((n) => n.patientName)).size) },
+        ]}
+        actions={<button onClick={() => { resetForm(); setOpen('new'); }} className={btnPrimary}>{t('hosB.newNote', 'New note')}</button>}
+      />
+
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
+        <Panel className="min-w-0 flex-1 overflow-hidden p-0">
+          <div className="grid grid-cols-1 gap-3 border-b border-rule p-3 sm:grid-cols-3">
+            <div>
+              <label htmlFor="nn-search" className={label}>{t('hosB.search', 'Search')}</label>
+              <input id="nn-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('hosB.patientOrObservation', 'Patient or observation')} className={field} />
             </div>
-
-            {/* Stats */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
-                {stats.map((stat, idx) => (
-                    <div key={idx} className={`min-w-0 p-5 rounded-3xl bg-white border ${stat.borderColor} shadow-sm flex items-center gap-4`}>
-                        <div className={`w-12 h-12 shrink-0 rounded-2xl ${stat.bgColor} flex items-center justify-center`}>
-                            {stat.icon}
-                        </div>
-                        <div className="min-w-0">
-                            <p className="text-2xl font-black text-[#1E3A5F]">{stat.value}</p>
-                            <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-wide wrap-break-word">{stat.label}</p>
-                        </div>
-                    </div>
-                ))}
+            <div>
+              <label htmlFor="nn-patient" className={label}>{t('hosB.patient', 'Patient')}</label>
+              <select id="nn-patient" value={patientFilter} onChange={(e) => setPatientFilter(e.target.value)} className={field}>
+                <option value="">{t('hosB.allPatients', 'All patients')}</option>
+                {patients.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}
+              </select>
             </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                {/* Left Column - History */}
-                <div className="lg:col-span-4 space-y-6">
-                    <div className="relative">
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[#94A3B8] w-4 h-4" />
-                        <input
-                            type="text"
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            placeholder={t('hospital.searchPatients')}
-                            className="w-full pl-12 pr-4 py-3 bg-white border border-[#E2E8F0] rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-[#38BDF8] shadow-sm transition-all"
-                        />
-                    </div>
-
-                    <div className="flex gap-4">
-                        <div className="relative flex-1">
-                            <select
-                                value={patientFilter}
-                                onChange={(e) => setPatientFilter(e.target.value)}
-                                disabled={patientsLoading}
-                                className="w-full pl-4 pr-10 py-2.5 bg-white border border-[#E2E8F0] rounded-xl text-xs font-bold text-[#1E3A5F] appearance-none cursor-pointer disabled:opacity-60"
-                            >
-                                <option value="">{t('hospital.allPatients')}</option>
-                                {patients.map((p) => (
-                                    <option key={p.id} value={p.name}>{p.name}</option>
-                                ))}
-                            </select>
-                            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-[#94A3B8] w-4 h-4 pointer-events-none" />
-                        </div>
-                        <div className="relative flex-1">
-                            <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8] w-3.5 h-3.5 pointer-events-none" />
-                            <input
-                                type="date"
-                                value={dateFilter}
-                                onChange={(e) => setDateFilter(e.target.value)}
-                                className="w-full pl-8 pr-4 py-2.5 bg-white border border-[#E2E8F0] rounded-xl text-[10px] font-bold text-[#1E3A5F] focus:outline-none focus:ring-2 focus:ring-[#38BDF8]"
-                            />
-                        </div>
-                    </div>
-
-                    <div className="space-y-4">
-                        {filteredNotes.length === 0 && (
-                            <p className="py-8 text-center text-sm font-semibold text-[#94A3B8]">
-                             {t('hospital.noNotesFound')}
-                            </p>
-                        )}
-                        {filteredNotes.map((note) => (
-                            <div key={note.id} className="p-4 bg-white border border-[#E2E8F0] rounded-2xl shadow-sm hover:shadow-md transition-all cursor-pointer group">
-                                <div className="flex justify-between items-start gap-2 mb-2">
-                                    <h4 className="text-sm font-black text-[#1E3A5F]">{note.patientName}</h4>
-                                    <span className="shrink-0 text-[10px] font-bold text-[#94A3B8]">{note.time}</span>
-                                </div>
-                                <p className="text-[10px] text-[#64748B] mb-2">{t('hospital.by')} {note.nurseName} • {note.date}</p>
-                                <p className="text-xs text-[#475569] leading-relaxed line-clamp-3 group-hover:text-[#1E3A5F]">
-                                    {note.observationNotes}
-                                </p>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-
-                {/* Right Column - Form */}
-                <div className="lg:col-span-8">
-                    <div className="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-6 sm:p-8 space-y-8">
-                        <h3 className="text-xl font-bold text-[#1E3A5F]">{t('hospital.createNursesNote')}</h3>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                            <div className="space-y-2">
-                                <label className="text-xs font-bold text-[#1E3A5F] uppercase tracking-wide ml-1">{t('hospital.patientName')}</label>
-                                <div className="relative">
-                                    <select
-                                        value={selectedPatientId}
-                                        onChange={(e) => setSelectedPatientId(e.target.value)}
-                                        disabled={patientsLoading}
-                                        className="w-full pl-4 pr-10 py-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#38BDF8] appearance-none cursor-pointer disabled:opacity-60"
-                                    >
-                                        <option value="">{patientsLoading ? t('common.loading', 'Loading...') : t('hospital.selectPatient')}</option>
-                                        {patients.map((p) => (
-                                            <option key={p.id} value={p.patientId}>{p.name}</option>
-                                        ))}
-                                    </select>
-                                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-[#94A3B8] w-5 h-5 pointer-events-none" />
-                                </div>
-                            </div>
-                            <div className="space-y-2">
-                                <label className="text-xs font-bold text-[#1E3A5F] uppercase tracking-wide ml-1">{t('hospital.dateTime')}</label>
-                                <div className="relative">
-                                    <Calendar className="absolute right-4 top-1/2 -translate-y-1/2 text-[#94A3B8] w-5 h-5 pointer-events-none" />
-                                    <input
-                                        type="text"
-                                        value={dateTime}
-                                        onChange={(e) => setDateTime(e.target.value)}
-                                        className="w-full px-4 py-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#38BDF8]"
-                                    />
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="space-y-2">
-                            <label className="text-xs font-bold text-[#1E3A5F] uppercase tracking-wide ml-1">{t('hospital.observationNotes')}</label>
-                            <textarea
-                                value={observationNotes}
-                                onChange={(e) => setObservationNotes(e.target.value)}
-                                placeholder={t('hospital.observationNotesPlaceholder')}
-                                rows={4}
-                                className="w-full p-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#38BDF8] resize-none"
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <label className="text-xs font-bold text-[#1E3A5F] uppercase tracking-wide ml-1">{t('hospital.careActivities')}</label>
-                            <textarea
-                                value={careActivities}
-                                onChange={(e) => setCareActivities(e.target.value)}
-                                placeholder={t('hospital.careActivitiesPlaceholder')}
-                                rows={3}
-                                className="w-full p-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#38BDF8] resize-none"
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <label className="text-xs font-bold text-[#1E3A5F] uppercase tracking-wide ml-1">{t('hospital.additionalComments')}</label>
-                            <textarea
-                                value={additionalComments}
-                                onChange={(e) => setAdditionalComments(e.target.value)}
-                                placeholder={t('hospital.additionalCommentsPlaceholder')}
-                                rows={2}
-                                className="w-full p-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#38BDF8] resize-none"
-                            />
-                        </div>
-
-                        <div className="flex flex-wrap justify-end gap-4 pt-4 border-t border-[#F1F5F9]">
-                            <button
-                                onClick={resetForm}
-                                className="px-8 py-3 bg-white border border-[#E2E8F0] text-[#64748B] text-sm font-bold rounded-xl hover:bg-gray-50 transition-all flex items-center gap-2"
-                            >
-                                <RotateCcw className="w-4 h-4" />
-                                {t('hospital.resetForm')}
-                            </button>
-                            <button
-                                onClick={submitDocumentation}
-                                disabled={!selectedPatientId || !observationNotes || patientsLoading}
-                                className="px-8 py-3 bg-[#38BDF8] text-white text-sm font-bold rounded-xl hover:bg-[#0EA5E9] transition-all shadow-md flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                                <Save className="w-4 h-4" />
-                                {t('hospital.submitDocumentation')}
-                            </button>
-                        </div>
-                    </div>
-                </div>
+            <div>
+              <label htmlFor="nn-date" className={label}>{t('hosB.date', 'Date')}</label>
+              <input id="nn-date" type="date" value={dateFilter} onChange={(e) => setDateFilter(e.target.value)} className={field} />
             </div>
-        </div>
-    );
+          </div>
+
+          {error ? (
+            <div className="px-3 py-8 text-center">
+              <p className="text-[14px] text-ink">{t('hosB.nursingNotesDidNotLoad', 'Nursing notes did not load.')}</p>
+              <button onClick={loadNotes} className={`${btnGhost} mt-2`}>{t('hosB.tryAgain', 'Try again')}</button>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <DataTable
+                columns={columns}
+                rows={filtered}
+                rowKey={(n) => n.id}
+                loading={loadingNotes}
+                activeKey={viewing?.id}
+                onRowClick={(n) => setOpen(n.id)}
+                emptyTitle={t('hosB.noNursingNotesForThis', 'No nursing notes for this date.')}
+                emptyBody={t('hosB.chooseAnotherDateOrAdd', 'Choose another date, or add a note with New note.')}
+              />
+            </div>
+          )}
+          <div className="border-t border-rule px-3 py-2">
+            <ListFooter noun="notes" shown={filtered.length} total={notes.length} />
+          </div>
+        </Panel>
+
+        <SlideOver
+          open={open === 'new'}
+          onClose={() => setOpen(null)}
+          label={t('hosB.newNote', 'New note')}
+          title={t('hosB.documentCare', 'Document care')}
+          dirty={false}
+          footer={
+            <div className="flex flex-wrap gap-2">
+              <button onClick={submit} disabled={!canSave} className={btnPrimary}>{submitting ? t('hosB.saving2', 'Saving...') : t('hosB.saveNote', 'Save note')}</button>
+              <button onClick={() => { resetForm(); setOpen(null); }} className={btnGhost}>{t('hosB.cancel', 'Cancel')}</button>
+            </div>
+          }
+        >
+          <div className="space-y-3">
+            <div>
+              <label htmlFor="nn-new-patient" className={label}>{t('hosB.patient', 'Patient')}</label>
+              <select id="nn-new-patient" value={selectedPatientId} onChange={(e) => setSelectedPatientId(e.target.value)} disabled={patientsLoading} className={field}>
+                <option value="">{patientsLoading ? t('hosB.loadingPatients', 'Loading patients...') : t('hosB.selectAPatient', 'Select a patient')}</option>
+                {patients.filter((p) => p.patientUuid).map((p) => <option key={p.id} value={p.patientUuid}>{p.name}</option>)}
+              </select>
+              {!patientsLoading && patientsError && <p className="mt-1 text-[12px] text-alert">{t('hosB.admittedPatientsDidNotLoad', 'Admitted patients did not load. Close this panel and reopen it to try again.')}</p>}
+              {!patientsLoading && !patientsError && patients.length === 0 && <p className="mt-1 text-[12px] text-muted">{t('hosB.noAdmittedPatientsToDocument', 'No admitted patients to document for.')}</p>}
+            </div>
+            <div>
+              <label htmlFor="nn-obs" className={label}>{t('hosB.observationNotes', 'Observation notes')}</label>
+              <textarea id="nn-obs" rows={4} value={observationNotes} onChange={(e) => setObservationNotes(e.target.value)} placeholder={t('hosB.whatYouObserved', 'What you observed')} className={`${field} resize-none`} />
+            </div>
+            <div>
+              <label htmlFor="nn-care" className={label}>{t('hosB.careActivities', 'Care activities')}</label>
+              <textarea id="nn-care" rows={3} value={careActivities} onChange={(e) => setCareActivities(e.target.value)} placeholder={t('hosB.whatYouDid', 'What you did')} className={`${field} resize-none`} />
+            </div>
+            <div>
+              <label htmlFor="nn-extra" className={label}>{t('hosB.additionalComments', 'Additional comments')}</label>
+              <textarea id="nn-extra" rows={2} value={additionalComments} onChange={(e) => setAdditionalComments(e.target.value)} placeholder={t('hosB.anythingTheNextShiftShould', 'Anything the next shift should know')} className={`${field} resize-none`} />
+            </div>
+          </div>
+        </SlideOver>
+
+        <SlideOver
+          open={!!viewing}
+          onClose={() => setOpen(null)}
+          label={t('hosB.nursingNote', 'Nursing note')}
+          title={viewing?.patientName ?? ''}
+          subtitle={viewing ? `${nr(viewing.nurseName)} - ${viewing.date}${viewing.time !== NOT_RECORDED ? ` ${viewing.time}` : ''}` : undefined}
+          footer={<button onClick={() => setOpen(null)} className={btnGhost}>{t('hosB.close', 'Close')}</button>}
+        >
+          {viewing && (
+            <div className="space-y-3">
+              {[
+                [t('hosB.observationNotes', 'Observation notes'), viewing.observationNotes],
+                [t('hosB.careActivities', 'Care activities'), viewing.careActivities],
+                [t('hosB.additionalComments', 'Additional comments'), viewing.additionalComments],
+              ].map(([k, v]) => (
+                <div key={k}>
+                  <p className={label}>{k}</p>
+                  <p className="mt-1 whitespace-pre-wrap text-[14px] leading-relaxed text-ink">{v || nr(NOT_RECORDED)}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </SlideOver>
+      </div>
+    </div>
+  );
 }

@@ -1,70 +1,50 @@
+// src/components/patient/PatientTopbar.tsx
 'use client';
 
 import { useTranslation } from 'react-i18next';
-import { BellIcon, ShoppingCartIcon, Bars3Icon } from '@heroicons/react/24/outline';
-import Link from 'next/link';
+import { MenuButton } from '@/components/shell/AppSidebar';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
-import UserAccountBlock from '@/components/shared/UserAccountBlock';
-import { useCart } from '@/context/CartContext';
-import { useUnreadNotifications } from '@/hooks/useUnreadNotifications';
+import { useAuth } from '@/context/AuthContext';
+import HelpButton from '@/components/help/HelpButton';
+import NotificationBell from '@/components/patient/NotificationBell';
 
-interface PatientTopbarProps {
-  onMenuClick?: () => void;
-}
-
-export default function PatientTopbar({ onMenuClick }: PatientTopbarProps) {
+/**
+ * Patient top bar — name and role, never the email.
+ * Sign-out lives in the sidebar footer, as on the other portals.
+ */
+export default function PatientTopbar({ onMenuClick }: { onMenuClick?: () => void }) {
   const { t } = useTranslation();
-  const { getItemCount } = useCart();
-  const { unreadCount } = useUnreadNotifications('patient');
-
-  const cartCount = getItemCount();
+  const { user } = useAuth();
+  const name = [user?.profile?.firstName, user?.profile?.lastName].filter(Boolean).join(' ') || t('ptPatientTopbar.patient', 'Patient');
+  const initials = `${user?.profile?.firstName?.charAt(0) ?? ''}${user?.profile?.lastName?.charAt(0) ?? ''}` || 'U';
 
   return (
-    <header className="sticky top-0 z-30 h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 lg:px-6">
-      <div className="flex items-center gap-3">
-        <button
-          onClick={onMenuClick}
-          className="lg:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
-          aria-label="Open sidebar"
-        >
-          <Bars3Icon className="w-[18px] h-[18px] text-gray-600" />
-        </button>
-        <p className="text-base font-semibold text-brand-teal">
-          {t('topbar.eVuzeHealthcare')}
-        </p>
+    <div className="sticky top-0 z-30 flex h-14 items-center border-b border-rule bg-canvas/90 px-4 backdrop-blur-sm lg:px-6">
+      <div className="flex w-full items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <MenuButton onClick={onMenuClick} />
+          <p className="truncate text-[12px] text-muted">
+            <span className="hidden sm:inline">{t('ptPatientTopbar.eVuzeHealthcare', 'E-Vuze healthcare')}</span>
+            <span className="mx-1.5 hidden text-rule sm:inline">/</span>
+            <span className="text-ink">{t('ptPatientTopbar.patientPortal', 'Patient portal')}</span>
+          </p>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="hidden sm:block"><LanguageSwitcher /></div>
+          <HelpButton role="patient" />
+          <NotificationBell />
+          <div className="flex items-center gap-2 rounded-control border border-rule bg-tile px-2 py-1">
+            <span className="grid h-6 w-6 place-items-center rounded-full bg-wash text-[12px] font-semibold uppercase text-action">
+              {initials}
+            </span>
+            <span className="hidden min-w-0 sm:block">
+              <span className="block max-w-[150px] truncate text-[12px] font-semibold leading-tight text-ink">{name}</span>
+              <span className="block text-[12px] uppercase tracking-[0.1em] text-muted">{t('ptPatientTopbar.patient', 'Patient')}</span>
+            </span>
+          </div>
+        </div>
       </div>
-
-      <div className="flex items-center gap-2 lg:gap-3">
-        <LanguageSwitcher />
-
-        <Link href="/patient/cart">
-          <button
-            className="relative p-2 rounded-full hover:bg-gray-100 transition-colors"
-            aria-label="View shopping cart"
-          >
-            <ShoppingCartIcon className="w-[18px] h-[18px] text-gray-600" />
-            {cartCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold bg-brand-teal">
-                {cartCount}
-              </span>
-            )}
-          </button>
-        </Link>
-
-        <Link href="/patient/notifications">
-          <button
-            className="relative p-2 rounded-full hover:bg-gray-100 transition-colors"
-            aria-label="Notifications"
-          >
-            <BellIcon className="w-[18px] h-[18px] text-gray-600" />
-            {unreadCount > 0 && (
-              <span className="absolute top-1 right-1 w-2 h-2 rounded-full" style={{ backgroundColor: '#EF4444' }} />
-            )}
-          </button>
-        </Link>
-
-        <UserAccountBlock />
-      </div>
-    </header>
+    </div>
   );
 }

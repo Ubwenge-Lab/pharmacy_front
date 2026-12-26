@@ -5,16 +5,21 @@ import Cookies from 'js-cookie';
 import { jwtDecode } from 'jwt-decode';
 
 import { User, DecodedToken } from '@/types';
+import { clearRequestCache } from '@/lib/requestCache';
+import { cookieOptions } from '@/lib/cookieOptions';
 
 export const setAuthTokens = (accessToken: string, refreshToken: string) => {
-  Cookies.set('accessToken', accessToken, { expires: 1/48 }); // 30 min
-  Cookies.set('refreshToken', refreshToken, { expires: 7 }); // 7 days
+  // New or refreshed session: shared request data must not outlive the previous one.
+  clearRequestCache();
+  Cookies.set('accessToken', accessToken, cookieOptions(1 / 48)); // 30 min
+  Cookies.set('refreshToken', refreshToken, cookieOptions(7)); // 7 days
 
   const decoded = jwtDecode<DecodedToken>(accessToken);
-  Cookies.set('userRole', decoded.role, { expires: 7, sameSite: 'lax' });
+  Cookies.set('userRole', decoded.role, cookieOptions(7));
 };
 
 export const removeAuthTokens = () => {
+  clearRequestCache();
   Cookies.remove('accessToken');
   Cookies.remove('refreshToken');
   Cookies.remove('userRole');
@@ -27,7 +32,7 @@ export const getRefreshToken = () => Cookies.get('refreshToken');
 export const isAuthenticated = () => !!getAccessToken();
 
 export const cacheUserData = (user: User): void => {
-  Cookies.set('user', JSON.stringify(user), { expires: 7 });
+  Cookies.set('user', JSON.stringify(user), cookieOptions(7));
 };
 
 export const getCachedUser = (): User | null => {

@@ -5,7 +5,7 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-export default function LanguageSwitcher() {
+export default function LanguageSwitcher({ touch = false }: { touch?: boolean }) {
   const { i18n } = useTranslation();
   const [mounted, setMounted] = useState(false);
 
@@ -23,7 +23,9 @@ export default function LanguageSwitcher() {
   // Load saved language and set mounted on client
   useEffect(() => {
     setMounted(true);
-    const savedLang = localStorage.getItem('language');
+    // The detector already chose from 'i18nextLng' (set by every switcher in the app). Only fall back to the
+    // older 'language' key when that one is missing, so a stale value cannot override the user's latest choice.
+    const savedLang = localStorage.getItem('i18nextLng') ? null : localStorage.getItem('language');
     if (savedLang && ['en', 'fr', 'rw'].includes(savedLang)) {
       i18n.changeLanguage(savedLang);
     }
@@ -35,13 +37,14 @@ export default function LanguageSwitcher() {
         {languages.map((lang, index) => (
           <div key={lang.code} className="flex items-center">
             <button
+              type="button"
               disabled
-              className="px-2 py-1 text-sm font-semibold text-gray-400 dark:text-gray-500 cursor-default"
+              className="px-2 py-1 text-sm font-semibold text-muted cursor-default"
             >
               {lang.name}
             </button>
             {index < languages.length - 1 && (
-              <span className="text-gray-300 dark:text-gray-600">|</span>
+              <span className="text-muted">|</span>
             )}
           </div>
         ))}
@@ -50,24 +53,22 @@ export default function LanguageSwitcher() {
   }
 
   return (
-    <div className="flex items-center gap-1">
-    {languages.map((lang, index) => (
+    <div className="flex items-center">
+      {languages.map((lang, index) => (
         <div key={lang.code} className="flex items-center">
-        <button
+          <button
+            type="button"
             onClick={() => changeLanguage(lang.code)}
-            className={`px-2 py-1 text-sm font-semibold transition-colors ${
-              i18n.language === lang.code
-                ? 'text-gray-900 dark:text-gray-100'
-                : 'text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300'
+            aria-current={i18n.language === lang.code ? 'true' : undefined}
+            className={`${touch ? 'min-h-[48px] min-w-[44px] px-2 text-[14px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-action' : 'px-1.5 py-1 text-[12px]'} font-semibold uppercase tracking-[0.08em] transition-opacity ${
+              i18n.language === lang.code ? 'text-ink underline decoration-brass decoration-2 underline-offset-[6px]' : 'text-muted hover:text-ink'
             }`}
           >
-          {lang.name}
+            {lang.name}
           </button>
-        {index < languages.length - 1 && (
-            <span className="text-gray-300 dark:text-gray-600">|</span>
-        )}
+          {index < languages.length - 1 && <span className="opacity-25">|</span>}
         </div>
-    ))}
+      ))}
     </div>
-);
+  );
 }

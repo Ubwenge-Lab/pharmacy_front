@@ -1,243 +1,315 @@
+// src/app/hospital/doctor/consultations/page.tsx
+
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useKigaliTime } from '@/hooks/useKigaliTime';
+import { tr } from '@/lib/tr';
+import { appointmentInstant } from '@/lib/time';
+import { useCallback, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { api, unwrapData } from '@/lib/api';
-import type { ConsultationStatus, Consultation } from '@/types/hospital';
+import { useFetch } from '@/hooks/useFetch';
+import { useTranslation } from 'react-i18next';
+import { statusLabel, visitTypeLabel } from '@/lib/statusLabels';
 
-const STATUS_BADGE: Record<ConsultationStatus, string> = {
-  ACTIVE: 'bg-blue-50  border border-blue-400  text-blue-600',
-  COMPLETED: 'bg-green-50 border border-green-400 text-green-600',
-  PENDING: 'bg-amber-50 border border-amber-400 text-amber-600',
+/**
+ * Consultations — the doctor's own visits, read as a list plus one record.
+ *
+ * Same shape as the patient record: full-height rails, a closing footer, and
+ * empty states that name what is missing instead of showing a blank.
+ */
+
+interface Appointment {
+  id: string;
+  patientId: string;
+  date: string;
+  startsAt?: string;
+  status: string;
+  type?: string;
+  reason?: string | null;
+  notes?: string | null;
+  diagnosisSummary?: string | null;
+  doctorRecommendations?: string | null;
+  patient?: { firstName?: string; lastName?: string; phone?: string; mrn?: string; gender?: string; dateOfBirth?: string } | null;
+  doctor?: { firstName?: string; lastName?: string; specialization?: string } | null;
+  hospital?: { name?: string } | null;
+}
+
+const human = (value?: string) => (value ?? '').toLowerCase().replace(/_/g, ' ');
+const nameOf = (appointment: Appointment) =>
+  [appointment.patient?.firstName, appointment.patient?.lastName].filter(Boolean).join(' ') || tr('hosB.unnamedPatient', 'Unnamed patient');
+const initials = (appointment: Appointment) =>
+  `${appointment.patient?.firstName?.charAt(0) ?? '?'}${appointment.patient?.lastName?.charAt(0) ?? ''}`;
+
+const STATUS_TONE: Record<string, string> = {
+  completed: 'bg-wash text-action',
+  scheduled: 'bg-canvas text-ink',
+  cancelled: 'bg-accent-wash text-alert',
+  'no show': 'bg-accent-wash text-alert',
 };
 
-const STATUS_KEY: Record<ConsultationStatus, string> = {
-  ACTIVE: 'hospital.active',
-  COMPLETED: 'hospital.completed',
-  PENDING: 'hospital.pending',
-};
-
-export default function HospitalDoctorConsultationsPage() {
+export default function ConsultationsPage() {
   const { t } = useTranslation();
+  const kt = useKigaliTime();
+  const params = useSearchParams();
   const [search, setSearch] = useState('');
-  const [selectedId, setSelected] = useState<string | null>(null);
+  const [status, setStatus] = useState<'all' | 'scheduled' | 'completed'>('all');
+  const [selected, setSelected] = useState<string | null>(params.get('appt'));
 
-  const [consultations, setConsultations] = useState<Consultation[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    async function loadConsultations() {
-      try {
-        setLoading(true);
-        // GET /appointments is auto-scoped to the authenticated doctor via JWT.
-        // We adapt the response to the Consultation shape; gender/age/bp are
-        // not included in the appointments include — see DOCTOR_REMAINING_PAGES_API_GAPS.md.
-        const res = await api.get('/appointments');
-        const raw = unwrapData<{
-          id: string; date: string; scheduledAt?: string; status: string; type?: string;
-          reason?: string; diagnosisSummary?: string;
-          patient: { firstName: string; lastName: string };
-        }>(res.data);
-
-        const mapped: Consultation[] = raw.map(a => {
-          const dateStr = a.scheduledAt || a.date;
-          const parsedDate = dateStr ? new Date(dateStr) : null;
-          const formattedDate = parsedDate && !isNaN(parsedDate.getTime())
-            ? parsedDate.toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' })
-            : '—';
-
-          return {
-            id:        a.id,
-            patientName: `${a.patient?.firstName ?? ''} ${a.patient?.lastName ?? ''}`.trim() || '—',
-            date:      formattedDate,
-            type:      a.type ?? 'CONSULTATION',
-            diagnosis: a.diagnosisSummary ?? '—',
-            status:    a.status === 'COMPLETED' ? 'COMPLETED' : a.status === 'PENDING' || a.status === 'CONFIRMED' ? 'PENDING' : 'ACTIVE',
-          };
-        });
-
-        setConsultations(mapped);
-        setError(null);
-      } catch (err) {
-        console.error('Failed to fetch consultations:', err);
-        setError(t('hospital.failedLoadConsultations'));
-      } finally {
-        setLoading(false);
-      }
-    }
-    loadConsultations();
+  const load = useCallback(async (signal: AbortSignal) => {
+    const res = await api.get('/appointments', { signal });
+    return {
+      appointments: unwrapData<Appointment>(res.data).sort(
+        (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
+      ),
+    };
   }, []);
 
-  const filtered = consultations.filter(c =>
-    c.patientName.toLowerCase().includes(search.toLowerCase())
-  );
+  const { data, loading, error, refetch } = useFetch(load, []);
+  const appointments = data?.appointments ?? [];
 
-  const selected = consultations.find(c => c.id === selectedId) ?? null;
+  const visible = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return appointments
+      .filter((appointment) => (status === 'all' ? true : human(appointment.status) === status))
+      .filter((appointment) =>
+        query
+          ? [nameOf(appointment), appointment.reason, appointment.patient?.mrn]
+              .filter(Boolean)
+              .some((value) => String(value).toLowerCase().includes(query))
+          : true,
+      );
+  }, [appointments, status, search]);
+
+  const active = appointments.find((appointment) => appointment.id === selected) ?? visible[0] ?? null;
+  const others = active
+    ? appointments.filter((appointment) => appointment.patientId === active.patientId && appointment.id !== active.id).slice(0, 5)
+    : [];
+
+  if (error) {
+    return (
+      <div className="rounded-tile border border-rule bg-tile p-6">
+        <p className="text-[14px] font-semibold text-ink">{t('hosB.consultationsDidNotLoad', 'Consultations did not load.')}</p>
+        <p className="mt-1 text-[14px] text-muted">{error}</p>
+        <button onClick={refetch} className="mt-3 rounded-control border border-rule px-3 py-1.5 text-[14px] font-semibold text-action">
+          {t('hosB.tryAgain', 'Try again')}
+        </button>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-6">
-      {/* Hero */}
-      <div className="rounded-2xl p-8" style={{ background: '#EBF5FF' }}>
-        <h1 className="text-3xl font-bold" style={{ color: '#1E3A5F' }}>
-          {t('hospital.patientConsultations')}
-        </h1>
-        <p className="mt-1 text-sm" style={{ color: '#0284C7' }}>
-          {t('hospital.consultationsSubtitle')}
-        </p>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-baseline gap-3">
+          <h1 className="font-display text-[24px] tracking-[-0.02em] text-ink">{t('hosB.consultations', 'Consultations')}</h1>
+          <span className="text-[12px] text-muted">
+            {t('hosB.lengthRecordsLength2Scheduled', { defaultValue: '{{length}} records · {{length2}} scheduled', length: appointments.length, length2: appointments.filter((a) => human(a.status) === 'scheduled').length })}
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {(['all', 'scheduled', 'completed'] as const).map((key) => (
+            <button
+              key={key}
+              onClick={() => setStatus(key)}
+              className={`rounded-full border px-2.5 py-1 text-[12px] capitalize ${
+                status === key ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted'
+              }`}
+            >
+              {key}
+            </button>
+          ))}
+          <label className="relative w-full sm:w-auto">
+            <MagnifyingGlassIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden />
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={t('hosB.searchPatient', 'Search patient…')}
+              className="w-full rounded-control border border-rule bg-tile py-1.5 pl-8 pr-2 text-[14px] text-ink placeholder:text-muted sm:w-[180px]"
+            />
+          </label>
+        </div>
       </div>
 
-      {/* Error banner */}
-      {error && !loading && (
-        <div className="flex items-center justify-between bg-red-50 border border-red-200 rounded-2xl px-5 py-4">
-          <p className="text-sm text-red-700">{error}</p>
-        </div>
-      )}
-
-      {/* Split panel */}
-      <div className="flex gap-4">
-        {/* Left — queue (fixed height, scrollable list) */}
-        <div
-          className="w-72 shrink-0 bg-white rounded-2xl border border-gray-200 shadow-sm flex flex-col overflow-hidden"
-          style={{ height: 520 }}
-        >
-          {/* Title row */}
-          <div className="px-5 py-4 border-b border-gray-200 shrink-0">
-            <h2 className="text-base font-bold text-gray-900">{t('hospital.queueForToday')}</h2>
+      <div className="grid grid-cols-12 items-stretch gap-3 lg:min-h-[calc(100vh-236px)]">
+        {/* list */}
+        <section className="col-span-12 flex flex-col rounded-tile border border-rule bg-tile lg:col-span-4">
+          <div className="flex items-baseline justify-between border-b border-rule px-3 py-2.5">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('hosB.visitList', 'Visit list')}</p>
+            <span className="text-[12px] text-muted">{visible.length}</span>
           </div>
 
-          {/* Search row */}
-          <div className="px-4 py-3 border-b border-gray-200 shrink-0">
-            <input
-              type="text"
-              placeholder={t('hospital.searchPatientQueue')}
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              className="w-full px-4 py-2.5 text-sm bg-gray-100 rounded-full placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400"
-            />
-          </div>
-
-          {/* Scrollable patient rows */}
-          <div className="flex-1 overflow-y-auto divide-y divide-gray-200">
+          <div className="flex-1 overflow-y-auto">
             {loading ? (
-              <div className="p-4 space-y-3">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="animate-pulse bg-gray-100 rounded-xl h-16 w-full" />
+              <div className="flex flex-col gap-2 p-3">
+                {[0, 1, 2, 3].map((key) => (
+                  <div key={key} className="h-12 animate-pulse rounded-control bg-canvas" />
                 ))}
               </div>
-            ) : error ? (
-              <p className="text-sm text-red-500 text-center py-8">{error}</p>
-            ) : filtered.length === 0 ? (
-              <p className="text-sm text-gray-400 text-center py-8">
-                {search ? t('hospital.noPatientsFound') : t('hospital.noConsultations')}
-              </p>
+            ) : visible.length === 0 ? (
+              <p className="p-4 text-[12px] leading-relaxed text-muted">{t('hosB.noConsultationsMatchThisFilter', 'No consultations match this filter.')}</p>
             ) : (
-              filtered.map(c => {
-                const subtitle = [
-                  c.gender,
-                  c.age ? `${c.age} yrs` : null,
-                  c.bp ? `BP ${c.bp}` : null,
-                  c.date !== '—' ? c.date : null,
-                ].filter(Boolean).join(' · ') || c.date;
-
+              visible.map((appointment) => {
+                const isActive = active?.id === appointment.id;
                 return (
                   <button
-                    key={c.id}
-                    onClick={() => setSelected(c.id)}
-                    className={`w-full text-left px-5 py-4 transition-colors ${selectedId === c.id ? 'bg-blue-50' : 'hover:bg-gray-50'
-                      }`}
+                    key={appointment.id}
+                    onClick={() => setSelected(appointment.id)}
+                    className={`flex w-full items-center gap-2 border-b border-rule px-3 py-2 text-left last:border-b-0 ${
+                      isActive ? 'bg-wash' : 'hover:bg-canvas'
+                    }`}
                   >
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="text-sm font-bold text-gray-900 truncate">{c.patientName}</p>
-                        <p className="text-xs text-gray-500 mt-1 truncate">
-                          {subtitle}
-                        </p>
-                      </div>
-                      <span className={`shrink-0 text-[10px] font-semibold px-2.5 py-1 rounded-full ${STATUS_BADGE[c.status]}`}>
-                        {t(STATUS_KEY[c.status] ?? c.status)}
+                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-tile text-[12px] font-semibold text-action ring-1 ring-rule">
+                      {initials(appointment)}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[14px] font-semibold text-ink">{nameOf(appointment)}</span>
+                      <span className="block truncate text-[12px] text-muted">
+                        {kt.date(appointmentInstant(appointment), { year: false })} ·{' '}
+                        {appointment.reason ?? t('hosB.consultation', 'Consultation')}
                       </span>
-                    </div>
+                    </span>
+                    <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[12px] font-semibold ${STATUS_TONE[human(appointment.status)] ?? 'bg-canvas text-muted'}`}>
+                      {statusLabel(t, appointment.status)}
+                    </span>
                   </button>
                 );
               })
             )}
           </div>
-        </div>
 
-        {/* Right — consultation detail / placeholder */}
-        <div
-          className="flex-1 bg-white rounded-2xl border border-gray-100 shadow-sm flex items-center justify-center"
-          style={{ height: 520 }}
-        >
-          {selected ? (
-            <div className="w-full h-full p-8 overflow-y-auto">
-              <div className="mb-6">
-                <h2 className="text-xl font-bold text-gray-900">{selected.patientName}</h2>
-                {/* gender/age/bp not provided by GET /appointments */}
-                {/* TODO: populate once GET /consultations?doctorId=:id is confirmed */}
-                <p className="text-sm text-gray-500 mt-1">
-                  {[
-                    selected.gender,
-                    selected.age ? `${selected.age} years` : null,
-                    selected.bp ? `BP ${selected.bp}` : null,
-                    selected.date !== '—' ? selected.date : null,
-                  ].filter(Boolean).join(' · ') || selected.date}
-                </p>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <InfoCard label={t('hospital.consultationType')} value={selected.type} />
-                <InfoCard label={t('hospital.date')} value={selected.date} />
-                <InfoCard label={t('hospital.diagnosis')} value={selected.diagnosis ?? '—'} />
-                <InfoCard label={t('hospital.duration')} value={selected.duration ?? '—'} />
-                <InfoCard
-                  label={t('hospital.status')}
-                  value={
-                    <span
-                      className={`inline-flex px-2.5 py-1 text-xs font-semibold rounded-full bg-white ${STATUS_BADGE[selected.status]}`}
+          <footer className="flex items-center justify-between border-t border-rule px-3 py-2 text-[12px] text-muted">
+            <span>{t('hosB.allVisitsNewestFirst', 'All visits, newest first')}</span>
+            <span>{t('hosB.lengthOfLength2', { defaultValue: '{{length}} of {{length2}}', length: visible.length, length2: appointments.length })}</span>
+          </footer>
+        </section>
+
+        {/* record */}
+        <section className="col-span-12 flex flex-col rounded-tile border border-rule bg-tile lg:col-span-8">
+          {active ? (
+            <>
+              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-rule px-4 py-3">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-wash text-[12px] font-semibold text-action">
+                    {initials(active)}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate font-display text-[17px] leading-tight text-ink">{nameOf(active)}</p>
+                    <p className="text-[12px] text-muted">
+                      {[
+                        active.patient?.mrn ? `MRN ${active.patient.mrn}` : `Ref ${active.id.slice(-6).toUpperCase()}`,
+                        active.patient?.phone ?? null,
+                        visitTypeLabel(t, active.type),
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${STATUS_TONE[human(active.status)] ?? 'bg-canvas text-muted'}`}>
+                    {statusLabel(t, active.status)}
+                  </span>
+                  {!['completed', 'cancelled'].includes(human(active.status)) && (
+                    <Link
+                      href={`/hospital/consultation/${active.id}`}
+                      className="inline-flex min-h-8 items-center rounded-control bg-action px-3 text-[12px] font-semibold text-white hover:bg-action-press"
                     >
-                      {t(STATUS_KEY[selected.status] ?? selected.status)}
-                    </span>
-                  }
-                />
+                      {t('hosB.openRoomAndComplete', 'Open room and complete')}
+                    </Link>
+                  )}
+                  <Link href={`/hospital/doctor/patient/${active.patientId}`} className="text-[12px] font-semibold text-action">
+                    {t('hosB.openPatientRecord', 'Open patient record →')}
+                  </Link>
+                </div>
               </div>
-            </div>
+
+              <div className="grid grid-cols-2 gap-3 border-b border-rule px-4 py-3 md:grid-cols-4">
+                <Fact label={t('hosB.dateAndTime', 'Date and time')} value={`${kt.date(appointmentInstant(active))}, ${kt.time(appointmentInstant(active))} (${kt.label})`} />
+                <Fact label={t('hosB.type', 'Type')} value={visitTypeLabel(t, active.type) || '—'} />
+                <Fact label={t('hosB.clinician', 'Clinician')} value={t('hosC.drV', { defaultValue: 'Dr. {{v}}', v: [active.doctor?.firstName, active.doctor?.lastName].filter(Boolean).join(' ') || t('hosC.notRecordedLc', 'not recorded') })} />
+                <Fact label={t('hosB.hospital', 'Hospital')} value={active.hospital?.name ?? '—'} />
+              </div>
+
+              <div className="flex-1 overflow-y-auto px-4 py-3">
+                <div className="flex flex-col gap-3">
+                  <Block label={t('hosB.reasonForVisit', 'Reason for visit')} value={active.reason} fallback={t('hosC.noReasonBooked', 'No reason was recorded when this appointment was booked.')} />
+                  <Block
+                    label={t('hosB.diagnosis', 'Diagnosis')}
+                    value={active.diagnosisSummary}
+                    fallback={t('hosC.noDiagnosisYet', 'No diagnosis recorded. It is written when the clinician closes the consultation.')}
+                  />
+                  <Block
+                    label={t('hosB.planRecommendations', 'Plan / recommendations')}
+                    value={active.doctorRecommendations}
+                    fallback={t('hosC.noPlanVisit', 'No plan recorded for this visit.')}
+                  />
+                  <Block label={t('hosB.clinicalNotes', 'Clinical notes')} value={active.notes} fallback={t('hosC.noFreeNotes', 'No free-text notes on this appointment.')} />
+
+                  <div className="border-t border-rule pt-3">
+                    <div className="flex items-baseline justify-between">
+                      <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('hosB.otherVisitsWithThisPatient', 'Other visits with this patient')}</p>
+                      <span className="text-[12px] text-muted">{others.length}</span>
+                    </div>
+                    {others.length === 0 ? (
+                      <p className="mt-1 text-[12px] text-muted">{t('hosB.thisIsTheOnlyVisit', 'This is the only visit on record with this patient.')}</p>
+                    ) : (
+                      <div className="mt-1.5 flex flex-col">
+                        {others.map((visit) => (
+                          <button
+                            key={visit.id}
+                            onClick={() => setSelected(visit.id)}
+                            className="flex items-baseline justify-between gap-2 border-b border-rule py-1.5 text-left last:border-b-0"
+                          >
+                            <span className="min-w-0">
+                              <span className="block truncate text-[12px] text-ink">{visit.reason ?? t('hosB.consultation', 'Consultation')}</span>
+                              <span className="block text-[12px] text-muted">
+                                {kt.date(appointmentInstant(visit))}
+                              </span>
+                            </span>
+                            <span className="shrink-0 text-[12px] text-muted">{statusLabel(t, visit.status)}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <footer className="flex items-center justify-between border-t border-rule px-4 py-2 text-[12px] text-muted">
+                <span>{t('hosB.recordedByDrV', { defaultValue: 'Recorded by Dr. {{v}}', v: [active.doctor?.firstName, active.doctor?.lastName].filter(Boolean).join(' ') || t('hosC.notRecordedLc', 'not recorded') })}</span>
+                <span>{t('hosB.refV', { defaultValue: 'Ref {{v}}', v: active.id.slice(-8).toUpperCase() })}</span>
+              </footer>
+            </>
           ) : (
-            <div className="flex flex-col items-center text-center px-8">
-              <div
-                className="w-24 h-24 rounded-full flex items-center justify-center mb-5"
-                style={{ background: '#EBF5FF' }}
-              >
-                <svg
-                  width="40"
-                  height="40"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#00A2E8"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-                </svg>
-              </div>
-              <h3 className="text-xl font-bold text-gray-900">{t('hospital.beginConsultation')}</h3>
-              <p className="text-sm text-gray-500 mt-2 max-w-xs leading-relaxed">
-                {t('hospital.beginConsultationHint')}
+            <div className="grid flex-1 place-items-center p-8">
+              <p className="max-w-[46ch] text-center text-[14px] leading-relaxed text-muted">
+                {t('hosB.selectAVisitOnThe', 'Select a visit on the left to read its reason, diagnosis and plan. Consultations are written by the clinician who closes them.')}
               </p>
             </div>
           )}
-        </div>
+        </section>
       </div>
     </div>
   );
 }
 
-function InfoCard({ label, value }: { label: string; value: React.ReactNode }) {
+function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <div className="bg-gray-50 rounded-xl p-4">
-      <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">{label}</p>
-      <div className="text-sm font-medium text-gray-900">{value}</div>
+    <div className="min-w-0">
+      <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</p>
+      <p className="mt-0.5 truncate text-[14px] font-semibold text-ink">{value}</p>
     </div>
+  );
+}
+
+function Block({ label, value, fallback }: { label: string; value?: string | null; fallback: string }) {
+  return (
+    <section>
+      <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</p>
+      <p className={`mt-1 text-[14px] leading-relaxed ${value ? 'text-ink' : 'text-muted italic'}`}>{value ?? fallback}</p>
+    </section>
   );
 }

@@ -22,11 +22,12 @@ import {
 import { User, DecodedToken } from '@/types';
 import { jwtDecode } from 'jwt-decode';
 import toast from 'react-hot-toast';
+import { safeNextPath } from '@/lib/safeNext';
 
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, next?: string | null) => Promise<void>;
   logout: () => void;
   updateUser: (userData: Partial<User>) => void;
   refreshUser: () => Promise<void>;
@@ -154,7 +155,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [user]);
 
-  const login = async (email: string, password: string) => {
+  // Counter staff opening the installed till land on /cashier after sign-in, nowhere else.
+  const counterNext = (raw?: string | null) => {
+    const safe = safeNextPath(raw);
+    return safe && (safe === '/cashier' || safe.startsWith('/cashier/')) ? safe : null;
+  };
+
+  const login = async (email: string, password: string, next?: string | null) => {
     try {
       const response = await api.post('/auth/login', { email, password });
       const { accessToken, refreshToken, user: userData } = response.data;
@@ -167,7 +174,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       switch (userData.role) {
         case 'PATIENT':
           toast.success(t('auth2.welcomeBack'));
-          router.push('/patient/dashboard');
+          // Guest browse hands a validated same-origin path back here ("Sign in to order").
+          router.push(safeNextPath(next) ?? '/patient/dashboard');
           break;
 
         case 'PHARMACY':
@@ -204,7 +212,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (response.data.requiresPasswordChange) {
             router.push('/branch/change-password');
           } else {
-            router.push('/branch/dashboard');
+            router.push(counterNext(next) ?? '/branch/dashboard');
           }
           break;
 
@@ -215,7 +223,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (response.data.requiresPasswordChange) {
             router.push('/staff/change-password');
           } else {
-            router.push('/staff/dashboard');
+            router.push(counterNext(next) ?? '/staff/dashboard');
           }
           break;
 

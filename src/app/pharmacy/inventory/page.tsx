@@ -1,220 +1,451 @@
-// frontend/src/app/pharmacy/inventory/page.tsx
+// src/app/pharmacy/inventory/page.tsx
+
 'use client';
 
-import {useFetch} from '@/hooks/useFetch';
-import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { useRouter } from 'next/navigation';
-import api from '@/lib/api';
-import LoadingSpinner from '@/components/shared/LoadingSpinner';
+import { uiLang } from '@/lib/tr';
+import { formatKigaliMonthYear } from '@/lib/time';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import PageHeader from '@/components/shell/PageHeader';
 import toast from 'react-hot-toast';
-import { MagnifyingGlassIcon, PlusIcon, PencilIcon, ArrowUpTrayIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
-import { FDA_CATEGORIES } from '@/lib/constants';
+import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
+import api, { unwrapData } from '@/lib/api';
+import { formatCurrency } from '@/lib/currency';
+import { getErrorMessage } from '@/lib/errorHandler';
+import { useFetch } from '@/hooks/useFetch';
+import DataTable, { type Column } from '@/components/table/DataTable';
+import SlideOver from '@/components/overlay/SlideOver';
+import { Button, Field, Input, SuccessCheck } from '@/components/ui';
+import { useTranslation } from 'react-i18next';
 
+/**
+ * Inventory — family E1, with E3 as a mode.
+ *
+ * A row opens the drawer; ticking rows raises the bulk bar and the drawer steps
+ * aside. The table is the same component every E screen will use, and the drawer
+ * is the same panel — only the columns and the fields change per surface.
+ *
+ * Edit is wired to PUT /medications/:id. Batch and expiry are shown read-only
+ * because the update DTO does not accept them yet; pretending otherwise would
+ * be a Save button that silently drops fields.
+ */
 
-export default function PharmacyInventoryPage() {
+interface Medication {
+  id: string;
+  name: string;
+  chemicalName?: string | null;
+  category?: string | null;
+  price: number;
+  quantity: number;
+  lowStockThreshold: number;
+  batchNumber?: string | null;
+  expiryDate?: string | null;
+  requiresPrescription?: boolean;
+  branch?: { name?: string } | null;
+}
+
+interface Draft {
+  quantity: string;
+  lowStockThreshold: string;
+  price: string;
+}
+
+const stateOf = (med: Medication) =>
+  med.quantity <= 0 ? 'out' : med.quantity <= med.lowStockThreshold ? 'low' : 'healthy';
+
+const STATE_STYLE: Record<string, string> = {
+  healthy: 'bg-wash text-action',
+  low: 'bg-amber-wash text-amber',
+  out: 'bg-accent-wash text-alert',
+};
+
+const STATE_LABEL: Record<string, string> = { healthy: 'Healthy', low: 'Low', out: 'Out' };
+
+export default function InventoryPage() {
   const { t } = useTranslation();
-  const router = useRouter();
-  const [stockFilter, setStockFilter] = useState<'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK'>('ALL');
-  const [categoryFilter, setCategoryFilter] = useState('All Categories');
-  const [searchTerm, setSearchTerm] = useState('');
-  
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<'all' | 'healthy' | 'low' | 'out'>('all');
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [savedName, setSavedName] = useState<string | null>(null);
+  useEffect(() => {
+    if (!savedName) return;
+    const timer = setTimeout(() => setSavedName(null), 3500);
+    return () => clearTimeout(timer);
+  }, [savedName]);
 
+  const load = useCallback(async (signal: AbortSignal) => {
+    const res = await api.get('/medications/pharmacy/my-medications', { signal });
+    return { medications: unwrapData<Medication>(res.data) };
+  }, []);
 
-const { data, loading, error } = useFetch<any[]>(
-  async (signal) => {
-    let url = '/medications/pharmacy/my-medications';
+  const { data, loading, error, refetch } = useFetch(load, []);
+  const medications = data?.medications ?? [];
 
-    if (stockFilter === 'LOW_STOCK') {
-      url = '/medications/pharmacy/low-stock';
-    } else if (stockFilter === 'OUT_OF_STOCK') {
-      url = '/medications/pharmacy/out-of-stock';
+  const counts = useMemo(() => {
+    const result = { all: medications.length, healthy: 0, low: 0, out: 0 };
+    medications.forEach((med) => {
+      result[stateOf(med)] += 1;
+    });
+    return result;
+  }, [medications]);
+
+  const visible = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return medications
+      .filter((med) => (filter === 'all' ? true : stateOf(med) === filter))
+      .filter((med) => (query ? med.name.toLowerCase().includes(query) : true))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [medications, filter, search]);
+
+  const active = medications.find((med) => med.id === activeId) ?? null;
+
+  // Bars are relative to the biggest stock on this branch, not to an absolute
+  // ceiling: with a uniform catalogue every bar read as "full", which told the
+  // reader nothing.
+  const maxStock = medications.reduce((max, med) => Math.max(max, med.quantity), 1);
+
+  const openRow = (med: Medication) => {
+    setActiveId(med.id);
+    setDraft({
+      quantity: String(med.quantity),
+      lowStockThreshold: String(med.lowStockThreshold),
+      price: String(med.price),
+    });
+  };
+
+  const dirty =
+    !!active &&
+    !!draft &&
+    (draft.quantity !== String(active.quantity) ||
+      draft.lowStockThreshold !== String(active.lowStockThreshold) ||
+      draft.price !== String(active.price));
+
+  const draftErrors: Partial<Record<keyof Draft, string>> = {};
+  if (draft) {
+    if (draft.quantity === '') draftErrors.quantity = 'Enter the units on hand (0 or more).';
+    if (draft.lowStockThreshold === '') draftErrors.lowStockThreshold = 'Enter a reorder level.';
+    if (draft.price === '' || Number.isNaN(Number(draft.price))) draftErrors.price = 'Enter a price.';
+  }
+
+  const closeDrawer = () => {
+    setActiveId(null);
+    setDraft(null);
+  };
+
+  const save = async () => {
+    if (!active || !draft) return;
+    setSaving(true);
+    try {
+      await api.put(`/medications/${active.id}`, {
+        quantity: Number(draft.quantity),
+        lowStockThreshold: Number(draft.lowStockThreshold),
+        price: Number(draft.price),
+      });
+      toast.success(t('pOwn.nameUpdated', { defaultValue: '{{name}} updated', name: active.name }));
+      setSavedName(active.name);
+      await refetch();
+      closeDrawer();
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setSaving(false);
     }
+  };
 
-    const res = await api.get(url, { signal });
-    return res.data;
-  },
-  [stockFilter]
-);
+  const step = (delta: number) => {
+    if (!draft) return;
+    const next = Math.max(0, Number(draft.quantity || 0) + delta);
+    setDraft({ ...draft, quantity: String(next) });
+  };
 
-const medications = data ?? [];
+  const exportCsv = () => {
+    const rows = selected.size > 0 ? visible.filter((med) => selected.has(med.id)) : visible;
+    const header = 'name,category,stock,reorder,price,batch,expiry';
+    const body = rows
+      .map((med) =>
+        [med.name, med.category ?? '', med.quantity, med.lowStockThreshold, med.price, med.batchNumber ?? '', med.expiryDate ?? '']
+          .map((value) => `"${String(value).replace(/"/g, '""')}"`)
+          .join(','),
+      )
+      .join('\n');
+    const blob = new Blob([`${header}\n${body}`], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'inventory.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
-useEffect(() => {
+  const columns: Column<Medication>[] = [
+    {
+      key: 'name',
+      header: t('pOwn.medicine', 'Medicine'),
+      sortValue: (med) => med.name,
+      cell: (med) => (
+        <span className="block">
+          <span className="block text-[14px] font-semibold text-ink">{med.name}</span>
+          <span className="block text-[12px] text-muted">
+            {[med.chemicalName ?? med.category ?? t('pOwn.uncategorised', 'Uncategorised'), med.requiresPrescription ? 'Rx' : null]
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
+        </span>
+      ),
+    },
+    {
+      key: 'stock',
+      header: t('pOwn.stock', 'Stock'),
+      width: '150px',
+      sortValue: (med) => med.quantity,
+      cell: (med) => {
+        const state = stateOf(med);
+        const pct = Math.min(100, Math.round((med.quantity / maxStock) * 100));
+        return (
+          <span className="block">
+            <span className="block text-[12px] font-semibold tabular-nums text-ink">{med.quantity}</span>
+            <span className="mt-1 block h-1 w-[74px] overflow-hidden rounded-full bg-wash">
+              <span
+                className="block h-full rounded-full"
+                style={{
+                  width: `${Math.max(pct, 4)}%`,
+                  background: state === 'out' ? 'var(--color-accent)' : state === 'low' ? 'var(--color-amber)' : 'var(--color-action)',
+                }}
+              />
+            </span>
+          </span>
+        );
+      },
+    },
+    {
+      key: 'reorder',
+      header: t('pOwn.reorder', 'Reorder'),
+      width: '84px',
+      numeric: true,
+      sortValue: (med) => med.lowStockThreshold,
+      cell: (med) => <span className="text-[12px] tabular-nums text-muted">{med.lowStockThreshold}</span>,
+    },
+    {
+      key: 'price',
+      header: t('pOwn.priceRwf', 'Price (RWF)'),
+      width: '104px',
+      numeric: true,
+      sortValue: (med) => med.price,
+      cell: (med) => <span className="text-[12px] tabular-nums text-ink">{Number(med.price).toLocaleString()}</span>,
+    },
+    {
+      key: 'state',
+      header: t('pOwn.state', 'State'),
+      width: '86px',
+      numeric: true,
+      sortValue: (med) => stateOf(med),
+      cell: (med) => {
+        const state = stateOf(med);
+        return <span className={`inline-block rounded-full px-2 py-0.5 text-[12px] font-semibold ${STATE_STYLE[state]}`}>{STATE_LABEL[state]}</span>;
+      },
+    },
+  ];
+
   if (error) {
-    toast.error(t('errors.failedToLoadMedication'));
-    }
-  }, [error, t]);
-
-  const filtered = medications.filter(m => {
-    const matchSearch = m.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      m.category?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      m.manufacturer?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchCat = categoryFilter === 'All Categories' || m.category === categoryFilter;
-    return matchSearch && matchCat;
-  });
-
-  const stockBadge = (med: any) => {
-    const qty = med.quantity ?? med.quantityInStock ?? 0;
-    const threshold = med.lowStockThreshold ?? 10;
-    if (qty === 0) return <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-red-100 text-red-700 text-xs font-semibold rounded-full">{t('inventory.outOfStock')}</span>;
-    if (qty <= threshold) return <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-yellow-100 text-yellow-700 text-xs font-semibold rounded-full"><ExclamationTriangleIcon className="w-3 h-3"/>Low</span>;
-    return <span className="inline-flex px-2 py-0.5 bg-green-100 text-green-700 text-xs font-semibold rounded-full">{t('inventory.inStock')}</span>;
-  };
-
-  const summaryStats = {
-    total: medications.length,
-    outOfStock: medications.filter(m => (m.quantity ?? m.quantityInStock ?? 0) === 0).length,
-    lowStock: medications.filter(m => {
-      const q = m.quantity ?? m.quantityInStock ?? 0;
-      return q > 0 && q <= (m.lowStockThreshold ?? 10);
-    }).length,
-    categories: new Set(medications.map(m => m.category)).size,
-  };
+    return (
+      <div className="rounded-tile border border-rule bg-tile p-6">
+        <p className="text-[14px] font-semibold text-ink">{t('pOwn.inventoryDidNotLoad', 'Inventory did not load.')}</p>
+        <p className="mt-1 text-[14px] text-muted">{error}</p>
+        <Button variant="secondary" className="mt-3" onClick={refetch}>{t('pOwn.tryAgain', 'Try again')}</Button>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-6">
-    {/* Header */}
-      <div className="rounded-2xl p-6 bg-[#E0F2FE] text-[#1E3A8A]">
-      <h1 className="text-2xl font-bold mb-1">{t('pharmacy.inventoryManagement')}</h1>
-      <p className="text-sm text-[#38BDF8]">
-        Manage your pharmacy's medication stock — categories follow Rwanda FDA Medicine Register
-      </p>
-    </div>
-
-    {/* Summary stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-      {[
-          { label: t('inventory.totalItems'),  value: summaryStats.total,       color: 'text-blue-600' },
-          { label: t('inventory.categories'),  value: summaryStats.categories,  color: 'text-teal-600' },
-          { label: t('inventory.lowStock'),    value: summaryStats.lowStock,    color: 'text-yellow-600' },
-          { label: t('inventory.outOfStock'), value: summaryStats.outOfStock,  color: 'text-red-600' },
-        ].map(s => (
-          <div key={s.label} className="bg-white rounded-xl shadow-sm p-4 border border-gray-100">
-          <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
-          <p className="text-xs text-gray-500 mt-0.5">{s.label}</p>
+    <div className="flex min-h-[600px] flex-col lg:h-[calc(100vh-104px)]">
+      <div className="pb-3">
+        <PageHeader
+          eyebrow={t('pOwn.pharmacyStock', 'Pharmacy · stock')}
+          title={t('pOwn.inventory', 'Inventory')}
+          lede={t('pOwn.everyLineOnThisBranch', 'Every line on this branch\'s shelf, with what needs attention first.')}
+          facts={[
+            { label: t('pOwn.lines', 'Lines'), value: String(counts.all) },
+            { label: t('pOwn.healthy2', 'Healthy'), value: String(counts.healthy) },
+            { label: t('pOwn.low2', 'Low'), value: String(counts.low) },
+            { label: t('pOwn.out', 'Out'), value: String(counts.out) },
+          ]}
+          actions={<>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="relative block w-full sm:w-auto">
+            <span className="sr-only">{t('pOwn.searchMedicines', 'Search medicines')}</span>
+            <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={t('pOwn.searchMedicine', 'Search medicine…')}
+              className="min-h-11 w-full rounded-control border border-rule-strong bg-tile py-2 pl-9 pr-3 text-[14px] text-ink placeholder:text-muted focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)] sm:w-[220px]"
+            />
+          </label>
+          <Button variant="secondary" onClick={exportCsv}>{t('pOwn.export', 'Export')}</Button>
+          <Link href="/pharmacy/inventory/add" className="ev-fill inline-flex min-h-11 items-center rounded-control border border-transparent bg-action px-4 text-[14px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action">
+            {t('pOwn.addMedicine', '+ Add medicine')}
+          </Link>
         </div>
-      ))}
+          </>}
+        />
       </div>
 
-    {/* Controls bar */}
-      <div className="bg-white rounded-xl shadow-sm p-4 flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between border border-gray-100">
-      {/* Search */}
-        <div className="relative w-full sm:w-72">
-        <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-        <input type="text" placeholder={t('inventory.searchPlaceholder')}
-            value={searchTerm} onChange={e => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-4 py-2.5 border-2 border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-[#0284C7] focus:border-[#0284C7] outline-none" />
-      </div>
+      <div className="flex min-h-0 flex-1 overflow-hidden rounded-tile border border-rule bg-tile">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="flex items-center gap-1.5 overflow-x-auto border-b border-rule px-3 py-2" data-allow-scroll>
+            {([
+              ['all', `All ${counts.all}`],
+              ['healthy', `Healthy ${counts.healthy}`],
+              ['low', `Low ${counts.low}`],
+              ['out', `Out ${counts.out}`],
+            ] as const).map(([key, label]) => (
+              <button
+                key={key}
+                onClick={() => setFilter(key)}
+                aria-pressed={filter === key}
+                className={`min-h-11 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-[14px] transition-colors duration-150 ${
+                  filter === key ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted hover:border-action hover:text-ink'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+            <span role="status" aria-live="polite" className="ml-auto flex min-h-11 shrink-0 items-center gap-2 pl-3 text-[14px] font-semibold text-action-press">
+              {savedName && (<><SuccessCheck size={18} /><span className="max-w-[200px] truncate">{t('pOwn.stockSavedSavedname', { defaultValue: 'Stock saved: {{savedName}}', savedName })}</span></>)}
+            </span>
+          </div>
 
-      {/* Category filter */}
-        <select value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}
-          className="w-full sm:w-56 px-3 py-2.5 border-2 border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-[#0284C7] focus:border-[#0284C7] outline-none">
-          <option value="All Categories">All Categories</option>
-          {FDA_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-        </select>
+          {selected.size > 0 && (
+            <div className="flex items-center gap-2 border-b border-rule bg-wash px-3 py-1 text-[14px] text-action">
+              <b>{t('pOwn.sizeSelected', { defaultValue: '{{size}} selected', size: selected.size })}</b>
+              <Button size="sm" variant="secondary" onClick={exportCsv}>{t('pOwn.export', 'Export')}</Button>
+              <Button
+                size="sm"
+                variant="quiet"
+                className="ml-auto"
+                onClick={() => {
+                  setSelected(new Set());
+                  setActiveId(null);
+                }}
+              >
+                {t('pOwn.clearSelection', 'Clear selection')}
+              </Button>
+            </div>
+          )}
 
-      {/* Stock filter */}
-        <div className="flex gap-2 shrink-0">
-        {(['LOW_STOCK','OUT_OF_STOCK'] as const).map(f => (
-            <button key={f} onClick={() => setStockFilter(f)}
-              className={`px-3 py-2 rounded-lg text-xs font-medium transition-all ${stockFilter === f ? 'bg-[#0284C7] text-white' : 'bg-[#E0F2FE99] text-[#1F2937] hover:bg-[#E0F2FE]'}`}>
-            {f === 'LOW_STOCK' ? 'Low Stock' : 'Out of Stock'}
-            </button>
-        ))}
-        </div>
-
-      {/* Action buttons */}
-        <div className="flex gap-2 shrink-0">
-        <button onClick={() => router.push('/pharmacy/inventory/add')}
-            className="flex items-center gap-1.5 px-4 py-2.5 bg-linear-to-r from-[#38BDF8] to-[#0284C7] hover:bg-[#0284C7] text-white rounded-lg text-sm font-medium shadow-sm transition-all">
-          <PlusIcon className="w-4 h-4" /> Add Medication
-          </button>
-      </div>
-    </div>
-
-    {error && (
-    <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-red-700">
-      Failed to load medications. Please try again.
-    </div>
-      )}
-
-    {/* Table */}
-      {loading ? (
-        <div className="flex justify-center py-16"><LoadingSpinner /></div>
-    ) : filtered.length === 0 ? (
-        <div className="bg-white rounded-xl shadow-sm p-16 text-center border border-gray-100">
-        <div className="text-5xl mb-3"></div>
-        <p className="text-gray-500 font-medium mb-1">{t('errors.noMedicationsFound')}</p>
-        <p className="text-gray-400 text-sm">
-          {searchTerm || categoryFilter !== 'All Categories' ? 'Try adjusting your search or filters' : 'Add your first medication to get started'}
-          </p>
-      </div>
-    ) : (
-        <div className="bg-white rounded-xl shadow-sm overflow-hidden border border-gray-100">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-50 border-b border-gray-200">
-              <tr>
-                {['Medication Name','Category','Dosage','Manufacturer','Unit Price','Qty in Stock','Threshold','Prescription','Expiry','Status','Actions'].map(h => (
-                    <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide whitespace-nowrap">{h}</th>
-                ))}
-                </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {filtered.map((med: any) => {
-                  const price = med.unitPrice ?? med.price ?? 0;
-                  const qty = med.quantity ?? med.quantityInStock ?? 0;
-                  return (
-                    <tr key={med.id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-4 py-3">
-                      <p className="font-semibold text-gray-900">{med.name}</p>
-                      {med.description && <p className="text-xs text-gray-400 truncate max-w-[140px]">{med.description}</p>}
-                      </td>
-                    <td className="px-4 py-3">
-                      <span className="inline-block px-2 py-0.5 bg-blue-50 text-blue-700 text-xs rounded-full whitespace-nowrap">{med.category}</span>
-                    </td>
-                    <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{med.dosage ?? med.chemicalName ?? '—'}</td>
-                    <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{med.manufacturer || '—'}</td>
-                    <td className="px-4 py-3 font-semibold text-gray-600 whitespace-nowrap">{Number(price).toLocaleString()} RWF</td>
-                    <td className="px-4 py-3">
-                      <span className={`font-bold ${qty === 0 ? 'text-red-600' : qty <= (med.lowStockThreshold ?? 10) ? 'text-yellow-600' : 'text-[#1746A2]'}`}>
-                        {qty}
-                        </span>
-                      <span className="text-[#0284C7] text-xs ml-1">{t('inventory.units')}</span>
-                    </td>
-                    <td className="px-4 py-3 text-gray-500 text-xs">{med.lowStockThreshold ?? 10} units</td>
-                    <td className="px-4 py-3">
-                      {med.requiresPrescription
-                          ? <span className="px-2 py-0.5 bg-orange-100 text-orange-700 text-xs rounded-full">{t('inventory.required')}</span>
-                        : <span className="px-2 py-0.5 bg-gray-100 text-gray-500 text-xs rounded-full">No</span>}
-                      </td>
-                    <td className="px-4 py-3 text-gray-500 text-xs whitespace-nowrap">
-                      {med.expiryDate ? new Date(med.expiryDate).toLocaleDateString() : '—'}
-                      </td>
-                    <td className="px-4 py-3">{stockBadge(med)}</td>
-                    <td className="px-4 py-3">
-                      <button onClick={() => router.push(`/pharmacy/inventory/${med.id}`)}
-                          className="flex items-center gap-1 px-3 py-1.5 bg-teal-50 hover:bg-teal-100 text-teal-700 rounded-lg text-xs font-medium transition-all"
-                          aria-label={`Edit ${med.name}`}>
-                        <PencilIcon className="w-3.5 h-3.5" /> Edit
-                        </button>
-                    </td>
-                  </tr>
-                );
-                })}
-              </tbody>
-          </table>
+          <DataTable
+            columns={columns}
+            rows={visible}
+            rowKey={(med) => med.id}
+            loading={loading}
+            selectable
+            selected={selected}
+            onSelect={(next) => {
+              setSelected(next);
+              if (next.size > 0) {
+                setActiveId(null);
+                setDraft(null);
+              }
+            }}
+            onRowClick={openRow}
+            activeKey={activeId ?? undefined}
+            emptyTitle={filter === 'all' ? t('pOwn.noMedicinesOnThisBranch', 'No medicines on this branch.') : t('pOwn.nothingInThisState', 'Nothing in this state.')}
+            emptyBody={t('pOwn.addAMedicineOrClear', 'Add a medicine, or clear the filter to see the whole catalogue.')}
+            footer={
+              <div className="flex items-center justify-between text-[12px] text-muted">
+                <span>{t('pOwn.clickAnyRowToEdit', 'Click any row to edit stock and batch details; tick checkboxes for bulk actions.')}</span>
+                <span>
+                  {t('pOwn.showingLengthOfLength2', { defaultValue: 'Showing {{length}} of {{length2}}', length: visible.length, length2: medications.length })}
+                </span>
+              </div>
+            }
+          />
         </div>
 
-        {/* Table footer */}
-          <div className="px-4 py-3 border-t border-gray-100 bg-gray-50 flex items-center justify-between">
-          <p className="text-xs text-gray-500">
-            Showing <span className="font-semibold">{filtered.length}</span> of <span className="font-semibold">{medications.length}</span> medications
-            </p>
-          <p className="text-xs text-gray-400">{t('inventory.categoriesFootnote')}</p>
-        </div>
+        {active && draft && (
+          <SlideOver
+            open
+            onClose={closeDrawer}
+            label={t('pOwn.editing', 'Editing')}
+            title={active.name}
+            subtitle={[active.chemicalName ?? active.category ?? t('pOwn.uncategorised', 'Uncategorised'), active.branch?.name].filter(Boolean).join(' · ')}
+            dirty={dirty}
+            footer={
+              <div className="flex gap-2">
+                <Button variant="secondary" className="flex-1" onClick={closeDrawer}>{t('pOwn.cancel', 'Cancel')}</Button>
+                <Button className="flex-1" onClick={save} disabled={!dirty || saving || Object.keys(draftErrors).length > 0} loading={saving}>
+                  {saving ? t('pOwn.saving', 'Saving…') : t('pOwn.saveChanges', 'Save changes')}
+                </Button>
+              </div>
+            }
+          >
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-1">
+                <label htmlFor="inv-qty" className="text-sm font-semibold text-ink">{t('pOwn.stockOnHand', 'Stock on hand')}</label>
+                <p id="inv-qty-hint" className="text-[14px] text-muted">{t('pOwn.unitsOnTheShelf', 'Units on the shelf')}</p>
+                <div className="flex items-center gap-1.5">
+                  <Input
+                    id="inv-qty"
+                    value={draft.quantity}
+                    onChange={(event) => setDraft({ ...draft, quantity: event.target.value.replace(/[^0-9]/g, '') })}
+                    inputMode="numeric"
+                    aria-describedby={draftErrors.quantity ? 'inv-qty-hint inv-qty-error' : 'inv-qty-hint'}
+                    aria-invalid={draftErrors.quantity ? true : undefined}
+                    className="tabular-nums"
+                  />
+                  <Button size="sm" variant="secondary" aria-label={t('pOwn.removeOne', 'Remove one')} onClick={() => step(-1)}>−1</Button>
+                  <Button size="sm" variant="secondary" aria-label={t('pOwn.addTen', 'Add ten')} onClick={() => step(10)}>+10</Button>
+                </div>
+                {draftErrors.quantity && <p id="inv-qty-error" role="alert" className="text-[14px] font-medium text-alert">{draftErrors.quantity}</p>}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <Field id="inv-reorder" label={t('pOwn.reorderAt', 'Reorder at')} hint={t('pOwn.units2', 'Units')} error={draftErrors.lowStockThreshold}>
+                  <Input
+                    value={draft.lowStockThreshold}
+                    onChange={(event) => setDraft({ ...draft, lowStockThreshold: event.target.value.replace(/[^0-9]/g, '') })}
+                    inputMode="numeric"
+                    className="tabular-nums"
+                  />
+                </Field>
+                <Field id="inv-price" label={t('pOwn.priceRwf', 'Price (RWF)')} hint={t('pOwn.perUnit', 'Per unit')} error={draftErrors.price}>
+                  <Input
+                    value={draft.price}
+                    onChange={(event) => setDraft({ ...draft, price: event.target.value.replace(/[^0-9.]/g, '') })}
+                    inputMode="decimal"
+                    className="tabular-nums"
+                  />
+                </Field>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 border-t border-rule pt-3">
+                <div>
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('pOwn.batch', 'Batch')}</p>
+                  <p className="mt-1 text-[14px] text-ink">{active.batchNumber ?? t('pOwn.notRecorded', 'Not recorded')}</p>
+                </div>
+                <div>
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('pOwn.expires', 'Expires')}</p>
+                  <p className="mt-1 text-[14px] text-ink">
+                    {active.expiryDate ? formatKigaliMonthYear(active.expiryDate, uiLang()) : t('pOwn.notRecorded', 'Not recorded')}
+                  </p>
+                </div>
+              </div>
+
+              <p className="border-t border-rule pt-3 text-[12px] leading-relaxed text-muted">
+                {t('pOwn.batchAndExpiryAreRead', 'Batch and expiry are read-only here: the update endpoint does not accept them yet. Stock, reorder level and price save straight to the branch.')}
+              </p>
+
+              <p className="text-[12px] text-muted">
+                {t('pOwn.currentValueOnTheShelf', 'Current value on the shelf:')}{' '}
+                <b className="text-ink">{formatCurrency(Number(active.price) * active.quantity)}</b>
+              </p>
+            </div>
+          </SlideOver>
+        )}
       </div>
-    )}
     </div>
-);
+  );
 }

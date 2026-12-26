@@ -1,574 +1,554 @@
+// src/app/pharmacy/dashboard/page.tsx
+
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
+import { uiLang } from '@/lib/tr';
+import { formatKigaliPart } from '@/lib/time';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import {
-  ArrowTrendingUpIcon, ArrowTrendingDownIcon, UsersIcon,
-  BoltIcon, BuildingOffice2Icon, CurrencyDollarIcon, ExclamationTriangleIcon, CalendarIcon, Bars3BottomLeftIcon,
-} from '@heroicons/react/24/outline';
-import api, { unwrapItem } from '@/lib/api';
-import type { PharmacyStats, PharmacyAnalytics, DailyRevenue, WeeklyRevenue, PharmacyProfile } from '@/types';
-import {
-  AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell, Legend,
-} from 'recharts';
+import { ArrowRightIcon, ClipboardDocumentListIcon } from '@heroicons/react/24/outline';
+import api from '@/lib/api';
+import { fetchAllPages, countLabel, AGGREGATE_MAX_PAGES } from '@/lib/paging';
+import PagingNote from '@/components/shared/PagingNote';
+import { formatCurrency } from '@/lib/currency';
+import { useFetch } from '@/hooks/useFetch';
+import { useTranslation } from 'react-i18next';
+import PageHeader from '@/components/shell/PageHeader';
+import { Button, Skeleton, Tabs, EmptyState } from '@/components/ui';
+import { paymentMethodLabel } from '@/lib/paymentLabel';
+import HelpTourCard from '@/components/help/HelpTourCard';
+import { cleanOrders, humanize, normalizeDaily, normalizeToday } from '@/lib/dashboardSafe';
+import { statusLabel } from '@/lib/statusLabels';
 
-const BLUE  = '#1B72C8';
-const BRANCH_COLORS = ['#2D9B8A', '#1E4D8C', '#F59E0B', '#8B5CF6', '#EF4444', '#10B981'];
-const SPARKLINE_COLORS = ['#2D9B8A', '#2D9B8A', '#F59E0B', '#10B981'];
+/**
+ * The pharmacy owner's home.
+ *
+ * Five slots, one skeleton (the same one the doctor's home uses):
+ *   greeting · hero figure · the queue · the order you are about to touch · the split.
+ *
+ * What is shown, and why:
+ *  - Today's takings come from /pharmacies/dashboard/today, which aggregates the
+ *    day server-side. A mix computed from one page of a list is wrong as soon as
+ *    there are more than 20 orders, so payment mix is aggregated in the API.
+ *  - The queue is every open order, not just today's: an order placed at 23:50
+ *    still has to be dispensed in the morning.
+ *  - The seven-day strip is revenue per day, and says so. It is not a booking
+ *    count dressed up as one.
+ *  - A section that has no data says so instead of drawing a zero.
+ */
 
-function fmt(n: number) {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000)     return `${(n / 1_000).toFixed(0)}K`;
-  return String(n ?? 0);
+interface QueueOrder {
+  id: string;
+  orderNumber?: string | null;
+  status: string;
+  total?: number;
+  paymentMethod?: string | null;
+  createdAt?: string;
+  branchId?: string | null;
+  patient?: { firstName?: string; lastName?: string } | null;
+  patientId?: string;
 }
 
-function ChangeBadge({ value }: { value: number }) {
-  const up = value >= 0;
-  return (
-    <span
-      className="inline-flex items-center gap-0.5 text-xs font-semibold px-2 py-0.5 rounded-full"
-      style={{ backgroundColor: up ? '#D1FAE5' : '#FEF3C7', color: up ? '#065F46' : '#92400E' }}
-    >
-      {up ? <ArrowTrendingUpIcon className="w-[11px] h-[11px]" /> : <ArrowTrendingDownIcon className="w-[11px] h-[11px]" />}
-      {Math.abs(value)}%
-    </span>
-  );
+interface DailyRevenue {
+  dailyTotal?: Array<{ date?: string; label?: string; revenue?: number }>;
 }
 
-function SkeletonCard() {
-  return (
-    <div className="rounded-2xl p-5 bg-white border border-gray-100 animate-pulse space-y-3">
-      <div className="flex items-start justify-between">
-        <div className="w-10 h-10 rounded-xl bg-gray-100" />
-        <div className="h-7 w-20 bg-gray-200 rounded" />
-      </div>
-      <div className="h-3 w-28 bg-gray-100 rounded" />
-      <div className="h-3 w-16 bg-gray-100 rounded" />
-    </div>
-  );
-}
+const OPEN = ['PENDING', 'ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'READY_FOR_CHECKOUT', 'OUT_FOR_DELIVERY'];
 
-function SkeletonChart() {
-  return <div className="bg-white rounded-2xl border border-gray-100 animate-pulse h-72" />;
-}
+const age = (iso?: string) => {
+  if (!iso) return '—';
+  const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (mins < 60) return `${mins}m`;
+  if (mins < 60 * 48) return `${Math.round(mins / 60)}h`;
+  return `${Math.round(mins / (60 * 24))}d`;
+};
 
-function EmptyState() {
+const shortRef = (o: { orderNumber?: string | null; id: string }) => {
+  const fromNumber = (o.orderNumber ?? '').replace(/[^A-Za-z0-9]/g, '');
+  return fromNumber ? fromNumber.slice(-4).toUpperCase() : o.id.slice(-4).toUpperCase();
+};
+
+
+// Chart colours stay in the palette: greens, brass, neutrals (terracotta is for warnings only).
+const METHOD_TONE: Record<string, string> = {
+  MTN_MOMO: 'var(--color-action)',
+  AIRTEL_MONEY: '#7C9B8B',
+  CARD: '#B9B0A0',
+  CASH: 'var(--color-forest)',
+  INSURANCE: 'var(--color-brass)',
+  UNRECORDED: '#D8D2C6',
+};
+
+export default function PharmacyDashboardPage() {
+  const [period, setPeriod] = useState<'today' | '7d' | '30d'>('today');
+  const [branchId, setBranchId] = useState('');
   const { t } = useTranslation();
-  return (
-    <div className="flex items-center justify-center h-48 text-gray-300 text-sm">
-      <div className="text-center space-y-1">
-        <BoltIcon className="w-7 h-7 mx-auto text-gray-200" />
-        <p>{t('dashboard.noDataYet')}</p>
-      </div>
-    </div>
-  );
-}
+  const human = (value?: string | null) => statusLabel(t, value);
+  const method = (m?: string | null) => (paymentMethodLabel(m, t) || t('pOwn.noMethodRecorded', 'No method recorded'));
 
-function RevenueTooltip({ active, payload, label }: any) {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="bg-white border border-gray-100 rounded-xl shadow-lg p-3 text-xs">
-      <p className="font-semibold text-gray-700 mb-1">{label}</p>
-      {payload.map((p: any) => (
-        <p key={p.dataKey} style={{ color: p.color }}>
-          {p.name}: RWF {Number(p.value).toLocaleString()}
-        </p>
-      ))}
-    </div>
-  );
-}
-
-export default function PharmacyDashboard() {
-  const { t } = useTranslation();
-
-  const [stats,         setStats]         = useState<PharmacyStats | null>(null);
-  const [analytics,     setAnalytics]     = useState<PharmacyAnalytics | null>(null);
-  const [dailyRevenue,  setDailyRevenue]  = useState<DailyRevenue | null>(null);
-  const [weeklyRevenue, setWeeklyRevenue] = useState<WeeklyRevenue | null>(null);
-  const [profileInfo,   setProfileInfo]   = useState<PharmacyProfile | null>(null);
-  const [loading,       setLoading]       = useState(true);
-  const [error,         setError]         = useState(false);
-
-  const [selectedBranches, setSelectedBranches] = useState<string[]>([]);
-  const [revenueView, setRevenueView] = useState<'daily' | 'weekly'>('daily');
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const s = controller.signal;
-
-    Promise.all([
-      api.get('/pharmacies/dashboard/stats',          { signal: s }),
-      api.get('/pharmacies/dashboard/analytics',      { signal: s }),
-      api.get('/pharmacies/dashboard/daily-revenue',  { signal: s }),
-      api.get('/pharmacies/dashboard/weekly-revenue', { signal: s }),
-      api.get('/pharmacies/profile/me',               { signal: s }),
-    ])
-      .then(async ([sRes, aRes, dRes, wRes, pRes]) => {
-        const st = unwrapItem<PharmacyStats>(sRes.data);
-        const an = unwrapItem<PharmacyAnalytics>(aRes.data);
-        const dr = unwrapItem<DailyRevenue>(dRes.data);
-        const wr = unwrapItem<WeeklyRevenue>(wRes.data);
-        let pr  = unwrapItem<PharmacyProfile>(pRes.data);
-
-        // Workaround: backend sometimes omits representativeName — fall back to /users/me
-        if (!pr?.representativeName) {
-          try {
-            const userRes  = await api.get('/users/me', { signal: s });
-            const userData = unwrapItem(userRes.data) as any;
-            if (userData?.profile?.firstName || userData?.firstName) {
-              pr = {
-                ...pr,
-                ownerName: `${userData.profile?.firstName || userData.firstName || ''} ${userData.profile?.lastName || userData.lastName || ''}`.trim(),
-              } as PharmacyProfile;
-            }
-          } catch { /**/ }
-        }
-
-
-        setStats(st);
-        setAnalytics(an);
-        setDailyRevenue(dr);
-        setWeeklyRevenue(wr);
-        setProfileInfo(pr);
-        const names = (dr?.branchDaily ?? []).map((b: any) => b.branchName);
-        setSelectedBranches(names);
-      })
-      .catch(err => { if (err?.code !== 'ERR_CANCELED') setError(true); })
-      .finally(() => setLoading(false));
-
-    return () => controller.abort();
+  const fetchAll = useCallback(async (signal: AbortSignal) => {
+    const [todayRes, queueRes, dailyRes] = await Promise.all([
+      api.get('/pharmacies/dashboard/today', { signal }),
+      // newest first, 200 per page; follow X-Next-Cursor (up to 2000 orders) so the queue is not cut at the first page
+      fetchAllPages<QueueOrder>(api, '/orders/pharmacy-orders', { maxPages: AGGREGATE_MAX_PAGES, signal }),
+      api.get('/pharmacies/dashboard/daily-revenue', { signal }),
+    ]);
+    return {
+      today: normalizeToday(todayRes.data),
+      queue: cleanOrders<QueueOrder>(queueRes.items),
+      queueMore: queueRes.hasMore,
+      queueTotal: queueRes.total,
+      daily: normalizeDaily(dailyRes.data) as DailyRevenue,
+    };
   }, []);
 
-  // ── Greeting ──────────────────────────────────────────────────────────────
-  const hour = new Date().getHours();
-  const greeting =
-    hour < 12 ? t('dashboard.goodMorning')
-    : hour < 18 ? t('dashboard.goodAfternoon')
-    : t('dashboard.goodEvening');
+  const { data, loading, error, refetch } = useFetch(fetchAll, []);
 
-  const ownerFullName  = profileInfo?.representativeName ?? profileInfo?.ownerName ?? '';
-  const pharmacyName   = profileInfo?.name ?? '';
-  // Extract last 1–2 words for greeting (e.g. "Dr. Jean Damascene" → "Dr. Damascene")
-  const nameParts = ownerFullName.split(/\s+/).filter(Boolean);
-  const greetingName = nameParts.length > 2
-    ? [nameParts[0], nameParts[nameParts.length - 1]].join(' ')
-    : ownerFullName;
+  useEffect(() => {
+    // keep the tab title honest about the window
+    document.title = `Dashboard · ${data?.today.pharmacy.name || t('pOwn.pharmacy', 'Pharmacy')}`;
+  }, [data?.today.pharmacy.name]);
 
-  if (loading) {
-    return (
-      <div className="space-y-6">
-        <div className="rounded-2xl p-8 animate-pulse h-40" style={{ background: 'linear-gradient(135deg, #EBF5FF 0%, #DBEAFE 100%)' }} />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}
-        </div>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <SkeletonChart /><SkeletonChart />
-        </div>
-      </div>
-    );
-  }
+  const today = data?.today;
+  const branches = today?.branches ?? [];
+
+  const queue = useMemo(() => {
+    const rows = (data?.queue ?? []).filter((o) => OPEN.includes(o.status));
+    const scoped = branchId ? rows.filter((o) => o.branchId === branchId) : rows;
+    return [...scoped].sort((a, b) => new Date(a.createdAt ?? 0).getTime() - new Date(b.createdAt ?? 0).getTime());
+  }, [data?.queue, branchId]);
+
+  const series = useMemo(
+    () =>
+      (data?.daily?.dailyTotal ?? []).slice(-30).map((d) => ({
+        date: d.date ?? '',
+        label: d.label ?? (d.date ? formatKigaliPart(d.date, uiLang(), 'weekday-short') : ''),
+        value: Number(d.revenue ?? 0),
+      })),
+    [data?.daily],
+  );
+
+  const windowSeries = useMemo(() => {
+    if (period === 'today') return series.slice(-1);
+    return series.slice(period === '7d' ? -7 : -30);
+  }, [series, period]);
+
+  const windowRevenue = windowSeries.reduce((sum, p) => sum + p.value, 0);
+  const branchToday = branchId ? branches.find((b) => b.id === branchId) : null;
+
+  const heroValue = period === 'today' ? (branchToday ? branchToday.revenue : (today?.orders.revenue ?? 0)) : windowRevenue;
+  const heroCaption =
+    period === 'today' ? t('pOwn.rwfSettledToday', 'RWF · settled today') : period === '7d' ? 'RWF · last 7 days' : 'RWF · last 30 days';
+
+  const week = useMemo(() => {
+    const slice = series.slice(-7);
+    const max = Math.max(...slice.map((p) => p.value), 1);
+    return slice.map((p) => ({ ...p, height: Math.max(6, Math.round((p.value / max) * 100)) }));
+  }, [series]);
+
+  const more = data?.queueMore ?? false;
+  const queueN = countLabel(queue.length, more);
+  const nextUp = queue[0];
+  const mix = today?.paymentMix ?? [];
+  const mixTotal = mix.reduce((sum, m) => sum + m.amount, 0) || 1;
+
+  const stock = today?.stock;
+  const stockTotal = stock ? Math.max(stock.lines, 1) : 1;
+
+  const waitingCount = branchId ? queueN : String(today?.orders.waiting ?? queueN);
+  const settledCount = today?.orders.settled ?? 0;
+  const cancelledCount = today?.orders.cancelled ?? 0;
 
   if (error) {
     return (
-      <div className="space-y-6">
-        <div className="rounded-2xl p-8" style={{ background: 'linear-gradient(135deg, #EBF5FF 0%, #DBEAFE 100%)' }}>
-          <h1 className="text-3xl font-bold text-brand-navy">{t('pharmacyOwner.ownerOverview')}</h1>
-          <p className="mt-1 text-gray-500 text-sm">{t('pharmacyOwner.ownerOverviewSubtitle')}</p>
+      <div className="rounded-tile border border-rule bg-tile p-6">
+        <p className="text-[14px] font-semibold text-ink">{t('pOwn.theDashboardDidNotLoad', 'The dashboard did not load.')}</p>
+        <p className="mt-1 text-[14px] text-muted">{error}</p>
+        <Button variant="secondary" className="mt-3" onClick={refetch}>{t('pOwn.tryAgain', 'Try again')}</Button>
+      </div>
+    );
+  }
+
+  if (loading || !today) {
+    // same grid, same heights as the loaded page, so nothing moves when the data arrives
+    return (
+      <div className="flex flex-col gap-3" role="status" aria-busy="true" aria-live="polite">
+        <span className="sr-only">{t('pOwn.loadingTheDashboard', 'Loading the dashboard')}</span>
+        <div className="flex flex-col gap-2 pb-1">
+          <Skeleton className="h-3 w-28 animate-pulse" />
+          <Skeleton className="h-8 w-48" />
         </div>
-        <div className="flex items-center justify-center h-48 text-gray-400 text-sm">
-          Could not load dashboard data. Check your connection and refresh.
+        <Skeleton className="h-11 w-full max-w-[320px]" />
+        <div className="grid grid-cols-12 gap-3">
+          <div className="col-span-12 flex h-[196px] flex-col gap-3 rounded-tile border border-rule bg-tile p-5 lg:col-span-7">
+            <Skeleton className="h-3 w-40" /><Skeleton className="h-8 w-52" /><Skeleton className="h-4 w-3/4" /><Skeleton className="mt-auto h-7 w-2/3" />
+          </div>
+          <div className="col-span-12 flex h-[196px] flex-col gap-3 rounded-tile border border-rule bg-tile p-5 lg:col-span-5">
+            <Skeleton className="h-3 w-32" /><Skeleton className="h-10 w-40" /><Skeleton className="mt-auto h-8 w-full" />
+          </div>
+        </div>
+        <div className="grid grid-cols-12 gap-3">
+          <div className="col-span-12 rounded-tile border border-rule bg-tile p-4 lg:col-span-7">
+            <Skeleton className="h-3 w-24" />
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div key={i} className="mt-4 flex items-center justify-between gap-3"><div className="flex-1 space-y-2"><Skeleton className="h-4 w-1/2" /><Skeleton className="h-3 w-1/3" /></div><Skeleton className="h-4 w-16" /></div>
+            ))}
+          </div>
+          <div className="col-span-12 flex flex-col gap-3 lg:col-span-5">
+            <Skeleton className="h-[210px] rounded-tile" /><Skeleton className="h-[110px] rounded-tile" />
+          </div>
         </div>
       </div>
     );
   }
 
-  // ── Data ─────────────────────────────────────────────────────────────────
-  const branchNames = (stats?.revenueByBranch ?? []).map((b: any) => b.name).slice(0, 3).join(' + ');
-
-  const overviewCards = [
-    {
-      icon: BuildingOffice2Icon,
-      accentColor: '#1E4D8C', iconLightBg: '#EEF2FF',
-      label: t('pharmacyOwner.totalBranches'),
-      value: stats?.totalBranches ?? 0,
-      sub: branchNames ? `↗ ${branchNames}` : undefined,
-      subColor: '#2D9B8A',
-    },
-    {
-      icon: UsersIcon,
-      accentColor: '#2D9B8A', iconLightBg: '#E0F7F4',
-      label: t('pharmacyOwner.totalEmployees'),
-      value: stats?.totalEmployees ?? 0,
-      sub: `↗ ${t('pharmacyOwner.allActive')}`,
-      subColor: '#2D9B8A',
-    },
-    {
-      icon: CalendarIcon,
-      accentColor: '#F59E0B', iconLightBg: '#FEF9E7',
-      label: t('pharmacyOwner.monthlyRevenue'),
-      value: `RWF ${fmt(stats?.monthlyRevenue ?? 0)}`,
-      sub: `↗ ${t('analytics.thisMonth')}`,
-      subColor: '#F59E0B',
-    },
-    {
-      icon: CurrencyDollarIcon,
-      accentColor: '#10B981', iconLightBg: '#E8FAF1',
-      label: t('pharmacyOwner.totalRevenue'),
-      value: `RWF ${fmt(stats?.totalRevenue ?? 0)}`,
-      sub: `↗ ${t('pharmacyOwner.cumulativeRevenue')}`,
-      subColor: '#10B981',
-    },
-  ];
-
-  const analyticsCards = [
-    { label: 'Monthly Revenue',  value: `RWF ${fmt(analytics?.totalRevenue  ?? 0)}`, sub: '↑ vs last month',  sparkColor: SPARKLINE_COLORS[0] },
-    { label: 'Monthly Orders',   value: analytics?.totalOrders  ?? 0,                sub: 'Orders fulfilled', sparkColor: SPARKLINE_COLORS[1] },
-    { label: 'Avg Order Value',  value: `RWF ${fmt(analytics?.avgOrderValue ?? 0)}`, sub: 'Per transaction',  sparkColor: SPARKLINE_COLORS[2] },
-    { label: 'Items Sold',       value: analytics?.itemsSold    ?? 0,                sub: 'Units dispatched', sparkColor: SPARKLINE_COLORS[3] },
-  ];
-
-  const alerts:                any[]  = stats?.alerts               ?? [];
-  const revenueByBranch:       any[]  = stats?.revenueByBranch      ?? [];
-  const inventoryDistribution: any[]  = stats?.inventoryDistribution ?? [];
-  const totalInventoryUnits           = inventoryDistribution.reduce((s: number, d: any) => s + (d.totalUnits ?? d.value ?? 0), 0);
-
-  // ── Time-series charts ────────────────────────────────────────────────────
-  const rawLabels: string[] = revenueView === 'daily'
-    ? (dailyRevenue?.dailyTotal   ?? []).map((d: any) => d.label)
-    : (weeklyRevenue?.weeklyTotal ?? []).map((d: any) => d.label);
-
-  const branchTimeData: any[] = rawLabels.map((lbl, i) => {
-    const row: any = { label: lbl };
-    const branchArr = revenueView === 'daily'
-      ? (dailyRevenue?.branchDaily   ?? [])
-      : (weeklyRevenue?.branchWeekly ?? []);
-    branchArr.forEach((b: any) => {
-      if (selectedBranches.includes(b.branchName)) {
-        row[b.branchName] = b.data[i]?.revenue ?? 0;
-      }
-    });
-    return row;
-  });
-
-  const totalTimeData: any[] = revenueView === 'daily'
-    ? (dailyRevenue?.dailyTotal   ?? []).map((d: any) => ({ label: d.label, revenue: d.revenue }))
-    : (weeklyRevenue?.weeklyTotal ?? []).map((d: any) => ({ label: d.label, revenue: d.revenue }));
-
-  const allBranchNames: string[] = revenueView === 'daily'
-    ? (dailyRevenue?.branchDaily   ?? []).map((b: any) => b.branchName)
-    : (weeklyRevenue?.branchWeekly ?? []).map((b: any) => b.branchName);
-
-  const toggleBranch = (name: string) =>
-    setSelectedBranches(prev =>
-      prev.includes(name) ? prev.filter(n => n !== name) : [...prev, name]
-    );
-
-  const tickInterval = revenueView === 'daily' ? 4 : 0;
-
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-3">
 
-      {/* ── Hero ──────────────────────────────────────────────────────── */}
-      <div
-        className="relative overflow-hidden rounded-2xl p-6 lg:p-10"
-        style={{ background: 'linear-gradient(135deg, #EBF5FF 0%, #DBEAFE 100%)' }}
-      >
-        {/* ECG decoration */}
-        <div className="absolute right-8 top-1/2 -translate-y-1/2 opacity-15 pointer-events-none hidden lg:block">
-          <svg width="200" height="90" viewBox="0 0 200 90" fill="none">
-            <polyline
-              points="0,45 28,45 42,10 58,80 72,26 84,45 110,45 124,45 138,10 154,80 168,26 180,45 200,45"
-              stroke="#1E4D8C" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"
-            />
-          </svg>
-        </div>
-
-        {pharmacyName && (
-          <p className="text-xs font-semibold uppercase tracking-widest mb-3 text-brand-teal">
-            {pharmacyName} — {t('pharmacyOwner.role').toUpperCase()}
-          </p>
-        )}
-        <h1 className="text-3xl lg:text-5xl font-extrabold leading-tight text-brand-navy">
-          {greeting},<br />{greetingName ? `${greetingName}.` : ''}
-        </h1>
-        <p className="mt-3 text-sm text-gray-500 max-w-md">{t('pharmacyOwner.performanceSubtitle')}</p>
-        <Link href="/pharmacy/orders">
-          <button
-            className="mt-5 px-6 py-3 rounded-full text-white text-sm font-semibold hover:opacity-90 transition-opacity flex items-center gap-2 shadow-sm"
-            style={{ backgroundColor: BLUE }}
-          >
-            <Bars3BottomLeftIcon className="w-[15px] h-[15px]" />
-            {t('pharmacyOwner.viewAllOrders')}
-          </button>
-        </Link>
-      </div>
-
-      {/* ── Alerts ────────────────────────────────────────────────────── */}
-      {alerts.length > 0 && (
-        <div className="space-y-2">
-          {alerts.map((alert, i) => (
-            <div
-              key={i}
-              className="flex items-start gap-3 px-4 py-3 rounded-xl text-sm font-medium"
-              style={{
-                backgroundColor: alert.level === 'warning' ? '#FEF3C7' : '#DBEAFE',
-                color:           alert.level === 'warning' ? '#92400E' : '#1E40AF',
-              }}
-            >
-              <ExclamationTriangleIcon className="w-4 h-4 mt-0.5 shrink-0" />
-              <div>
-                <span className="font-semibold">{alert.branch}: </span>
-                {alert.msg}
-                {alert.meds && (
-                  <span className="text-xs block mt-0.5 opacity-80">
-                    {alert.meds.map((m: any) => `${m.name} (${m.quantity} left)`).join(' · ')}
-                  </span>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* ── Overview stat cards ───────────────────────────────────────── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {overviewCards.map((s, i) => {
-          const Icon = s.icon;
-          return (
-            <div key={i} className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm">
-              <div className="h-1.5" style={{ backgroundColor: s.accentColor }} />
-              <div className="p-5">
-                <div className="w-11 h-11 rounded-xl flex items-center justify-center mb-4" style={{ backgroundColor: s.iconLightBg }}>
-                  <Icon className="w-5 h-5" style={{ color: s.accentColor }} />
-                </div>
-                <p className="text-2xl font-bold text-gray-900 mb-1">{s.value}</p>
-                <p className="text-sm text-gray-600">{s.label}</p>
-                {s.sub && <p className="text-xs font-medium mt-1.5" style={{ color: s.subColor ?? '#9CA3AF' }}>{s.sub}</p>}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* ── Monthly performance cards ─────────────────────────────────── */}
-      <div>
-        <h2 className="text-xl font-bold text-gray-900 mb-4">{t('dashboard.monthlyPerformance')}</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {analyticsCards.map((s, i) => (
-            <div key={i} className="bg-white rounded-2xl p-5 border border-gray-100">
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">{s.label}</p>
-              <p className="text-2xl font-bold text-gray-900 mb-0.5">{s.value}</p>
-              <p className="text-xs text-gray-500 mb-3">{s.sub}</p>
-              {totalTimeData.length > 0 && (
-                <ResponsiveContainer width="100%" height={40}>
-                  <AreaChart data={totalTimeData.slice(-14)} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id={`sparkGrad-${i}`} x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor={s.sparkColor} stopOpacity={0.2} />
-                        <stop offset="95%" stopColor={s.sparkColor} stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <Area type="monotone" dataKey="revenue" stroke={s.sparkColor} fill={`url(#sparkGrad-${i})`} strokeWidth={1.5} dot={false} />
-                  </AreaChart>
-                </ResponsiveContainer>
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* ── Revenue per Branch (time-series) ──────────────────────────── */}
-      <div className="bg-white rounded-2xl border border-gray-100 p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h3 className="font-semibold text-gray-800">
-              {t('dashboard.revenuePerBranch')} (Past 30 days)
-            </h3>
-            <p className="text-xs text-gray-400 mt-0.5">
-              {revenueView === 'daily' ? 'Day by day' : 'Grouped by week'}
-            </p>
-          </div>
-          <div className="flex bg-gray-100 rounded-lg p-0.5 text-xs font-semibold">
-            {(['daily', 'weekly'] as const).map(v => (
-              <button
-                key={v}
-                onClick={() => setRevenueView(v)}
-                className={`px-3 py-1.5 rounded-md transition-all capitalize ${revenueView === v ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
-              >
-                {v === 'daily' ? 'Daily' : 'Weekly'}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Branch filter pills */}
-        {allBranchNames.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {allBranchNames.map((name, i) => (
-              <button
-                key={name}
-                onClick={() => toggleBranch(name)}
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border transition-all ${
-                  selectedBranches.includes(name)
-                    ? 'text-white border-transparent'
-                    : 'bg-white text-gray-500 border-gray-200'
-                }`}
-                style={selectedBranches.includes(name) ? { backgroundColor: BRANCH_COLORS[i % BRANCH_COLORS.length] } : {}}
-              >
-                <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: BRANCH_COLORS[i % BRANCH_COLORS.length] }} />
-                {name}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {branchTimeData.length > 0 && selectedBranches.length > 0 ? (
-          <ResponsiveContainer width="100%" height={280}>
-            <AreaChart data={branchTimeData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
-              <defs>
-                {selectedBranches.map((name, i) => (
-                  <linearGradient key={name} id={`grad-${i}`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%"  stopColor={BRANCH_COLORS[allBranchNames.indexOf(name) % BRANCH_COLORS.length]} stopOpacity={0.15} />
-                    <stop offset="95%" stopColor={BRANCH_COLORS[allBranchNames.indexOf(name) % BRANCH_COLORS.length]} stopOpacity={0} />
-                  </linearGradient>
-                ))}
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" />
-              <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#9CA3AF' }} axisLine={false} tickLine={false} interval={tickInterval} />
-              <YAxis tick={{ fontSize: 11, fill: '#9CA3AF' }} axisLine={false} tickLine={false} tickFormatter={v => fmt(v)} width={52} />
-              <Tooltip content={<RevenueTooltip />} />
-              {selectedBranches.map((name, i) => {
-                const colorIdx = allBranchNames.indexOf(name) % BRANCH_COLORS.length;
-                return (
-                  <Area
-                    key={name}
-                    type="monotone"
-                    dataKey={name}
-                    name={name}
-                    stroke={BRANCH_COLORS[colorIdx]}
-                    fill={`url(#grad-${i})`}
-                    strokeWidth={2}
-                    dot={false}
-                    activeDot={{ r: 4 }}
-                  />
-                );
-              })}
-            </AreaChart>
-          </ResponsiveContainer>
-        ) : <EmptyState />}
-      </div>
-
-      {/* ── Total Revenue Trend + Revenue by Branch side-by-side ──────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-
-        {/* Total Revenue Trend */}
-        <div className="bg-white rounded-2xl border border-gray-100 p-5">
-          <div className="mb-4">
-            <h3 className="font-semibold text-gray-800">{t('dashboard.totalRevenueTrend')}</h3>
-            <p className="text-xs text-gray-400 mt-0.5">
-              All branches, past 30 days ({revenueView === 'daily' ? 'daily' : 'weekly'})
-            </p>
-          </div>
-          {totalTimeData.length > 0 ? (
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={totalTimeData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" />
-                <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#9CA3AF' }} axisLine={false} tickLine={false} interval={tickInterval} />
-                <YAxis tick={{ fontSize: 11, fill: '#9CA3AF' }} axisLine={false} tickLine={false} tickFormatter={v => fmt(v)} width={52} />
-                <Tooltip content={<RevenueTooltip />} />
-                <Bar dataKey="revenue" name="Total Revenue" fill="#2D9B8A" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          ) : <EmptyState />}
-        </div>
-
-        {/* Revenue by Branch — This Month (horizontal bars) */}
-        <div className="bg-white rounded-2xl p-5 border border-gray-100">
-          <h3 className="font-semibold text-gray-800 mb-4">
-            {t('pharmacyOwner.revenueByBranch')} — This Month
-          </h3>
-          {revenueByBranch.length > 0 ? (
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart
-                data={revenueByBranch}
-                layout="vertical"
-                margin={{ top: 5, right: 20, left: 0, bottom: 5 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" horizontal={false} />
-                <XAxis type="number" tick={{ fontSize: 11, fill: '#9CA3AF' }} axisLine={false} tickLine={false} tickFormatter={v => fmt(v)} />
-                <YAxis type="category" dataKey="name" tick={{ fontSize: 11, fill: '#9CA3AF' }} axisLine={false} tickLine={false} width={90} />
-                <Tooltip content={<RevenueTooltip />} />
-                <Bar dataKey="revenue" name="Revenue" fill="#1E4D8C" radius={[0, 6, 6, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          ) : <EmptyState />}
-        </div>
-      </div>
-
-      {/* ── Inventory Distribution ────────────────────────────────────── */}
-      <div className="bg-white rounded-2xl p-5 border border-gray-100">
-        <h3 className="font-semibold text-gray-800 mb-4">{t('pharmacyOwner.inventoryDistribution')}</h3>
-        {inventoryDistribution.length > 0 ? (
-          <div className="flex flex-col sm:flex-row items-center gap-6">
-            <ResponsiveContainer width={220} height={220} minWidth={220}>
-              <PieChart>
-                <Pie
-                  data={inventoryDistribution}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={55}
-                  outerRadius={90}
-                  paddingAngle={3}
-                  dataKey="value"
+      <HelpTourCard role="pharmacy" />
+      {/* ── header ──────────────────────────────────────────────────────────── */}
+      <PageHeader
+        eyebrow={t('pOwn.pharmacyOverview', 'Pharmacy overview')}
+        title={t('pOwn.dashboard', 'Dashboard')}
+        actions={
+          <>
+            {branches.length > 1 && (
+              <label className="relative">
+                <span className="sr-only">{t('pOwn.branch', 'Branch')}</span>
+                <select
+                  value={branchId}
+                  onChange={(e) => setBranchId(e.target.value)}
+                  className="min-h-11 rounded-control border border-rule-strong bg-tile px-3 py-2 text-[14px] text-ink focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)]"
                 >
-                  {inventoryDistribution.map((_: any, i: number) => (
-                    <Cell key={i} fill={BRANCH_COLORS[i % BRANCH_COLORS.length]} />
+                  <option value="">{t('pOwn.allBranches', 'All branches')}</option>
+                  {branches.map((b) => (
+                    <option key={b.id} value={b.id}>{b.name}</option>
                   ))}
-                </Pie>
-                <Tooltip
-                  formatter={(v: any) => [`${v} SKUs`, 'Medications']}
-                  contentStyle={{ borderRadius: 8, border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
+                </select>
+              </label>
+            )}
+            <Link
+              href="/pharmacy/orders"
+              className="ev-fill inline-flex min-h-11 items-center gap-1.5 rounded-control border border-transparent bg-action px-4 text-[14px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
+            >
+              {t('pOwn.openQueue', 'Open queue')} <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden />
+            </Link>
+          </>
+        }
+      />
 
-            <div className="flex-1 space-y-3">
-              {inventoryDistribution.map((item: any, i: number) => {
-                const total = inventoryDistribution.reduce((s: number, d: any) => s + d.value, 0);
-                const pct = total > 0 ? Math.round((item.value / total) * 100) : 0;
-                return (
-                  <div key={item.name ?? i} className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="w-3 h-3 rounded-sm inline-block shrink-0"
-                        style={{ backgroundColor: BRANCH_COLORS[i % BRANCH_COLORS.length] }}
-                      />
-                      <span className="text-sm text-gray-700">{item.name}</span>
-                    </div>
-                    <span className="text-sm font-semibold text-gray-800">{pct}%</span>
-                  </div>
-                );
-              })}
-              {totalInventoryUnits > 0 && (
-                <div className="pt-3 border-t border-gray-100">
-                  <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">
-                    Total Units in Stock
-                  </p>
-                  <p className="text-xl font-bold text-gray-900 mt-0.5">
-                    {totalInventoryUnits.toLocaleString()}
-                  </p>
-                </div>
-              )}
+      <Tabs
+        items={[
+          { id: 'today', label: t('pOwn.today', 'Today') },
+          { id: '7d', label: t('pOwn.n7Days', '7 days') },
+          { id: '30d', label: t('pOwn.n30Days', '30 days') },
+        ]}
+        value={period}
+        onChange={(id) => setPeriod(id as 'today' | '7d' | '30d')}
+      />
+
+      {/* ── row 1: greeting + hero ──────────────────────────────────────────── */}
+      <div className="grid grid-cols-12 gap-3">
+        <section className="col-span-12 rounded-tile border border-rule bg-tile p-5 lg:col-span-7">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
+            {new Date().getHours() < 17 ? t('pOwn.dayShift', 'Day shift') : t('pOwn.eveningShift', 'Evening shift')} · {today.pharmacy.name || t('pOwn.yourPharmacy', 'Your pharmacy')}
+          </p>
+          <h2 className="mt-2 font-display text-[30px] leading-[1.15] tracking-[-0.02em] text-ink">
+            {new Date().getHours() < 12 ? t('pOwn.greetMorning', 'Good morning.') : new Date().getHours() < 17 ? t('pOwn.greetAfternoon', 'Good afternoon.') : t('pOwn.greetEvening', 'Good evening.')}
+          </h2>
+          <p className="mt-2 max-w-[52ch] text-[14px] leading-relaxed text-muted">
+            {queue.length > 0
+              ? t(queue.length === 1 && !more ? 'pOwn.dispenseOne' : 'pOwn.dispenseMany', { count: queueN })
+              : t('pOwn.nothingIsWaitingToBe', 'Nothing is waiting to be dispensed')}
+            {stock && stock.zero > 0 ? t(stock.zero === 1 ? 'pOwn.zeroOne' : 'pOwn.zeroMany', { count: stock.zero }) : '.'}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2 border-t border-rule pt-3">
+            <Chip tone="ok">{t('pOwn.queuenToDispense', { defaultValue: '{{queueN}} to dispense', queueN })}</Chip>
+            {stock && stock.zero > 0 && <Chip tone="al">{t('pOwn.zeroAtZero', { defaultValue: '{{zero}} at zero', zero: stock.zero })}</Chip>}
+            {stock && stock.low > 0 && <Chip tone="wt">{t('pOwn.lowLow', { defaultValue: '{{low}} low', low: stock.low })}</Chip>}
+            <Chip tone="wt">{t('pOwn.settledcountSettledToday', { defaultValue: '{{settledCount}} settled today', settledCount })}</Chip>
+            {cancelledCount > 0 && <Chip tone="wt">{t('pOwn.cancelledcountCancelled', { defaultValue: '{{cancelledCount}} cancelled', cancelledCount })}</Chip>}
+          </div>
+        </section>
+
+        <section className="col-span-12 rounded-tile border border-rule bg-tile p-5 lg:col-span-5">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
+              {period === 'today' ? t('pOwn.todaySTakings', 'Today\'s takings') : period === '7d' ? t('lfDashboard.last7Days', 'Last 7 days') : t('lfDashboard.last30Days', 'Last 30 days')}
+            </p>
+            <span className="rounded-full bg-wash px-2 py-0.5 text-[12px] font-semibold text-action">
+              {t(period === 'today' ? 'pOwn.waitingToday' : 'pOwn.waitingOpen', { count: waitingCount })}
+            </span>
+          </div>
+
+          <div className="mt-2 flex items-end justify-between gap-4">
+            <div className="min-w-0">
+              <p className="font-display text-[36px] leading-none tracking-[-0.02em] tabular-nums text-ink">
+                {formatCurrency(heroValue).replace(' RWF', '')}
+              </p>
+              <p className="mt-1 text-[12px] text-muted">{heroCaption}</p>
+            </div>
+            <div className="flex h-14 flex-1 items-end justify-end gap-1">
+              {week.every((d) => d.value === 0) ? (
+                <p className="text-right text-[12px] leading-snug text-muted">
+                  {t('pOwn.noRevenue', 'No revenue')}
+                  <br />
+                  {t('pOwn.inThisWindow', 'in this window')}
+                </p>
+              ) : week.map((d) => (
+                <div
+                  key={d.date || d.label}
+                  title={`${d.label}: ${formatCurrency(d.value)}`}
+                  className="w-full max-w-[14px] rounded-t-[2px]"
+                  style={{
+                    height: `${d.height}%`,
+                    background:
+                      d.date && d.date.slice(0, 10) === new Date().toISOString().slice(0, 10)
+                        ? 'var(--color-action)'
+                        : d.value > 0
+                          ? '#C3D5CB'
+                          : '#E4DED1',
+                  }}
+                />
+              ))}
             </div>
           </div>
-        ) : <EmptyState />}
+
+          <div className="mt-4 grid grid-cols-3 gap-2 border-t border-rule pt-3">
+            <Metric label={t('pOwn.settled', 'Settled')} value={String(settledCount)} />
+            <Metric label={t('pOwn.avgBasket', 'Avg basket')} value={formatCurrency(today.orders.averageBasket).replace(' RWF', '')} />
+            <Metric label={t('pOwn.waiting2', 'Waiting')} value={waitingCount} />
+          </div>
+        </section>
       </div>
 
+      {/* ── row 2: queue + right column ─────────────────────────────────────── */}
+      <div className="grid grid-cols-12 items-start gap-3">
+        <section className="col-span-12 overflow-hidden rounded-tile border border-rule bg-tile lg:col-span-7">
+          <div className="flex items-baseline justify-between border-b border-rule px-4 py-3">
+            <div className="flex flex-wrap items-baseline gap-2">
+              <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('pOwn.toDispense', 'To dispense')}</span>
+              <span className="text-[12px] text-muted">
+                {t('pOwn.queuenOpenFormatcurrencyV', { defaultValue: '{{queueN}} open · {{formatCurrency}}{{v}}', queueN, formatCurrency: formatCurrency(queue.reduce((s, o) => s + Number(o.total ?? 0), 0)), v: more ? '+' : '' })}
+              </span>
+            </div>
+            <Link href="/pharmacy/orders" className="-my-2 flex min-h-11 items-center gap-1 text-[14px] font-semibold text-action">
+              {t('pOwn.viewAll', 'View all')} <ArrowRightIcon className="h-3 w-3" aria-hidden />
+            </Link>
+          </div>
+
+          {queue.length === 0 ? (
+            <EmptyState
+              icon={<ClipboardDocumentListIcon className="h-5 w-5" />}
+              title={t('pOwn.nothingWaiting', 'Nothing waiting.')}
+              description={t('pOwn.ordersAppearHereTheMoment', 'Orders appear here the moment a patient checks out, and stay until they are dispensed.')}
+              action={<Link href="/pharmacy/orders" className="inline-flex min-h-11 items-center rounded-control border border-rule-strong bg-tile px-4 text-[14px] font-semibold text-action hover:border-action hover:bg-wash">{t('pOwn.seeAllOrders', 'See all orders')}</Link>}
+            />
+          ) : (
+            <table className="ev-ticket w-full">
+              <thead>
+                <tr>
+                  <Th w="76px">{t('pOwn.ref', 'Ref')}</Th>
+                  <Th>{t('pOwn.customerPayment', 'Customer & payment')}</Th>
+                  <Th w="70px">{t('pOwn.age', 'Age')}</Th>
+                  <Th right w="104px">{t('pOwn.amount', 'Amount')}</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {queue.slice(0, 8).map((o) => {
+                  const name =
+                    [o.patient?.firstName, o.patient?.lastName].filter(Boolean).join(' ') ||
+                    (o.orderNumber ? `Order ${o.orderNumber}` : t('pOwn.patientNotAttached', 'Patient not attached'));
+                  return (
+                    <tr key={o.id}>
+                      <Td>
+                        <span className="whitespace-nowrap font-display text-[14px] text-muted">#{shortRef(o)}</span>
+                      </Td>
+                      <Td>
+                        <span className="block text-[14px] font-semibold text-ink">{name}</span>
+                        <span className="block text-[12px] text-muted">
+                          {human(o.status)} · {o.paymentMethod ? method(o.paymentMethod) : 'no method'}
+                        </span>
+                      </Td>
+                      <Td muted><span className="whitespace-nowrap">{age(o.createdAt)}</span></Td>
+                      <Td right>
+                        <span className="tabular-nums">{formatCurrency(Number(o.total ?? 0))}</span>
+                      </Td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </section>
+
+        <div className="col-span-12 flex flex-col gap-3 lg:col-span-5">
+          {/* the order you are about to touch */}
+          <section className="rounded-tile border border-action bg-action p-4 text-white">
+            <div className="flex items-center justify-between">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-white/75">{t('pOwn.nextToDispense', 'Next to dispense')}</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-white/75">
+                {t('pOwn.queuenOpen', { defaultValue: '{{queueN}} open', queueN })}
+              </p>
+            </div>
+
+            {nextUp ? (
+              <>
+                <p className="mt-2 font-display text-[22px] leading-tight">
+                  {[nextUp.patient?.firstName, nextUp.patient?.lastName].filter(Boolean).join(' ') || t('pOwn.patientNotAttached', 'Patient not attached')}
+                </p>
+                <p className="mt-0.5 text-[14px] text-white/75">
+                  #{shortRef(nextUp)} ·{' '}
+                  {nextUp.paymentMethod ? method(nextUp.paymentMethod) : 'no method'} ·{' '}
+                  {human(nextUp.status)}
+                </p>
+
+                <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/15 pt-3">
+                  <Cell label={t('pOwn.total', 'Total')} value={formatCurrency(Number(nextUp.total ?? 0)).replace(' RWF', '')} />
+                  <Cell label={t('pOwn.age', 'Age')} value={age(nextUp.createdAt)} />
+                  <Cell label={t('pOwn.branch', 'Branch')} value={branches.find((b) => b.id === nextUp.branchId)?.name.split(' ')[0] ?? '—'} />
+                </div>
+
+                <Link
+                  href="/pharmacy/orders"
+                  className="mt-3 block min-h-11 rounded-control bg-tile px-3 py-3 text-center text-[14px] font-semibold text-action transition-colors hover:bg-wash"
+                >
+                  {t('pOwn.openOrder', 'Open order')}
+                </Link>
+              </>
+            ) : (
+              <p className="mt-3 text-[14px] leading-relaxed text-white/80">
+                {t('pOwn.nothingWaitingTheNextOrder', 'Nothing waiting. The next order will appear here.')}
+              </p>
+            )}
+          </section>
+
+          {/* payment mix — the endpoint added for this card */}
+          <section className="rounded-tile border border-rule bg-tile p-4">
+            <div className="flex items-baseline justify-between">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('pOwn.paymentMix', 'Payment mix')}</p>
+              <p className="text-[12px] text-muted">{t('pOwn.settledcountSettled', { defaultValue: '{{settledCount}} settled', settledCount })}</p>
+            </div>
+
+            {mix.length === 0 ? (
+              <p className="mt-2 text-[14px] leading-relaxed text-muted">
+                {t('pOwn.noSettledOrderTodaySo', 'No settled order today, so there is no mix to draw.')}
+              </p>
+            ) : (
+              <>
+                <div className="mt-3 flex h-2 overflow-hidden rounded-full">
+                  {mix.map((m) => (
+                    <div
+                      key={m.method}
+                      style={{ width: `${(m.amount / mixTotal) * 100}%`, background: METHOD_TONE[m.method] ?? '#B9B0A0' }}
+                    />
+                  ))}
+                </div>
+                <div className="mt-2.5 flex flex-col gap-1.5">
+                  {mix.map((m) => (
+                    <div key={m.method} className="flex items-center justify-between text-[12px]">
+                      <span className="flex items-center gap-1.5 text-muted">
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{ background: METHOD_TONE[m.method] ?? '#B9B0A0' }}
+                        />
+                        {method(m.method)}
+                      </span>
+                      <span className="tabular-nums text-ink">
+                        <b className="font-semibold">{m.count}</b>
+                        <span className="ml-2 text-muted">{formatCurrency(m.amount)}</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </section>
+
+          {/* stock */}
+          <section className="overflow-hidden rounded-tile border border-rule bg-tile">
+            <div className="flex items-baseline justify-between border-b border-rule px-4 py-2.5">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('pOwn.stock', 'Stock')}</p>
+              <p className="text-[12px] text-muted">{t('pOwn.vLines', { defaultValue: '{{v}} lines', v: stock?.lines ?? 0 })}</p>
+            </div>
+
+            <div className="p-4">
+              <div className="flex h-2 overflow-hidden rounded-full">
+                <div style={{ width: `${((stock?.healthy ?? 0) / stockTotal) * 100}%`, background: 'var(--color-action)' }} />
+                <div style={{ width: `${((stock?.low ?? 0) / stockTotal) * 100}%`, background: 'var(--color-brass)' }} />
+                <div style={{ width: `${((stock?.zero ?? 0) / stockTotal) * 100}%`, background: 'var(--color-accent)' }} />
+              </div>
+              <div className="mt-2 flex flex-wrap justify-between gap-2 text-[12px] text-muted">
+                <span><b className="text-ink">{stock?.healthy ?? 0}</b> {t('pOwn.healthy', 'healthy')}</span>
+                <span><b className="text-ink">{stock?.low ?? 0}</b> {t('pOwn.low', 'low')}</span>
+                <span><b className="text-ink">{stock?.zero ?? 0}</b> {t('pOwn.atZero', 'at zero')}</span>
+              </div>
+
+              {stock && stock.zeroLines.length > 0 ? (
+                <div className="mt-3 flex flex-col gap-1.5 border-t border-rule pt-3">
+                  {stock.zeroLines.map((m) => (
+                    <div key={m.id} className="flex items-center justify-between text-[12px]">
+                      <span className="truncate text-muted">{m.name}</span>
+                      <span className="ml-2 shrink-0 font-semibold tabular-nums text-alert">
+                        {m.quantity} / {m.threshold}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-3 border-t border-rule pt-3 text-[12px] text-muted">{t('pOwn.noMedicineIsOutOf', 'No medicine is out of stock.')}</p>
+              )}
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <PagingNote kind="orders" loaded={data?.queue.length ?? 0} total={data?.queueTotal ?? 0} hasMore={more} className="text-[12px] text-muted" />
+      <p className="text-[12px] text-muted">
+        {t('pOwn.todayIsReadFromThis', 'Today is read from this pharmacy\'s orders; the queue is every open order regardless of when it was placed.')}
+      </p>
     </div>
+  );
+}
+
+function Chip({ children, tone }: { children: React.ReactNode; tone: 'ok' | 'al' | 'wt' }) {
+  const map = { ok: 'bg-wash text-action', al: 'bg-accent-wash text-alert', wt: 'bg-canvas text-muted' };
+  return <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${map[tone]}`}>{children}</span>;
+}
+
+function Metric({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <p className="truncate font-display text-[16px] leading-none tabular-nums text-ink">{value}</p>
+      <p className="mt-1 text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
+    </div>
+  );
+}
+
+function Cell({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-white/75">{label}</p>
+      <p className="mt-0.5 truncate text-[14px] font-semibold tabular-nums">{value}</p>
+    </div>
+  );
+}
+
+function Th({ children, right, w }: { children: React.ReactNode; right?: boolean; w?: string }) {
+  return (
+    <th
+      style={{ width: w }}
+      className={`bg-[#FAF6EE] px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.1em] text-muted ${right ? 'text-right' : 'text-left'}`}
+    >
+      {children}
+    </th>
+  );
+}
+
+function Td({ children, right, muted }: { children: React.ReactNode; right?: boolean; muted?: boolean }) {
+  return (
+    <td className={`border-t border-[#F3EEE3] px-4 py-2.5 ${right ? 'text-right' : ''} ${muted ? 'text-[14px] text-muted' : ''}`}>
+      {children}
+    </td>
   );
 }

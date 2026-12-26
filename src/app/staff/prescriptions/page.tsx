@@ -1,284 +1,421 @@
+// src/app/staff/prescriptions/page.tsx
+
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import api, { unwrapData } from '@/lib/api';
+import { uiLang } from '@/lib/tr';
+import { formatKigaliDate } from '@/lib/time';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { ArrowLeftIcon, ArrowPathIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
+import api from '@/lib/api';
+import { countLabel } from '@/lib/paging';
+import { Button, Skeleton } from '@/components/ui';
+import PageHeader from '@/components/shell/PageHeader';
+import LoadMore from '@/components/shared/LoadMore';
+import { usePagedList } from '@/hooks/usePagedList';
 import { getErrorMessage } from '@/lib/errorHandler';
-import LoadingSpinner from '@/components/shared/LoadingSpinner';
-import { useStaffPermissions } from '@/hooks/useStaffPermissions';
-import PermissionGate from '@/components/shared/PermissionGate';
-import StatusBadge from '@/components/shared/StatusBadge';
-import {
-  ClipboardDocumentListIcon,
-  CheckCircleIcon,
-  XCircleIcon,
-  ClockIcon,
-} from '@heroicons/react/24/outline';
-import { CheckCircleIcon as CheckCircleSolid } from '@heroicons/react/24/solid';
+import { statusLabel } from '@/lib/statusLabels';
+import { useTranslation } from 'react-i18next';
 
-type Tab = 'queue' | 'history';
+/**
+ * Prescriptions — family C, second screen.
+ *
+ * Same shape as orders: queue · record · inspector, selection in ?rx=<id>.
+ * The record is the scan; the inspector is the decision.
+ *
+ * The only real action is POST /prescriptions/verify, which dispenses an
+ * APPROVED script. There is no approve/reject endpoint, so the screen says that
+ * instead of offering buttons that would fail.
+ */
 
-export default function StaffPrescriptionsPage() {
+interface Prescription {
+  id: string;
+  status: string;
+  fileUrl?: string | null;
+  fileName?: string | null;
+  fileType?: string | null;
+  notes?: string | null;
+  diagnosis?: string | null;
+  createdAt?: string;
+  branchId?: string | null;
+  patient?: { firstName?: string; lastName?: string; phone?: string; mrn?: string } | null;
+  doctor?: { firstName?: string; lastName?: string } | null;
+}
+
+const TONE: Record<string, string> = {
+  PENDING: 'bg-accent-wash text-alert',
+  APPROVED: 'bg-wash text-action',
+  REJECTED: 'bg-canvas text-muted',
+};
+
+const ref = (rx: { id: string }) => `#RX-${rx.id.slice(-4).toUpperCase()}`;
+
+const ageOf = (iso?: string) => {
+  if (!iso) return '—';
+  const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  return mins < 60 ? `${mins}m` : mins < 2880 ? `${Math.round(mins / 60)}h` : `${Math.round(mins / 1440)}d`;
+};
+
+function PrescriptionsInner() {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<Tab>('queue');
-  const [prescriptions, setPrescriptions] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [actionId, setActionId] = useState<string | null>(null);
-  const [rejectingId, setRejectingId] = useState<string | null>(null);
-  const [rejectReason, setRejectReason] = useState('');
+  const human = (value?: string | null) => statusLabel(t, value);
+  const router = useRouter();
+  const params = useSearchParams();
+  const selectedId = params.get('rx');
 
-  useEffect(() => { fetchPrescriptions(); }, []);
+  const [search, setSearch] = useState('');
+  const [tab, setTab] = useState<'open' | 'all'>('open');
+  const [detail, setDetail] = useState<Prescription | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [scanFailed, setScanFailed] = useState(false);
 
-  const fetchPrescriptions = async () => {
-    setLoading(true);
+  // newest 200 per page; "Load more" follows X-Next-Cursor
+  const {
+    items: prescriptions, total, hasMore, loading, error, loadingMore, loadMoreFailed, loadMore, refetch,
+  } = usePagedList<Prescription>('/prescriptions/branch');
+
+  const visible = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return prescriptions
+      .filter((rx) => (tab === 'open' ? rx.status === 'PENDING' : true))
+      .filter((rx) => {
+        if (!query) return true;
+        const name = [rx.patient?.firstName, rx.patient?.lastName].filter(Boolean).join(' ');
+        return [rx.id, name, rx.fileName].filter(Boolean).some((v) => String(v).toLowerCase().includes(query));
+      })
+      .sort((a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime());
+  }, [prescriptions, tab, search]);
+
+  const select = useCallback(
+    (id: string) => {
+      const next = new URLSearchParams(Array.from(params.entries()));
+      next.set('rx', id);
+      router.replace(`/staff/prescriptions?${next.toString()}`, { scroll: false });
+    },
+    [params, router],
+  );
+
+  useEffect(() => {
+    // wide screens open the first record; on a phone the queue stays first (no swap after load)
+    if (selectedId || visible.length === 0) return;
+    if (typeof window === 'undefined' || !window.matchMedia || window.matchMedia('(min-width: 1024px)').matches) select(visible[0].id);
+  }, [selectedId, visible, select]);
+
+  useEffect(() => {
+    setScanFailed(false);
+    if (!selectedId) {
+      setDetail(null);
+      return;
+    }
+    setDetail(prescriptions.find((rx) => rx.id === selectedId) ?? null);
+    let alive = true;
+    api
+      .get<Prescription>(`/prescriptions/${selectedId}`)
+      .then((res) => {
+        if (alive) setDetail(res.data);
+      })
+      .catch(() => {
+        /* list row stands in if the record call fails */
+      });
+    return () => {
+      alive = false;
+    };
+  }, [selectedId, prescriptions]);
+
+  const selected = detail ?? prescriptions.find((rx) => rx.id === selectedId) ?? null;
+
+  const verify = async () => {
+    if (!selected) return;
+    setBusy(true);
     try {
-      const res = await api.get('/prescriptions/branch');
-      setPrescriptions(unwrapData(res.data));
-    } catch {
-      toast.error(t('errors.failedToLoadPrescriptions'));
+      await api.post('/prescriptions/verify', { id: selected.id });
+      toast.success(t('sPos.verifiedForDispense', 'Verified for dispense'));
+      refetch();
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err));
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
   };
 
-  const handleVerify = async (id: string) => {
-    setActionId(id);
-    try {
-      await api.put(`/prescriptions/${id}/status`, { status: 'APPROVED' });
-      toast.success(t('success.prescriptionVerified'));
-      setPrescriptions(prev => prev.map(p => p.id === id ? { ...p, status: 'APPROVED' } : p));
-    } catch (error: unknown) {
-      toast.error(getErrorMessage(error));
-    } finally {
-      setActionId(null);
-    }
-  };
+  const canVerify = selected?.status === 'APPROVED';
+  const isPdf = (selected?.fileType ?? '').includes('pdf') || (selected?.fileUrl ?? '').toLowerCase().endsWith('.pdf');
 
-  const handleReject = async (id: string) => {
-    if (!rejectReason.trim()) { toast.error(t('form.provideRejectionReason')); return; }
-    setActionId(id);
-    try {
-      await api.put(`/prescriptions/${id}/status`, { status: 'REJECTED', rejectionReason: rejectReason });
-      toast.success(t('success.prescriptionRejected'));
-      setPrescriptions(prev =>
-        prev.map(p => p.id === id ? { ...p, status: 'REJECTED', rejectionReason: rejectReason } : p)
-      );
-      setRejectingId(null);
-      setRejectReason('');
-    } catch (error: unknown) {
-      toast.error(getErrorMessage(error));
-    } finally {
-      setActionId(null);
-    }
-  };
-
-  const formatDate = (d: string) =>
-    new Date(d).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
-
-  const queue    = prescriptions.filter(p => p.status === 'PENDING');
-  const history  = prescriptions.filter(p => p.status !== 'PENDING');
-  const displayed = tab === 'queue' ? queue : history;
+  if (error) {
+    return (
+      <div className="rounded-tile border border-rule bg-tile p-6">
+        <p className="text-[14px] font-semibold text-ink">{t('sPos.prescriptionsDidNotLoad', 'Prescriptions did not load.')}</p>
+        <p className="mt-1 text-[14px] text-muted">{error}</p>
+        <Button variant="secondary" className="mt-3" onClick={refetch}>{t('sPos.tryAgain', 'Try again')}</Button>
+      </div>
+    );
+  }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-5 p-4 lg:p-6">
-
-      {/* ── Hero ── */}
-      <div
-        className="rounded-2xl px-8 py-10"
-        style={{ background: 'linear-gradient(135deg, #DBEAFE 0%, #EFF6FF 100%)' }}
-      >
-        <h1 className="text-3xl font-extrabold text-gray-900">{t('prescriptions.prescriptionsTitle')}</h1>
-        <p className="mt-1 font-semibold text-brand-teal">
-          {t('prescriptions.prescriptionsSubtitle')}
-        </p>
-        <button
-          onClick={() => setTab('history')}
-          className="inline-flex items-center gap-2 mt-5 text-white text-sm font-semibold transition-opacity hover:opacity-90"
-          style={{
-            height: 44,
-            paddingLeft: 20,
-            paddingRight: 20,
-            borderRadius: 10,
-            background: 'linear-gradient(93.49deg, #0284C7 0%, #38BDF8 102.32%)',
-          }}
-        >
-          <ClipboardDocumentListIcon className="w-4 h-4" />
-          {t('staffPages.patientAgenda')}
-        </button>
+    <div className="flex h-[calc(100vh-104px)] min-h-[600px] flex-col">
+      <div className="pb-3">
+        <PageHeader
+          eyebrow={t('sPos.staffCounter', 'Staff · counter')}
+          title={t('sPos.prescriptions', 'Prescriptions')}
+          lede={t('sTpl.countlabelPendingVOnFile', { defaultValue: '{{countLabel}} pending · {{v}} on file', countLabel: countLabel(prescriptions.filter((rx) => rx.status === 'PENDING').length, hasMore), v: hasMore ? total : prescriptions.length })}
+          actions={
+            <>
+              <label className="relative block w-full sm:w-auto">
+                <span className="sr-only">{t('sPos.searchPrescriptions', 'Search prescriptions')}</span>
+                <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
+                <input
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder={t('sPos.searchPatientOrFile', 'Search patient or file…')}
+                  className="min-h-11 w-full rounded-control border border-rule-strong bg-tile py-2 pl-9 pr-3 text-[14px] text-ink placeholder:text-muted focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)] sm:w-[230px]"
+                />
+              </label>
+              <div role="group" aria-label={t('sPos.show', 'Show')} className="flex overflow-hidden rounded-control border border-rule-strong">
+                {(['open', 'all'] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={tab === value}
+                    onClick={() => setTab(value)}
+                    className={`min-h-11 min-w-16 px-3 text-[14px] transition-colors duration-150 ${tab === value ? 'bg-wash font-semibold text-action' : 'bg-tile text-muted hover:text-ink'}`}
+                  >
+                    {value === 'open' ? t('sPos.pending', 'Pending') : t('sPos.all', 'All')}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={refetch}
+                aria-label={t('sPos.refresh', 'Refresh')}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-control border border-rule-strong bg-tile text-muted transition-colors hover:border-action hover:text-action"
+              >
+                <ArrowPathIcon className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden />
+              </button>
+            </>
+          }
+        />
       </div>
 
-      {/* ── 3 Stat Cards ── */}
-      <div className="grid grid-cols-3 gap-4">
-        {/* Pending Review */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 flex flex-col items-center text-center">
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-blue-50 mb-3">
-            <ClipboardDocumentListIcon className="w-5 h-5 text-blue-500" />
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[268px_minmax(0,1fr)_248px]">
+        <section className={`flex min-h-0 flex-col overflow-hidden rounded-tile border border-rule bg-tile ${selected ? 'hidden lg:flex' : ''}`}>
+          <div className="flex items-baseline justify-between border-b border-rule px-3 py-2">
+            <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('sPos.queue', 'Queue')}</span>
+            <span className="text-[12px] tabular-nums text-muted">{visible.length}</span>
           </div>
-          <p className="text-4xl font-bold text-gray-900">{queue.length}</p>
-          <p className="text-gray-500 text-sm mt-2">{t('prescriptions.pendingReview')}</p>
-        </div>
-
-        {/* Verified */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 flex flex-col items-center text-center">
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-green-50 mb-3">
-            <CheckCircleSolid className="w-5 h-5 text-green-500" />
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {loading && prescriptions.length === 0 &&
+              [0, 1, 2, 3, 4].map((i) => (
+                <div key={i} className="flex h-[76px] flex-col justify-center gap-2 border-b border-rule px-3">
+                  <div className="flex justify-between"><Skeleton className="h-4 w-16" /><Skeleton className="h-4 w-20" /></div>
+                  <Skeleton className="h-3 w-3/5" />
+                </div>
+              ))}
+            {!loading && visible.length === 0 && (
+              <div className="px-4 py-8 text-center">
+                <p className="text-[14px] font-semibold text-ink">
+                  {tab === 'open' ? t('sPos.noRxPending', 'No prescriptions are pending on this branch.') : t('sPos.noRxOnBranch', 'No prescriptions on this branch.')}
+                </p>
+                {tab === 'open' && (
+                  <Button variant="secondary" size="sm" className="mt-3" onClick={() => { setSearch(''); setTab('all'); }}>
+                    {t('sPos.showAllPrescriptions', 'Show all prescriptions')}
+                  </Button>
+                )}
+              </div>
+            )}
+            {visible.map((rx) => {
+              const active = rx.id === selectedId;
+              return (
+                <button
+                  key={rx.id}
+                  onClick={() => select(rx.id)}
+                  aria-current={active ? 'true' : undefined}
+                  className={`relative flex min-h-[76px] w-full flex-col justify-center gap-0.5 border-b border-rule py-2.5 pl-4 pr-3 text-left transition-colors duration-150 before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:content-[''] ${
+                    rx.status === 'PENDING' ? 'before:bg-alert' : 'before:bg-transparent'
+                  } ${active ? 'bg-wash' : 'hover:bg-canvas'}`}
+                >
+                  <span className="flex items-baseline justify-between gap-2">
+                    <span className="font-display text-[14px] text-ink">{ref(rx)}</span>
+                    <span className={`rounded-full px-1.5 py-0.5 text-[12px] font-semibold ${TONE[rx.status] ?? 'bg-canvas text-muted'}`}>
+                      {human(rx.status)}
+                    </span>
+                  </span>
+                  <span className="flex items-baseline justify-between gap-2">
+                    <span className="truncate text-[12px] text-ink">
+                      {[rx.patient?.firstName, rx.patient?.lastName].filter(Boolean).join(' ') || t('sPos.patientNotAttached', 'Patient not attached')}
+                    </span>
+                    <span className="shrink-0 text-[12px] tabular-nums text-muted">{ageOf(rx.createdAt)}</span>
+                  </span>
+                  <span className="truncate text-[12px] text-muted">{rx.fileName ?? t('sPos.noFileAttached', 'No file attached')}</span>
+                </button>
+              );
+            })}
+            {hasMore && <LoadMore onClick={loadMore} loading={loadingMore} failed={loadMoreFailed} />}
           </div>
-          <p className="text-4xl font-bold text-gray-900">
-            {prescriptions.filter(p => p.status === 'APPROVED').length}
-          </p>
-          <p className="text-gray-500 text-sm mt-2">{t('prescriptions.verified')}</p>
-        </div>
+        </section>
 
-        {/* Rejected */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 flex flex-col items-center text-center">
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-red-50 mb-3">
-            <XCircleIcon className="w-5 h-5 text-red-500" />
-          </div>
-          <p className="text-4xl font-bold text-gray-900">
-            {prescriptions.filter(p => p.status === 'REJECTED').length}
-          </p>
-          <p className="text-gray-500 text-sm mt-2">{t('prescriptions.rejected')}</p>
-        </div>
-      </div>
+        <section className={`min-h-0 overflow-y-auto rounded-tile border border-rule bg-tile ${selected ? '' : 'hidden lg:block'}`}>
+          {!selected ? (
+            <div className="p-8 text-center">
+              <p className="text-[14px] font-semibold text-ink">{t('sPos.pickAPrescription', 'Pick a prescription.')}</p>
+              <p className="mx-auto mt-1 max-w-[40ch] text-[14px] leading-relaxed text-muted">{t('sPos.theScanAndItsTranscription', 'The scan and its transcription open here.')}</p>
+            </div>
+          ) : (
+            <div className="flex min-h-full flex-col">
+              <div className="flex items-start justify-between gap-3 px-5 pb-2 pt-4">
+                <div className="min-w-0">
+                  <button
+                    onClick={() => router.replace('/staff/prescriptions', { scroll: false })}
+                    className="mb-1 -ml-2 flex min-h-11 items-center gap-1.5 px-2 text-[14px] font-semibold text-action lg:hidden"
+                  >
+                    <ArrowLeftIcon className="h-4 w-4" aria-hidden /> {t('sPos.backToQueue', 'Back to queue')}
+                  </button>
+                  <p className="font-display text-[26px] leading-none tracking-[-0.02em] text-ink">{ref(selected)}</p>
+                  <p className="mt-1 text-[12px] text-muted">
+                    {t('sPos.humanUploadedAgeofAgo', { defaultValue: '{{human}} · uploaded {{ageOf}} ago', human: human(selected.status), ageOf: ageOf(selected.createdAt) })}
+                  </p>
+                </div>
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[12px] font-semibold ${TONE[selected.status] ?? 'bg-canvas text-muted'}`}>
+                  {human(selected.status)}
+                </span>
+              </div>
 
-      {/* ── Tabs ── */}
-      <div className="flex bg-gray-100 rounded-xl p-1 w-fit">
-        {([
-          { key: 'queue',   label: `${t('prescriptions.pendingQueue')} (${queue.length})` },
-          { key: 'history', label: `${t('prescriptions.history')} (${history.length})` },
-        ] as { key: Tab; label: string }[]).map(tabItem => (
-          <button
-            key={tabItem.key}
-            onClick={() => setTab(tabItem.key)}
-            className={`px-5 py-2 rounded-lg text-sm font-semibold transition-all ${
-              tab === tabItem.key ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
-            }`}
-          >
-            {tabItem.label}
-          </button>
-        ))}
-      </div>
+              <div className="mx-5 mb-3 grid grid-cols-1 gap-4 rounded-control border border-rule bg-canvas/40 px-4 py-3 sm:grid-cols-2">
+                <div>
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('sPos.patient', 'Patient')}</p>
+                  <p className="mt-1 text-[14px] font-semibold text-ink">
+                    {[selected.patient?.firstName, selected.patient?.lastName].filter(Boolean).join(' ') || t('sPos.notAttached', 'Not attached')}
+                  </p>
+                  <p className="text-[12px] text-muted">{selected.patient?.mrn ?? selected.patient?.phone ?? t('sPos.noIdentifier', 'No identifier')}</p>
+                </div>
+                <div>
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('sPos.prescriber', 'Prescriber')}</p>
+                  <p className="mt-1 text-[14px] font-semibold text-ink">
+                    {[selected.doctor?.firstName, selected.doctor?.lastName].filter(Boolean).join(' ') || t('sPos.notRecorded', 'Not recorded')}
+                  </p>
+                  <p className="text-[12px] text-muted">{selected.diagnosis ?? t('sPos.noDiagnosisRecorded', 'No diagnosis recorded')}</p>
+                </div>
+              </div>
 
-      {/* ── List / Empty state ── */}
-      {loading ? (
-        <div className="flex justify-center py-16"><LoadingSpinner /></div>
-      ) : displayed.length === 0 ? (
-        <div className="bg-white rounded-2xl p-16 text-center border border-gray-100">
-          <ClockIcon className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-          <p className="text-gray-500 font-medium">
-            {tab === 'queue' ? t('prescriptions.noPendingReview') : t('prescriptions.noHistory')}
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {displayed.map(p => (
-            <div key={p.id} className="bg-white rounded-2xl border border-gray-100 p-5">
-              <div className="flex items-start justify-between gap-4 flex-wrap">
-
-                <div className="flex-1 space-y-2">
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <p className="font-semibold text-gray-900 text-sm">
-                      {p.patient
-                        ? `${p.patient.firstName} ${p.patient.lastName}`
-                        : `Prescription #${p.id.slice(0, 8)}`}
-                    </p>
-                    <StatusBadge status={p.status} />
-                  </div>
-
-                  <div className="flex flex-wrap gap-4 text-xs text-gray-500">
-                    <span>{t('prescriptions.submitted')} {formatDate(p.createdAt)}</span>
-                    {p.reviewedAt && <span>{t('prescriptions.reviewed')} {formatDate(p.reviewedAt)}</span>}
-                    {p.fileName  && <span>{t('prescriptions.file')} {p.fileName}</span>}
-                  </div>
-
-                  {p.extractedMedications && Array.isArray(p.extractedMedications) && p.extractedMedications.length > 0 && (
-                    <div className="mt-2">
-                      <p className="text-xs font-semibold text-gray-500 mb-1">{t('prescriptions.extractedMedications')}</p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {p.extractedMedications.map((m: any, i: number) => (
-                          <span key={i} className="px-2 py-0.5 bg-blue-50 text-blue-700 text-xs rounded-full">
-                            {m.medicationName}{m.dosage ? ` — ${m.dosage}` : ''}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {p.status === 'REJECTED' && p.rejectionReason && (
-                    <p className="text-xs text-red-600 mt-1">{t('prescriptions.reason')} {p.rejectionReason}</p>
-                  )}
-
-                  {p.fileUrl && (
-                    <a href={p.fileUrl} target="_blank" rel="noopener noreferrer"
-                      className="inline-flex text-xs font-medium underline mt-1 text-brand-teal">
-                      {t('prescriptions.viewFile')}
+              <div className="mx-5 mb-3 flex-1 overflow-hidden rounded-control border border-rule">
+                <div className="flex items-center justify-between border-b border-rule bg-canvas/50 px-3 py-1.5">
+                  <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('sPos.scan', 'Scan')}</span>
+                  {selected.fileUrl && (
+                    <a href={selected.fileUrl} target="_blank" rel="noreferrer" className="text-[12px] font-semibold text-action underline">
+                      {t('sPos.openInNewTab', 'Open in new tab')}
                     </a>
                   )}
                 </div>
-
-                {tab === 'queue' && p.status === 'PENDING' && (
-                  <div className="flex flex-col gap-2 shrink-0">
-                    {rejectingId === p.id ? (
-                      <div className="space-y-2 w-64">
-                        <textarea
-                          rows={2}
-                          value={rejectReason}
-                          onChange={e => setRejectReason(e.target.value)}
-                          placeholder={t('prescriptions.rejectionReasonPlaceholder')}
-                          className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none focus:border-red-400 resize-none"
-                        />
-                        <div className="flex gap-2">
-                          <button
-                            onClick={() => { setRejectingId(null); setRejectReason(''); }}
-                            className="flex-1 py-1.5 text-xs font-medium border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50"
-                          >
-                            {t('common.cancel')}
-                          </button>
-                          <PermissionGate permission="REJECT_PRESCRIPTIONS" showLocked lockedMessage="No reject access">
-                            <button
-                              onClick={() => handleReject(p.id)}
-                              disabled={!!actionId}
-                              className="flex-1 py-1.5 text-xs font-medium text-white rounded-lg disabled:opacity-50 bg-red-600 hover:bg-red-700"
-                            >
-                              {actionId === p.id ? t('prescriptions.rejecting') : t('prescriptions.confirmReject')}
-                            </button>
-                          </PermissionGate>
-                        </div>
-                      </div>
-                    ) : (
-                      <>
-                        <PermissionGate permission="APPROVE_PRESCRIPTIONS" showLocked lockedMessage="No approve access">
-                          <button
-                            onClick={() => handleVerify(p.id)}
-                            disabled={!!actionId}
-                            className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium text-white disabled:opacity-50 bg-brand-teal"
-                            aria-label={`Verify prescription for ${p.patient ? `${p.patient.firstName} ${p.patient.lastName}` : `#${p.id.slice(0, 8)}`}`}
-                          >
-                            <CheckCircleIcon className="w-4 h-4" />
-                            {actionId === p.id ? t('prescriptions.verifying') : t('staff.verify')}
-                          </button>
-                        </PermissionGate>
-                        <PermissionGate permission="REJECT_PRESCRIPTIONS" showLocked lockedMessage="No reject access">
-                          <button
-                            onClick={() => { setRejectingId(p.id); setRejectReason(''); }}
-                            disabled={!!actionId}
-                            className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium text-red-600 border border-red-200 hover:bg-red-50 disabled:opacity-50"
-                            aria-label={`Reject prescription for ${p.patient ? `${p.patient.firstName} ${p.patient.lastName}` : `#${p.id.slice(0, 8)}`}`}
-                          >
-                            <XCircleIcon className="w-4 h-4" />
-                            {t('staff.reject')}
-                          </button>
-                        </PermissionGate>
-                      </>
-                    )}
+                {selected.fileUrl && !scanFailed ? (
+                  isPdf ? (
+                    <div className="flex flex-col items-center justify-center gap-2 px-4 py-10 text-center">
+                      <span className="grid h-10 w-10 place-items-center rounded-control border border-rule text-[12px] font-semibold text-muted">
+                        PDF
+                      </span>
+                      <p className="text-[14px] font-semibold text-ink">{selected.fileName ?? t('sPos.prescriptionScan', 'Prescription scan')}</p>
+                      <p className="max-w-[42ch] text-[12px] leading-relaxed text-muted">
+                        {t('sPos.pdfsAreOpenedInA', 'PDFs are opened in a new tab: an embedded frame cannot tell you when the file is missing, and a grey box is worse than a link.')}
+                      </p>
+                      <a
+                        href={selected.fileUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-1 inline-flex min-h-11 items-center rounded-control border border-rule-strong px-4 text-[14px] font-semibold text-action hover:border-action hover:bg-wash"
+                      >
+                        {t('sPos.openScan', 'Open scan')}
+                      </a>
+                    </div>
+                  ) : (
+                    <img
+                      src={selected.fileUrl}
+                      alt={t('sPos.prescriptionScan', 'Prescription scan')}
+                      onError={() => setScanFailed(true)}
+                      className="max-h-[360px] w-full bg-canvas object-contain"
+                    />
+                  )
+                ) : selected.fileUrl && scanFailed ? (
+                  <div className="px-3 py-8 text-center">
+                    <p className="text-[14px] font-semibold text-ink">{t('sPos.theScanCouldNotBe', 'The scan could not be loaded.')}</p>
+                    <p className="mx-auto mt-1 max-w-[40ch] text-[12px] leading-relaxed text-muted">
+                      {t('sPos.theFileLinkDoesNot', 'The file link does not resolve. Ask the patient or the prescriber to re-upload rather than dispensing from a document you cannot read.')}
+                    </p>
+                    <a
+                      href={selected.fileUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-2 inline-block text-[12px] font-semibold text-action underline"
+                    >
+                      {t('sPos.tryOpeningTheFile', 'Try opening the file')}
+                    </a>
                   </div>
+                ) : (
+                  <p className="px-3 py-8 text-center text-[14px] text-muted">{t('sPos.noScanIsAttachedTo', 'No scan is attached to this prescription.')}</p>
                 )}
               </div>
+
+              {selected.notes && (
+                <div className="mx-5 mb-4 rounded-control border border-rule bg-accent-wash/40 px-3 py-2">
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-alert">{t('sPos.note', 'Note')}</p>
+                  <p className="mt-0.5 text-[14px] text-ink">{selected.notes}</p>
+                </div>
+              )}
             </div>
-          ))}
-        </div>
-      )}
+          )}
+        </section>
+
+        <aside className={`flex min-h-0 flex-col overflow-y-auto rounded-tile border border-rule bg-tile ${selected ? '' : 'hidden lg:flex'}`}>
+          <div className="border-b border-rule px-3 py-2">
+            <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('sPos.inspector', 'Inspector')}</span>
+          </div>
+          {selected ? (
+            <div className="flex min-h-full flex-col gap-3 p-3">
+              <div>
+                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('sPos.status', 'Status')}</p>
+                <p className="mt-1">
+                  <span className={`inline-block rounded-full px-2 py-0.5 text-[12px] font-semibold ${TONE[selected.status] ?? 'bg-canvas text-muted'}`}>
+                    {human(selected.status)}
+                  </span>
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-x-2 gap-y-3">
+                <Field label={t('sPos.file', 'File')} value={selected.fileName ?? '—'} />
+                <Field label={t('sPos.type', 'Type')} value={selected.fileType ?? '—'} />
+                <Field label={t('sPos.uploaded', 'Uploaded')} value={selected.createdAt ? formatKigaliDate(selected.createdAt, uiLang(), { year: false }) : '—'} />
+                <Field label={t('sPos.age', 'Age')} value={ageOf(selected.createdAt)} />
+              </div>
+
+              <div className="mt-auto flex flex-col gap-2 border-t border-rule pt-3">
+                <Button variant={canVerify ? 'primary' : 'secondary'} loading={busy} disabled={!canVerify || busy} onClick={verify}>
+                  {busy ? t('sMore.verifying', 'Verifying…') : canVerify ? t('sPos.verifyDispense', 'Verify & dispense') : t('sPos.notApprovedYet', 'Not approved yet')}
+                </Button>
+                <p className="text-[12px] leading-snug text-muted">
+                  {t('sPos.onlyAnApprovedPrescriptionCan', 'Only an APPROVED prescription can be verified. Approval happens on the prescriber side.')}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <p className="p-3 text-[14px] text-muted">{t('sPos.selectAPrescriptionToInspect', 'Select a prescription to inspect it.')}</p>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+export default function PrescriptionsPage() {
+  return (
+    <Suspense fallback={<div className="ev-skel h-[70vh] rounded-tile" aria-hidden />}>
+      <PrescriptionsInner />
+    </Suspense>
+  );
+}
+
+function Field({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
+      <p className="mt-0.5 truncate text-[14px] font-semibold text-ink">{value}</p>
     </div>
   );
 }

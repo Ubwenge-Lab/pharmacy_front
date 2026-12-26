@@ -54,7 +54,7 @@ describe('DoctorAppointmentsPage', () => {
   test('filter tab bar is visible with status tabs', async () => {
     mockGet.mockResolvedValue({ data: [] });
     render(<DoctorAppointmentsPage />);
-    await waitFor(() => expect(screen.getByText('All')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('button', { name: /^All/ })).toBeInTheDocument());
   });
 
   test('clicking Scheduled tab filters appointments', async () => {

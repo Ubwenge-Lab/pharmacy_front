@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { withSentryConfig } from "@sentry/nextjs";
+import { withSentryConfig } from "@sentry/nextjs/config";
 import { buildCsp } from "./src/lib/csp";
 
 const isProd = process.env.NODE_ENV === 'production';
@@ -28,6 +28,11 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   /* config options here */
+  // Release and environment for error reports come from Vercel's own build variables (same value on every runtime).
+  env: {
+    NEXT_PUBLIC_APP_RELEASE: process.env.VERCEL_GIT_COMMIT_SHA ?? '',
+    NEXT_PUBLIC_APP_ENV: process.env.VERCEL_ENV ?? '',
+  },
   reactCompiler: true,
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
@@ -42,9 +47,20 @@ const nextConfig: NextConfig = {
   },
 };
 
+// Source maps go to the Sentry project evuze-web, and only when SENTRY_AUTH_TOKEN is present. Without a token the
+// plugin is told to skip source-map work entirely (no upload, no failure). An upload problem is logged and never
+// fails the build. Maps are deleted from the build output after upload, so the public bundle ships none.
+const hasToken = Boolean(process.env.SENTRY_AUTH_TOKEN);
 export default withSentryConfig(nextConfig, {
-  org: "ubwenge-lab",
-  project: "evuze",
-  silent: !process.env.CI,
+  org: process.env.SENTRY_ORG || "ubwenge-lab",
+  project: process.env.SENTRY_PROJECT || "evuze-web",
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: true,
+  telemetry: false,
   widenClientFileUpload: true,
+  release: process.env.VERCEL_GIT_COMMIT_SHA ? { name: process.env.VERCEL_GIT_COMMIT_SHA } : undefined,
+  sourcemaps: { disable: !hasToken, deleteSourcemapsAfterUpload: true },
+  errorHandler: (err: Error) => {
+    console.warn(`[sentry] source map upload skipped: ${err.message}`);
+  },
 })

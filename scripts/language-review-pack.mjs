@@ -73,6 +73,7 @@ for (const lang of LANGS) {
   const exact = new Map(); const patterns = [];
   for (const [k, v] of Object.entries(D[lang])) {
     if (/\{\{/.test(v)) {
+      if (norm(v).replace(/\{\{\s*\w+\s*\}\}/g, '').replace(/[^a-zà-ÿ]/g, '').length < 6) continue; // nearly all placeholder: would match anything
       const re = new RegExp('^' + norm(v).replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\{\s*\w+\s*\}\}/g, '.+?') + '$');
       patterns.push([re, k]);
     } else { const n = norm(v); if (!exact.has(n)) exact.set(n, []); exact.get(n).push(k); }

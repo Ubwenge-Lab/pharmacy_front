@@ -1,6 +1,7 @@
 // src/app/patient/dashboard/page.tsx
 'use client';
 
+import { statusLabel } from '@/lib/statusLabels';
 import { tr } from '@/lib/tr';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -50,7 +51,6 @@ interface Order {
   orderItems?: { quantity?: number; medication?: { name?: string } | null }[];
 }
 
-const human = (value?: string) => (value ?? '').toLowerCase().replace(/_/g, ' ');
 
 const age = (iso?: string) => {
   if (!iso) return '';
@@ -248,7 +248,7 @@ export default function PatientDashboard() {
                         <span className="block text-[12px] font-semibold tabular-nums text-ink">
                           {order.total ?? order.totalAmount ?? 0}
                         </span>
-                        <span className="block text-[12px] uppercase tracking-[0.08em] text-muted">{human(order.status)}</span>
+                        <span className="block text-[12px] uppercase tracking-[0.08em] text-muted">{statusLabel(t, order.status)}</span>
                       </span>
                     </button>
                   );
@@ -268,7 +268,7 @@ export default function PatientDashboard() {
               <div className="flex items-baseline justify-between">
                 <p className="text-[12px] uppercase tracking-[0.16em] text-white/75">{t('ptDashboard.nextUp', 'Next up')}</p>
                 <span className="rounded-full bg-white/10 px-2 py-0.5 text-[12px] font-semibold text-white/80">
-                  {human(nextOrder.status)}
+                  {statusLabel(t, nextOrder.status)}
                 </span>
               </div>
               <p className="mt-1.5 font-display text-[16px] leading-tight">

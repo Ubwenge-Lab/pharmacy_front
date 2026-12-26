@@ -112,10 +112,10 @@ export function usePatientNav(): SidebarNav {
     },
   ];
   return {
-    portalLabel: 'Patient portal',
+    portalLabel: t('ptPatientTopbar.patientPortal', 'Patient portal'),
     homeHref: '/patient/dashboard',
     groups,
-    identity: identityOf(user, 'Patient'),
+    identity: identityOf(user, t('ptPatientTopbar.patient', 'Patient')),
     onSignOut: logout,
     signOutLabel: t('common.logout', 'Sign out'),
   };

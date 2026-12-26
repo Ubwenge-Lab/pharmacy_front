@@ -1,13 +1,12 @@
-import { appointmentInstant, formatKigaliDate, formatKigaliPart, formatKigaliTime, kigaliDayKey, kigaliWallToInstant, type AppointmentTimeFields } from '@/lib/time';
+import { appointmentInstant, bookingDate, formatKigaliDate, formatKigaliPart, formatKigaliTime, kigaliDayKey, kigaliWallToInstant, type AppointmentTimeFields } from '@/lib/time';
 
 /**
  * Patient appointments: list rules and the booking payload for
  * GET/POST /appointments. Kept out of the page so the logic is testable.
  *
- * The server reads an appointment's `date` as a UTC instant and the app sends
- * the chosen wall-clock slot labelled UTC (the same convention as the mobile
- * app and the receptionist drawer): 09:00 on 2026-12-21 is
- * `2026-12-21T09:00:00.000Z`.
+ * The chosen slot is Kigali wall clock and is sent with the offset from the slots reply:
+ * 09:00 on 2026-12-21 is `2026-12-21T09:00:00+02:00`. Only without a `utcOffset` (older
+ * server) the legacy `2026-12-21T09:00:00.000Z` form is sent. See docs/TIMEZONE.md (back-end).
  */
 
 export interface AppointmentDoctor {
@@ -72,9 +71,9 @@ export function nextDays(count: number, from: Date = new Date(), lang: string = 
   return out;
 }
 
-/** Wall-clock slot on a calendar day, labelled UTC for the server. */
-export function slotToIsoUtc(date: string, slot: string): string {
-  return `${date}T${slot}:00.000Z`;
+/** The slot as a booking `date`: Kigali wall clock with the server's offset (legacy Z form without one). */
+export function slotToBookingDate(date: string, slot: string, utcOffset?: string | null): string {
+  return bookingDate(date, slot, utcOffset);
 }
 
 /** Slots that have already started cannot be booked. Slots are Kigali wall clock: compare real instants. */
@@ -172,7 +171,7 @@ export function validatePatientBooking(input: BookingChoice): string | null {
 }
 
 /** The body of POST /appointments/book: the patient is the logged-in caller. */
-export function buildPatientBookingPayload(input: Omit<Required<BookingChoice>, 'type'> & { type?: VisitType }): {
+export function buildPatientBookingPayload(input: Omit<Required<BookingChoice>, 'type'> & { type?: VisitType; utcOffset?: string | null }): {
   doctorId: string;
   date: string;
   reason: string;
@@ -180,7 +179,7 @@ export function buildPatientBookingPayload(input: Omit<Required<BookingChoice>, 
 } {
   return {
     doctorId: input.doctorId,
-    date: slotToIsoUtc(input.date, input.slot),
+    date: slotToBookingDate(input.date, input.slot, input.utcOffset),
     reason: input.reason.trim(),
     type: input.type === 'ONLINE' ? 'ONLINE' : 'IN_PERSON',
   };

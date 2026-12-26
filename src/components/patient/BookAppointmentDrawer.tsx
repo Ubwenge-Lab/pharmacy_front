@@ -3,7 +3,7 @@
 import { tr } from '@/lib/tr';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { kigaliDayKey } from '@/lib/time';
+import { kigaliDayKey, slotsUtcOffset } from '@/lib/time';
 import api from '@/lib/api';
 import { VideoCameraIcon, UserIcon } from '@heroicons/react/24/outline';
 import { notifySuccess } from '@/lib/notify';
@@ -61,6 +61,7 @@ export default function BookAppointmentDrawer({
   const [doctorId, setDoctorId] = useState('');
   const [date, setDate] = useState(kigaliDayKey());
   const [slots, setSlots] = useState<string[]>([]);
+  const [utcOffset, setUtcOffset] = useState<string | undefined>(undefined);
   const [slot, setSlot] = useState('');
   const [reason, setReason] = useState('');
   const [fee, setFee] = useState<number | null>(null);
@@ -95,8 +96,8 @@ export default function BookAppointmentDrawer({
     if (!docId || !day) { setSlots([]); return; }
     setLoadingSlots(true);
     api.get(`/doctors/${docId}/slots`, { params: { date: day } })
-      .then((res) => setSlots(Array.isArray(res.data?.slots) ? res.data.slots : []))
-      .catch(() => setSlots([]))
+      .then((res) => { setSlots(Array.isArray(res.data?.slots) ? res.data.slots : []); setUtcOffset(slotsUtcOffset(res.data)); })
+      .catch(() => { setSlots([]); setUtcOffset(undefined); })
       .finally(() => setLoadingSlots(false));
   }, []);
 
@@ -161,7 +162,7 @@ export default function BookAppointmentDrawer({
     setSaving(true);
     setError(null);
     try {
-      await api.post('/appointments/book', buildPatientBookingPayload({ doctorId, date, slot, reason, type: visitType }));
+      await api.post('/appointments/book', buildPatientBookingPayload({ doctorId, date, slot, reason, type: visitType, utcOffset }));
       notifySuccess(t('ptBookAppointmentDrawer.appointmentBooked', 'Appointment booked'));
       // Keep the drawer open on a quiet confirmation; the list behind it refreshes now.
       setBooked({

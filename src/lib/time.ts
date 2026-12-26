@@ -33,22 +33,31 @@ export function toInstant(v: TimeInput): Date | null {
 }
 
 export interface AppointmentTimeFields {
-  /** As stored. In WALL_AS_UTC mode (the default) its UTC digits are the Kigali wall clock. */
+  /** As stored. In WALL_AS_UTC mode (the default) its UTC digits are the Kigali wall clock; in TRUE_UTC it is the real instant. */
   date?: string | null;
   /** The real start instant (ISO Z), when the API sends it. */
   startsAt?: string | null;
-  /** Receptionist list rows call the stored date `scheduledAt`. */
+  /** Kigali calendar day `YYYY-MM-DD` and clock `HH:mm`, when the API sends them. */
+  localDate?: string | null;
+  localTime?: string | null;
+  /** Receptionist list rows call the stored date `scheduledAt` (and, today, carry no startsAt). */
   scheduledAt?: string | null;
 }
 
 /**
- * The real instant an appointment starts. Prefers the API's `startsAt`. Without it (older API builds) `date` is the
- * Kigali wall clock labelled UTC, so the real instant is two hours earlier.
+ * The real instant an appointment starts. Prefers the API's `startsAt`, then `localDate` + `localTime` (Kigali wall
+ * clock). Without either (older API builds, receptionist list today) the stored date is assumed to be WALL_AS_UTC: the
+ * Kigali wall clock labelled UTC, 2 h ahead of the real instant. After a flip to TRUE_UTC those rows are only right once
+ * the API adds startsAt to them.
  */
 export function appointmentInstant(a: AppointmentTimeFields | null | undefined): Date | null {
   if (!a) return null;
   const real = toInstant(a.startsAt);
   if (real) return real;
+  if (a.localDate && a.localTime) {
+    const wall = kigaliWallToInstant(a.localDate, a.localTime.slice(0, 5));
+    if (wall) return wall;
+  }
   const stored = toInstant(a.date ?? a.scheduledAt);
   return stored ? new Date(stored.getTime() - KIGALI_OFFSET_MS) : null;
 }
@@ -159,4 +168,22 @@ export function kigaliDayKey(v: TimeInput = new Date()): string {
 export function kigaliWallToInstant(day: string, hhmm: string): Date | null {
   const d = new Date(`${day}T${hhmm}:00+02:00`);
   return Number.isNaN(d.getTime()) ? null : d;
+}
+
+const OFFSET_RE = /^[+-]\d{2}:\d{2}$/;
+
+/**
+ * The `date` to send when booking a slot ("HH:mm" on a Kigali day). With the slots reply's `utcOffset` (default
+ * +02:00 from a current server) it is the Kigali wall clock with that offset: 2026-05-20T09:00:00+02:00. Only when
+ * the slots reply carries no `utcOffset` (older server) the legacy form with a trailing Z is sent.
+ */
+export function bookingDate(day: string, slot: string, utcOffset?: string | null): string {
+  const hhmm = slot.slice(0, 5);
+  return utcOffset && OFFSET_RE.test(utcOffset) ? `${day}T${hhmm}:00${utcOffset}` : `${day}T${hhmm}:00.000Z`;
+}
+
+/** The `utcOffset` of a GET /doctors/:id/slots reply, or undefined for an older server. */
+export function slotsUtcOffset(reply: unknown): string | undefined {
+  const v = (reply as { utcOffset?: unknown } | null | undefined)?.utcOffset;
+  return typeof v === 'string' && OFFSET_RE.test(v) ? v : undefined;
 }

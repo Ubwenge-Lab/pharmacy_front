@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { kigaliDayKey, slotsUtcOffset } from '@/lib/time';
 import api from '@/lib/api';
 import { useHospitalId } from '@/lib/hospital';
 import { notifyError, notifySuccess } from '@/lib/notify';
@@ -14,11 +15,8 @@ import { useTranslation } from 'react-i18next';
 
 interface DoctorOption { id: string; name: string; specialization: string }
 
-const today = () => {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
+/** Today's Kigali calendar day (slots are Kigali wall clock), not the browser's. */
+const today = () => kigaliDayKey();
 
 /** Receptionist books an appointment for a patient, on a slot the doctor really has. */
 export default function BookAppointmentDrawer({ open, onClose, onBooked }: { open: boolean; onClose: () => void; onBooked: () => void }) {
@@ -29,6 +27,7 @@ export default function BookAppointmentDrawer({ open, onClose, onBooked }: { ope
   const [doctorId, setDoctorId] = useState('');
   const [date, setDate] = useState(today());
   const [slots, setSlots] = useState<string[]>([]);
+  const [utcOffset, setUtcOffset] = useState<string | undefined>(undefined);
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [slot, setSlot] = useState('');
   const [reason, setReason] = useState('');
@@ -55,8 +54,8 @@ export default function BookAppointmentDrawer({ open, onClose, onBooked }: { ope
     let alive = true;
     setSlotsLoading(true);
     api.get(`/doctors/${doctorId}/slots`, { params: { date } })
-      .then((res) => { if (alive) setSlots(Array.isArray(res.data?.slots) ? res.data.slots : []); })
-      .catch(() => { if (alive) setSlots([]); })
+      .then((res) => { if (alive) { setSlots(Array.isArray(res.data?.slots) ? res.data.slots : []); setUtcOffset(slotsUtcOffset(res.data)); } })
+      .catch(() => { if (alive) { setSlots([]); setUtcOffset(undefined); } })
       .finally(() => { if (alive) setSlotsLoading(false); });
     return () => { alive = false; };
   }, [doctorId, date]);
@@ -69,7 +68,7 @@ export default function BookAppointmentDrawer({ open, onClose, onBooked }: { ope
   function close() { reset(); onClose(); }
 
   async function book() {
-    const input = { patientId: patient?.id ?? '', doctorId, date, slot, reason };
+    const input = { patientId: patient?.id ?? '', doctorId, date, slot, reason, utcOffset };
     const problem = validateBooking(input);
     if (problem) { notifyError(new Error(problem), problem); return; }
     setSaving(true);

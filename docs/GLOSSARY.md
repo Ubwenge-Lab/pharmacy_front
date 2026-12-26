@@ -180,6 +180,20 @@ Kinyarwanda weekday and month names: some browsers have no Kinyarwanda date data
 
 Server-rendered browser tab titles and descriptions (page metadata) stay English: they are built on the server, before the language is known.
 
+## Legal pages (part 4c)
+
+The English text is the reference text. French is translated in full. Kinyarwanda: headings, page notes, the summary box and the whole terms page are translated; the privacy policy body is still English and each such section carries a "Kinyarwanda translation pending" note. All legal wording needs approval by the owner or a lawyer before publishing.
+
+| Idea | English | French | Kinyarwanda | Confidence | Note |
+|---|---|---|---|---|---|
+| privacy policy | privacy policy | politique de confidentialité | amabwiriza y'ibanga | CHECK | |
+| terms of use | terms of use | conditions d'utilisation | amabwiriza yo gukoresha | CHECK | |
+| draft | draft | projet | inyandiko y'ibanze | CHECK | |
+| to be confirmed by owner | to be confirmed by owner | à confirmer par le propriétaire | bigomba kwemezwa na nyiri ikigo | CHECK | marker on every unconfirmed legal fact |
+| reference text | reference text | texte de référence | gisobanuro cy'ibanze | CHECK | |
+| liability | liability | responsabilité | inshingano | CHECK | lawyer to confirm |
+| governing law | governing law | droit applicable | amategeko agenga | CHECK | lawyer to confirm |
+
 ## How to add a string
 
 1. Add the key to `src/lib/i18n/en.ts`, `fr.ts` and `rw.ts` in the same change. Keep `{{placeholder}}` names identical in all three.

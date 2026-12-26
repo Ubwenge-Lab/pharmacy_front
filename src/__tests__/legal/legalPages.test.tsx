@@ -1,20 +1,11 @@
 import React from 'react';
 import fs from 'fs';
 import path from 'path';
-import { render, screen } from '@testing-library/react';
+import { render, screen, act } from '@testing-library/react';
 
-jest.mock('react-i18next', () => {
-  const { en } = jest.requireActual('@/lib/i18n/en');
-  const get = (key: string) => key.split('.').reduce<any>((o, k) => (o == null ? o : o[k]), en);
-  return {
-    useTranslation: () => ({
-      i18n: { language: 'en', changeLanguage: jest.fn() },
-      t: (key: string) => (typeof get(key) === 'string' ? get(key) : key),
-    }),
-  };
-});
 jest.mock('@/components/shared/LanguageSwitcher', () => ({ __esModule: true, default: () => null }));
 
+import i18n from '@/lib/i18n';
 import PrivacyPage from '@/app/privacy/page';
 import TermsPage from '@/app/terms/page';
 import AuthShell from '@/components/auth/AuthShell';
@@ -31,7 +22,7 @@ describe('/privacy', () => {
     }
     expect(screen.getAllByText('[contact email]').length).toBeGreaterThan(0);
     expect(screen.getAllByText(/to be confirmed by owner/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/translation pending/)).toBeInTheDocument();
+    expect(screen.getByText(/The English version is the reference text/)).toBeInTheDocument();
   });
 
   it('does not claim a hosting country', () => {
@@ -83,5 +74,37 @@ describe('access', () => {
     expect(rule.allow).toContain('/privacy');
     expect(rule.allow).toContain('/terms');
     expect(rule.disallow).not.toContain('/privacy');
+  });
+});
+
+describe('legal pages in French and Kinyarwanda', () => {
+  afterEach(async () => { await act(async () => { await i18n.changeLanguage('en'); }); });
+
+  it('French: headings, summary, markers and the reference note are translated', async () => {
+    await act(async () => { await i18n.changeLanguage('fr'); });
+    const { container } = render(<PrivacyPage />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Politique de confidentialité' })).toBeInTheDocument();
+    expect(screen.getByText(/La version anglaise est le texte de référence/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: '2. Ce que nous collectons' })).toBeInTheDocument();
+    expect(screen.getAllByText(/à confirmer par le propriétaire/).length).toBeGreaterThan(0);
+    expect(container.textContent).not.toMatch(/Who we are|What we collect|to be confirmed by owner|translation pending/);
+    expect(container.querySelector('#collect')).not.toBeNull();
+  });
+
+  it('Kinyarwanda: headings are translated and untranslated sections are marked', async () => {
+    await act(async () => { await i18n.changeLanguage('rw'); });
+    const { container } = render(<PrivacyPage />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Amabwiriza y’ibanga' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: '2. Amakuru dukusanya' })).toBeInTheDocument();
+    expect(screen.getAllByText(/Ibisobanuro mu Kinyarwanda biracyategerejwe/).length).toBe(11);
+    expect(container.textContent).toMatch(/Icyongereza ni cyo gisobanuro cy’ibanze/);
+  });
+
+  it('Kinyarwanda terms are translated in full, without a pending marker', async () => {
+    await act(async () => { await i18n.changeLanguage('rw'); });
+    const { container } = render(<TermsPage />);
+    expect(await screen.findByRole('heading', { level: 2, name: '2. Si inama za muganga' })).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/biracyategerejwe|not medical advice/i);
+    expect(container.querySelector('a[href="/privacy"]')).not.toBeNull();
   });
 });

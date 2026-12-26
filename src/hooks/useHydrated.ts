@@ -22,5 +22,7 @@ export function useStaticT() {
   const hydrated = useHydrated();
   const en = useMemo(() => (typeof i18n.getFixedT === 'function' ? i18n.getFixedT('en') : t), [i18n, t]);
   const lang = hydrated ? (i18n.resolvedLanguage || i18n.language || 'en').slice(0, 2) : 'en';
-  return { t: hydrated ? t : en, lang, hydrated };
+  // Until hydration, `i18n.language` also reads English so language-dependent rendering matches the server HTML.
+  const view = useMemo(() => Object.create(i18n, { language: { value: 'en' }, resolvedLanguage: { value: 'en' } }) as typeof i18n, [i18n]);
+  return { t: hydrated ? t : en, i18n: hydrated ? i18n : view, lang, hydrated };
 }

@@ -4,7 +4,7 @@
 import { Suspense, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { CheckIcon } from '@heroicons/react/24/outline';
 import { authApi } from '@/lib/api';
@@ -91,31 +91,31 @@ function VerifyEmailForm() {
 
   return (
     <AuthShell
-      kicker="One more step"
-      topLabel="Verify email"
+      kicker={t('vfyC.kicker', 'One more step')}
+      topLabel={t('vfyC.top', 'Verify email')}
       headline={
         <>
-          Prove the inbox
+          {t('vfyC.head1', 'Prove the inbox')}
           <br />
-          is yours.
+          {t('vfyC.head2', 'is yours.')}
         </>
       }
-      lede="A five-digit code was sent to your work address. It expires shortly and can only be used once."
-      footLeft="Codes are single use"
-      footRight="Identity check"
+      lede={t('vfyC.lede', 'A five-digit code was sent to your work address. It expires shortly and can only be used once.')}
+      footLeft={t('vfyC.footL', 'Codes are single use')}
+      footRight={t('vfyC.footR', 'Identity check')}
     >
       <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--color-wash, #EAF2EE)', display: 'grid', placeItems: 'center', marginBottom: 12 }}>
         <CheckIcon className="h-5 w-5" style={{ color: 'var(--color-action, #1F5D4C)' }} aria-hidden />
       </div>
 
-      <h1>Check your inbox.</h1>
+      <h1>{t('vfyC.h1', 'Check your inbox.')}</h1>
       <p className="auth-sub">
         {email ? (
           <>
-            We sent a code to <b>{email}</b>. Enter it below to activate the account.
+            <Trans i18nKey="vfyC.sent" values={{ email }} defaults="We sent a code to <b>{{email}}</b>. Enter it below to activate the account." components={{ b: <b /> }} />
           </>
         ) : (
-          'Enter the five-digit code from the verification email.'
+          t('vfyC.enter', 'Enter the five-digit code from the verification email.')
         )}
       </p>
 
@@ -140,7 +140,7 @@ function VerifyEmailForm() {
                 onKeyDown={(event) => handleKeyDown(index, event)}
                 onPaste={handlePaste}
                 disabled={loading}
-                aria-label={`Digit ${index + 1}`}
+                aria-label={t('vfyC.digit', 'Digit {{n}}', { n: index + 1 })}
                 className="auth-input"
                 style={{ flex: 1, minWidth: 0, height: 52, textAlign: 'center', fontSize: 20, fontWeight: 600, padding: 0 }}
               />
@@ -149,7 +149,7 @@ function VerifyEmailForm() {
         </div>
 
         <button type="submit" disabled={loading || code.join('').length !== 5} className="auth-btn">
-          {loading ? 'Verifying…' : t('verify.verifyButton', 'Verify and continue')}
+          {loading ? t('vfyC.verifying', 'Verifying…') : t('verify.verifyButton', 'Verify and continue')}
         </button>
       </form>
 

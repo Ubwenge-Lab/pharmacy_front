@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useTranslation } from 'react-i18next';
+import { useStaticT } from '@/hooks/useHydrated';
 import { STEP_TRACK, TRACKS, TRACK_IDS, isTrackId, normaliseLang, shotSrc, type TrackId, type TutorialStep } from '@/lib/tutorial/tracks';
 import './howto.css';
 
@@ -66,7 +66,7 @@ function Shot({
 }
 
 export default function HowItWorks({ headingLevel = 'h2', compact = false, headingId, defaultTrack }: Props) {
-  const { t, i18n } = useTranslation();
+  const { t, i18n } = useStaticT();
   const lang = normaliseLang(i18n.language);
   const uid = useId();
   const [track, setTrack] = useState<TrackId>('patient');

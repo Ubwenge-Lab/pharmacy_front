@@ -1,6 +1,31 @@
 ﻿// src/lib/i18n/rw.ts
 export const rw = {
-   signC: {
+   vfyC: {
+    kicker: "Intambwe ya nyuma",
+    top: "Emeza imeri",
+    head1: "Erekana ko iyi imeri",
+    head2: "ari iyawe.",
+    lede: "Kode y’imibare itanu yoherejwe kuri imeri yawe y’akazi. Irangira vuba kandi ikoreshwa inshuro imwe gusa.",
+    footL: "Kode ikoreshwa rimwe gusa",
+    footR: "Kugenzura uwo uri we",
+    h1: "Reba muri imeri yawe.",
+    sent: "Twohereje kode kuri <b>{{email}}</b>. Yandike hano hasi kugira ngo konti ikore.",
+    enter: "Andika kode y’imibare itanu yaturutse muri imeri yo kwemeza.",
+    digit: "Umubare wa {{n}}",
+    verifying: "Turimo kugenzura…",
+  },
+  penC: {
+    kicker: "Biri gusuzumwa",
+    top: "Kwiyandikisha",
+    head1: "Nta kintu cyatakaye",
+    head2: "mu gihe utegereje.",
+    lede: "Amakuru y’ikigo cyawe ari kumwe n’umuyobozi. Uzabona imeri akimara gufata icyemezo.",
+    footL: "Isuzuma risanzwe: amasaha 24 kugeza kuri 48",
+    hospital: "Ibitaro",
+    pharmacy: "Farumasi",
+    from: "Byoherejwe kuri <b>{{email}}</b>",
+  },
+  signC: {
     loc_kigali: "Hagati muri Kigali",
     loc_mine: "aho uri ubu",
     min8: "Koresha nibura inyuguti 8.",

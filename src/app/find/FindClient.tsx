@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useTranslation } from 'react-i18next';
+import { useStaticT } from '@/hooks/useHydrated';
 import { MapPinIcon } from '@heroicons/react/24/outline';
 import MedicineSearchBox from '@/components/patient/MedicineSearchBox';
 import GuestShell from '@/components/find/GuestShell';
@@ -32,7 +32,7 @@ const DEFAULT_COOLDOWN_SEC = 30;
  * - the page URL never carries the query or coordinates.
  */
 export default function FindClient() {
-  const { t } = useTranslation();
+  const { t } = useStaticT();
   const [query, setQuery] = useState('');
   const [where, setWhere] = useState<Where>({ lat: CENTRAL_KIGALI.lat, lng: CENTRAL_KIGALI.lng, kind: 'kigali' });
   const [areaId, setAreaId] = useState<string>(DEFAULT_AREA_ID);
@@ -310,7 +310,7 @@ export default function FindClient() {
 }
 
 function ResultRow({ row, showDistance }: { row: PublicAvailabilityRow; showDistance: boolean }) {
-  const { t } = useTranslation();
+  const { t } = useStaticT();
   return (
     <li className="ev-card rounded-tile border border-rule bg-tile p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">

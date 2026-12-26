@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useTranslation } from 'react-i18next';
+import { useStaticT } from '@/hooks/useHydrated';
 import HowItWorks from '@/components/landing/HowItWorks';
 import AdminGuide from '@/components/landing/AdminGuide';
 import { SiteHeader, SiteFooter } from '@/components/landing/SiteChrome';
@@ -11,7 +11,7 @@ import { ADMIN_STEP_IDS, isTrackId } from '@/lib/tutorial/tracks';
 
 /** Standalone page for the animated guides. Same header and footer as the landing page. */
 export default function HowItWorksClient() {
-  const { t, i18n } = useTranslation();
+  const { t, i18n } = useStaticT();
   // Prerendered HTML is the signed-out page; a signed-in browser swaps in the role's home and guide after hydration.
   const session = useSessionHome();
   // The admin guide is text only and not a public tab: ?track=admin or an admin step anchor opens it, and a signed-in admin

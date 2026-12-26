@@ -98,7 +98,7 @@ export default function NotificationBell() {
           </div>
 
           {items === null && !failed ? (
-            <div className="space-y-2 p-4" role="status" aria-label="Loading">
+            <div className="space-y-2 p-4" role="status" aria-label={t('ptNotificationBell.loading', 'Loading')}>
               {[0, 1, 2].map((i) => <Skeleton key={i} className="h-12 w-full" />)}
             </div>
           ) : failed && items === null ? (

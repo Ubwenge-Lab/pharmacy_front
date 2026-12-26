@@ -1,0 +1,52 @@
+/**
+ * Guard: screens that were translated must not grow new hard-coded English.
+ * Looks for plain English in JSX text, user-facing attributes, label-like properties and toasts that is not
+ * wrapped in t() / tr(). Add a folder to AREAS once it is translated.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import ts from 'typescript';
+
+const ROOT = path.resolve(__dirname, '../..');
+const AREAS = ['app/patient', 'components/patient'];
+
+const ATTR = new Set(['eyebrow', 'lede', 'confirmLabel', 'cancelLabel', 'summary', 'caption', 'emptyTitle', 'emptyMessage', 'tooltip', 'placeholder', 'title', 'aria-label', 'alt', 'label', 'description', 'helper', 'hint', 'emptyText', 'subtitle', 'heading']);
+const PROP = new Set(['label', 'title', 'description', 'text', 'message', 'subtitle', 'hint', 'placeholder', 'heading', 'cta', 'body', 'desc', 'sub', 'note', 'tag']);
+const BRAND = new Set(['OpenStreetMap', 'E-Vuze', 'Evuze', 'Kigali', 'RWF', 'MRN']);
+const looksEnglish = (s: string) =>
+  /[A-Za-z]{3,}/.test(s) && /[a-z]/.test(s) && !/^[a-z0-9_.\-/:#@]+$/.test(s) && !/^(https?:|\/|#|\.)/.test(s) && /\s|^[A-Z]/.test(s) && !BRAND.has(s.trim());
+
+function files(dir: string): string[] {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(dir, e.name);
+    return e.isDirectory() ? files(p) : /\.tsx$/.test(e.name) ? [p] : [];
+  });
+}
+
+function findings(file: string): string[] {
+  const sf = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const out: string[] = [];
+  const at = (n: ts.Node, s: string) => out.push(`${path.relative(ROOT, file)}:${sf.getLineAndCharacterOfPosition(n.getStart()).line + 1} ${s}`);
+  const visit = (n: ts.Node) => {
+    if (ts.isJsxText(n)) {
+      const s = n.getText().replace(/\s+/g, ' ').trim();
+      if (looksEnglish(s) && !/^[{}()|·•,.;:!?/\d\s-]*$/.test(s)) at(n, s);
+    } else if (ts.isJsxAttribute(n) && n.initializer && ts.isStringLiteral(n.initializer) && ATTR.has(n.name.getText())) {
+      if (looksEnglish(n.initializer.text)) at(n, n.initializer.text);
+    } else if (ts.isPropertyAssignment(n) && ts.isStringLiteralLike(n.initializer) && PROP.has(n.name.getText().replace(/['"]/g, ''))) {
+      if (looksEnglish(n.initializer.text) && n.initializer.text.length > 2) at(n, n.initializer.text);
+    } else if (ts.isCallExpression(n) && /^toast(\.\w+)?$/.test(n.expression.getText()) && n.arguments[0] && ts.isStringLiteralLike(n.arguments[0])) {
+      if (looksEnglish(n.arguments[0].text)) at(n, n.arguments[0].text);
+    }
+    ts.forEachChild(n, visit);
+  };
+  visit(sf);
+  return out;
+}
+
+describe('no hard-coded English in translated areas', () => {
+  test.each(AREAS)('%s', (area) => {
+    const bad = files(path.join(ROOT, area)).flatMap(findings);
+    expect(bad).toEqual([]);
+  });
+});

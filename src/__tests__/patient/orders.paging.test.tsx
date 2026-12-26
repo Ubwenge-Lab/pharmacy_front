@@ -2,7 +2,7 @@ import React from 'react';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 
 jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string, v?: string | Record<string, unknown>) => (typeof v === 'string' ? v : key) }),
+  useTranslation: () => ({ t: (key: string, v?: string | Record<string, unknown>, o?: Record<string, unknown>) => (typeof v === 'string' ? v.replace(/\{\{(\w+)\}\}/g, (_m, k: string) => String(o?.[k] ?? '')) : key), i18n: { language: 'en' } }),
 }));
 jest.mock('@/lib/api', () => {
   const apiObj = { get: jest.fn(), post: jest.fn() };

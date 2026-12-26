@@ -194,12 +194,12 @@ export default function CheckoutPage() {
       </div>
 
       <PageHeading
-        eyebrow="Patient - Care"
+        eyebrow={t('ptCheckout.patientCare', 'Patient - Care')}
         facts={[
-          { label: 'Items', value: String(items.reduce((n, i) => n + i.quantity, 0)) },
-          { label: 'Subtotal', value: formatCurrency(subtotal) },
-          { label: orderType === 'DELIVERY' ? 'Delivery fee' : 'Collection', value: orderType === 'DELIVERY' ? formatCurrency(deliveryFee) : 'No fee' },
-          { label: 'Total', value: formatCurrency(total) },
+          { label: t('ptCheckout.items', 'Items'), value: String(items.reduce((n, i) => n + i.quantity, 0)) },
+          { label: t('ptCheckout.subtotal', 'Subtotal'), value: formatCurrency(subtotal) },
+          { label: orderType === 'DELIVERY' ? t('ptCheckout.deliveryFee', 'Delivery fee') : 'Collection', value: orderType === 'DELIVERY' ? formatCurrency(deliveryFee) : t('ptCheckout.noFee', 'No fee') },
+          { label: t('ptCheckout.total', 'Total'), value: formatCurrency(total) },
         ]}
         title={t('checkout2.title', 'Checkout')}
         lede={`${items.reduce((n, i) => n + i.quantity, 0)} ${
@@ -348,7 +348,7 @@ export default function CheckoutPage() {
             <div className="mt-2 space-y-1.5">
               {[
                 { value: 'MTN_MOMO', label: paymentMethodLabel('MTN_MOMO', t) },
-                { value: 'CARD', label: 'Debit / credit card' },
+                { value: 'CARD', label: t('ptCheckout.debitCreditCard', 'Debit / credit card') },
                 { value: 'INSURANCE', label: t('checkout2.insurancePayment', 'Insurance') },
               ].map((opt) => {
                 const active = paymentMethod === opt.value;

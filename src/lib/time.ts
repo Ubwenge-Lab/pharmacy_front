@@ -53,6 +53,20 @@ export function appointmentInstant(a: AppointmentTimeFields | null | undefined):
   return stored ? new Date(stored.getTime() - KIGALI_OFFSET_MS) : null;
 }
 
+// Some browsers ship no Kinyarwanda date data and silently answer in English ("Thu", "Dec"). Use our own names then.
+const RW_OK = typeof Intl !== 'undefined' && Intl.DateTimeFormat.supportedLocalesOf(['rw']).length > 0;
+const RW_WEEKDAY_LONG = ['Ku cyumweru', 'Kuwa mbere', 'Kuwa kabiri', 'Kuwa gatatu', 'Kuwa kane', 'Kuwa gatanu', 'Kuwa gatandatu'];
+const RW_WEEKDAY_SHORT = ['Cyu', 'Mbe', 'Kab', 'Gtu', 'Kan', 'Gnu', 'Gnd'];
+const RW_MONTH_SHORT = ['Mut', 'Gas', 'Wer', 'Mat', 'Gic', 'Kam', 'Nya', 'Kan', 'Nze', 'Ukw', 'Ugu', 'Uku'];
+const EN_WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const ownRw = (l: TimeLang) => l === 'rw' && !RW_OK;
+function rwCalendar(d: Date) {
+  const f = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric', timeZone: KIGALI_TZ });
+  const o: Record<string, string> = {};
+  for (const p of f.formatToParts(d)) o[p.type] = p.value;
+  return { wd: EN_WEEKDAY.indexOf(o.weekday), day: o.day, month: Number(o.month) - 1, year: o.year };
+}
+
 type Parts = Record<string, string>;
 function parts(d: Date, opts: Intl.DateTimeFormatOptions, lang: TimeLang): Parts {
   const out: Parts = {};
@@ -80,6 +94,11 @@ export function formatKigaliDate(
   const d = toInstant(v);
   if (!d) return '';
   const l = timeLang(lang);
+  if (ownRw(l)) {
+    const c = rwCalendar(d);
+    const text = `${o.weekday ? `${(o.weekday === 'long' ? RW_WEEKDAY_LONG : RW_WEEKDAY_SHORT)[c.wd]} ` : ''}${c.day} ${RW_MONTH_SHORT[c.month]}${o.year === false ? '' : ` ${c.year}`}`;
+    return withLabel(text, l, o.label);
+  }
   const text = new Intl.DateTimeFormat(LOCALE[l], {
     ...(o.weekday ? { weekday: o.weekday } : {}),
     day: 'numeric',
@@ -95,6 +114,10 @@ export function formatKigaliPart(v: TimeInput, lang: string, part: 'weekday-shor
   const d = toInstant(v);
   if (!d) return '';
   const l = timeLang(lang);
+  if (ownRw(l)) {
+    const c = rwCalendar(d);
+    return part === 'month-short' ? RW_MONTH_SHORT[c.month] : (part === 'weekday-long' ? RW_WEEKDAY_LONG : RW_WEEKDAY_SHORT)[c.wd];
+  }
   const opt: Intl.DateTimeFormatOptions = part === 'month-short' ? { month: 'short' } : { weekday: part === 'weekday-long' ? 'long' : 'short' };
   return new Intl.DateTimeFormat(LOCALE[l], { ...opt, timeZone: KIGALI_TZ }).format(d).replace(/\.$/, '');
 }

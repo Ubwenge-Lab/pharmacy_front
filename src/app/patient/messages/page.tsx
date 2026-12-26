@@ -1,5 +1,6 @@
 'use client';
 
+import { tr } from '@/lib/tr';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
@@ -32,8 +33,8 @@ interface Conversation {
 function toConversation(a: BackendAppointment): Conversation {
   return {
     id: a.id,
-    name: `${a.doctor?.firstName ?? ''} ${a.doctor?.lastName ?? ''}`.trim() || 'Your doctor',
-    reason: a.reason ?? a.doctor?.specialization ?? 'Appointment',
+    name: `${a.doctor?.firstName ?? ''} ${a.doctor?.lastName ?? ''}`.trim() || tr('ptMessages.yourDoctor', 'Your doctor'),
+    reason: a.reason ?? a.doctor?.specialization ?? tr('ptMessages.appointmentFallback', 'Appointment'),
     date: a.date,
     status: a.status,
   };
@@ -117,7 +118,7 @@ function PatientMessagesInner() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t('chat.search', 'Search doctors')}
-                aria-label="Search conversations"
+                aria-label={t('ptMessages.searchConversations', 'Search conversations')}
                 className="h-11 w-full rounded-control border border-rule bg-tile pl-9 pr-3 text-[14px] text-ink placeholder:text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 sm:h-9"
               />
             </div>
@@ -142,16 +143,16 @@ function PatientMessagesInner() {
             ) : filtered.length === 0 ? (
               items.length === 0 ? (
                 <EmptyState
-                  title="No conversations yet"
-                  description="Book an appointment to start a conversation with a doctor."
+                  title={t('ptMessages.noConversationsYet', 'No conversations yet')}
+                  description={t('ptMessages.bookAnAppointmentToStart', 'Book an appointment to start a conversation with a doctor.')}
                   action={
                     <Link href="/patient/appointments" className="inline-flex min-h-11 items-center rounded-control border border-rule-strong bg-tile px-4 text-[14px] font-semibold text-action hover:border-action hover:bg-wash">
-                      Book an appointment
+                      {t('ptMessages.bookAnAppointment', 'Book an appointment')}
                     </Link>
                   }
                 />
               ) : (
-                <p className="px-5 py-8 text-center text-[14px] text-muted">No conversation matches that search.</p>
+                <p className="px-5 py-8 text-center text-[14px] text-muted">{t('ptMessages.noConversationMatchesThatSearch', 'No conversation matches that search.')}</p>
               )
             ) : (
               <div>
@@ -187,7 +188,7 @@ function PatientMessagesInner() {
             )}
           </div>
           {!loading && !error && (
-            <p className="border-t border-rule px-4 py-2 text-[12px] text-muted">End of conversations - {filtered.length} of {items.length}</p>
+            <p className="border-t border-rule px-4 py-2 text-[12px] text-muted">{t('ptMessages.endOfConversations', 'End of conversations -')} {filtered.length} of {items.length}</p>
           )}
         </aside>
 

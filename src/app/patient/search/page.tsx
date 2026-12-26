@@ -66,7 +66,7 @@ export default function SearchPage() {
       setAllPharmacies(data ?? []);
       setMapPharmacies(data ?? []);
     } catch {
-      toast.error('Failed to load pharmacies.');
+      toast.error(t('ptSearch.failedToLoadPharmacies', 'Failed to load pharmacies.'));
     } finally {
       setMapLoading(false);
     }
@@ -154,7 +154,7 @@ export default function SearchPage() {
       requiresPrescription: med.requiresPrescription,
       imageUrl: med.imageUrl,
     });
-    toast.success(`${med.name} added to cart!`);
+    toast.success(t('ptSearch.addedToCart', '{{name}} added to cart!', { name: med.name }));
   };
 
   // ── Header slot for MapLayout ──
@@ -172,14 +172,14 @@ export default function SearchPage() {
       <div className="flex gap-2">
         <button
           onClick={() => setViewMode('map')}
-          title="Map view"
+          title={t('ptSearch.mapView', 'Map view')}
           className={`p-2.5 rounded-control transition-all ${viewMode === 'map' ? 'bg-action text-white' : 'bg-canvas text-muted'}`}
         >
           <MapIcon className="w-5 h-5" />
         </button>
         <button
           onClick={() => setViewMode('list')}
-          title="List view"
+          title={t('ptSearch.listView', 'List view')}
           className={`p-2.5 rounded-control transition-all ${viewMode === 'list' ? 'bg-action text-white' : 'bg-canvas text-muted'}`}
         >
           <ListBulletIcon className="w-5 h-5" />
@@ -191,11 +191,11 @@ export default function SearchPage() {
   return (
     <div className="space-y-3">
       <PageHeading
-        eyebrow="Patient - Care"
+        eyebrow={t('ptSearch.patientCare', 'Patient - Care')}
         facts={[
-          { label: 'Pharmacies', value: mapLoading ? '-' : String(allPharmacies.length) },
-          { label: 'On the map', value: mapLoading ? '-' : String(mapPharmacies.length) },
-          { label: 'Your location', value: geoStatus === 'success' ? 'Shared this visit' : geoStatus === 'denied' ? 'Blocked' : 'Not shared' },
+          { label: t('ptSearch.pharmacies', 'Pharmacies'), value: mapLoading ? '-' : String(allPharmacies.length) },
+          { label: t('ptSearch.onTheMap', 'On the map'), value: mapLoading ? '-' : String(mapPharmacies.length) },
+          { label: t('ptSearch.yourLocation', 'Your location'), value: geoStatus === 'success' ? t('ptSearch.sharedThisVisit', 'Shared this visit') : geoStatus === 'denied' ? 'Blocked' : t('ptSearch.notShared', 'Not shared') },
         ]}
         title={t('patient.findPharmacyAndMedicine', 'Find a pharmacy or medicine')}
         lede={t('search.searchNearby', 'Search your area, or browse every pharmacy on E-Vuze.')}
@@ -360,19 +360,19 @@ export default function SearchPage() {
                   </div>
                 ))}
               </div>
-              <p className="border-t border-rule px-3 py-2 text-[12px] tabular-nums text-muted">End of results - {medications.length} of {medications.length}</p>
+              <p className="border-t border-rule px-3 py-2 text-[12px] tabular-nums text-muted">{t('ptSearch.endOfResults', 'End of results -')} {medications.length} of {medications.length}</p>
             </Panel>
           )}
           {!medLoading && searched && medications.length === 0 && (
             <Panel className="p-6 text-center">
               <p className="text-[14px] font-semibold text-ink">{t('search.noMedicationsFound', 'No medicines found')}</p>
-              <p className="mt-1 text-[12px] text-muted">Check the spelling, or try the generic name.</p>
+              <p className="mt-1 text-[12px] text-muted">{t('ptSearch.checkTheSpellingOrTry', 'Check the spelling, or try the generic name.')}</p>
             </Panel>
           )}
           {!searched && (
             <Panel className="p-6 text-center">
               <p className="text-[14px] font-semibold text-ink">{t('search.enterMedicationName', 'Enter a medicine name')}</p>
-              <p className="mt-1 text-[12px] text-muted">Search above to see which pharmacies stock it.</p>
+              <p className="mt-1 text-[12px] text-muted">{t('ptSearch.searchAboveToSeeWhich', 'Search above to see which pharmacies stock it.')}</p>
             </Panel>
           )}
         </>

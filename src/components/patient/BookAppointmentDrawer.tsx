@@ -1,5 +1,6 @@
 'use client';
 
+import { tr } from '@/lib/tr';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { kigaliDayKey } from '@/lib/time';
@@ -26,7 +27,7 @@ function errorText(err: unknown): string {
   const message = data?.message;
   if (typeof message === 'string' && message.trim()) return message;
   if (Array.isArray(message) && typeof message[0] === 'string') return message[0];
-  return 'The appointment could not be booked. Try another time.';
+  return tr('ptBookAppointmentDrawer.theAppointmentCouldNotBe', 'The appointment could not be booked. Try another time.');
 }
 
 function errorStatus(err: unknown): number | undefined {
@@ -80,7 +81,7 @@ export default function BookAppointmentDrawer({
         if (!alive) return;
         const list = unwrapList<Record<string, unknown>>(res.data).map((h) => ({
           id: String(h.id),
-          name: String(h.name ?? 'Hospital'),
+          name: String(h.name ?? t('ptBookAppointmentDrawer.hospital', 'Hospital')),
           address: h.address ? String(h.address) : undefined,
         }));
         setHospitals(list);
@@ -161,7 +162,7 @@ export default function BookAppointmentDrawer({
     setError(null);
     try {
       await api.post('/appointments/book', buildPatientBookingPayload({ doctorId, date, slot, reason, type: visitType }));
-      notifySuccess('Appointment booked');
+      notifySuccess(t('ptBookAppointmentDrawer.appointmentBooked', 'Appointment booked'));
       // Keep the drawer open on a quiet confirmation; the list behind it refreshes now.
       setBooked({
         doctor: doctors.find((d) => d.id === doctorId)?.name ?? '',
@@ -219,18 +220,18 @@ export default function BookAppointmentDrawer({
     <Drawer
       open={open}
       onClose={close}
-      title="Book an appointment"
-      subtitle="Pick a hospital, a doctor, then one of their open slots."
+      title={t('ptBookAppointmentDrawer.bookAnAppointment', 'Book an appointment')}
+      subtitle={t('ptBookAppointmentDrawer.pickAHospitalADoctor', 'Pick a hospital, a doctor, then one of their open slots.')}
       footer={
         <div className="flex gap-2">
-          <Button variant="secondary" className="flex-1" onClick={close} disabled={saving}>Cancel</Button>
+          <Button variant="secondary" className="flex-1" onClick={close} disabled={saving}>{t('ptBookAppointmentDrawer.cancel', 'Cancel')}</Button>
           <Button
             className="flex-1"
             onClick={submit}
             loading={saving}
             disabled={saving || !hospitalId || !doctorId || !date || !slot || !reason.trim()}
           >
-            {saving ? 'Booking...' : 'Book appointment'}
+            {saving ? 'Booking...' : t('ptBookAppointmentDrawer.bookAppointment', 'Book appointment')}
           </Button>
         </div>
       }
@@ -272,14 +273,14 @@ export default function BookAppointmentDrawer({
           </div>
         </fieldset>
 
-        <Field id="pa-hospital" label="Hospital">
+        <Field id="pa-hospital" label={t('ptBookAppointmentDrawer.hospital', 'Hospital')}>
           <select
             className={inputClasses}
             value={hospitalId}
             onChange={(e) => chooseHospital(e.target.value)}
             disabled={loadingHospitals}
           >
-            <option value="">{loadingHospitals ? 'Loading hospitals...' : 'Choose a hospital'}</option>
+            <option value="">{loadingHospitals ? t('ptBookAppointmentDrawer.loadingHospitals', 'Loading hospitals...') : t('ptBookAppointmentDrawer.chooseAHospital', 'Choose a hospital')}</option>
             {hospitals.map((h) => (
               <option key={h.id} value={h.id}>{h.name}{h.address ? ` - ${h.address}` : ''}</option>
             ))}
@@ -288,8 +289,8 @@ export default function BookAppointmentDrawer({
 
         <Field
           id="pa-doctor"
-          label="Doctor"
-          hint={!hospitalId ? 'Choose a hospital first.' : undefined}
+          label={t('ptBookAppointmentDrawer.doctor', 'Doctor')}
+          hint={!hospitalId ? t('ptBookAppointmentDrawer.chooseAHospitalFirst', 'Choose a hospital first.') : undefined}
         >
           <select
             className={inputClasses}
@@ -298,7 +299,7 @@ export default function BookAppointmentDrawer({
             disabled={!hospitalId || loadingDoctors}
           >
             <option value="">
-              {!hospitalId ? 'Choose a hospital first' : loadingDoctors ? 'Loading doctors...' : doctors.length === 0 ? 'No doctors listed here yet' : 'Choose a doctor'}
+              {!hospitalId ? t('ptBookAppointmentDrawer.chooseAHospitalFirst2', 'Choose a hospital first') : loadingDoctors ? t('ptBookAppointmentDrawer.loadingDoctors', 'Loading doctors...') : doctors.length === 0 ? t('ptBookAppointmentDrawer.noDoctorsListedHereYet', 'No doctors listed here yet') : t('ptBookAppointmentDrawer.chooseADoctor', 'Choose a doctor')}
             </option>
             {doctors.map((d) => (
               <option key={d.id} value={d.id}>{d.name}{d.specialization ? ` - ${d.specialization}` : ''}</option>
@@ -307,8 +308,8 @@ export default function BookAppointmentDrawer({
         </Field>
 
         <div>
-          <p className="mb-1.5 text-[14px] font-semibold text-ink">Day</p>
-          <div className="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="Choose a day">
+          <p className="mb-1.5 text-[14px] font-semibold text-ink">{t('ptBookAppointmentDrawer.day', 'Day')}</p>
+          <div className="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label={t('ptBookAppointmentDrawer.chooseADay', 'Choose a day')}>
             {days.map((d) => {
               const active = date === d.value;
               return (
@@ -331,15 +332,15 @@ export default function BookAppointmentDrawer({
         </div>
 
         <div>
-          <p className="mb-1.5 text-[14px] font-semibold text-ink">Open times (30 min) <span className="font-normal text-muted">{'\u00b7'} {t('time.kigali', 'Kigali time')}</span></p>
+          <p className="mb-1.5 text-[14px] font-semibold text-ink">{t('ptBookAppointmentDrawer.openTimes30Min', 'Open times (30 min)')} <span className="font-normal text-muted">{'\u00b7'} {t('time.kigali', 'Kigali time')}</span></p>
           {!doctorId ? (
-            <p className="text-[14px] text-muted">Choose a doctor to see their open times.</p>
+            <p className="text-[14px] text-muted">{t('ptBookAppointmentDrawer.chooseADoctorToSee', 'Choose a doctor to see their open times.')}</p>
           ) : loadingSlots ? (
-            <div role="status" aria-label="Loading times" className="grid grid-cols-4 gap-1.5">
+            <div role="status" aria-label={t('ptBookAppointmentDrawer.loadingTimes', 'Loading times')} className="grid grid-cols-4 gap-1.5">
               {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-11 rounded-full sm:h-9" />)}
             </div>
           ) : visibleSlots.length === 0 ? (
-            <p className="text-[14px] text-muted">No open times that day. Try another day.</p>
+            <p className="text-[14px] text-muted">{t('ptBookAppointmentDrawer.noOpenTimesThatDay', 'No open times that day. Try another day.')}</p>
           ) : (
             <div className="flex flex-wrap gap-1.5">
               {visibleSlots.map((s) => (
@@ -359,13 +360,13 @@ export default function BookAppointmentDrawer({
           )}
         </div>
 
-        <Field id="pa-reason" label="Reason for the visit" error={error ?? undefined}>
+        <Field id="pa-reason" label={t('ptBookAppointmentDrawer.reasonForTheVisit', 'Reason for the visit')} error={error ?? undefined}>
           <Textarea
             rows={3}
             maxLength={500}
             value={reason}
             onChange={(e) => { setReason(e.target.value); setError(null); }}
-            placeholder="e.g. Follow-up on blood pressure"
+            placeholder={t('ptBookAppointmentDrawer.eGFollowUpOn', 'e.g. Follow-up on blood pressure')}
           />
         </Field>
 
@@ -383,8 +384,8 @@ export default function BookAppointmentDrawer({
 
         {fee !== null && (
           <p className="rounded-control border border-rule bg-canvas px-3 py-2 text-[14px] text-muted">
-            Consultation fee: <span className="font-semibold text-ink tabular-nums">{fee.toLocaleString('en-US')} RWF</span>
-            {visitType === 'IN_PERSON' && <> {'\u00b7'} paid in cash at the hospital.</>}
+            {t('ptBookAppointmentDrawer.consultationFee', 'Consultation fee:')} <span className="font-semibold text-ink tabular-nums">{fee.toLocaleString('en-US')} RWF</span>
+            {visitType === 'IN_PERSON' && <> {'\u00b7'} {t('ptBookAppointmentDrawer.paidInCashAtThe', 'paid in cash at the hospital.')}</>}
           </p>
         )}
       </div>

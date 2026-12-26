@@ -43,3 +43,19 @@ describe('appointment instants', () => {
     expect(kigaliWallToInstant('2026-12-28', '09:00')!.toISOString()).toBe('2026-12-28T07:00:00.000Z');
   });
 });
+
+describe('Kinyarwanda names when the browser has no Kinyarwanda date data', () => {
+  test('own weekday and month names are used', () => {
+    const spy = jest.spyOn(Intl.DateTimeFormat, 'supportedLocalesOf').mockReturnValue([]);
+    jest.isolateModules(() => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const t = require('@/lib/time') as typeof import('@/lib/time');
+      const d = '2026-12-31T08:00:00Z'; // Thursday in Kigali
+      expect(t.formatKigaliPart(d, 'rw', 'weekday-long')).toBe('Kuwa kane');
+      expect(t.formatKigaliPart(d, 'rw', 'weekday-short')).toBe('Kan');
+      expect(t.formatKigaliDate(d, 'rw', { weekday: 'short' })).toBe('Kan 31 Uku 2026');
+      expect(t.formatKigaliDate(d, 'rw', { year: false })).toBe('31 Uku');
+    });
+    spy.mockRestore();
+  });
+});

@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from 'react-i18next';
+import { formatKigaliTime } from '@/lib/time';
 import Link from 'next/link';
 
 import * as React from 'react';
@@ -75,6 +77,8 @@ export function OverviewBento({
   userName = 'there',
   className,
 }: OverviewBentoProps) {
+  const { t } = useTranslation();
+  const hour = Number(formatKigaliTime(new Date()).slice(0, 2));
   const pendingTotal = pendingPharmacies.length + pendingBranches.length;
   const completion =
     analytics.totalOrders > 0
@@ -88,21 +92,21 @@ export function OverviewBento({
         <PanelBody className="flex h-full flex-col justify-between">
           <div>
             <p className="text-[12px] font-semibold uppercase tracking-[0.15em] text-muted">
-              Platform overview · all organisations
+              {t('saOverviewBento.platformOverviewAllOrganisations', 'Platform overview · all organisations')}
             </p>
             <h2 className="font-display mt-1.5 text-[26px] leading-[1.1] tracking-[-0.02em] text-ink">
-              Good evening, <em className="not-italic text-action">{userName}</em>.
+              {hour < 12 ? t('saOverviewBento.goodMorning', 'Good morning,') : hour < 17 ? t('saOverviewBento.goodAfternoon', 'Good afternoon,') : t('saOverviewBento.goodEvening', 'Good evening,')} <em className="not-italic text-action">{userName}</em>.
             </h2>
             <p className="mt-1.5 max-w-[52ch] text-[14px] text-muted">
               {pendingTotal > 0
-                ? `${pendingTotal} organisation${pendingTotal === 1 ? '' : 's'} are waiting for approval.`
-                : 'Nothing is waiting for approval.'}
+                ? pendingTotal === 1 ? t('saOverviewBento.oneWaiting', '1 organisation is waiting for approval.') : t('saOverviewBento.manyWaiting', '{{count}} organisations are waiting for approval.', { count: pendingTotal })
+                : t('saOverviewBento.nothingIsWaitingForApproval', 'Nothing is waiting for approval.')}
             </p>
           </div>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             <Tag>{analytics.totalPharmacies} organisations</Tag>
             <Tag tone={pendingTotal > 0 ? 'alert' : 'positive'}>
-              {pendingTotal} awaiting approval
+              {pendingTotal} {t('saOverviewBento.awaitingApproval', 'awaiting approval')}
             </Tag>
             <Tag>{nf.format(analytics.totalPatients)} patients</Tag>
             <Tag>{nf.format(analytics.totalOrders)} orders</Tag>
@@ -114,7 +118,7 @@ export function OverviewBento({
       <Panel className="lg:col-span-4 lg:row-span-2">
         <PanelBody className="flex h-full flex-col">
           <p className="text-[12px] font-semibold uppercase tracking-[0.15em] text-muted">
-            Value processed
+            {t('saOverviewBento.valueProcessed', 'Value processed')}
           </p>
           <div className="font-display mt-2 text-[38px] leading-none tracking-[-0.025em] tabular-nums text-ink">
             {nf.format(analytics.totalRevenue)}
@@ -123,37 +127,37 @@ export function OverviewBento({
             </span>
           </div>
           <p className="mt-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">
-            Across {analytics.totalPharmacies} organisations · {nf.format(analytics.totalOrders)} orders
+            {t('saOverviewBento.across', 'Across')} {analytics.totalPharmacies} {t('saOverviewBento.organisations', 'organisations ·')} {nf.format(analytics.totalOrders)} orders
           </p>
 
           <div className="mt-auto grid grid-cols-2 gap-x-4 gap-y-2 border-t border-rule pt-2.5">
-            <Stat label="Platform revenue" value={money(analytics.platformRevenue)} />
-            <Stat label="Fee per pharmacy" value={money(analytics.platformFeePerPharmacy)} />
-            <Stat label="Completed orders" value={nf.format(analytics.completedOrders)} />
-            <Stat label="Completion" value={`${completion}%`} />
+            <Stat label={t('saOverviewBento.platformRevenue', 'Platform revenue')} value={money(analytics.platformRevenue)} />
+            <Stat label={t('saOverviewBento.feePerPharmacy', 'Fee per pharmacy')} value={money(analytics.platformFeePerPharmacy)} />
+            <Stat label={t('saOverviewBento.completedOrders', 'Completed orders')} value={nf.format(analytics.completedOrders)} />
+            <Stat label={t('saOverviewBento.completion', 'Completion')} value={`${completion}%`} />
           </div>
         </PanelBody>
       </Panel>
 
       {/* 3 · organisations */}
       <Panel className="lg:col-span-4">
-        <PanelHeader title="Organisations" action={<Tag>{analytics.totalPharmacies}</Tag>} />
+        <PanelHeader title={t('saOverviewBento.organisations2', 'Organisations')} action={<Tag>{analytics.totalPharmacies}</Tag>} />
         <PanelBody className="pt-2">
           <div className="grid grid-cols-1 gap-2">
             <div className="flex items-baseline justify-between border-b border-rule pb-1.5">
-              <span className="text-[14px] text-muted">Approved</span>
+              <span className="text-[14px] text-muted">{t('saOverviewBento.approved', 'Approved')}</span>
               <span className="text-[14px] font-semibold tabular-nums text-ink">
                 {nf.format(analytics.approvedPharmacies)}
               </span>
             </div>
             <div className="flex items-baseline justify-between border-b border-rule pb-1.5">
-              <span className="text-[14px] text-muted">Pharmacies pending</span>
+              <span className="text-[14px] text-muted">{t('saOverviewBento.pharmaciesPending', 'Pharmacies pending')}</span>
               <span className="text-[14px] font-semibold tabular-nums text-alert">
                 {nf.format(analytics.pendingPharmacies)}
               </span>
             </div>
             <div className="flex items-baseline justify-between">
-              <span className="text-[14px] text-muted">Branches pending</span>
+              <span className="text-[14px] text-muted">{t('saOverviewBento.branchesPending', 'Branches pending')}</span>
               <span className="text-[14px] font-semibold tabular-nums text-alert">
                 {nf.format(analytics.pendingBranches)}
               </span>
@@ -173,7 +177,7 @@ export function OverviewBento({
         <div className="flex h-full flex-col p-4">
           <div className="flex items-baseline justify-between">
             <h2 className={cn('font-display text-[15px]', pendingTotal > 0 ? 'text-on-invert' : 'text-ink')}>
-              Waiting for approval
+              {t('saOverviewBento.waitingForApproval', 'Waiting for approval')}
             </h2>
             <span
               className={cn(
@@ -192,7 +196,7 @@ export function OverviewBento({
                 pendingTotal > 0 ? 'text-on-invert/70' : 'text-muted',
               )}
             >
-              Nothing is waiting. New pharmacies and branches appear here as soon as they submit.
+              {t('saOverviewBento.nothingIsWaitingNewPharmacies', 'Nothing is waiting. New pharmacies and branches appear here as soon as they submit.')}
             </p>
           ) : (
             <div className={cn('mt-1 divide-y', pendingTotal > 0 ? 'divide-on-invert/15' : 'divide-rule')}>
@@ -213,7 +217,7 @@ export function OverviewBento({
                         : onReviewPharmacy?.(item.id)
                     }
                   >
-                    Review
+                    {t('saOverviewBento.review', 'Review')}
                   </Button>
                 </div>
               ))}
@@ -222,7 +226,7 @@ export function OverviewBento({
 
           <div className="mt-auto flex items-center justify-between gap-3 pt-3">
             <span className={cn('text-[12px]', pendingTotal > 0 ? 'text-on-invert/75' : 'text-muted')}>
-              {pendingTotal > 5 ? `${pendingTotal - 5} more` : 'Nothing older than today'}
+              {pendingTotal > 5 ? t('saOverviewBento.moreCount', '{{count}} more', { count: pendingTotal - 5 }) : t('saOverviewBento.nothingOlderThanToday', 'Nothing older than today')}
             </span>
             <Link
               href="/super-admin/pharmacies"
@@ -231,7 +235,7 @@ export function OverviewBento({
                 pendingTotal > 0 ? 'text-on-invert' : 'text-action',
               )}
             >
-              Open approvals
+              {t('saOverviewBento.openApprovals', 'Open approvals')}
             </Link>
           </div>
         </div>
@@ -239,23 +243,23 @@ export function OverviewBento({
 
       {/* 5 · orders */}
       <Panel className="lg:col-span-4">
-        <PanelHeader title="Orders" action={<Tag>{nf.format(analytics.totalOrders)}</Tag>} />
+        <PanelHeader title={t('saOverviewBento.orders', 'Orders')} action={<Tag>{nf.format(analytics.totalOrders)}</Tag>} />
         <PanelBody className="grid grid-cols-2 gap-4 pt-2">
-          <Stat label="Completed" value={nf.format(analytics.completedOrders)} />
-          <Stat label="Open" value={nf.format(analytics.totalOrders - analytics.completedOrders)} />
-          <Stat label="Completion" value={`${completion}%`} />
+          <Stat label={t('saOverviewBento.completed', 'Completed')} value={nf.format(analytics.completedOrders)} />
+          <Stat label={t('saOverviewBento.open', 'Open')} value={nf.format(analytics.totalOrders - analytics.completedOrders)} />
+          <Stat label={t('saOverviewBento.completion', 'Completion')} value={`${completion}%`} />
         </PanelBody>
       </Panel>
 
       {/* 6 · patients */}
       <Panel className="lg:col-span-4">
-        <PanelHeader title="Patients" action={<Tag>identities only</Tag>} />
+        <PanelHeader title={t('saOverviewBento.patients', 'Patients')} action={<Tag>{t('saOverviewBento.identitiesOnly', 'identities only')}</Tag>} />
         <PanelBody className="pt-2">
           <div className="font-display text-[30px] leading-none tracking-[-0.02em] tabular-nums text-ink">
             {nf.format(analytics.totalPatients)}
           </div>
           <p className="mt-1.5 text-[12px] leading-relaxed text-muted">
-            Registered across all organisations. This role never sees clinical records.
+            {t('saOverviewBento.registeredAcrossAllOrganisationsThis', 'Registered across all organisations. This role never sees clinical records.')}
           </p>
         </PanelBody>
       </Panel>

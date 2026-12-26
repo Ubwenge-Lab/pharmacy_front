@@ -79,7 +79,7 @@ export default function SuperAdminProfilePage() {
       // The backend bumps tokenVersion on a password change, so every session - this one
       // included - is now invalid. Say so, then show the sign-in screen instead of letting
       // the next request fail with a 401.
-      toast.success('Password changed. Please sign in again.');
+      toast.success(t('saProfile.passwordChangedPleaseSignIn', 'Password changed. Please sign in again.'));
       logout();
       router.push('/login');
     } catch (error) {
@@ -96,12 +96,12 @@ export default function SuperAdminProfilePage() {
           {t('common.profile', 'Account')}
         </h1>
         <p className="mt-0.5 text-[14px] text-muted">
-          The account you are signed in with, and how to change its password.
+          {t('saProfile.theAccountYouAreSigned', 'The account you are signed in with, and how to change its password.')}
         </p>
       </div>
 
       <Panel>
-        <PanelHeader title="Account" />
+        <PanelHeader title={t('saProfile.account', 'Account')} />
         <PanelBody className="pt-2">
           <div className="flex items-center gap-3">
             <span className="font-display grid h-10 w-10 place-items-center rounded-full bg-action text-[14px] italic text-white">
@@ -111,7 +111,7 @@ export default function SuperAdminProfilePage() {
               <p className="truncate text-[14px] font-semibold text-ink">{email || 'Signed in'}</p>
               <div className="mt-1 flex items-center gap-2">
                 <Tag tone="positive">{t('roles.superAdministrator', 'Super administrator')}</Tag>
-                <span className="text-[12px] text-muted">full platform access</span>
+                <span className="text-[12px] text-muted">{t('saProfile.fullPlatformAccess', 'full platform access')}</span>
               </div>
             </div>
           </div>
@@ -122,7 +122,7 @@ export default function SuperAdminProfilePage() {
         <PanelHeader title={t('profile2.changePassword', 'Change password')} />
         <PanelBody className="pt-2">
           <form onSubmit={handleSubmit} className="max-w-[420px] space-y-3">
-            <Field id="current-password" label="Current password" error={errors.currentPassword}>
+            <Field id="current-password" label={t('saProfile.currentPassword', 'Current password')} error={errors.currentPassword}>
               <Input
                 type="password"
                 autoComplete="current-password"
@@ -133,8 +133,8 @@ export default function SuperAdminProfilePage() {
 
             <Field
               id="new-password"
-              label="New password"
-              hint="At least 8 characters, with upper and lower case and a number or symbol."
+              label={t('saProfile.newPassword', 'New password')}
+              hint={t('saProfile.atLeast8CharactersWith', 'At least 8 characters, with upper and lower case and a number or symbol.')}
               error={errors.newPassword}
             >
               <Input
@@ -145,7 +145,7 @@ export default function SuperAdminProfilePage() {
               />
             </Field>
 
-            <Field id="confirm-password" label="Repeat new password" error={errors.confirmPassword}>
+            <Field id="confirm-password" label={t('saProfile.repeatNewPassword', 'Repeat new password')} error={errors.confirmPassword}>
               <Input
                 type="password"
                 autoComplete="new-password"
@@ -156,7 +156,7 @@ export default function SuperAdminProfilePage() {
 
             <div className="flex items-center gap-2 pt-1">
               <Button type="submit" loading={saving}>
-                Change password
+                {t('saProfile.changePassword', 'Change password')}
               </Button>
               <Button
                 type="button"
@@ -167,13 +167,12 @@ export default function SuperAdminProfilePage() {
                   setErrors({});
                 }}
               >
-                Clear
+                {t('saProfile.clear', 'Clear')}
               </Button>
             </div>
 
             <p className="text-[12px] leading-relaxed text-muted">
-              Changing the password ends every session, including this one, because a password
-              change is usually a response to suspecting one. You will be asked to sign in again.
+              {t('saProfile.changingThePasswordEndsEvery', 'Changing the password ends every session, including this one, because a password change is usually a response to suspecting one. You will be asked to sign in again.')}
             </p>
           </form>
         </PanelBody>

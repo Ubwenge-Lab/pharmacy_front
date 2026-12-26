@@ -5,7 +5,7 @@ import NotificationsPage from '@/app/super-admin/notifications/page';
 
 jest.mock('@/lib/api', () => ({ __esModule: true, default: { get: jest.fn(), put: jest.fn(), delete: jest.fn() } }));
 jest.mock('react-hot-toast', () => ({ __esModule: true, default: { success: jest.fn(), error: jest.fn() } }));
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (_k: string, d?: string) => d ?? _k }) }));
+jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (_k: string, d?: string, o?: Record<string, unknown>) => (d ?? _k).replace(/\{\{(\w+)\}\}/g, (_m, k: string) => String(o?.[k] ?? '')) }) }));
 
 const rows = [
   { id: 'n1', type: 'SECURITY_UNAUTHORIZED', title: 'Repeated failed logins', message: 'Five attempts', isRead: false, createdAt: new Date().toISOString() },

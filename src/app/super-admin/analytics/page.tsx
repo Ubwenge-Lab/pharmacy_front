@@ -103,37 +103,38 @@ function Proportion({
  * numbers in a small table beneath so the chart is never the only way to read them.
  */
 function OrderSplit({ done, total }: { done: number; total: number }) {
+  const { t } = useTranslation();
   const open = Math.max(0, total - done);
   const pct = total > 0 ? (done / total) * 100 : 0;
   return (
     <figure>
       <figcaption className="mb-1.5 text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">
-        Orders by state
+        {t('saAnalytics.ordersByState', 'Orders by state')}
       </figcaption>
       <div
         role="img"
-        aria-label={`Orders by state: ${done} completed, ${open} still open, of ${total}`}
+        aria-label={t('saAnalytics.ordersByStateLabel', 'Orders by state: {{done}} completed, {{open}} still open, of {{total}}', { done, open, total })}
         className="flex h-3 w-full overflow-hidden rounded-full bg-rule"
       >
         <div className="h-full bg-action transition-[width] duration-300 ease-out" style={{ width: `${pct}%` }} />
         <div className="h-full bg-brass transition-[width] duration-300 ease-out" style={{ width: `${total > 0 ? 100 - pct : 0}%` }} />
       </div>
       <table className="mt-2 w-full text-[14px]">
-        <caption className="sr-only">Orders by state</caption>
+        <caption className="sr-only">{t('saAnalytics.ordersByState', 'Orders by state')}</caption>
         <thead className="sr-only">
-          <tr><th scope="col">State</th><th scope="col">Orders</th><th scope="col">Share</th></tr>
+          <tr><th scope="col">{t('saAnalytics.state', 'State')}</th><th scope="col">{t('saAnalytics.orders', 'Orders')}</th><th scope="col">{t('saAnalytics.share', 'Share')}</th></tr>
         </thead>
         <tbody>
           <tr>
             <th scope="row" className="py-0.5 text-left font-normal text-ink">
-              <span aria-hidden className="mr-2 inline-block h-2 w-2 rounded-full bg-action" />Completed
+              <span aria-hidden className="mr-2 inline-block h-2 w-2 rounded-full bg-action" />{t('saAnalytics.completed', 'Completed')}
             </th>
             <td className="py-0.5 text-right tabular-nums text-ink">{done}</td>
             <td className="w-16 py-0.5 text-right tabular-nums text-muted">{total > 0 ? Math.round(pct) : 0}%</td>
           </tr>
           <tr>
             <th scope="row" className="py-0.5 text-left font-normal text-ink">
-              <span aria-hidden className="mr-2 inline-block h-2 w-2 rounded-full bg-brass" />Still open
+              <span aria-hidden className="mr-2 inline-block h-2 w-2 rounded-full bg-brass" />{t('saAnalytics.stillOpen', 'Still open')}
             </th>
             <td className="py-0.5 text-right tabular-nums text-ink">{open}</td>
             <td className="w-16 py-0.5 text-right tabular-nums text-muted">{total > 0 ? 100 - Math.round(pct) : 0}%</td>
@@ -170,7 +171,7 @@ export default function SuperAdminAnalyticsPage() {
 
   if (loading) {
     return (
-      <div className="space-y-4" role="status" aria-label="Loading analytics">
+      <div className="space-y-4" role="status" aria-label={t('saAnalytics.loadingAnalytics', 'Loading analytics')}>
         <Skeleton className="h-16 w-1/2" />
         <SkeletonCards count={4} className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4" />
         <Skeleton className="h-56 w-full" />
@@ -185,7 +186,7 @@ export default function SuperAdminAnalyticsPage() {
           <p className="text-[14px] text-alert">{error || 'No analytics available.'}</p>
           <div className="mt-2">
             <Button size="sm" variant="secondary" onClick={load}>
-              Try again
+              {t('saAnalytics.tryAgain', 'Try again')}
             </Button>
           </div>
         </PanelBody>
@@ -206,12 +207,12 @@ export default function SuperAdminAnalyticsPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        eyebrow="Platform"
+        eyebrow={t('saAnalytics.platform', 'Platform')}
         title={t('analytics.title', 'Analytics')}
-        lede="Platform totals across every organisation. The cards are all-time; the trend chart follows the period you pick."
+        lede={t('saAnalytics.platformTotalsAcrossEveryOrganisation', 'Platform totals across every organisation. The cards are all-time; the trend chart follows the period you pick.')}
         actions={
           <Button size="sm" variant="secondary" onClick={load}>
-            Refresh
+            {t('saAnalytics.refresh', 'Refresh')}
           </Button>
         }
       />
@@ -219,42 +220,42 @@ export default function SuperAdminAnalyticsPage() {
       {/* Real aggregates only */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
         <Stat
-          label="Value processed"
+          label={t('saAnalytics.valueProcessed', 'Value processed')}
           value={formatCurrency(totalRevenue)}
-          hint={`${totalOrders} orders all time`}
+          hint={t('saAnalytics.ordersAllTime', '{{count}} orders all time', { count: totalOrders })}
         />
         <Stat
-          label="Platform revenue"
+          label={t('saAnalytics.platformRevenue', 'Platform revenue')}
           value={formatCurrency(platformRevenue)}
-          hint={`${formatCurrency(num(analytics.platformFeePerPharmacy))} per pharmacy`}
+          hint={t('saAnalytics.perPharmacy', '{{amount}} per pharmacy', { amount: formatCurrency(num(analytics.platformFeePerPharmacy)) })}
         />
-        <Stat label="Orders" value={String(totalOrders)} hint={`${completedOrders} completed`} />
-        <Stat label="Completion" value={`${completion}%`} hint="completed ÷ total orders" />
+        <Stat label={t('saAnalytics.orders', 'Orders')} value={String(totalOrders)} hint={t('saAnalytics.countCompleted', '{{count}} completed', { count: completedOrders })} />
+        <Stat label={t('saAnalytics.completion', 'Completion')} value={`${completion}%`} hint={t('saAnalytics.completedTotalOrders', 'completed ÷ total orders')} />
         <Stat
-          label="Organisations"
+          label={t('saAnalytics.organisations', 'Organisations')}
           value={String(organisations)}
-          hint={`${approved} approved · ${pending} awaiting`}
+          hint={t('saAnalytics.approvedAwaiting', '{{approved}} approved · {{pending}} awaiting', { approved, pending })}
         />
-        <Stat label="Patients" value={String(analytics.totalPatients ?? 0)} hint="registered identities" />
+        <Stat label={t('saAnalytics.patients', 'Patients')} value={String(analytics.totalPatients ?? 0)} hint={t('saAnalytics.registeredIdentities', 'registered identities')} />
         <Stat
-          label="Branches awaiting"
+          label={t('saAnalytics.branchesAwaiting', 'Branches awaiting')}
           value={String(analytics.pendingBranches ?? 0)}
-          hint="pending verification"
+          hint={t('saAnalytics.pendingVerification', 'pending verification')}
         />
         <Stat
-          label="Average order"
+          label={t('saAnalytics.averageOrder', 'Average order')}
           value={formatCurrency(totalOrders > 0 ? Math.round(totalRevenue / totalOrders) : 0)}
-          hint="value ÷ orders"
+          hint={t('saAnalytics.valueOrders', 'value ÷ orders')}
         />
       </div>
 
       <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
         <Panel>
-          <PanelHeader title="Orders" action={<Tag>{totalOrders}</Tag>} />
+          <PanelHeader title={t('saAnalytics.orders', 'Orders')} action={<Tag>{totalOrders}</Tag>} />
           <PanelBody className="space-y-4 pt-2">
             <OrderSplit done={completedOrders} total={totalOrders} />
             <Proportion
-              label="Organisations approved"
+              label={t('saAnalytics.organisationsApproved', 'Organisations approved')}
               done={approved}
               total={organisations}
               doneLabel="approved"

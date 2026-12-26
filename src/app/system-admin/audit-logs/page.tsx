@@ -90,7 +90,7 @@ export default function SystemAdminAuditLogsPage() {
             <Input id="al-actor" value={draft.actor} onChange={set('actor')} placeholder={t('sysAdmin.audit.actorPh')} maxLength={80} />
           </Field>
           <Field id="al-entity" label={t('sysAdmin.audit.entity')}>
-            <Input id="al-entity" list="al-entity-list" value={draft.entity} onChange={set('entity')} placeholder="Appointment" maxLength={40} />
+            <Input id="al-entity" list="al-entity-list" value={draft.entity} onChange={set('entity')} placeholder={t('syAuditLogs.appointment', 'Appointment')} maxLength={40} />
             <datalist id="al-entity-list">
               {ENTITY_TYPES.map((e) => (
                 <option key={e} value={e} />

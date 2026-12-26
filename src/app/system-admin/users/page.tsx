@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from 'react-i18next';
+import { tr } from '@/lib/tr';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import api from '@/lib/api';
 import { Button, Input, Tag } from '@/components/ui';
@@ -9,9 +11,10 @@ import { normalizeUsers, type SysUser } from '@/lib/systemAdmin';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 
 const roleLabel = (role: string) =>
-  role ? role.toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase()) : 'No role';
+  role ? role.toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase()) : tr('syUsers.noRole', 'No role');
 
 export default function UserManagementPage() {
+  const { t } = useTranslation();
   const [users, setUsers] = useState<SysUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -50,20 +53,20 @@ export default function UserManagementPage() {
   const columns: Column<SysUser>[] = [
     {
       key: 'name',
-      header: 'Name',
+      header: t('syUsers.name', 'Name'),
       sortValue: (u) => `${u.firstName} ${u.lastName}`.trim().toLowerCase(),
       cell: (u) => <span className="font-medium text-ink">{`${u.firstName} ${u.lastName}`.trim() || '\u2014'}</span>,
     },
-    { key: 'email', header: 'Email', sortValue: (u) => u.email.toLowerCase(), cell: (u) => <span className="break-all text-muted">{u.email || '\u2014'}</span> },
-    { key: 'role', header: 'Role', sortValue: (u) => u.role, cell: (u) => <Tag tone="neutral">{roleLabel(u.role)}</Tag> },
+    { key: 'email', header: t('syUsers.email', 'Email'), sortValue: (u) => u.email.toLowerCase(), cell: (u) => <span className="break-all text-muted">{u.email || '\u2014'}</span> },
+    { key: 'role', header: t('syUsers.role', 'Role'), sortValue: (u) => u.role, cell: (u) => <Tag tone="neutral">{roleLabel(u.role)}</Tag> },
     {
       key: 'status',
-      header: 'Status',
+      header: t('syUsers.status', 'Status'),
       cell: (u) => <Tag tone={u.isActive ? 'positive' : 'alert'}>{u.isActive ? 'Active' : 'Inactive'}</Tag>,
     },
     {
       key: 'joined',
-      header: 'Joined',
+      header: t('syUsers.joined', 'Joined'),
       sortValue: (u) => u.createdAt ?? '',
       cell: (u) => (
         <span className="whitespace-nowrap tabular-nums text-muted">
@@ -78,16 +81,16 @@ export default function UserManagementPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        eyebrow="Platform"
-        title="User management"
-        lede="Platform users, their roles and whether the account is active. Read only."
+        eyebrow={t('syUsers.platform', 'Platform')}
+        title={t('syUsers.userManagement', 'User management')}
+        lede={t('syUsers.platformUsersTheirRolesAnd', 'Platform users, their roles and whether the account is active. Read only.')}
         facts={[
-          { label: 'Users', value: loading ? '\u2026' : String(users.length) },
-          { label: 'Showing', value: loading ? '\u2026' : String(rows.length) },
+          { label: t('syUsers.users', 'Users'), value: loading ? '\u2026' : String(users.length) },
+          { label: t('syUsers.showing', 'Showing'), value: loading ? '\u2026' : String(rows.length) },
         ]}
         actions={
           <Button variant="secondary" onClick={() => void load()} disabled={loading}>
-            Refresh
+            {t('syUsers.refresh', 'Refresh')}
           </Button>
         }
       />
@@ -97,20 +100,20 @@ export default function UserManagementPage() {
           <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
           <Input
             type="search"
-            aria-label="Search users"
-            placeholder="Name or email"
+            aria-label={t('syUsers.searchUsers', 'Search users')}
+            placeholder={t('syUsers.nameOrEmail', 'Name or email')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="pl-9"
           />
         </div>
         <select
-          aria-label="Filter by role"
+          aria-label={t('syUsers.filterByRole', 'Filter by role')}
           value={role}
           onChange={(e) => setRole(e.target.value)}
           className="min-h-11 rounded-control border border-rule-strong bg-tile px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
         >
-          <option value="">All roles</option>
+          <option value="">{t('syUsers.allRoles', 'All roles')}</option>
           {roles.map((r) => (
             <option key={r} value={r}>
               {roleLabel(r)}
@@ -121,9 +124,9 @@ export default function UserManagementPage() {
 
       {failed && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-accent/30 bg-accent-wash px-4 py-3">
-          <p className="text-sm text-alert">Users could not be loaded.</p>
+          <p className="text-sm text-alert">{t('syUsers.usersCouldNotBeLoaded', 'Users could not be loaded.')}</p>
           <Button variant="secondary" onClick={() => void load()}>
-            Try again
+            {t('syUsers.tryAgain', 'Try again')}
           </Button>
         </div>
       )}
@@ -134,8 +137,8 @@ export default function UserManagementPage() {
           rows={rows}
           rowKey={(u) => u.id}
           loading={loading}
-          emptyTitle={filtering ? 'No user matches' : 'No users found.'}
-          emptyBody={filtering ? 'Try a different name, email or role.' : 'Accounts appear here as people sign up.'}
+          emptyTitle={filtering ? t('syUsers.noUserMatches', 'No user matches') : t('syUsers.noUsersFound', 'No users found.')}
+          emptyBody={filtering ? t('syUsers.tryADifferentNameEmail', 'Try a different name, email or role.') : t('syUsers.accountsAppearHereAsPeople', 'Accounts appear here as people sign up.')}
           emptyAction={
             filtering ? (
               <Button
@@ -145,7 +148,7 @@ export default function UserManagementPage() {
                   setRole('');
                 }}
               >
-                Clear filters
+                {t('syUsers.clearFilters', 'Clear filters')}
               </Button>
             ) : undefined
           }

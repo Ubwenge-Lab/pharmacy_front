@@ -1,5 +1,7 @@
 'use client';
 
+import { formatKigaliDate } from '@/lib/time';
+import { uiLang } from '@/lib/tr';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
@@ -130,7 +132,7 @@ export default function SuperAdminPharmacyDetailPage() {
       const blobUrl = URL.createObjectURL(new Blob([bytes], { type: mime }));
       const win = window.open(blobUrl, '_blank');
       setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
-      if (!win) toast.error('Popup blocked — allow popups for this site');
+      if (!win) toast.error(t('saPharmaciesId.popupBlockedAllowPopupsFor', 'Popup blocked. Allow popups for this site'));
     } else {
       window.open(url, '_blank');
     }
@@ -186,7 +188,7 @@ export default function SuperAdminPharmacyDetailPage() {
     setLocationLoading(true);
     try {
       await api.patch(`/super-admin/pharmacies/${id}/verify-location`, { verified });
-      toast.success(verified ? 'Location marked as verified.' : 'Location flagged as unverified.');
+      toast.success(verified ? t('saPharmaciesId.locationMarkedAsVerified', 'Location marked as verified.') : t('saPharmaciesId.locationFlaggedAsUnverified', 'Location flagged as unverified.'));
       fetchPharmacy();
     } catch (error) {
       toast.error(getErrorMessage(error));
@@ -207,7 +209,7 @@ export default function SuperAdminPharmacyDetailPage() {
 
   if (loading) {
     return (
-      <div className="space-y-4" role="status" aria-label="Loading pharmacy">
+      <div className="space-y-4" role="status" aria-label={t('saPharmaciesId.loadingPharmacy', 'Loading pharmacy')}>
         <Skeleton className="h-4 w-32" />
         <Skeleton className="h-10 w-1/2" />
         <div className="grid gap-3 lg:grid-cols-2">
@@ -222,11 +224,11 @@ export default function SuperAdminPharmacyDetailPage() {
     return (
       <Panel>
         <EmptyState
-          title="Pharmacy not found"
-          description="It may have been removed, or the link is wrong."
+          title={t('saPharmaciesId.pharmacyNotFound', 'Pharmacy not found')}
+          description={t('saPharmaciesId.itMayHaveBeenRemoved', 'It may have been removed, or the link is wrong.')}
           action={
             <Button size="sm" variant="secondary" onClick={() => router.push('/super-admin/pharmacies')}>
-              Back to applications
+              {t('saPharmaciesId.backToApplications', 'Back to applications')}
             </Button>
           }
         />
@@ -235,9 +237,9 @@ export default function SuperAdminPharmacyDetailPage() {
   }
 
   const documents = [
-    { label: 'RDB certificate', value: pharmacy.rdbCertificate, endpoint: `/super-admin/pharmacies/${id}/documents/rdb-certificate` },
-    { label: 'Pharmacy licence', value: pharmacy.pharmacyLicense, endpoint: `/super-admin/pharmacies/${id}/documents/pharmacy-license` },
-    { label: 'Business registration', value: pharmacy.businessRegistration, endpoint: null },
+    { label: t('saPharmaciesId.rdbCertificate', 'RDB certificate'), value: pharmacy.rdbCertificate, endpoint: `/super-admin/pharmacies/${id}/documents/rdb-certificate` },
+    { label: t('saPharmaciesId.pharmacyLicence', 'Pharmacy licence'), value: pharmacy.pharmacyLicense, endpoint: `/super-admin/pharmacies/${id}/documents/pharmacy-license` },
+    { label: t('saPharmaciesId.businessRegistration', 'Business registration'), value: pharmacy.businessRegistration, endpoint: null },
   ];
 
   const orders = pharmacy.orders ?? [];
@@ -253,14 +255,14 @@ export default function SuperAdminPharmacyDetailPage() {
             className="mb-1 inline-flex min-h-11 items-center gap-1 text-[12px] font-semibold uppercase tracking-[0.1em] text-muted transition-colors hover:text-ink"
           >
             <ArrowLeftIcon className="h-3 w-3" aria-hidden />
-            All applications
+            {t('saPharmaciesId.allApplications', 'All applications')}
           </button>
           <h1 className="font-display truncate text-[26px] leading-tight tracking-[-0.02em] text-ink">
             {pharmacy.name || 'Unnamed pharmacy'}
           </h1>
           <p className="mt-0.5 text-[14px] text-muted">
-            {pharmacy.user?.email || 'no email on file'}
-            {pharmacy.createdAt ? ` · joined ${new Date(pharmacy.createdAt).toLocaleDateString()}` : ''}
+            {pharmacy.user?.email || t('saPharmaciesId.noEmail', 'no email on file')}
+            {pharmacy.createdAt ? ` · ${t('saPharmaciesId.joinedOn', 'joined {{date}}', { date: formatKigaliDate(pharmacy.createdAt, uiLang()) })}` : ''}
           </p>
         </div>
 
@@ -282,11 +284,11 @@ export default function SuperAdminPharmacyDetailPage() {
                 onClick={() => setShowReject(true)}
               >
                 <XCircleIcon className="h-4 w-4" aria-hidden />
-                Reject
+                {t('saPharmaciesId.reject', 'Reject')}
               </Button>
               <Button loading={actionLoading} onClick={handleApprove}>
                 <CheckCircleIcon className="h-4 w-4" aria-hidden />
-                Approve
+                {t('saPharmaciesId.approve', 'Approve')}
               </Button>
             </>
           )}
@@ -299,7 +301,7 @@ export default function SuperAdminPharmacyDetailPage() {
           {/* Registration */}
           <Panel>
             <PanelHeader
-              title="Registration"
+              title={t('saPharmaciesId.registration', 'Registration')}
               action={<DocumentTextIcon className="h-4 w-4 text-muted" aria-hidden />}
             />
             <PanelBody className="pt-1">
@@ -322,7 +324,7 @@ export default function SuperAdminPharmacyDetailPage() {
                   </div>
                   {doc.value && doc.endpoint && (
                     <Button size="sm" variant="quiet" onClick={() => openDoc(doc.endpoint as string)}>
-                      Open document
+                      {t('saPharmaciesId.openDocument', 'Open document')}
                     </Button>
                   )}
                 </div>
@@ -333,10 +335,10 @@ export default function SuperAdminPharmacyDetailPage() {
           {/* Location */}
           <Panel>
             <PanelHeader
-              title="Location"
+              title={t('saPharmaciesId.location', 'Location')}
               action={
                 <Tag tone={pharmacy.isLocationVerified ? 'positive' : 'alert'}>
-                  {pharmacy.isLocationVerified ? 'Verified' : 'Not verified'}
+                  {pharmacy.isLocationVerified ? 'Verified' : t('saPharmaciesId.notVerified', 'Not verified')}
                 </Tag>
               }
             />
@@ -345,7 +347,7 @@ export default function SuperAdminPharmacyDetailPage() {
                 <MapPinIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" aria-hidden />
                 <div>
                   <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">
-                    Submitted address
+                    {t('saPharmaciesId.submittedAddress', 'Submitted address')}
                   </p>
                   <p className="text-[14px] text-ink">{pharmacy.address || 'No address submitted'}</p>
                 </div>
@@ -358,16 +360,16 @@ export default function SuperAdminPharmacyDetailPage() {
                     longitude={pharmacy.longitude}
                     onChange={() => {}}
                     readOnly
-                    label="Submitted GPS coordinates"
+                    label={t('saPharmaciesId.submittedGpsCoordinates', 'Submitted GPS coordinates')}
                     height="260px"
                   />
                   <div className="grid grid-cols-2 gap-2">
                     <div className="rounded-control border border-rule px-2.5 py-1.5">
-                      <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">Latitude</p>
+                      <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{t('saPharmaciesId.latitude', 'Latitude')}</p>
                       <p className="font-mono text-[14px] tabular-nums text-ink">{pharmacy.latitude}</p>
                     </div>
                     <div className="rounded-control border border-rule px-2.5 py-1.5">
-                      <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">Longitude</p>
+                      <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{t('saPharmaciesId.longitude', 'Longitude')}</p>
                       <p className="font-mono text-[14px] tabular-nums text-ink">{pharmacy.longitude}</p>
                     </div>
                   </div>
@@ -378,7 +380,7 @@ export default function SuperAdminPharmacyDetailPage() {
                       onClick={() => handleVerifyLocation(true)}
                     >
                       <ShieldCheckIcon className="h-3.5 w-3.5" aria-hidden />
-                      {pharmacy.isLocationVerified ? 'Already verified' : 'Verify location'}
+                      {pharmacy.isLocationVerified ? t('saPharmaciesId.alreadyVerified', 'Already verified') : t('saPharmaciesId.verifyLocation', 'Verify location')}
                     </Button>
                     <Button
                       size="sm"
@@ -386,19 +388,18 @@ export default function SuperAdminPharmacyDetailPage() {
                       disabled={locationLoading || !pharmacy.isLocationVerified}
                       onClick={() => handleVerifyLocation(false)}
                     >
-                      Flag as unverified
+                      {t('saPharmaciesId.flagAsUnverified', 'Flag as unverified')}
                     </Button>
                     {pharmacy.locationVerifiedAt && (
                       <span className="text-[12px] text-muted">
-                        Last verified {new Date(pharmacy.locationVerifiedAt).toLocaleString()}
+                        {t('saPharmaciesId.lastVerified', 'Last verified')} {new Date(pharmacy.locationVerifiedAt).toLocaleString()}
                       </span>
                     )}
                   </div>
                 </>
               ) : (
                 <p className="rounded-control border border-rule bg-canvas px-2.5 py-2 text-[14px] leading-relaxed text-muted">
-                  No GPS coordinates were submitted, so the pin cannot be checked against the address. Ask the
-                  owner to resubmit before approving.
+                  {t('saPharmaciesId.noGpsCoordinatesWereSubmitted', 'No GPS coordinates were submitted, so the pin cannot be checked against the address. Ask the owner to resubmit before approving.')}
                 </p>
               )}
             </PanelBody>
@@ -407,7 +408,7 @@ export default function SuperAdminPharmacyDetailPage() {
           {/* Recent orders */}
           <Panel>
             <PanelHeader
-              title="Recent orders"
+              title={t('saPharmaciesId.recentOrders', 'Recent orders')}
               action={
                 <span className="text-[12px] tabular-nums text-muted">
                   {pharmacy._count?.orders ?? 0} total
@@ -417,17 +418,17 @@ export default function SuperAdminPharmacyDetailPage() {
             {orders.length === 0 ? (
               <EmptyState
                 icon={<ShoppingCartIcon className="h-6 w-6" aria-hidden />}
-                title="No orders yet"
-                description="Orders placed with this pharmacy will appear here."
+                title={t('saPharmaciesId.noOrdersYet', 'No orders yet')}
+                description={t('saPharmaciesId.ordersPlacedWithThisPharmacy', 'Orders placed with this pharmacy will appear here.')}
               />
             ) : (
               <Table>
                 <thead>
                   <tr>
-                    <Th>Patient</Th>
-                    <Th>Date</Th>
-                    <Th className="text-right">Total</Th>
-                    <Th>Status</Th>
+                    <Th>{t('saPharmaciesId.patient', 'Patient')}</Th>
+                    <Th>{t('saPharmaciesId.date', 'Date')}</Th>
+                    <Th className="text-right">{t('saPharmaciesId.total', 'Total')}</Th>
+                    <Th>{t('saPharmaciesId.status', 'Status')}</Th>
                   </tr>
                 </thead>
                 <tbody>
@@ -458,26 +459,26 @@ export default function SuperAdminPharmacyDetailPage() {
         {/* Right column */}
         <div className="space-y-3 lg:col-span-4">
           <Panel>
-            <PanelHeader title="Details" />
+            <PanelHeader title={t('saPharmaciesId.details', 'Details')} />
             <PanelBody className="pt-1">
-              <Row label="Representative" value={pharmacy.representativeName} />
-              <Row label="Phone" value={pharmacy.phone} />
-              <Row label="Email" value={pharmacy.user?.email} />
+              <Row label={t('saPharmaciesId.representative', 'Representative')} value={pharmacy.representativeName} />
+              <Row label={t('saPharmaciesId.phone', 'Phone')} value={pharmacy.phone} />
+              <Row label={t('saPharmaciesId.email', 'Email')} value={pharmacy.user?.email} />
               <Row
-                label="Incorporated"
+                label={t('saPharmaciesId.incorporated', 'Incorporated')}
                 value={
                   pharmacy.dateOfIncorporation
                     ? new Date(pharmacy.dateOfIncorporation).toLocaleDateString()
                     : undefined
                 }
               />
-              <Row label="Joined" value={pharmacy.createdAt ? new Date(pharmacy.createdAt).toLocaleDateString() : undefined} />
+              <Row label={t('saPharmaciesId.joined', 'Joined')} value={pharmacy.createdAt ? new Date(pharmacy.createdAt).toLocaleDateString() : undefined} />
             </PanelBody>
           </Panel>
 
           <Panel>
             <PanelHeader
-              title="Stock"
+              title={t('saPharmaciesId.stock', 'Stock')}
               action={
                 <span className="text-[12px] tabular-nums text-muted">
                   {pharmacy._count?.medications ?? 0} items
@@ -486,7 +487,7 @@ export default function SuperAdminPharmacyDetailPage() {
             />
             <PanelBody className="pt-1">
               {medications.length === 0 ? (
-                <p className="py-2 text-[14px] text-muted">No medicines on file.</p>
+                <p className="py-2 text-[14px] text-muted">{t('saPharmaciesId.noMedicinesOnFile', 'No medicines on file.')}</p>
               ) : (
                 medications.slice(0, 6).map((med) => (
                   <div
@@ -514,7 +515,7 @@ export default function SuperAdminPharmacyDetailPage() {
           setRejectReason('');
         }}
         title={`Reject ${pharmacy.name || 'this application'}?`}
-        description="The reason is shown to the owner so they can correct the application and resubmit."
+        description={t('saPharmaciesId.theReasonIsShownTo', 'The reason is shown to the owner so they can correct the application and resubmit.')}
         footer={
           <>
             <Button
@@ -524,23 +525,23 @@ export default function SuperAdminPharmacyDetailPage() {
                 setRejectReason('');
               }}
             >
-              Cancel
+              {t('saPharmaciesId.cancel', 'Cancel')}
             </Button>
             <Button variant="danger" disabled={!rejectReason.trim()} loading={actionLoading} onClick={handleReject}>
-              Confirm rejection
+              {t('saPharmaciesId.confirmRejection', 'Confirm rejection')}
             </Button>
           </>
         }
       >
         <label htmlFor="reject-reason-detail" className="block text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">
-          Reason
+          {t('saPharmaciesId.reason', 'Reason')}
         </label>
         <textarea
           id="reject-reason-detail"
           value={rejectReason}
           onChange={(e) => setRejectReason(e.target.value)}
           rows={4}
-          placeholder="e.g. The licence number does not match the RDB certificate."
+          placeholder={t('saPharmaciesId.eGTheLicenceNumber', 'e.g. The licence number does not match the RDB certificate.')}
           className="mt-1 w-full resize-none rounded-control border border-rule bg-canvas px-2.5 py-2 text-[14px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
         />
       </Dialog>

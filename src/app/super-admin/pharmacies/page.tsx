@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from 'react-i18next';
 import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import api from '@/lib/api';
@@ -10,6 +11,7 @@ import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import { PharmaciesScreen, type Pharmacy } from '@/components/super-admin/PharmaciesScreen';
 
 function PharmaciesContent() {
+  const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [filter, setFilter] = useState(searchParams.get('filter')?.toUpperCase() || 'ALL');
@@ -44,7 +46,7 @@ function PharmaciesContent() {
     setActionId(id);
     try {
       await api.patch(`/super-admin/pharmacies/${id}/approve`);
-      toast.success('Pharmacy approved');
+      toast.success(t('saPharmacies.pharmacyApproved', 'Pharmacy approved'));
       refetch();
       return true;
     } catch (err) {
@@ -59,7 +61,7 @@ function PharmaciesContent() {
     setActionId(id);
     try {
       await api.patch(`/super-admin/pharmacies/${id}/reject`, { reason });
-      toast.success('Application rejected');
+      toast.success(t('saPharmacies.applicationRejected', 'Application rejected'));
       refetch();
       return true;
     } catch (err) {

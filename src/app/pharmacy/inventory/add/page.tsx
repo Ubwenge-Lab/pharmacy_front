@@ -387,15 +387,15 @@ export default function AddMedicationPage() {
             </div>
             <div>
               <label htmlFor="med-price" className={labelCls}>{t('inventory.unitPriceRwf')} <span className="text-alert">*</span></label>
-              <input id="med-price" type="number" required min="0" step="0.01" value={form.price} onChange={e => setForm(f => ({ ...f, price: e.target.value }))} className={inputCls} placeholder="e.g. 500" />
+              <input id="med-price" type="number" required min="0" step="0.01" value={form.price} onChange={e => setForm(f => ({ ...f, price: e.target.value }))} className={inputCls} placeholder={t('brC.eg', { defaultValue: 'e.g. {{v}}', v: '500' })} />
             </div>
             <div>
               <label htmlFor="med-qty" className={labelCls}>{t('inventory.quantityInStock')} <span className="text-alert">*</span></label>
-              <input id="med-qty" type="number" required min="0" value={form.quantity} onChange={e => setForm(f => ({ ...f, quantity: e.target.value }))} className={inputCls} placeholder="e.g. 100" />
+              <input id="med-qty" type="number" required min="0" value={form.quantity} onChange={e => setForm(f => ({ ...f, quantity: e.target.value }))} className={inputCls} placeholder={t('brC.eg', { defaultValue: 'e.g. {{v}}', v: '100' })} />
             </div>
             <div>
               <label htmlFor="med-threshold" className={labelCls}>{t('inventory.lowStockThresholdUnits')}</label>
-              <input id="med-threshold" type="number" min="1" value={form.lowStockThreshold} onChange={e => setForm(f => ({ ...f, lowStockThreshold: e.target.value }))} className={inputCls} placeholder="e.g. 10" />
+              <input id="med-threshold" type="number" min="1" value={form.lowStockThreshold} onChange={e => setForm(f => ({ ...f, lowStockThreshold: e.target.value }))} className={inputCls} placeholder={t('brC.eg', { defaultValue: 'e.g. {{v}}', v: '10' })} />
               <p className="text-xs text-muted mt-1">{t('inventory.alertWhenBelow')}</p>
             </div>
           </div>

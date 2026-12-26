@@ -126,7 +126,7 @@ export default function NurseDashboardPage() {
           }
           sentence={
             (dash.activeAdmissions ?? 0) > 0
-              ? `${dash.activeAdmissions} ${dash.activeAdmissions === 1 ? 'patient is' : 'patients are'} admitted, and ${dash.vitalsRecordedToday ?? 0} ${dash.vitalsRecordedToday === 1 ? 'reading has' : 'readings have'} been recorded today.`
+              ? t('hosC.joinAnd', { defaultValue: '{{a}}, and {{b}}.', a: t('hosC.admittedN', { count: dash.activeAdmissions, defaultValue_one: '{{count}} patient is admitted', defaultValue_other: '{{count}} patients are admitted' }), b: t('hosC.readingsN', { count: dash.vitalsRecordedToday ?? 0, defaultValue_one: '{{count}} reading has been recorded today', defaultValue_other: '{{count}} readings have been recorded today' }) })
               : t('hosB.noPatientsAreAdmittedRight', 'No patients are admitted right now.')
           }
           chips={[
@@ -154,7 +154,7 @@ export default function NurseDashboardPage() {
           meta={t('hosB.nToday', { defaultValue: '{{n}} today', n: vitals.length })}
           action={t('hosB.allVitals', 'All vitals')}
           href="/hospital/nurse/vitals"
-          columns={['Ref', 'Patient', 'Time', 'Reading']}
+          columns={[t('hospital.ref', 'Ref'), t('hosB.patient', 'Patient'), t('hosB.time', 'Time'), t('hosC.colReading', 'Reading')]}
           rows={rows}
           emptyTitle={t('hosB.noVitalsRecordedToday', 'No vitals recorded today.')}
           emptyBody={t('hosB.readingsAppearHereAsSoon', 'Readings appear here as soon as they are taken; nothing is shown until then.')}

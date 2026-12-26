@@ -44,7 +44,7 @@ export default function BranchStaffPage() {
   useEffect(() => { if (error) toast.error(t('errors.failedToLoadStaff', 'Could not load staff.')); }, [error, t]);
 
   const handleDelete = async (id: string, name: string) => {
-  if (!confirm(`Remove ${name} from the branch?`)) return;
+  if (!confirm(t('brC.removeConfirm', { defaultValue: 'Remove {{name}} from the branch?', name }))) return;
   setDeletingId(id);
   try {
   await api.delete(`/staff/${id}`);
@@ -90,8 +90,8 @@ export default function BranchStaffPage() {
             <Table>
               <thead>
                 <tr>
-                  {['Name', 'Role', 'Phone', 'Permissions', 'Status', ''].map((h) => (
-                    <Th key={h}>{h}</Th>
+                  {[t('common.name', 'Name'), t('common.role', 'Role'), t('common.phone', 'Phone'), t('staffMgmt.permissions', 'Permissions'), t('common.status', 'Status'), ''].map((h, i) => (
+                    <Th key={i}>{h}</Th>
                   ))}
                 </tr>
               </thead>

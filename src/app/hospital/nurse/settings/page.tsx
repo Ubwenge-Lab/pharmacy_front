@@ -9,6 +9,7 @@ import PasswordChangeForm from '@/components/auth/PasswordChangeForm';
 import { Panel, Tabs } from '@/components/ui';
 import { Pill, btnGhost, btnPrimary, field, label } from '@/components/hospital/portalKit';
 import { useTranslation } from 'react-i18next';
+import { tr } from '@/lib/tr';
 
 type Tab = 'profile' | 'department' | 'password';
 
@@ -28,7 +29,6 @@ const EMPTY: NurseProfile = {
   name: '', email: '', phone: '', role: '', specialty: '', licenseNumber: '', workingHours: '', hospitalName: '', status: '',
 };
 
-const NOT_RECORDED = 'Not recorded';
 
 export default function NurseSettingsPage() {
   const { t } = useTranslation();
@@ -85,19 +85,19 @@ export default function NurseSettingsPage() {
       });
       setProfile((p) => ({ ...p, name: form.fullName, email: form.email, phone: form.phone, specialty: form.specialization }));
       setEditing(false);
-      notifySuccess('Profile saved');
+      notifySuccess(t('hosC.profileSaved', 'Profile saved'));
     } catch (err) {
-      notifyError(err, 'Profile could not be saved');
+      notifyError(err, t('hosC.profileNotSaved', 'Profile could not be saved'));
     } finally {
       setSaving(false);
     }
   };
 
   const rows: [string, string][] = [
-    ['Specialization', profile.specialty],
-    ['License number', profile.licenseNumber],
-    ['Hospital', profile.hospitalName],
-    ['Working hours', profile.workingHours],
+    [t('hospital.specialization', 'Specialization'), profile.specialty],
+    [t('hospital.licenseNumber', 'License number'), profile.licenseNumber],
+    [t('hospital.hospitalLabel', 'Hospital'), profile.hospitalName],
+    [t('hospital.workingHours', 'Working hours'), profile.workingHours],
   ];
 
   return (
@@ -107,9 +107,9 @@ export default function NurseSettingsPage() {
         title={t('hosB.settings', 'Settings')}
         lede={t('hosB.yourProfileDepartmentDetailsAnd', 'Your profile, department details and password.')}
         facts={[
-          { label: t('hosB.name2', 'Name'), value: loading ? '-' : profile.name || NOT_RECORDED },
-          { label: t('hosB.role', 'Role'), value: loading ? '-' : profile.role || NOT_RECORDED },
-          { label: t('hosB.hospital', 'Hospital'), value: loading ? '-' : profile.hospitalName || NOT_RECORDED },
+          { label: t('hosB.name2', 'Name'), value: loading ? '-' : profile.name || tr('hosB.notRecorded', 'Not recorded') },
+          { label: t('hosB.role', 'Role'), value: loading ? '-' : profile.role || tr('hosB.notRecorded', 'Not recorded') },
+          { label: t('hosB.hospital', 'Hospital'), value: loading ? '-' : profile.hospitalName || tr('hosB.notRecorded', 'Not recorded') },
         ]}
       />
 
@@ -141,10 +141,10 @@ export default function NurseSettingsPage() {
           ) : (
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
               {([
-                ['Full name', 'fullName'],
-                ['Email', 'email'],
-                ['Phone', 'phone'],
-                ['Specialization', 'specialization'],
+                [t('hospital.fullName', 'Full name'), 'fullName'],
+                [t('common.email', 'Email'), 'email'],
+                [t('common.phone', 'Phone'), 'phone'],
+                [t('hospital.specialization', 'Specialization'), 'specialization'],
               ] as const).map(([text, key]) => (
                 <div key={key}>
                   <label htmlFor={`ns-${key}`} className={label}>{text}</label>
@@ -152,7 +152,7 @@ export default function NurseSettingsPage() {
                     id={`ns-${key}`}
                     value={form[key]}
                     disabled={!editing}
-                    placeholder={editing ? '' : NOT_RECORDED}
+                    placeholder={editing ? '' : tr('hosB.notRecorded', 'Not recorded')}
                     onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
                     className={`${field} disabled:cursor-not-allowed disabled:bg-canvas`}
                   />
@@ -178,7 +178,7 @@ export default function NurseSettingsPage() {
             {rows.map(([k, v]) => (
               <div key={k}>
                 <dt className={label}>{k}</dt>
-                <dd className="mt-1 text-[14px] font-semibold text-ink">{loading ? '-' : v || NOT_RECORDED}</dd>
+                <dd className="mt-1 text-[14px] font-semibold text-ink">{loading ? '-' : v || tr('hosB.notRecorded', 'Not recorded')}</dd>
               </div>
             ))}
           </dl>

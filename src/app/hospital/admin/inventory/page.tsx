@@ -26,6 +26,7 @@ import { useTranslation } from 'react-i18next';
 
 const STATE_TONE: Record<StockState, PillTone> = { ok: 'action', low: 'amber', out: 'accent' };
 const STATE_LABEL: Record<StockState, string> = { ok: 'In stock', low: 'Low stock', out: 'Out of stock' };
+// i18n-fallback: English defaults, translated through t() where rendered.
 const FILTERS: Array<{ key: StockFilter; label: string }> = [
   { key: 'all', label: 'All' },
   { key: 'low', label: 'Low stock' },

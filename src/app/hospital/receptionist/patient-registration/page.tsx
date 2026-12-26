@@ -58,13 +58,13 @@ export default function PatientRegistrationPage() {
       setGrant(null);
       setConsentNote('');
       setMrn(String(res.data?.mrn ?? res.data?.registration?.mrn ?? '') || 'registered');
-      notifySuccess(`${patient.name} is registered at this hospital`);
+      notifySuccess(t('hosC.patientRegistered', { defaultValue: '{{name}} is registered at this hospital', name: patient.name }));
     } catch (err) {
       if (parseConsentError(err).code === 'CONSENT_REQUIRED') {
         setGrant(null);
         setConsentNote(t('consent.required'));
       } else {
-        notifyError(err, 'Patient could not be registered');
+        notifyError(err, t('hosC.patientNotRegistered', 'Patient could not be registered'));
       }
     } finally {
       setRegistering(false);
@@ -117,10 +117,10 @@ export default function PatientRegistrationPage() {
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {detail('Phone', patient.phone)}
-                {detail('National ID', patient.nationalId)}
-                {detail('Date of birth', patient.dateOfBirth)}
-                {detail('Gender', patient.gender)}
+                {detail(t('common.phone', 'Phone'), patient.phone)}
+                {detail(t('hosB.nationalId', 'National ID'), patient.nationalId)}
+                {detail(t('form.dateOfBirth', 'Date of birth'), patient.dateOfBirth)}
+                {detail(t('form.gender', 'Gender'), patient.gender)}
               </div>
             )}
             {unlinked && !mrn && (

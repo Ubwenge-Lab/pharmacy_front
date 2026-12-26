@@ -8,6 +8,7 @@ import HospitalTopbar from '@/components/hospital/HospitalTopbar';
 import { api } from '@/lib/api';
 import { getCachedUser, isAuthenticated } from '@/lib/auth';
 import HospitalGuard from '@/components/guards/HospitalGuard';
+import { useTranslation } from 'react-i18next';
 
 // Doctor name and specialisation come from GET /api/doctors/dashboard.
 // The login response caches { id, email, role, hospitalId, hospitalName }
@@ -20,8 +21,11 @@ interface DoctorDashboardMeta {
 }
 
 export default function HospitalDoctorLayout({ children }: { children: React.ReactNode }) {
-  const [userName, setUserName] = useState('Doctor');
-  const [roleLabel, setRoleLabel] = useState('Doctor');
+  const { t } = useTranslation();
+  const [apiName, setUserName] = useState('');
+  const [apiRole, setRoleLabel] = useState('');
+  const userName = apiName || t('hospital.doctor', 'Doctor');
+  const roleLabel = apiRole || t('hospital.doctor', 'Doctor');
   const [hospitalName, setHospitalName] = useState('');
 
   useEffect(() => {

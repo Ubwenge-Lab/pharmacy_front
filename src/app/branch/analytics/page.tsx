@@ -17,6 +17,7 @@ interface BranchOrder {
   total?: number;
 }
 
+// i18n-fallback: English defaults, translated through t() where rendered.
 const STATUS_ROWS: Array<{ key: string; label: string; match: string[] }> = [
   { key: 'pending', label: 'Pending', match: ['PENDING', 'ACCEPTED'] },
   { key: 'progress', label: 'In progress', match: ['PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'] },

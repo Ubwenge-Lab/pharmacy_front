@@ -46,6 +46,7 @@ const PERM_GROUP_KEY: Record<string, string> = {
  'Staff & Settings': 'permGroupStaffSettings',
 };
 
+// i18n-fallback: English defaults, translated through t() where rendered.
 const PERMISSION_GROUPS = [
   {
   label: 'Orders',
@@ -163,7 +164,7 @@ export default function StaffDetailPage() {
   const handleDeactivate = async () => {
   if (!staff) return;
   const name = `${staff.firstName} ${staff.lastName}`;
-  if (!confirm(`Remove ${name} from the branch? This cannot be undone.`)) return;
+  if (!confirm(t('brC.removeConfirmFinal', { defaultValue: 'Remove {{name}} from the branch? This cannot be undone.', name }))) return;
   setDeactivating(true);
   try {
   await api.delete(`/staff/${staffId}`);

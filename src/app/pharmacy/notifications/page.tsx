@@ -189,10 +189,10 @@ export default function PharmacyNotificationsPage() {
 
       <Tabs
         items={[
-          { id: 'ALL', label: `All (${counts.ALL})` },
+          { id: 'ALL', label: `${t('common.all', 'All')} (${counts.ALL})` },
           { id: 'ORDERS', label: `${t('common.orders', 'Orders')} (${counts.ORDERS})` },
           { id: 'INVENTORY', label: `${t('branch.inventory', 'Inventory')} (${counts.INVENTORY})` },
-          { id: 'OTHER', label: `Other (${counts.OTHER})` },
+          { id: 'OTHER', label: `${t('form.other', 'Other')} (${counts.OTHER})` },
         ]}
         value={filter}
         onChange={(id) => setFilter(id as typeof filter)}

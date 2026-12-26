@@ -189,7 +189,7 @@ export default function PrescriptionQueuePage() {
   });
   toast.success(
   createOrder
-  ? `Prescription approved — order ${res.data.order?.orderNumber ?? ''} created`
+  ? t('brC.rxApprovedOrder', { defaultValue: 'Prescription approved - order {{n}} created', n: res.data.order?.orderNumber ?? '' })
   : t('bPg.prescriptionApproved', 'Prescription approved'),
   );
   setSelected(null);

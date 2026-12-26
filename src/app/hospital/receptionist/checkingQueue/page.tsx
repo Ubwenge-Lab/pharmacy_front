@@ -58,10 +58,10 @@ export default function CheckInQueuePage() {
     setBusyId(id);
     try {
       await api.put(`/appointments/${id}/check-in`);
-      notifySuccess(`${name} checked in - sent to triage`);
+      notifySuccess(t('hosC.checkedInTriage', { defaultValue: '{{name}} checked in - sent to triage', name }));
       load();
     } catch (err) {
-      notifyError(err, 'Check-in failed');
+      notifyError(err, t('hosC.checkInFailed', 'Check-in failed'));
     } finally {
       setBusyId('');
     }

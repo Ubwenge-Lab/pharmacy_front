@@ -97,8 +97,8 @@ export default function HospitalAdminDashboardPage() {
       departments.slice(0, 8).map((dept) => ({
         ref: dept.head ? dept.head.split(' ').map((w) => w[0]).join('').slice(0, 2) : '—',
         title: dept.name,
-        sub: dept.head ? `Head: ${dept.head}` : t('hosA.noHeadAssigned', 'No head assigned'),
-        meta: `${dept.doctorCount ?? 0} doc · ${dept.nurseCount ?? 0} nurse`,
+        sub: dept.head ? t('hosC.headV', { defaultValue: 'Head: {{v}}', v: dept.head }) : t('hosA.noHeadAssigned', 'No head assigned'),
+        meta: t('hosC.docNurse', { defaultValue: '{{d}} doc · {{n}} nurse', d: dept.doctorCount ?? 0, n: dept.nurseCount ?? 0 }),
         state: { text: (dept.status ?? 'ACTIVE').toLowerCase(), tone: (dept.status ?? 'ACTIVE') === 'ACTIVE' ? ('ok' as const) : ('wt' as const) },
       })),
     [departments],
@@ -143,7 +143,7 @@ export default function HospitalAdminDashboardPage() {
           title={<>{t('hosA.activedepartmentsOfLengthDepartmentsActive', { defaultValue: '{{activeDepartments}} of {{length}} departments active.', activeDepartments, length: departments.length })}</>}
           sentence={
             waiting > 0
-              ? `${waiting} ${waiting === 1 ? 'appointment is' : 'appointments are'} waiting across the hospital this month.`
+              ? t('hosC.waitingAcross', { count: waiting, defaultValue_one: '{{count}} appointment is waiting across the hospital this month.', defaultValue_other: '{{count}} appointments are waiting across the hospital this month.' })
               : t('hosA.noAppointmentIsWaiting', 'No appointment is waiting.')
           }
           chips={[
@@ -171,7 +171,7 @@ export default function HospitalAdminDashboardPage() {
           meta={t('hosA.nActiveInactive', { defaultValue: '{{a}} active · {{i}} inactive', a: activeDepartments, i: shortDepartments.length })}
           action={t('hosA.manageBtn', 'Manage')}
           href="/hospital/admin/departments"
-          columns={['Dept', 'Department', 'Staffing', 'State']}
+          columns={[t('hosC.colDept', 'Dept'), t('hosA.department', 'Department'), t('hosA.staffing', 'Staffing'), t('hosA.state', 'State')]}
           rows={rows}
           emptyTitle={t('hosA.noDepartmentsYet', 'No departments yet.')}
           emptyBody={t('hosA.departmentsAppearHereOnceThey', 'Departments appear here once they are created for this hospital.')}

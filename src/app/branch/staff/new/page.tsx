@@ -22,6 +22,7 @@ const PERM_GROUP_KEY: Record<string, string> = {
 };
 
 // All permissions grouped by category
+// i18n-fallback: English defaults, translated through t() where rendered.
 const PERMISSION_GROUPS = [
   {
   label: 'Orders',
@@ -161,7 +162,7 @@ export default function NewStaffPage() {
   <div>
   <label htmlFor="phone" className="mb-1 block text-[14px] font-semibold text-ink">{t('form.phone')}</label>
   <input id="phone" value={form.phone} onChange={e => setForm(p => ({...p, phone: e.target.value}))}
-  placeholder= "e.g. +250788..." className="min-h-[44px] w-full rounded-control border border-rule-strong bg-tile px-3 py-2 text-[14px] outline-none focus:border-action focus:ring-2 focus:ring-action/30 sm:min-h-9" />
+  placeholder={t('brC.eg', { defaultValue: 'e.g. {{v}}', v: '+250788...' })} className="min-h-[44px] w-full rounded-control border border-rule-strong bg-tile px-3 py-2 text-[14px] outline-none focus:border-action focus:ring-2 focus:ring-action/30 sm:min-h-9" />
   </div>
   <div>
   <label htmlFor="nationalId" className="mb-1 block text-[14px] font-semibold text-ink">{t('form.nationalId')}</label>

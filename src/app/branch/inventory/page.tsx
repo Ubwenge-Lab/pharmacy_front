@@ -26,7 +26,7 @@ export default function BranchInventoryPage() {
   const { t }  = useTranslation();
   const router = useRouter();
   const [search, setSearch]  = useState('');
-  const [catFilter, setCatFilter] = useState('All Categories');
+  const [catFilter, setCatFilter] = useState('');
   const [stockFilter, setStockFilter] = useState<'all' | 'low' | 'high'>('all');
 
   const fetchMedications = useCallback(async (signal: AbortSignal) => {
@@ -42,7 +42,7 @@ export default function BranchInventoryPage() {
   const filtered = meds.filter(m => {
   const matchSearch = m.name.toLowerCase().includes(search.toLowerCase()) ||
   m.category.toLowerCase().includes(search.toLowerCase());
-  const matchCat  = catFilter === 'All Categories' || m.category === catFilter;
+  const matchCat  = catFilter === '' || m.category === catFilter;
   const isLow  = m.quantity <= m.lowStockThreshold;
   const isHigh = m.quantity > m.lowStockThreshold;
   const matchStock  = stockFilter === 'all' || (stockFilter === 'low' && isLow) || (stockFilter === 'high' && isHigh);
@@ -99,8 +99,8 @@ export default function BranchInventoryPage() {
           />
         </div>
         <select value={catFilter} onChange={(e) => setCatFilter(e.target.value)} aria-label={t('bPg.category', 'Category')} className={inputCls}>
-          <option>{t('bPg.allCategories', 'All Categories')}</option>
-          {FDA_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+          <option value="">{t('bPg.allCategories', 'All Categories')}</option>
+          {FDA_CATEGORIES.map((c) => <option key={c} value={c}>{t('medicationCategories.' + c, c)}</option>)}
         </select>
         <div className="flex gap-1.5" role="tablist" aria-label={t('bPg.stockLevel', 'Stock level')}>
           {(['all', 'low', 'high'] as const).map((f) => (
@@ -127,8 +127,8 @@ export default function BranchInventoryPage() {
             <Table>
               <thead>
                 <tr>
-                  {['Medication', 'Category', 'Price (RWF)', 'Stock', 'Reorder at', 'Rx', 'Status', ''].map((h) => (
-                    <Th key={h}>{h}</Th>
+                  {[t('inventory.colMedication', 'Medication'), t('bPg.category', 'Category'), t('bPg.priceRwf', 'Price (RWF)'), t('sPos.stock', 'Stock'), t('sPos.reorderAt', 'Reorder at'), 'Rx', t('common.status', 'Status'), ''].map((h, i) => (
+                    <Th key={i}>{h}</Th>
                   ))}
                 </tr>
               </thead>
@@ -138,13 +138,13 @@ export default function BranchInventoryPage() {
                   const isOut = m.quantity === 0;
                   return (
                     <Tr key={m.id} className="cursor-pointer" onClick={() => router.push(`/branch/inventory/${m.id}`)}>
-                      <Td data-label="Medication" className="text-[14px] font-semibold text-ink">{m.name}</Td>
-                      <Td data-label="Category" className="text-[14px] text-muted">{m.category}</Td>
-                      <Td data-label="Price (RWF)" className="text-[14px] tabular-nums text-ink">{m.price.toLocaleString()}</Td>
-                      <Td data-label="Stock" className="text-[14px] font-semibold tabular-nums text-ink">{m.quantity}</Td>
-                      <Td data-label="Reorder at" className="text-[14px] tabular-nums text-muted">{m.lowStockThreshold}</Td>
-                      <Td data-label="Rx" className="text-[14px] text-muted">{m.requiresPrescription ? t('bPg.yes', 'Yes') : 'No'}</Td>
-                      <Td data-label="Status">
+                      <Td data-label={t('inventory.colMedication', 'Medication')} className="text-[14px] font-semibold text-ink">{m.name}</Td>
+                      <Td data-label={t('bPg.category', 'Category')} className="text-[14px] text-muted">{m.category}</Td>
+                      <Td data-label={t('bPg.priceRwf', 'Price (RWF)')} className="text-[14px] tabular-nums text-ink">{m.price.toLocaleString()}</Td>
+                      <Td data-label={t('sPos.stock', 'Stock')} className="text-[14px] font-semibold tabular-nums text-ink">{m.quantity}</Td>
+                      <Td data-label={t('sPos.reorderAt', 'Reorder at')} className="text-[14px] tabular-nums text-muted">{m.lowStockThreshold}</Td>
+                      <Td data-label="Rx" className="text-[14px] text-muted">{m.requiresPrescription ? t('bPg.yes', 'Yes') : t('common.no', 'No')}</Td>
+                      <Td data-label={t('common.status', 'Status')}>
                         <Tag tone={isOut ? 'alert' : isLow ? 'caution' : 'positive'}>{isOut ? t('bPg.outOfStock', 'Out of stock') : isLow ? t('bPg.lowStock', 'Low stock') : t('bPg.healthy', 'Healthy')}</Tag>
                       </Td>
                       <Td data-label="">

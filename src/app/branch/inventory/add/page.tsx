@@ -40,11 +40,7 @@ export default function BranchAddMedicationPage() {
   <div>
   <p className="text-sm font-semibold text-alert">{t('branch.backendPending')}</p>
   <p className="text-xs text-alert mt-0.5">
-  The backend team needs to add
-  <span className="font-mono font-bold mx-1">Role.BRANCH_MANAGER</span>
-  to the
-  <span className="font-mono mx-1">POST /medications</span>
-  endpoint. The form is fully built and will work immediately once access is granted.
+  {t('brC.backendNeedsPost', 'The backend team needs to add Role.BRANCH_MANAGER to the POST /medications endpoint. The form is fully built and will work immediately once access is granted.')}
   </p>
   </div>
   </div>
@@ -79,13 +75,13 @@ export default function BranchAddMedicationPage() {
   <label htmlFor="med-price" className={labelCls}>{t('bPg.priceRwf', 'Price (RWF)')} <span className="text-alert">*</span></label>
   <input id="med-price" type="number" required min="0" step="any" value={form.price}
   onChange={e => setForm(f => ({ ...f, price: e.target.value }))}
-  placeholder="e.g. 1500" className={inputCls} />
+  placeholder={t('brC.eg', { defaultValue: 'e.g. {{v}}', v: '1500' })} className={inputCls} />
   </div>
   <div>
   <label htmlFor="med-qty" className={labelCls}>{t('bPg.quantityUnits', 'Quantity (units)')} <span className="text-alert">*</span></label>
   <input id="med-qty" type="number" required min="0" value={form.quantity}
   onChange={e => setForm(f => ({ ...f, quantity: e.target.value }))}
-  placeholder="e.g. 100" className={inputCls} />
+  placeholder={t('brC.eg', { defaultValue: 'e.g. {{v}}', v: '100' })} className={inputCls} />
   </div>
   </div>
 

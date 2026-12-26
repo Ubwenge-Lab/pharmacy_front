@@ -111,7 +111,7 @@ export default function StaffManagementPage() {
           </span>
           <span className="min-w-0">
             <span className="block truncate text-[14px] font-semibold text-ink">{fullName(person)}</span>
-            <span className="block truncate text-[12px] text-muted">{person.user?.email ?? 'no email'}</span>
+            <span className="block truncate text-[12px] text-muted">{person.user?.email ?? t('hosB.noEmail', 'No email')}</span>
           </span>
         </span>
       ),
@@ -183,7 +183,7 @@ export default function StaffManagementPage() {
 
         <div className="overflow-hidden rounded-tile border border-rule bg-tile">
           <div className="flex flex-wrap items-center gap-1.5 border-b border-rule px-3 py-2">
-            {[['all', `All roles ${staff.length}`] as const, ...Array.from(roles.entries()).map(([key, count]) => [key, `${key.charAt(0) + key.slice(1).toLowerCase()} ${count}`] as const)].map(
+            {[['all', `${t('syUsers.allRoles', 'All roles')} ${staff.length}`] as const, ...Array.from(roles.entries()).map(([key, count]) => [key, `${roleLabel(t, key, key.charAt(0) + key.slice(1).toLowerCase())} ${count}`] as const)].map(
               ([key, text]) => (
                 <button
                   key={key}
@@ -268,7 +268,7 @@ export default function StaffManagementPage() {
               </span>
               <div className="min-w-0">
                 <p className="truncate text-[14px] font-semibold text-ink">{fullName(active)}</p>
-                <p className="truncate text-[12px] text-muted">{active.user?.email ?? 'no email'}</p>
+                <p className="truncate text-[12px] text-muted">{active.user?.email ?? t('hosB.noEmail', 'No email')}</p>
               </div>
             </div>
 

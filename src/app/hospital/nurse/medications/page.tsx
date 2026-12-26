@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { intlLocale } from '@/lib/tr';
+import { intlLocale, tr } from '@/lib/tr';
 import api, { unwrapData } from '@/lib/api';
 import { notifyError, notifySuccess } from '@/lib/notify';
 import { useHospitalId } from '@/lib/hospital';
@@ -53,7 +53,8 @@ const STATUS_TONE: Record<string, PillTone> = {
   UPCOMING: 'muted',
 };
 
-const NOT_RECORDED = 'Not recorded';
+const NOT_RECORDED = 'Not recorded'; // data sentinel, translated only when shown
+const nr = (v: string) => (v === NOT_RECORDED ? tr('hosB.notRecorded', 'Not recorded') : v);
 
 function formatTime(value?: string) {
   if (!value) return NOT_RECORDED;
@@ -151,7 +152,7 @@ export default function MedicationAdministrationPage() {
         ...(missed ? { notes: 'DOSE NOT ADMINISTERED - marked as missed by nurse' } : {}),
       });
       setMedications((prev) => prev.map((m) => (m.id === med.id ? { ...m, status: missed ? 'MISSED' : 'ADMINISTERED' } : m)));
-      notifySuccess(missed ? `${med.medicationName} marked as missed` : `${med.medicationName} recorded as administered`);
+      notifySuccess(missed ? t('hosC.markedMissed', { defaultValue: '{{name}} marked as missed', name: med.medicationName }) : t('hosC.recordedGiven', { defaultValue: '{{name}} recorded as administered', name: med.medicationName }));
     } catch (err) {
       notifyError(err, missed ? t('hosB.failedToMarkTheDose', 'Failed to mark the dose as missed') : t('hosB.failedToRecordAdministration', 'Failed to record administration'));
     } finally {
@@ -193,11 +194,11 @@ export default function MedicationAdministrationPage() {
       cell: (r) => (
         <>
           <span className="block text-ink">{r.medicationName}</span>
-          <span className="block text-[12px] text-muted">{r.dosage} - {r.route}</span>
+          <span className="block text-[12px] text-muted">{nr(r.dosage)} - {nr(r.route)}</span>
         </>
       ),
     },
-    { key: 'time', header: t('hosB.scheduled', 'Scheduled'), cell: (r) => <span className="whitespace-nowrap text-muted">{r.scheduledTime}</span> },
+    { key: 'time', header: t('hosB.scheduled', 'Scheduled'), cell: (r) => <span className="whitespace-nowrap text-muted">{nr(r.scheduledTime)}</span> },
     { key: 'status', header: t('hosB.status', 'Status'), cell: (r) => <Pill tone={STATUS_TONE[r.status] ?? 'muted'}>{STATUS_LABEL[r.status] ?? r.status}</Pill> },
     {
       key: 'actions',

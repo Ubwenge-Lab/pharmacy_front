@@ -61,7 +61,7 @@ export default function NurseMessagesPage() {
       setInputText('');
       load();
     } catch (err) {
-      notifyError(err, 'Message could not be sent');
+      notifyError(err, t('hosC.messageNotSent', 'Message could not be sent'));
     } finally {
       setSending(false);
     }

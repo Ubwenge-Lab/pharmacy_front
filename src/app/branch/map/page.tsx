@@ -196,7 +196,7 @@ export default function BranchMapPage() {
   label:  b.displayName ?? b.name,
   sublabel: b.address,
   type: 'sibling',
-  status:  b.distance != null ? `Sister · ${fmtKm(b.distance)}` : t('bPg.sisterBranch', 'Sister Branch'),
+  status:  b.distance != null ? t('brC.sisterKm', { defaultValue: 'Sister · {{km}}', km: fmtKm(b.distance) }) : t('bPg.sisterBranch', 'Sister Branch'),
   meta:  { distance: b.distance },
   })
   );
@@ -213,7 +213,7 @@ export default function BranchMapPage() {
   label:  c.name,
   sublabel: c.address,
   type: 'competitor',
-  status:  c.distance != null ? `Competitor · ${fmtKm(c.distance)}` : t('bPg.competitor', 'Competitor'),
+  status:  c.distance != null ? t('brC.competitorKm', { defaultValue: 'Competitor · {{km}}', km: fmtKm(c.distance) }) : t('bPg.competitor', 'Competitor'),
   meta:  { distance: c.distance, phone: c.phone, hours: c.hours },
   })
   );

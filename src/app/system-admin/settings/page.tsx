@@ -82,7 +82,7 @@ export default function SystemAdminSettingsPage() {
           <Input id="supportEmail" type="email" name="supportEmail" value={formData.supportEmail} onChange={handleChange} placeholder={t('sySettings.eGSupportEvuzeRw', 'e.g. support@evuze.rw')} autoComplete="email" />
         </Field>
         <Field id="supportPhone" label={t('sySettings.supportPhoneNumber', 'Support phone number')}>
-          <Input id="supportPhone" type="tel" name="supportPhone" value={formData.supportPhone} onChange={handleChange} placeholder="e.g. +250 788 000 000" autoComplete="tel" />
+          <Input id="supportPhone" type="tel" name="supportPhone" value={formData.supportPhone} onChange={handleChange} placeholder={t('brC.eg', { defaultValue: 'e.g. {{v}}', v: '+250 788 000 000' })} autoComplete="tel" />
         </Field>
         <div className="flex justify-end pt-2">
           <Button type="submit" loading={saving}>

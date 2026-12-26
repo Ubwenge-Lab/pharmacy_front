@@ -49,7 +49,7 @@ export default function BranchAttendancePage() {
   action: 'approve-clock-in' | 'reject-clock-in' | 'approve-clock-out' | 'reject-clock-out',
   ) => {
   const isReject = action.includes('reject');
-  const reason  = isReject ? prompt('Reason for rejection (optional):') ?? '' : '';
+  const reason  = isReject ? prompt(t('brC.rejectReasonPrompt', 'Reason for rejection (optional):')) ?? '' : '';
   setActionId(id + '-' + action);
   try {
   await api.put(`/attendance/${id}/${action}`, isReject ? { reason } : {});
@@ -110,8 +110,8 @@ export default function BranchAttendancePage() {
           <Table>
             <thead>
               <tr>
-                {['Staff', 'Date', 'In', 'Out', 'Hours', 'Status', ''].map((h) => (
-                  <Th key={h}>{h}</Th>
+                {[t('analytics.staff', 'Staff'), t('common.date', 'Date'), t('brC.colIn', 'In'), t('brC.colOut', 'Out'), t('attendance.hours', 'Hours'), t('common.status', 'Status'), ''].map((h, i) => (
+                  <Th key={i}>{h}</Th>
                 ))}
               </tr>
             </thead>

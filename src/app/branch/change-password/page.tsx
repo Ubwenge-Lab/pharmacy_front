@@ -16,12 +16,12 @@ export default function BranchChangePasswordPage() {
 
   return (
     <AuthShell
-      topLabel="Branch portal"
+      topLabel={t('branch.portal', 'Branch portal')}
       kicker={firstLogin ? t('bPg.firstSignIn', 'First sign-in') : t('bPg.accountSecurity', 'Account security')}
       headline={firstLogin ? <>{t('bPg.secureYourBranchAccount', 'Secure your branch account.')}</> : <>{t('bPg.changeYourPassword', 'Change your password.')}</>}
       lede={t('bPg.yourOtherDevicesAreSigned', 'Your other devices are signed out when it changes, so nobody holding an old session stays in.')}
-      footLeft="Branch managers see only their branch"
-      footRight="Branch-scoped"
+      footLeft={t('brC.footLeft', 'Branch managers see only their branch')}
+      footRight={t('brC.footRight', 'Branch-scoped')}
     >
       <h1>{firstLogin ? t('bPg.chooseAPermanentPassword', 'Choose a permanent password') : t('bPg.changePassword', 'Change password')}</h1>
       <p className="auth-sub">

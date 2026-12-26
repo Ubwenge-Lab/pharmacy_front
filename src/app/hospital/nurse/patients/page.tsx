@@ -234,7 +234,7 @@ export default function WardPage() {
               </div>
 
               <div>
-                <p className={label}>{t('hosB.latestVitalsV', { defaultValue: 'Latest vitals - {{v}}', v: latest ? when(latest.recordedAt) : 'none recorded' })}</p>
+                <p className={label}>{t('hosB.latestVitalsV', { defaultValue: 'Latest vitals - {{v}}', v: latest ? when(latest.recordedAt) : t('hosB.noneRecorded', 'none recorded') })}</p>
                 {vitalsLoading ? (
                   <div className="mt-2 h-16 animate-pulse rounded-control bg-canvas" />
                 ) : vitalsError ? (

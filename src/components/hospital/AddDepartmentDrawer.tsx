@@ -43,7 +43,7 @@ export default function AddDepartmentDrawer({
     try {
       const res = await api.post(`/hospitals/${hospitalId}/departments`, { name: clean });
       const created = (res.data as { name?: string } | undefined)?.name ?? clean;
-      notifySuccess(`${created} added to departments`);
+      notifySuccess(t('hosC.deptAdded', { defaultValue: '{{name}} added to departments', name: created }));
       onSaved();
       onClose();
     } catch (err) {

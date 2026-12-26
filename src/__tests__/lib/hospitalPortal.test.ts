@@ -38,9 +38,9 @@ describe('hospital portal helpers', () => {
     expect(triageRowsFromQueue(undefined)).toEqual([]);
   });
 
-  it('slots become ISO instants and past ones are hidden', () => {
-    expect(slotToIso('2030-01-02', '09:30')).toBe(new Date('2030-01-02T09:30:00').toISOString());
-    const now = new Date('2030-01-02T10:00:00');
+  it('slots become Kigali booking dates and past ones are hidden', () => {
+    expect(slotToIso('2030-01-02', '09:30', '+02:00')).toBe('2030-01-02T09:30:00+02:00');
+    const now = new Date('2030-01-02T08:00:00.000Z'); // 10:00 Kigali
     expect(futureSlots('2030-01-02', ['09:30', '10:00', '10:30'], now)).toEqual(['10:30']);
   });
 

@@ -3,6 +3,7 @@
  * They align page payloads with the API DTOs so the contract lives in one
  * tested place instead of inside each page.
  */
+import { bookingDate, kigaliWallToInstant } from '@/lib/time';
 
 export interface HospitalProfileForm {
   hospitalName: string;
@@ -103,14 +104,14 @@ export function triageRowsFromQueue(items: unknown): TriageQueueRow[] {
     }));
 }
 
-/** A slot from GET /doctors/:id/slots is 'HH:mm' on the given day; booking takes an ISO instant. */
-export function slotToIso(date: string, slot: string): string {
-  return new Date(`${date}T${slot}:00`).toISOString();
+/** A slot from GET /doctors/:id/slots is 'HH:mm' Kigali wall clock on the given day; booking sends it with the slots reply's offset. */
+export function slotToIso(date: string, slot: string, utcOffset?: string | null): string {
+  return bookingDate(date, slot, utcOffset);
 }
 
 /** Drops slots that are already in the past (booking must be in the future). */
 export function futureSlots(date: string, slots: string[], now: Date = new Date()): string[] {
-  return slots.filter((slot) => new Date(`${date}T${slot}:00`).getTime() > now.getTime());
+  return slots.filter((slot) => (kigaliWallToInstant(date, slot)?.getTime() ?? Infinity) > now.getTime());
 }
 
 export interface BookingInput {
@@ -119,6 +120,8 @@ export interface BookingInput {
   date: string;
   slot: string;
   reason: string;
+  /** `utcOffset` of the slots reply; omitted by an older server. */
+  utcOffset?: string | null;
 }
 
 export function validateBooking(input: Partial<BookingInput>): string | null {
@@ -134,7 +137,7 @@ export function buildBookingPayload(input: BookingInput) {
   return {
     patientId: input.patientId,
     doctorId: input.doctorId,
-    date: slotToIso(input.date, input.slot),
+    date: slotToIso(input.date, input.slot, input.utcOffset),
     reason: input.reason.trim(),
     type: 'IN_PERSON' as const,
   };

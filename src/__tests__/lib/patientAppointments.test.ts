@@ -7,7 +7,7 @@ import {
   doctorDisplayName,
   nextDays,
   openSlots,
-  slotToIsoUtc,
+  slotToBookingDate,
   splitAppointments,
   unwrapList,
   validatePatientBooking,
@@ -16,11 +16,15 @@ import {
 const now = new Date('2026-12-18T10:00:00.000Z');
 
 describe('patientAppointments', () => {
-  it('labels slots as UTC instants and sends the trimmed reason', () => {
-    expect(slotToIsoUtc('2026-12-21', '09:00')).toBe('2026-12-21T09:00:00.000Z');
+  it('sends the slot as Kigali wall clock with the offset (legacy Z only without one) and the trimmed reason', () => {
+    expect(slotToBookingDate('2026-12-21', '09:00', '+02:00')).toBe('2026-12-21T09:00:00+02:00');
+    expect(slotToBookingDate('2026-12-21', '09:00')).toBe('2026-12-21T09:00:00.000Z');
     expect(
       buildPatientBookingPayload({ doctorId: 'doc', date: '2026-12-21', slot: '09:00', reason: '  Follow-up  ' }),
     ).toEqual({ doctorId: 'doc', date: '2026-12-21T09:00:00.000Z', reason: 'Follow-up', type: 'IN_PERSON' });
+    expect(
+      buildPatientBookingPayload({ doctorId: 'doc', date: '2026-12-21', slot: '09:00', reason: 'x', utcOffset: '+02:00' }).date,
+    ).toBe('2026-12-21T09:00:00+02:00');
   });
 
   it('validates the booking form in order', () => {

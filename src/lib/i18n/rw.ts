@@ -235,6 +235,8 @@ export const rw = {
  payLabel: {
     cashAtPickupTitle: 'Ishyura amafaranga ufashe umuti',
     cashAtPickupNote: 'Nta kwishyura kuri interineti bikenewe. Wishyura muri farumasi ku kabati ufata umuti.',
+    cashOnDeliveryTitle: 'Ishyura amafaranga ukiyakira',
+    cashOnDeliveryNote: 'Nta kwishyura kuri interineti bikenewe. Wishyura uzakuzanira umuti amafaranga mu ntoki umuti ugeze.',
     findMedicineCta: 'Shaka umuti',
     online: 'Kwishyura kuri interineti',
     cash: 'Amafaranga ufashe umuti',
@@ -6135,8 +6137,8 @@ export const rw = {
     endOfResults: 'Ibisubizo birarangiye -',
     placeOrderPrice: 'Tumiza · {{price}} RWF',
     locationNote: 'Aho uri hakoreshwa muri iri shakisha gusa kandi ntihabikwa.',
-    placedDelivery: 'Komande yatanzwe. Ishyura uzakuzanira umuti ahageze.',
-    placedPickup: 'Komande yatanzwe. Ishyura ku meza ya farumasi igihe ufata umuti.',
+    placedDelivery: 'Komande yatanzwe. Ishyura amafaranga ukiyakira.',
+    placedPickup: 'Komande yatanzwe. Ishyura amafaranga ufashe umuti.',
   },
   ptMessages: {
     yourDoctor: 'Muganga wawe',

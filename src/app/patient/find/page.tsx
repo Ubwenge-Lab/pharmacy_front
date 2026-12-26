@@ -151,8 +151,8 @@ export default function FindMedicinePage() {
       });
       toast.success(
         mode === 'DELIVERY'
-          ? t('ptFind.placedDelivery', 'Order placed. Pay the courier on arrival.')
-          : t('ptFind.placedPickup', 'Order placed. Pay at the counter when you collect.'),
+          ? t('ptFind.placedDelivery', 'Order placed. Pay cash on delivery.')
+          : t('ptFind.placedPickup', 'Order placed. Pay cash at pickup.'),
       );
       router.push('/patient/orders');
     } catch (error: any) {

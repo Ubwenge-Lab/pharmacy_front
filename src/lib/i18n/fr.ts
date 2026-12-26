@@ -235,6 +235,8 @@ export const fr = {
  payLabel: {
     cashAtPickupTitle: 'Payez en espèces au retrait',
     cashAtPickupNote: "Aucun paiement en ligne n'est nécessaire. Vous payez la pharmacie au comptoir lors du retrait.",
+    cashOnDeliveryTitle: 'Payez en espèces à la livraison',
+    cashOnDeliveryNote: "Aucun paiement en ligne n'est nécessaire. Vous payez le livreur en espèces à l'arrivée de votre commande.",
     findMedicineCta: 'Trouver un médicament',
     online: 'Paiement en ligne',
     cash: 'Espèces au retrait',
@@ -6134,8 +6136,8 @@ export const fr = {
     endOfResults: 'Fin des résultats -',
     placeOrderPrice: 'Commander · {{price}} RWF',
     locationNote: 'Votre position sert uniquement à cette recherche et n\'est pas enregistrée.',
-    placedDelivery: 'Commande passée. Payez le livreur à l\'arrivée.',
-    placedPickup: 'Commande passée. Payez au comptoir lors du retrait.',
+    placedDelivery: 'Commande passée. Payez en espèces à la livraison.',
+    placedPickup: 'Commande passée. Payez en espèces au retrait.',
   },
   ptMessages: {
     yourDoctor: 'Votre médecin',

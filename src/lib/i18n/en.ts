@@ -234,8 +234,10 @@ export const en = {
     contact: "Contact support",
   },
  payLabel: {
-    cashAtPickupTitle: 'Pay with cash at pickup',
+    cashAtPickupTitle: 'Pay cash at pickup',
     cashAtPickupNote: 'No online payment is needed. You pay the pharmacy at the counter when you collect.',
+    cashOnDeliveryTitle: 'Pay cash on delivery',
+    cashOnDeliveryNote: 'No online payment is needed. You pay the courier in cash when your order arrives.',
     findMedicineCta: 'Find medicine',
     online: 'Online payment',
     cash: 'Cash at pickup',
@@ -6152,8 +6154,8 @@ export const en = {
     endOfResults: 'End of results -',
     placeOrderPrice: 'Place order · {{price}} RWF',
     locationNote: 'Your location is used for this search only and is not saved.',
-    placedDelivery: 'Order placed. Pay the courier on arrival.',
-    placedPickup: 'Order placed. Pay at the counter when you collect.',
+    placedDelivery: 'Order placed. Pay cash on delivery.',
+    placedPickup: 'Order placed. Pay cash at pickup.',
   },
   ptMessages: {
     yourDoctor: 'Your doctor',

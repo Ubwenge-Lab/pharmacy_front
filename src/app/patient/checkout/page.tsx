@@ -341,8 +341,14 @@ export default function CheckoutPage() {
             </h2>
             {!ONLINE_PAYMENTS_ENABLED ? (
               <div className="mt-2 rounded-control border border-action bg-wash px-2.5 py-2.5" data-testid="cash-only-note">
-                <p className="text-[14px] font-semibold text-action">{t('payLabel.cashAtPickupTitle', 'Pay with cash at pickup')}</p>
-                <p className="mt-0.5 text-[14px] text-muted">{t('payLabel.cashAtPickupNote', 'No online payment is needed. You pay the pharmacy at the counter when you collect.')}</p>
+                <p className="text-[14px] font-semibold text-action">
+                  {orderType === 'DELIVERY' ? t('payLabel.cashOnDeliveryTitle', 'Pay cash on delivery') : t('payLabel.cashAtPickupTitle', 'Pay cash at pickup')}
+                </p>
+                <p className="mt-0.5 text-[14px] text-muted">
+                  {orderType === 'DELIVERY'
+                    ? t('payLabel.cashOnDeliveryNote', 'No online payment is needed. You pay the courier in cash when your order arrives.')
+                    : t('payLabel.cashAtPickupNote', 'No online payment is needed. You pay the pharmacy at the counter when you collect.')}
+                </p>
               </div>
             ) : (
             <div className="mt-2 space-y-1.5">

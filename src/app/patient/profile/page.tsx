@@ -160,13 +160,13 @@ export default function PatientProfilePage() {
   return (
     <div className="space-y-3">
       <PageHeader
-        eyebrow="Patient · account"
+        eyebrow={t('ptProfile.patientAccount', 'Patient · account')}
         title={t('profile2.myProfile', 'Profile')}
-        lede="Your details, your sign-in, and the alerts you want to receive."
+        lede={t('ptProfile.yourDetailsYourSignIn', 'Your details, your sign-in, and the alerts you want to receive.')}
         facts={[
-          { label: 'Name', value: [profile.firstName, profile.lastName].filter(Boolean).join(' ') || 'Not set' },
-          { label: 'Phone', value: profile.phone || 'Not set' },
-          { label: 'Insurance', value: profile.insuranceProvider || 'Self-pay' },
+          { label: t('ptProfile.name', 'Name'), value: [profile.firstName, profile.lastName].filter(Boolean).join(' ') || 'Not set' },
+          { label: t('ptProfile.phone', 'Phone'), value: profile.phone || 'Not set' },
+          { label: t('ptProfile.insurance', 'Insurance'), value: profile.insuranceProvider || 'Self-pay' },
         ]}
       />
 
@@ -397,7 +397,7 @@ export default function PatientProfilePage() {
               <p className="mt-0.5 text-[14px] leading-relaxed text-muted">
                 {t(
                   'profile2.notificationNotReady',
-                  'Order and prescription updates are always sent. Choosing which alerts you receive is not available yet — this screen used to show switches that saved nothing.',
+                  'Order and prescription updates are always sent. Choosing which alerts you receive is not available yet. This screen used to show switches that saved nothing.',
                 )}
               </p>
               <Button

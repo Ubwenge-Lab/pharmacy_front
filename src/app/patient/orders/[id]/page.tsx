@@ -181,15 +181,15 @@ export default function OrderDetailsPage() {
       )}
 
       <PageHeader
-        eyebrow="Patient - Orders"
+        eyebrow={t('ptOrdersId.patientOrders', 'Patient - Orders')}
         title={`${t('orders.orderNumber', 'Order')} #${order.orderNumber || order.id.slice(0, 8)}`}
         lede={new Date(order.createdAt).toLocaleString()}
         actions={<StatusBadge status={order.status} label={t(STATUS_LABEL_KEYS[order.status] ?? 'orders2.statusPending')} size="md" />}
         facts={[
-          { label: 'Pharmacy', value: order.pharmacy?.name ?? 'Not recorded' },
-          { label: 'Items', value: String(itemCount) },
-          { label: 'Total', value: formatCurrency(Number(order.total ?? 0)) },
-          { label: 'Payment', value: paid ? 'Paid' : t(PAYMENT_STATUS_KEYS[order.paymentStatus ?? ''] ?? order.paymentStatus ?? 'Not recorded') },
+          { label: t('ptOrdersId.pharmacy', 'Pharmacy'), value: order.pharmacy?.name ?? 'Not recorded' },
+          { label: t('ptOrdersId.items', 'Items'), value: String(itemCount) },
+          { label: t('ptOrdersId.total', 'Total'), value: formatCurrency(Number(order.total ?? 0)) },
+          { label: t('ptOrdersId.payment', 'Payment'), value: paid ? 'Paid' : t(PAYMENT_STATUS_KEYS[order.paymentStatus ?? ''] ?? order.paymentStatus ?? 'Not recorded') },
         ]}
       />
 
@@ -235,7 +235,7 @@ export default function OrderDetailsPage() {
                 </div>
               ))}
             </div>
-            <p className="border-t border-rule px-4 py-2 text-[12px] tabular-nums text-muted">End of items - {order.orderItems?.length ?? 0} of {order.orderItems?.length ?? 0}</p>
+            <p className="border-t border-rule px-4 py-2 text-[12px] tabular-nums text-muted">{t('ptOrdersId.endOfItems', 'End of items -')} {order.orderItems?.length ?? 0} of {order.orderItems?.length ?? 0}</p>
           </Panel>
 
           <Panel className="p-4">

@@ -60,11 +60,11 @@ export default function CartPage() {
   return (
     <div className="space-y-3">
       <PageHeading
-        eyebrow="Patient - Care"
+        eyebrow={t('ptCart.patientCare', 'Patient - Care')}
         facts={[
-          { label: 'Items', value: String(itemCount) },
-          { label: 'Pharmacy', value: pharmacyName ?? 'None' },
-          { label: 'Subtotal', value: formatCurrency(subtotal) },
+          { label: t('ptCart.items', 'Items'), value: String(itemCount) },
+          { label: t('ptCart.pharmacy', 'Pharmacy'), value: pharmacyName ?? 'None' },
+          { label: t('ptCart.subtotal', 'Subtotal'), value: formatCurrency(subtotal) },
         ]}
         title={t('cart.title', 'Cart')}
         lede={
@@ -106,7 +106,7 @@ export default function CartPage() {
                   <button
                     onClick={() => updateQuantity(item.medicationId, item.quantity - 1)}
                     className="grid h-10 w-10 place-items-center text-muted transition-colors hover:bg-canvas hover:text-ink"
-                    aria-label={`Decrease quantity of ${item.name}`}
+                    aria-label={t('ptCart.decreaseQty', 'Decrease quantity of {{name}}', { name: item.name })}
                   >
                     <MinusIcon className="h-4 w-4" aria-hidden />
                   </button>
@@ -116,7 +116,7 @@ export default function CartPage() {
                   <button
                     onClick={() => updateQuantity(item.medicationId, item.quantity + 1)}
                     className="grid h-10 w-10 place-items-center text-muted transition-colors hover:bg-canvas hover:text-ink"
-                    aria-label={`Increase quantity of ${item.name}`}
+                    aria-label={t('ptCart.increaseQty', 'Increase quantity of {{name}}', { name: item.name })}
                   >
                     <PlusIcon className="h-4 w-4" aria-hidden />
                   </button>
@@ -126,7 +126,7 @@ export default function CartPage() {
                   size="sm"
                   variant="quiet"
                   onClick={() => removeFromCart(item.medicationId)}
-                  aria-label={`Remove ${item.name} from cart`}
+                  aria-label={t('ptCart.removeItem', 'Remove {{name}} from cart', { name: item.name })}
                 >
                   <TrashIcon className="h-3.5 w-3.5" aria-hidden />
                   {t('common.remove', 'Remove')}

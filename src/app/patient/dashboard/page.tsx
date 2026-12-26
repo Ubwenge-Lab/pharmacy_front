@@ -1,6 +1,7 @@
 // src/app/patient/dashboard/page.tsx
 'use client';
 
+import { tr } from '@/lib/tr';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -54,7 +55,7 @@ const human = (value?: string) => (value ?? '').toLowerCase().replace(/_/g, ' ')
 const age = (iso?: string) => {
   if (!iso) return '';
   const hours = Math.floor((Date.now() - new Date(iso).getTime()) / 3_600_000);
-  if (hours < 1) return 'just now';
+  if (hours < 1) return tr('ptDashboard.justNow', 'just now');
   if (hours < 24) return `${hours}h`;
   return `${Math.floor(hours / 24)}d`;
 };
@@ -117,38 +118,40 @@ export default function PatientDashboard() {
 
   const greeting = () => {
     const hour = new Date().getHours();
-    if (hour < 12) return 'Good morning';
-    if (hour < 17) return 'Good afternoon';
-    return 'Good evening';
+    if (hour < 12) return t('ptDashboard.goodMorning', 'Good morning');
+    if (hour < 17) return t('ptDashboard.goodAfternoon', 'Good afternoon');
+    return t('ptDashboard.goodEvening', 'Good evening');
   };
 
   return (
     <div className="flex flex-col gap-3">
       <HelpTourCard role="patient" />
       <PageHeader
-        eyebrow="Patient · today"
+        eyebrow={t('ptDashboard.patientToday', 'Patient · today')}
         title={`${greeting()}, ${firstName}.`}
         lede={
           live.length > 0
-            ? `${live.length} ${live.length === 1 ? 'order is' : 'orders are'} moving. The latest is below.`
-            : 'Nothing on its way right now. Find what is in stock near you.'
+            ? live.length === 1
+              ? t('ptDashboard.oneOrderMoving', '1 order is moving. The latest is below.')
+              : t('ptDashboard.manyOrdersMoving', '{{count}} orders are moving. The latest is below.', { count: live.length })
+            : t('ptDashboard.nothingOnItsWayRight', 'Nothing on its way right now. Find what is in stock near you.')
         }
         facts={[
-          { label: 'Active', value: countLabel(live.length, ordersMore) },
-          { label: 'Completed', value: countLabel(completed, ordersMore) },
-          { label: 'Pharmacies', value: String(pharmacies.length) },
+          { label: t('ptDashboard.active', 'Active'), value: countLabel(live.length, ordersMore) },
+          { label: t('ptDashboard.completed', 'Completed'), value: countLabel(completed, ordersMore) },
+          { label: t('ptDashboard.pharmacies', 'Pharmacies'), value: String(pharmacies.length) },
         ]}
       />
 
       {/* quick actions: the one thing most visits are for is filled; the rest are quiet */}
-      <nav aria-label="Quick actions" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <nav aria-label={t('ptDashboard.quickActions', 'Quick actions')} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Link href="/patient/find" className="ev-fill flex min-h-11 items-center justify-center rounded-control bg-action px-3 py-2.5 text-center text-[14px] font-semibold text-white">
-          Find medicine
+          {t('ptDashboard.findMedicine', 'Find medicine')}
         </Link>
         {[
-          { href: '/patient/appointments', label: 'Appointments' },
-          { href: '/patient/prescriptions', label: 'Prescriptions' },
-          { href: '/patient/messages', label: 'Messages' },
+          { href: '/patient/appointments', label: t('ptDashboard.appointments', 'Appointments') },
+          { href: '/patient/prescriptions', label: t('ptDashboard.prescriptions', 'Prescriptions') },
+          { href: '/patient/messages', label: t('ptDashboard.messages', 'Messages') },
         ].map((q) => (
           <Link key={q.href} href={q.href} className="flex min-h-11 items-center justify-center rounded-control border border-rule-strong bg-tile px-3 py-2.5 text-center text-[14px] font-semibold text-action transition-[background-color,border-color] duration-150 hover:border-action hover:bg-wash">
             {q.label}
@@ -161,9 +164,9 @@ export default function PatientDashboard() {
           {/* next appointment */}
           <Panel interactive className="overflow-hidden">
             <div className="flex items-baseline justify-between border-b border-rule px-4 py-2.5">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Next appointment</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('ptDashboard.nextAppointment', 'Next appointment')}</p>
               <Link href="/patient/appointments" className="inline-flex min-h-11 items-center text-[14px] font-semibold text-action">
-                All appointments →
+                {t('ptDashboard.allAppointments', 'All appointments →')}
               </Link>
             </div>
             {nextAppt === undefined ? (
@@ -187,9 +190,9 @@ export default function PatientDashboard() {
               </Link>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
-                <p className="text-[14px] text-muted">No visit booked. Pick a doctor and an open time.</p>
+                <p className="text-[14px] text-muted">{t('ptDashboard.noVisitBookedPickA', 'No visit booked. Pick a doctor and an open time.')}</p>
                 <Link href="/patient/appointments" className="inline-flex min-h-11 items-center rounded-control border border-rule-strong bg-tile px-4 text-[14px] font-semibold text-action hover:border-action hover:bg-wash">
-                  Book an appointment
+                  {t('ptDashboard.bookAnAppointment', 'Book an appointment')}
                 </Link>
               </div>
             )}
@@ -198,9 +201,9 @@ export default function PatientDashboard() {
           {/* live orders */}
           <section className="overflow-hidden rounded-tile border border-rule bg-tile">
             <div className="flex items-baseline justify-between border-b border-rule px-4 py-2.5">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Live orders</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('ptDashboard.liveOrders', 'Live orders')}</p>
               <Link href="/patient/orders" className="inline-flex min-h-11 items-center text-[14px] font-semibold text-action">
-                All orders →
+                {t('ptDashboard.allOrders', 'All orders →')}
               </Link>
             </div>
 
@@ -212,11 +215,11 @@ export default function PatientDashboard() {
               </div>
             ) : live.length === 0 ? (
               <div className="px-4 py-6">
-                <p className="text-[14px] font-semibold text-ink">No live orders.</p>
+                <p className="text-[14px] font-semibold text-ink">{t('ptDashboard.noLiveOrders', 'No live orders.')}</p>
                 <p className="mt-1 text-[12px] leading-relaxed text-muted">
                   {ordersFailed
-                    ? 'Orders could not be loaded just now. Try again from the orders page.'
-                    : 'When you order from a pharmacy, its progress appears here.'}
+                    ? t('ptDashboard.ordersCouldNotBeLoaded', 'Orders could not be loaded just now. Try again from the orders page.')
+                    : t('ptDashboard.whenYouOrderFromA', 'When you order from a pharmacy, its progress appears here.')}
                 </p>
               </div>
             ) : (
@@ -234,10 +237,10 @@ export default function PatientDashboard() {
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[14px] font-semibold text-ink">
-                          {item?.medication?.name ?? 'Order'} {order.orderNumber ? `· ${order.orderNumber}` : ''}
+                          {item?.medication?.name ?? t('ptDashboard.orderFallback', 'Order')} {order.orderNumber ? `· ${order.orderNumber}` : ''}
                         </span>
                         <span className="block truncate text-[12px] text-muted">
-                          {order.pharmacy?.name ?? 'Pharmacy'} · {item?.quantity ?? 1} item
+                          {order.pharmacy?.name ?? t('ptDashboard.pharmacyFallback', 'Pharmacy')} · {t('ptDashboard.itemCount', '{{count}} item', { count: item?.quantity ?? 1 })}
                           {age(order.createdAt) ? ` · ${age(order.createdAt)}` : ''}
                         </span>
                       </span>
@@ -254,7 +257,7 @@ export default function PatientDashboard() {
             )}
 
             <footer className="flex items-center justify-between border-t border-rule px-4 py-2 text-[12px] text-muted">
-              <span>Live orders only · newest first</span>
+              <span>{t('ptDashboard.liveOrdersOnlyNewestFirst', 'Live orders only · newest first')}</span>
               <span>{live.length} shown</span>
             </footer>
           </section>
@@ -263,23 +266,23 @@ export default function PatientDashboard() {
           {nextOrder && (
             <section className="rounded-tile bg-action-press px-4 py-3.5 text-white">
               <div className="flex items-baseline justify-between">
-                <p className="text-[12px] uppercase tracking-[0.16em] text-white/75">Next up</p>
+                <p className="text-[12px] uppercase tracking-[0.16em] text-white/75">{t('ptDashboard.nextUp', 'Next up')}</p>
                 <span className="rounded-full bg-white/10 px-2 py-0.5 text-[12px] font-semibold text-white/80">
                   {human(nextOrder.status)}
                 </span>
               </div>
               <p className="mt-1.5 font-display text-[16px] leading-tight">
-                {nextOrder.pharmacy?.name ?? 'Your pharmacy'}
+                {nextOrder.pharmacy?.name ?? t('ptDashboard.yourPharmacy', 'Your pharmacy')}
               </p>
               <p className="mt-0.5 text-[12px] text-white/75">
-                {nextOrder.deliveryAddress ? `Delivering to ${nextOrder.deliveryAddress}` : 'Collection at the counter'}
+                {nextOrder.deliveryAddress ? t('ptDashboard.deliveringTo', 'Delivering to {{address}}', { address: nextOrder.deliveryAddress }) : t('ptDashboard.collectionAtTheCounter', 'Collection at the counter')}
               </p>
               <div className="mt-3 flex items-center gap-2">
                 <Link
                   href="/patient/orders"
                   className="rounded-control bg-white px-3 py-1.5 text-[12px] font-semibold text-action-press"
                 >
-                  Track order
+                  {t('ptDashboard.trackOrder', 'Track order')}
                 </Link>
                 <span className="text-[12px] text-white/75">
                   {nextOrder.orderNumber ?? nextOrder.id.slice(-6).toUpperCase()}
@@ -293,8 +296,8 @@ export default function PatientDashboard() {
         <aside className="col-span-12 flex flex-col gap-3 lg:col-span-4">
           <section className="overflow-hidden rounded-tile border border-rule bg-tile">
             <div className="flex items-baseline justify-between px-4 py-2.5">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Nearby pharmacies</p>
-              <span className="text-[12px] text-muted">{pharmacies.length} on the map</span>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('ptDashboard.nearbyPharmacies', 'Nearby pharmacies')}</p>
+              <span className="text-[12px] text-muted">{pharmacies.length} {t('ptDashboard.onTheMap', 'on the map')}</span>
             </div>
             <div className="h-[236px] border-y border-rule">
               {mapLoading ? (
@@ -312,23 +315,22 @@ export default function PatientDashboard() {
             <div className="flex items-center justify-between px-4 py-2">
               <span className="text-[12px] text-muted">OpenStreetMap</span>
               <Link href="/patient/search" className="inline-flex min-h-11 items-center text-[14px] font-semibold text-action">
-                Open map →
+                {t('ptDashboard.openMap', 'Open map →')}
               </Link>
             </div>
           </section>
 
           <section className="rounded-tile border border-rule bg-tile p-4">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Your account</p>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('ptDashboard.yourAccount', 'Your account')}</p>
             <p className="mt-1.5 text-[14px] leading-relaxed text-muted">
-              Prescriptions, orders and consultations live on one record. Keep your phone number current so a pharmacy can reach
-              you.
+              {t('ptDashboard.prescriptionsOrdersAndConsultationsLive', 'Prescriptions, orders and consultations live on one record. Keep your phone number current so a pharmacy can reach you.')}
             </p>
             <div className="mt-2 flex items-center gap-3">
               <Link href="/patient/profile" className="inline-flex min-h-11 items-center text-[14px] font-semibold text-action">
-                Profile →
+                {t('ptDashboard.profile', 'Profile →')}
               </Link>
               <Link href="/patient/notifications" className="inline-flex min-h-11 items-center text-[14px] font-semibold text-action">
-                Notifications →
+                {t('ptDashboard.notifications', 'Notifications →')}
               </Link>
             </div>
           </section>

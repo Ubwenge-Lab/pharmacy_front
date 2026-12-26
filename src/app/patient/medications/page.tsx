@@ -162,7 +162,7 @@ export default function SearchMedications() {
                         <p className="text-[15px] font-semibold tabular-nums text-ink">
                           {formatCurrency(Number(med.price ?? 0))}
                           <span className="ml-1 text-[12px] font-normal text-muted">
-                            {out ? 'unavailable' : `${med.quantity} left`}
+                            {out ? 'unavailable' : t('ptMedications.left', '{{count}} left', { count: med.quantity })}
                           </span>
                         </p>
                         <Button size="sm" disabled={out} onClick={() => handleAddToCart(med)}>

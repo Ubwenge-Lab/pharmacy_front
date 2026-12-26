@@ -107,6 +107,24 @@ French gender: status labels are written in the feminine because most things tha
 - `hospital.appointments` was `Gahunda zo Gupiganwa` ("competition schedules"): wrong, now `Gahunda`.
 - A few French strings keep English capitals on every word ("Enregistrer les Modifications"); French uses sentence case.
 
+## Patient portal terms (part 3)
+
+| Idea | English | French | Kinyarwanda | Confidence | Note |
+|---|---|---|---|---|---|
+| prescription (patient screens) | prescription | ordonnance | icyangombwa cya muganga | CHECK | patient screens already used this; the pharmacy side says `ordonansi`. One word should win |
+| order (patient screens) | order | commande | komande | CHECK | nav still says `Ibyatumijwe` |
+| alerts | alerts | alertes | ibimenyeshwa | CHECK | nav says `Imenyesha` for "Notifications" |
+| in stock | in stock | en stock | birahari / uboneka | CHECK | |
+| deliver to you | deliver to you | livraison chez vous | ugezweho | CHECK | |
+| collect at the counter | collect at the counter | retrait au comptoir | ufatire ku meza ya farumasi | CHECK | |
+| delivery fee | delivery fee | frais de livraison | amafaranga yo gutwara | CHECK | |
+| open times (doctor) | open times | heures libres | amasaha afite umwanya | CHECK | |
+| insurance cover | verified coverage | couverture vérifiée | ubwishingizi bwemejwe | CHECK | |
+| policy number | policy number | numéro de police | nimero y'amasezerano | CHECK | |
+| greeting | Good morning / afternoon / evening | Bonjour / Bon après-midi / Bonsoir | Mwaramutse / Mwiriwe / Mwiriwe | OK | same word in the afternoon and evening |
+
+Kinyarwanda weekday and month names: some browsers have no Kinyarwanda date data and answer in English, so `src/lib/time.ts` carries its own names (Kuwa mbere ... Ku cyumweru; Mut, Gas, Wer, Mat, Gic, Kam, Nya, Kan, Nze, Ukw, Ugu, Uku). CHECK the short forms.
+
 ## How to add a string
 
 1. Add the key to `src/lib/i18n/en.ts`, `fr.ts` and `rw.ts` in the same change. Keep `{{placeholder}}` names identical in all three.

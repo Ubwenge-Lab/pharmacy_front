@@ -1,6 +1,7 @@
 // src/app/patient/find/page.tsx
 'use client';
 
+import { useTranslation } from 'react-i18next';
 import { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
@@ -43,11 +44,10 @@ interface AvailabilityRow {
   deliveryEligible: boolean;
 }
 
-const LOCATION_NOTE = 'Your location is used for this search only and is not saved.';
-
 const KIGALI_CENTRE: [number, number] = [-1.9441, 30.0619];
 
 export default function FindMedicinePage() {
+  const { t } = useTranslation();
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [rows, setRows] = useState<AvailabilityRow[]>([]);
@@ -57,7 +57,7 @@ export default function FindMedicinePage() {
   const [origin, setOrigin] = useState<{ lat: number; lng: number; label: string }>({
     lat: KIGALI_CENTRE[0],
     lng: KIGALI_CENTRE[1],
-    label: 'Kigali centre',
+    label: t('ptFind.kigaliCentre', 'Kigali centre'),
   });
   const [locating, setLocating] = useState(false);
 
@@ -69,7 +69,7 @@ export default function FindMedicinePage() {
 
   const useMyLocation = () => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      toast.error('This browser cannot share a location. Showing Kigali centre instead.');
+      toast.error(t('ptFind.thisBrowserCannotShareA', 'This browser cannot share a location. Showing Kigali centre instead.'));
       return;
     }
     setLocating(true);
@@ -77,7 +77,7 @@ export default function FindMedicinePage() {
       (position) => {
         const lat = position.coords.latitude;
         const lng = position.coords.longitude;
-        setOrigin({ lat, lng, label: 'your current location' });
+        setOrigin({ lat, lng, label: t('ptFind.yourCurrentLocation', 'your current location') });
         // The position stays in this component's memory and is sent only with
         // the search request. It is never written to the server.
         setLocating(false);
@@ -85,7 +85,7 @@ export default function FindMedicinePage() {
       },
       () => {
         setLocating(false);
-        toast.error('Location declined. Showing results around Kigali centre.');
+        toast.error(t('ptFind.locationDeclinedShowingResultsAround', 'Location declined. Showing results around Kigali centre.'));
       },
       { enableHighAccuracy: true, timeout: 8000 },
     );
@@ -102,7 +102,7 @@ export default function FindMedicinePage() {
       setRows(res.data.results ?? []);
       setNearest(res.data.nearestOutsideRadius ?? []);
     } catch {
-      toast.error('Search failed. Try again.');
+      toast.error(t('ptFind.searchFailedTryAgain', 'Search failed. Try again.'));
       setRows([]);
       setNearest([]);
     } finally {
@@ -114,7 +114,7 @@ export default function FindMedicinePage() {
     event.preventDefault();
     const term = query.trim();
     if (term.length < 2) {
-      toast.error('Type at least two letters of the medicine name.');
+      toast.error(t('ptFind.typeAtLeastTwoLetters', 'Type at least two letters of the medicine name.'));
       return;
     }
     void search(term);
@@ -128,7 +128,7 @@ export default function FindMedicinePage() {
       try {
         setQuote(await fetchDeliveryQuote({ branchId: row.branchId, lat: origin.lat, lng: origin.lng }));
       } catch {
-        setQuote({ deliverable: false, reason: 'Could not quote delivery for this branch.' });
+        setQuote({ deliverable: false, reason: t('ptFind.couldNotQuoteDeliveryFor', 'Could not quote delivery for this branch.') });
       }
     }
   };
@@ -136,7 +136,7 @@ export default function FindMedicinePage() {
   const placeOrder = async () => {
     if (!selected) return;
     if (mode === 'DELIVERY' && !address.trim()) {
-      toast.error('Add a delivery address.');
+      toast.error(t('ptFind.addADeliveryAddress', 'Add a delivery address.'));
       return;
     }
     setPlacing(true);
@@ -151,8 +151,8 @@ export default function FindMedicinePage() {
       });
       toast.success(
         mode === 'DELIVERY'
-          ? 'Order placed — pay the courier on arrival.'
-          : 'Order placed — pay at the counter when you collect.',
+          ? t('ptFind.placedDelivery', 'Order placed. Pay the courier on arrival.')
+          : t('ptFind.placedPickup', 'Order placed. Pay at the counter when you collect.'),
       );
       router.push('/patient/orders');
     } catch (error: any) {
@@ -165,13 +165,13 @@ export default function FindMedicinePage() {
   return (
     <div className="space-y-3">
       <PageHeading
-        eyebrow="Patient - Care"
-        title="Find your medicine"
-        lede="See which pharmacy near you has it in stock, what it costs, and whether it can come to you."
+        eyebrow={t('ptFind.patientCare', 'Patient - Care')}
+        title={t('ptFind.findYourMedicine', 'Find your medicine')}
+        lede={t('ptFind.seeWhichPharmacyNearYou', 'See which pharmacy near you has it in stock, what it costs, and whether it can come to you.')}
         facts={[
-          { label: 'Searching around', value: origin.label },
-          { label: 'Location', value: 'Not saved' },
-          { label: 'Branches in stock', value: searched && !loading ? String(rows.length) : '-' },
+          { label: t('ptFind.searchingAround', 'Searching around'), value: origin.label },
+          { label: t('ptFind.location', 'Location'), value: t('ptFind.notSaved', 'Not saved') },
+          { label: t('ptFind.branchesInStock', 'Branches in stock'), value: searched && !loading ? String(rows.length) : '-' },
         ]}
       />
 
@@ -182,22 +182,22 @@ export default function FindMedicinePage() {
             value={query}
             onChange={setQuery}
             onSelect={(text) => void search(text)}
-            placeholder="Amoxicillin, metformin, insulin…"
+            placeholder={t('ptFind.amoxicillinMetforminInsulin', 'Amoxicillin, metformin, insulin…')}
             ariaLabel="Medicine name"
           />
           <Button type="submit" className="min-w-[7.5rem] shrink-0" disabled={loading}>
-            {loading ? 'Searching…' : 'Search'}
+            {loading ? t('ptFind.searching', 'Searching…') : t('ptFind.search', 'Search')}
           </Button>
         </form>
 
         <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-rule pt-2.5 text-[12px] text-muted">
           <MapPinIcon className="h-3.5 w-3.5 text-action" aria-hidden />
           <span>
-            Showing around <b className="text-ink">{origin.label}</b>
-            {' · '}{LOCATION_NOTE}
+            {t('ptFind.showingAround', 'Showing around')} <b className="text-ink">{origin.label}</b>
+            {' · '}{t('ptFind.locationNote', 'Your location is used for this search only and is not saved.')}
           </span>
           <button type="button" onClick={useMyLocation} disabled={locating} className="ml-auto font-semibold text-action underline-offset-2 hover:underline">
-            {locating ? 'Locating…' : 'Use my location'}
+            {locating ? 'Locating…' : t('ptFind.useMyLocation', 'Use my location')}
           </button>
         </div>
       </Panel>
@@ -215,11 +215,11 @@ export default function FindMedicinePage() {
 
       {searched && !loading && rows.length === 0 && nearest.length === 0 && (
         <EmptyState
-          title="Nothing in stock within 15 km."
-          description="No approved branch currently lists this medicine. Try another spelling, the generic name, or use your location."
+          title={t('ptFind.nothingInStockWithin15', 'Nothing in stock within 15 km.')}
+          description={t('ptFind.noApprovedBranchCurrentlyLists', 'No approved branch currently lists this medicine. Try another spelling, the generic name, or use your location.')}
           action={
             <Button variant="secondary" onClick={useMyLocation} disabled={locating}>
-              {locating ? 'Locating…' : 'Use my location'}
+              {locating ? 'Locating…' : t('ptFind.useMyLocation', 'Use my location')}
             </Button>
           }
           className="rounded-tile border border-rule bg-tile py-8"
@@ -228,10 +228,10 @@ export default function FindMedicinePage() {
 
       {searched && !loading && rows.length === 0 && nearest.length > 0 && (
         <Panel className="p-4">
-          <p className="text-[14px] font-semibold text-ink">Nothing in stock within 15 km.</p>
+          <p className="text-[14px] font-semibold text-ink">{t('ptFind.nothingInStockWithin15', 'Nothing in stock within 15 km.')}</p>
           {nearest.length > 0 ? (
             <>
-              <p className="mt-1 text-[12px] text-muted">The nearest branches with stock are further out:</p>
+              <p className="mt-1 text-[12px] text-muted">{t('ptFind.theNearestBranchesWithStock', 'The nearest branches with stock are further out:')}</p>
               <div className="mt-2 flex flex-col gap-1.5">
                 {nearest.map((row) => (
                   <div key={`${row.branchId}-${row.medicationId}`} className="flex items-baseline justify-between gap-2 border-t border-rule pt-1.5 text-[12px]">
@@ -242,7 +242,7 @@ export default function FindMedicinePage() {
               </div>
             </>
           ) : (
-            <p className="mt-1 text-[12px] text-muted">No approved branch currently lists this medicine.</p>
+            <p className="mt-1 text-[12px] text-muted">{t('ptFind.noApprovedBranchCurrentlyLists2', 'No approved branch currently lists this medicine.')}</p>
           )}
         </Panel>
       )}
@@ -250,7 +250,7 @@ export default function FindMedicinePage() {
       {!loading && rows.length > 0 && (
         <Panel className="overflow-hidden p-0">
           <div className="flex items-baseline justify-between border-b border-rule px-3 py-2">
-            <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">In stock near you</span>
+            <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('ptFind.inStockNearYou', 'In stock near you')}</span>
             <span className="text-[12px] text-muted">{rows.length} branches</span>
           </div>
 
@@ -272,13 +272,13 @@ export default function FindMedicinePage() {
 
                 <div className="mt-1.5 flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-wash px-2 py-0.5 text-[12px] font-semibold text-action">
-                    {row.quantity} in stock
+                    {row.quantity} {t('ptFind.inStock', 'in stock')}
                   </span>
                   {row.requiresPrescription && (
-                    <span className="rounded-full bg-canvas px-2 py-0.5 text-[12px] font-semibold text-muted">Prescription required</span>
+                    <span className="rounded-full bg-canvas px-2 py-0.5 text-[12px] font-semibold text-muted">{t('ptFind.prescriptionRequired', 'Prescription required')}</span>
                   )}
                   {row.deliveryEligible && (
-                    <span className="rounded-full bg-canvas px-2 py-0.5 text-[12px] font-semibold text-muted">Delivery available</span>
+                    <span className="rounded-full bg-canvas px-2 py-0.5 text-[12px] font-semibold text-muted">{t('ptFind.deliveryAvailable', 'Delivery available')}</span>
                   )}
 
                   <div className="ml-auto flex gap-1.5">
@@ -291,7 +291,7 @@ export default function FindMedicinePage() {
                       className="inline-flex min-h-[44px] items-center gap-1 rounded-control border border-rule px-2.5 py-1 text-[12px] font-semibold text-muted transition-colors duration-100 hover:bg-canvas sm:min-h-0"
                     >
                       <MapPinIcon className="h-3.5 w-3.5" aria-hidden />
-                      Directions
+                      {t('ptFind.directions', 'Directions')}
                     </a>
                     <button
                       type="button"
@@ -299,7 +299,7 @@ export default function FindMedicinePage() {
                       className="inline-flex min-h-[44px] items-center gap-1 rounded-control border border-rule px-2.5 py-1 text-[12px] font-semibold text-action transition-colors duration-100 hover:bg-wash sm:min-h-0"
                     >
                       <ShoppingBagIcon className="h-3.5 w-3.5" aria-hidden />
-                      Collect
+                      {t('ptFind.collect', 'Collect')}
                     </button>
                     {row.deliveryEligible && (
                       <button
@@ -308,7 +308,7 @@ export default function FindMedicinePage() {
                         className="inline-flex min-h-[44px] items-center gap-1 rounded-control bg-action px-2.5 py-1 text-[12px] font-semibold text-white transition-colors duration-100 hover:bg-action-press sm:min-h-0"
                       >
                         <TruckIcon className="h-3.5 w-3.5" aria-hidden />
-                        Deliver
+                        {t('ptFind.deliver', 'Deliver')}
                       </button>
                     )}
                   </div>
@@ -317,8 +317,8 @@ export default function FindMedicinePage() {
                 {selected?.branchId === row.branchId && selected?.medicationId === row.medicationId && (
                   <div className="mt-2 rounded-control border border-rule bg-canvas px-2.5 py-2">
                     <p className="text-[12px] font-semibold text-ink">
-                      {mode === 'PICKUP' ? 'Collect at the counter' : 'Deliver to you'}
-                      <span className="ml-2 font-normal text-muted">cash on {mode === 'PICKUP' ? 'collection' : 'delivery'}</span>
+                      {mode === 'PICKUP' ? t('ptFind.collectAtTheCounter', 'Collect at the counter') : t('ptFind.deliverToYou', 'Deliver to you')}
+                      <span className="ml-2 font-normal text-muted">{t('ptFind.cashOn', 'cash on')} {mode === 'PICKUP' ? 'collection' : 'delivery'}</span>
                     </p>
 
                     {mode === 'DELIVERY' && (
@@ -328,15 +328,15 @@ export default function FindMedicinePage() {
                         )}
                         {quote?.deliverable && (
                           <p className="mt-1 text-[12px] text-muted">
-                            {quote.distanceKm} km · fee <b className="text-ink">{quote.fee?.toLocaleString()} RWF</b> · about {quote.etaMinutes} min
+                            {quote.distanceKm} {t('ptFind.kmFee', 'km · fee')} <b className="text-ink">{quote.fee?.toLocaleString()} RWF</b> {t('ptFind.about', '· about')} {quote.etaMinutes} min
                             <span className="ml-1">(estimate)</span>
                           </p>
                         )}
                         <input
                           value={address}
                           onChange={(event) => setAddress(event.target.value)}
-                          placeholder="Delivery address — house, street, landmark"
-                          aria-label="Delivery address"
+                          placeholder={t('ptFind.deliveryAddressHouseStreetLandmark', 'Delivery address: house, street, landmark')}
+                          aria-label={t('ptFind.deliveryAddress', 'Delivery address')}
                           autoComplete="street-address"
                           className="mt-1.5 w-full rounded-control border border-rule bg-tile px-2 py-1.5 text-[12px] text-ink"
                         />
@@ -350,10 +350,10 @@ export default function FindMedicinePage() {
                         disabled={placing || (mode === 'DELIVERY' && quote?.deliverable === false)}
                         className="rounded-control bg-action px-3 py-1.5 text-[12px] font-semibold text-white disabled:opacity-50"
                       >
-                        {placing ? 'Placing…' : `Place order · ${selected.price.toLocaleString()} RWF`}
+                        {placing ? 'Placing…' : t('ptFind.placeOrderPrice', 'Place order · {{price}} RWF', { price: selected.price.toLocaleString() })}
                       </button>
                       <button type="button" onClick={() => setSelected(null)} className="text-[12px] text-muted">
-                        Cancel
+                        {t('ptFind.cancel', 'Cancel')}
                       </button>
                     </div>
                   </div>
@@ -363,9 +363,9 @@ export default function FindMedicinePage() {
           </div>
 
           <div className="border-t border-rule px-3 py-2 text-[12px] text-muted">
-            Prices and stock are as listed by the branch. Prescription-only items are checked at hand-over.
+            {t('ptFind.pricesAndStockAreAs', 'Prices and stock are as listed by the branch. Prescription-only items are checked at hand-over.')}
           </div>
-          <p className="border-t border-rule px-3 py-2 text-[12px] tabular-nums text-muted">End of results - {rows.length} of {rows.length}</p>
+          <p className="border-t border-rule px-3 py-2 text-[12px] tabular-nums text-muted">{t('ptFind.endOfResults', 'End of results -')} {rows.length} of {rows.length}</p>
         </Panel>
       )}
     </div>

@@ -1,5 +1,7 @@
 'use client';
 
+import { formatKigaliDate } from '@/lib/time';
+import { uiLang } from '@/lib/tr';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
@@ -23,7 +25,7 @@ import {
 const fmtDate = (iso?: string | null) => {
   if (!iso) return '';
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return Number.isNaN(d.getTime()) ? '' : formatKigaliDate(d, uiLang());
 };
 
 const LINE: Record<LineState, { key: string; def: string; tone: TagTone }> = {

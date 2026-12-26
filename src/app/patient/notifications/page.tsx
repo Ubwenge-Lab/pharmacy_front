@@ -2,6 +2,7 @@
 
 'use client';
 
+import { formatKigaliDate } from '@/lib/time';
 import { fetchAllPages } from '@/lib/paging';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -70,7 +71,7 @@ const iconOf = (rawType: string) => {
 };
 
 export default function PatientNotificationsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
 
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -156,9 +157,9 @@ export default function PatientNotificationsPage() {
   const when = (iso: string) => {
     const mins = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
     if (mins < 1) return t('common.justNow', 'just now');
-    if (mins < 60) return `${mins}m ago`;
-    if (mins < 1440) return `${Math.floor(mins / 60)}h ago`;
-    return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    if (mins < 60) return t('ptNotifications.minutesAgo', '{{count}}m ago', { count: mins });
+    if (mins < 1440) return t('ptNotifications.hoursAgo', '{{count}}h ago', { count: Math.floor(mins / 60) });
+    return formatKigaliDate(iso, i18n.language, { year: false });
   };
 
   if (loading) {
@@ -172,12 +173,12 @@ export default function PatientNotificationsPage() {
   return (
     <div className="space-y-3">
       <PageHeading
-        eyebrow="Patient - Account"
+        eyebrow={t('ptNotifications.patientAccount', 'Patient - Account')}
         facts={[
-          { label: 'Unread', value: String(unread) },
-          { label: 'Total', value: String(counts.all) },
-          { label: 'Orders', value: String(counts.orders) },
-          { label: 'Prescriptions', value: String(counts.prescriptions) },
+          { label: t('ptNotifications.unread', 'Unread'), value: String(unread) },
+          { label: t('ptNotifications.total', 'Total'), value: String(counts.all) },
+          { label: t('ptNotifications.orders', 'Orders'), value: String(counts.orders) },
+          { label: t('ptNotifications.prescriptions', 'Prescriptions'), value: String(counts.prescriptions) },
         ]}
         title={t('notifications.title', 'Alerts')}
         lede={
@@ -196,7 +197,7 @@ export default function PatientNotificationsPage() {
 
       <Tabs
         items={[
-          { id: 'all', label: `All (${counts.all})` },
+          { id: 'all', label: t('ptNotifications.allCount', 'All ({{count}})', { count: counts.all }) },
           { id: 'orders', label: `${t('common.orders', 'Orders')} (${counts.orders})` },
           { id: 'prescriptions', label: `${t('medications.prescriptions', 'Prescriptions')} (${counts.prescriptions})` },
           { id: 'alerts', label: `${t('notifications.alerts', 'Alerts')} (${counts.alerts})` },
@@ -262,7 +263,7 @@ export default function PatientNotificationsPage() {
               </div>
             );
           })}
-          <p className="px-3.5 py-2 text-[12px] tabular-nums text-muted">End of alerts - {visible.length} of {counts.all}</p>
+          <p className="px-3.5 py-2 text-[12px] tabular-nums text-muted">{t('ptNotifications.endOfAlerts', 'End of alerts -')} {visible.length} of {counts.all}</p>
         </Panel>
       )}
     </div>

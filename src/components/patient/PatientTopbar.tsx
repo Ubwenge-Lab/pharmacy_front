@@ -1,6 +1,7 @@
 // src/components/patient/PatientTopbar.tsx
 'use client';
 
+import { useTranslation } from 'react-i18next';
 import { MenuButton } from '@/components/shell/AppSidebar';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { useAuth } from '@/context/AuthContext';
@@ -12,8 +13,9 @@ import NotificationBell from '@/components/patient/NotificationBell';
  * Sign-out lives in the sidebar footer, as on the other portals.
  */
 export default function PatientTopbar({ onMenuClick }: { onMenuClick?: () => void }) {
+  const { t } = useTranslation();
   const { user } = useAuth();
-  const name = [user?.profile?.firstName, user?.profile?.lastName].filter(Boolean).join(' ') || 'Patient';
+  const name = [user?.profile?.firstName, user?.profile?.lastName].filter(Boolean).join(' ') || t('ptPatientTopbar.patient', 'Patient');
   const initials = `${user?.profile?.firstName?.charAt(0) ?? ''}${user?.profile?.lastName?.charAt(0) ?? ''}` || 'U';
 
   return (
@@ -22,9 +24,9 @@ export default function PatientTopbar({ onMenuClick }: { onMenuClick?: () => voi
         <div className="flex min-w-0 items-center gap-2">
           <MenuButton onClick={onMenuClick} />
           <p className="truncate text-[12px] text-muted">
-            <span className="hidden sm:inline">E-Vuze healthcare</span>
+            <span className="hidden sm:inline">{t('ptPatientTopbar.eVuzeHealthcare', 'E-Vuze healthcare')}</span>
             <span className="mx-1.5 hidden text-rule sm:inline">/</span>
-            <span className="text-ink">Patient portal</span>
+            <span className="text-ink">{t('ptPatientTopbar.patientPortal', 'Patient portal')}</span>
           </p>
         </div>
 
@@ -38,7 +40,7 @@ export default function PatientTopbar({ onMenuClick }: { onMenuClick?: () => voi
             </span>
             <span className="hidden min-w-0 sm:block">
               <span className="block max-w-[150px] truncate text-[12px] font-semibold leading-tight text-ink">{name}</span>
-              <span className="block text-[12px] uppercase tracking-[0.1em] text-muted">Patient</span>
+              <span className="block text-[12px] uppercase tracking-[0.1em] text-muted">{t('ptPatientTopbar.patient', 'Patient')}</span>
             </span>
           </div>
         </div>

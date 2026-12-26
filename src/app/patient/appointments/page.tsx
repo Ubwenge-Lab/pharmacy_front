@@ -75,7 +75,7 @@ export default function PatientAppointmentsPage() {
       setList(unwrapList<PatientAppointment>(res.data));
       setLoadError(null);
     } catch {
-      if (!silent) setLoadError('Your appointments could not be loaded.');
+      if (!silent) setLoadError(t('ptAppointments.yourAppointmentsCouldNotBe', 'Your appointments could not be loaded.'));
     } finally {
       if (!silent) setLoading(false);
     }
@@ -90,11 +90,11 @@ export default function PatientAppointmentsPage() {
     setCancelling(true);
     try {
       await api.patch(`/appointments/${cancelTarget.id}/cancel`);
-      notifySuccess('Appointment cancelled');
+      notifySuccess(t('ptAppointments.appointmentCancelled', 'Appointment cancelled'));
       setCancelTarget(null);
       await load(true);
     } catch (err) {
-      notifyError(err, 'The appointment could not be cancelled.');
+      notifyError(err, t('ptAppointments.theAppointmentCouldNotBe', 'The appointment could not be cancelled.'));
     } finally {
       setCancelling(false);
     }
@@ -105,18 +105,18 @@ export default function PatientAppointmentsPage() {
   return (
     <div className="space-y-4 pb-4">
       <PageHeader
-        eyebrow="Patient · visits"
-        title="Appointments"
-        lede="Book a hospital visit, see the doctor's open times before you confirm, and keep track of what is next."
+        eyebrow={t('ptAppointments.patientVisits', 'Patient · visits')}
+        title={t('ptAppointments.appointments', 'Appointments')}
+        lede={t('ptAppointments.bookAHospitalVisitSee', 'Book a hospital visit, see the doctor\'s open times before you confirm, and keep track of what is next.')}
         facts={[
-          { label: 'Upcoming', value: String(upcoming.length) },
-          { label: 'Earlier', value: String(earlier.length) },
-          { label: `Next visit (${t('time.kigali', 'Kigali time')})`, value: nextVisit ? `${nextVisit.day} · ${nextVisit.time}` : 'None booked' },
+          { label: t('ptAppointments.upcoming', 'Upcoming'), value: String(upcoming.length) },
+          { label: t('ptAppointments.earlier', 'Earlier'), value: String(earlier.length) },
+          { label: t('ptAppointments.nextVisit', 'Next visit ({{zone}})', { zone: t('time.kigali', 'Kigali time') }), value: nextVisit ? `${nextVisit.day} · ${nextVisit.time}` : t('ptAppointments.noneBooked', 'None booked') },
         ]}
         actions={
           <Button onClick={() => setBookOpen(true)}>
             <CalendarDaysIcon className="h-4 w-4" aria-hidden="true" />
-            Book an appointment
+            {t('ptAppointments.bookAnAppointment', 'Book an appointment')}
           </Button>
         }
       />
@@ -126,29 +126,29 @@ export default function PatientAppointmentsPage() {
       ) : loadError ? (
         <Panel>
           <EmptyState
-            title="Appointments did not load"
+            title={t('ptAppointments.appointmentsDidNotLoad', 'Appointments did not load')}
             description={loadError}
-            action={<Button variant="secondary" onClick={() => void load()}>Try again</Button>}
+            action={<Button variant="secondary" onClick={() => void load()}>{t('ptAppointments.tryAgain', 'Try again')}</Button>}
           />
         </Panel>
       ) : list.length === 0 ? (
         <Panel>
           <EmptyState
             icon={<CalendarDaysIcon className="h-7 w-7" />}
-            title="No appointments yet"
-            description="Book a visit at a hospital near you. You choose the hospital, the doctor and one of their open times, and you see the consultation fee before you confirm."
-            action={<Button onClick={() => setBookOpen(true)}>Book an appointment</Button>}
+            title={t('ptAppointments.noAppointmentsYet', 'No appointments yet')}
+            description={t('ptAppointments.bookAVisitAtA', 'Book a visit at a hospital near you. You choose the hospital, the doctor and one of their open times, and you see the consultation fee before you confirm.')}
+            action={<Button onClick={() => setBookOpen(true)}>{t('ptAppointments.bookAnAppointment', 'Book an appointment')}</Button>}
           />
         </Panel>
       ) : (
         <>
           <Panel>
-            <PanelHeader title="Upcoming" />
+            <PanelHeader title={t('ptAppointments.upcoming', 'Upcoming')} />
             {upcoming.length === 0 ? (
               <div className="px-4 py-5 text-[14px] text-muted">
-                Nothing booked yet.{' '}
+                {t('ptAppointments.nothingBookedYet', 'Nothing booked yet.')}{' '}
                 <button type="button" className="font-semibold text-action underline-offset-2 hover:underline" onClick={() => setBookOpen(true)}>
-                  Book an appointment
+                  {t('ptAppointments.bookAnAppointment', 'Book an appointment')}
                 </button>
               </div>
             ) : (
@@ -164,7 +164,7 @@ export default function PatientAppointmentsPage() {
                       {a.type === 'ONLINE' && <JoinVideoButton appointmentId={a.id} date={a.date} startsAt={a.startsAt} telemedicine={a.telemedicine} />}
                     </div>
                     {canCancel(a) && (
-                      <Button variant="quiet" size="sm" onClick={() => setCancelTarget(a)}>Cancel</Button>
+                      <Button variant="quiet" size="sm" onClick={() => setCancelTarget(a)}>{t('ptAppointments.cancel', 'Cancel')}</Button>
                     )}
                   </li>
                 ))}
@@ -174,7 +174,7 @@ export default function PatientAppointmentsPage() {
 
           {earlier.length > 0 && (
             <Panel>
-              <PanelHeader title="Earlier" />
+              <PanelHeader title={t('ptAppointments.earlier', 'Earlier')} />
               <ul className="divide-y divide-rule">
                 {earlier.map((a) => (
                   <li key={a.id} className="grid grid-cols-[104px_minmax(0,1fr)] items-start gap-4 px-4 py-4">
@@ -192,7 +192,7 @@ export default function PatientAppointmentsPage() {
           )}
 
           <p className="pt-1 text-center font-mono text-[12px] text-muted">
-            End of appointments · {list.length} of {list.length}
+            {t('ptAppointments.endOfAppointments', 'End of appointments ·')} {list.length} of {list.length}
           </p>
         </>
       )}
@@ -206,13 +206,13 @@ export default function PatientAppointmentsPage() {
       <Dialog
         open={cancelTarget !== null}
         onClose={() => { if (!cancelling) setCancelTarget(null); }}
-        title="Cancel this appointment?"
-        description={cancelTarget ? `${doctorDisplayName(cancelTarget)} · ${formatAppointmentWhen(cancelTarget, lang).day} at ${formatAppointmentWhen(cancelTarget, lang).time} (Kigali time). The time is released for someone else and cannot be restored.` : undefined}
+        title={t('ptAppointments.cancelThisAppointment', 'Cancel this appointment?')}
+        description={cancelTarget ? t('ptAppointments.cancelDescription', '{{doctor}} · {{day}} at {{time}} ({{zone}}). The time is released for someone else and cannot be restored.', { doctor: doctorDisplayName(cancelTarget), day: formatAppointmentWhen(cancelTarget, lang).day, time: formatAppointmentWhen(cancelTarget, lang).time, zone: t('time.kigali', 'Kigali time') }) : undefined}
         footer={
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setCancelTarget(null)} disabled={cancelling}>Keep it</Button>
+            <Button variant="secondary" onClick={() => setCancelTarget(null)} disabled={cancelling}>{t('ptAppointments.keepIt', 'Keep it')}</Button>
             <Button variant="danger" onClick={() => void cancelAppointment()} loading={cancelling} disabled={cancelling}>
-              {cancelling ? 'Cancelling...' : 'Cancel appointment'}
+              {cancelling ? 'Cancelling...' : t('ptAppointments.cancelAppointment', 'Cancel appointment')}
             </Button>
           </div>
         }

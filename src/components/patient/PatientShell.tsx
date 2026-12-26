@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from 'react-i18next';
 import PageHeader from '@/components/shell/PageHeader';
 
 /**
@@ -21,9 +22,10 @@ export function PageHeading({
   facts?: Array<{ label: string; value: string }>;
   className?: string;
 }) {
+  const { t } = useTranslation();
   return (
     <div className={className}>
-      <PageHeader eyebrow={eyebrow ?? 'Patient'} title={title} lede={lede} facts={facts} actions={action} />
+      <PageHeader eyebrow={eyebrow ?? t('ptPatientShell.patient', 'Patient')} title={title} lede={lede} facts={facts} actions={action} />
     </div>
   );
 }

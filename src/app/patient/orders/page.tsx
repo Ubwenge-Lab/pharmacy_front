@@ -2,6 +2,8 @@
 
 'use client';
 
+import { formatKigaliDate } from '@/lib/time';
+import { uiLang } from '@/lib/tr';
 import { useEffect, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import api from '@/lib/api';
@@ -114,7 +116,7 @@ function OrderDetailDialog({ order, onClose }: { order: any; onClose: () => void
           <button
             onClick={onClose}
             className="absolute top-4 right-4 p-2 rounded-full bg-tile/20 hover:bg-tile/30 transition-colors"
-            aria-label="Close dialog"
+            aria-label={t('ptOrders.closeDialog', 'Close dialog')}
           >
             <XMarkIcon className="w-5 h-5 text-white" />
           </button>
@@ -431,7 +433,7 @@ export default function OrdersPage() {
     return (
       <div className="space-y-3 pb-4">
         <PageHeader
-          eyebrow="Patient · orders"
+          eyebrow={t('ptOrders.patientOrders', 'Patient · orders')}
           title={t('orders2.myOrders', 'My orders')}
           lede={t('orders2.trackManage', 'Track and manage your medication orders.')}
         />
@@ -444,13 +446,13 @@ export default function OrdersPage() {
     <>
       <div className="space-y-3 pb-4">
         <PageHeader
-          eyebrow="Patient · orders"
+          eyebrow={t('ptOrders.patientOrders', 'Patient · orders')}
           title={t('orders2.myOrders', 'My orders')}
           lede={t('orders2.trackManage', 'Track and manage your medication orders.')}
           facts={[
-            { label: 'All orders', value: allCount },
-            { label: 'In progress', value: pendingCount },
-            { label: 'Completed', value: completedCount },
+            { label: t('ptOrders.allOrders', 'All orders'), value: allCount },
+            { label: t('ptOrders.inProgress', 'In progress'), value: pendingCount },
+            { label: t('ptOrders.completed', 'Completed'), value: completedCount },
           ]}
         />
 
@@ -475,7 +477,7 @@ export default function OrdersPage() {
             </button>
           ))}
           <span className="ml-auto text-[12px] text-muted">
-            {hasMore ? `${orders.length} of ${allCountN}` : orders.length} orders · newest first
+            {hasMore ? `${orders.length} of ${allCountN}` : orders.length} {t('ptOrders.ordersNewestFirst', 'orders · newest first')}
           </span>
         </div>
 
@@ -551,7 +553,7 @@ export default function OrdersPage() {
 
                           <div className="flex items-center gap-4">
                             <p className="text-xs text-muted">
-                              {date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                              {formatKigaliDate(date, uiLang())}
                             </p>
                             {/* The list endpoint does not always carry line items. Saying "0 items"
                                 when the count is unknown asserts something false about the order. */}

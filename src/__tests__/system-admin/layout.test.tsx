@@ -25,7 +25,7 @@ describe('system-admin layout', () => {
   it('shows all maintenance nav items to a system admin', () => {
     mockAuth = { user: { role: 'SYSTEM_ADMIN' }, loading: false };
     render(<SystemAdminLayout><p>ok</p></SystemAdminLayout>);
-    for (const [label, href] of [['System health', '/system-admin/health'], ['Setup check', '/system-admin/setup-check'], ['Usage', '/system-admin/usage'], ['Error lookup', '/system-admin/errors'], ['Audit logs', '/system-admin/audit-logs'], ['Settings', '/system-admin/settings']]) {
+    for (const [label, href] of [['Platform health', '/system-admin/platform'], ['System health', '/system-admin/health'], ['Setup check', '/system-admin/setup-check'], ['Usage', '/system-admin/usage'], ['Error lookup', '/system-admin/errors'], ['Audit logs', '/system-admin/audit-logs'], ['Settings', '/system-admin/settings']]) {
       expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', href);
     }
   });

@@ -3863,6 +3863,45 @@ export const rw = {
       list: "Ibikorwa byanditswe",
       from: "Kuva",
     },
+    platform: {
+      title: 'Imiterere y’urubuga', // CHECK
+      good: 'Byose ni byiza', // CHECK
+      attention: 'Bikeneye kwitabwaho', // CHECK
+      down: 'Ntikora', // CHECK
+      offline: 'Telefoni nta murongo ifite', // CHECK
+      checking: 'Kugenzura…',
+      whyGood: 'Seriveri, ububikoshingiro n’iboneza risabwa biri neza.', // CHECK
+      whyAttention: 'Seriveri irashubiza, ariko hari intambwe y’iboneza itarangira cyangwa umurimo wananiranye. Reba amakarita ari hasi.', // CHECK
+      whyDown: 'Seriveri cyangwa ububikoshingiro bwayo ntibishubiza.', // CHECK
+      whyOffline: 'Reba interineti ya telefoni cyangwa Wi-Fi. Urubuga rwo rushobora kuba ruri neza.', // CHECK
+      whyChecking: 'Kubaza seriveri.', // CHECK
+      refresh: 'Vugurura',
+      autoNote: 'bivugururwa buri masegonda 60 iyi paji ifunguye', // CHECK
+      cards: 'Igenzura ry’urubuga', // CHECK
+      api: 'API',
+      apiMs: 'Yashubije mu {{ms}} ms', // CHECK
+      apiSlow: '{{ms}} ms. Buhoro: seriveri ishobora kuba yari yasinziriye.', // CHECK
+      push: 'Ubutumwa bwa push', // CHECK
+      pushNote: 'Seriveri ntiragaragaza aya makuru.', // CHECK
+      reminder: 'Umurimo wo kwibutsa uheruka', // CHECK
+      failures: 'Ibikorwa byanze mu masaha 24 ashize', // CHECK
+      none: 'Nta na kimwe',
+      atLeast: '{{count}} cyangwa birenga', // CHECK
+      failuresNote: 'Bibarwa ku nyandiko {{n}} z’igenzura ziheruka. Nta mazina cyangwa ibindi bisobanuro bigaragazwa.', // CHECK
+      lookupTitle: 'Shakisha nomero y’icyifuzo',
+      lookupHint: 'Shyiramo nomero igaragara hamwe n’ikosa.',
+      lookupFailed: 'Gushakisha ntibyakunze. Genzura nomero hanyuma ugerageze nanone.',
+      lookupCount: 'Ibikorwa {{count}} byanditswe bifite iyi nomero.', // CHECK
+      lookupNone: 'Nta gikorwa cyanditswe gifite iyi nomero.',
+      lookupNoLinks: 'Nta murongo wo gukurikirana amakosa cyangwa amateka wabonetse kuri iyi nomero.', // CHECK
+      linkSentry: 'Fungura mu gukurikirana amakosa',
+      linkLogs: 'Fungura amateka', // CHECK
+      linkTrace: 'Fungura inzira y’icyifuzo', // CHECK
+      openFull: 'Fungura gushakisha kwuzuye',
+      quickTitle: 'Imirongo yihuse', // CHECK
+      quickSentry: 'Gukurikirana amakosa (Sentry)',
+      quickGrafana: 'Amateka n’ibipimo (Grafana)', // CHECK
+    },
     nav: {
       dashboard: 'Ibiganiro rusange',
       audit: 'Amateka y’igenzura',
@@ -3874,6 +3913,7 @@ export const rw = {
       setup: 'Igenzura ry’iboneza',
       usage: 'Imikoreshereze',
       errors: 'Gushakisha ikosa',
+      platform: 'Imiterere y’urubuga',
     },
     common: {
       loading: 'Birimo gutangira…',

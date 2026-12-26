@@ -200,3 +200,15 @@ The English text is the reference text. French is translated in full. Kinyarwand
 2. Use the words above. If a new word is needed, add it here first.
 3. Run `npm run i18n:check` (also runs in `npm test`). It fails on a missing key, a placeholder mismatch, or an em/en dash; it reports (does not fail) strings that are still identical to English for keys added since `scripts/i18n-baseline.json`.
 4. Check the screen at 390 px and 1440 px: French and Kinyarwanda are often 20 to 40 percent longer than English.
+
+## Platform health (system admin phone view)
+
+| Idea | English | French | Kinyarwanda | Confidence | Note |
+|---|---|---|---|---|---|
+| platform health | Platform health | Santé de la plateforme | Imiterere y’urubuga | CHECK (RW) | page title and nav |
+| all good | All good | Tout va bien | Byose ni byiza | CHECK (RW) | status line |
+| needs attention | Needs attention | À surveiller | Bikeneye kwitabwaho | OK | same as the setup check label |
+| down | Down | En panne | Ntikora | CHECK (RW) | the server does not answer |
+| push notifications | Push notifications | Notifications push | Ubutumwa bwa push | CHECK (RW) | |
+| request id | Request id | Identifiant de requête | Nomero y’icyifuzo | OK | already used on the error lookup |
+| refresh | Refresh | Actualiser | Vugurura | OK | |

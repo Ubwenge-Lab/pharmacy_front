@@ -64,7 +64,13 @@ function loadDict(lang) {
   new Function('exports', 'module', js)(m.exports, m);
   return m.exports[lang];
 }
-const flatten = (o, p = '', out = {}) => { for (const [k, v] of Object.entries(o)) (v && typeof v === 'object') ? flatten(v, `${p}${k}.`, out) : (out[`${p}${k}`] = String(v)); return out; };
+const flatten = (o, p = '', out = {}) => {
+  for (const [k, v] of Object.entries(o)) {
+    if (v && typeof v === 'object') flatten(v, `${p}${k}.`, out);
+    else out[`${p}${k}`] = String(v);
+  }
+  return out;
+};
 const D = { en: flatten(loadDict('en')), fr: flatten(loadDict('fr')), rw: flatten(loadDict('rw')) };
 const norm = (s) => s.replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase();
 // reverse index: displayed text (in the language) -> keys; {{x}} values become regexes

@@ -10,13 +10,14 @@ import ts from 'typescript';
 const ROOT = path.resolve(__dirname, '../..');
 const AREAS = ['app/patient', 'components/patient', 'app/super-admin', 'components/super-admin', 'app/system-admin', 'components/system-admin', 'components/shell', 'components/shared', 'components/ui', 'components/table', 'components/map', 'components/chat', 'components/hospital', 'app/pharmacy', 'app/hospital', 'app/branch'];
 
-const ATTR = new Set(['eyebrow', 'lede', 'confirmLabel', 'cancelLabel', 'summary', 'caption', 'emptyTitle', 'emptyMessage', 'tooltip', 'placeholder', 'title', 'aria-label', 'alt', 'label', 'description', 'helper', 'hint', 'emptyText', 'subtitle', 'heading']);
+const ATTR = new Set(['eyebrow', 'lede', 'confirmLabel', 'cancelLabel', 'summary', 'caption', 'emptyTitle', 'emptyMessage', 'tooltip', 'placeholder', 'title', 'aria-label', 'alt', 'label', 'description', 'helper', 'hint', 'emptyText', 'subtitle', 'heading', 'kicker', 'topLabel', 'footLeft', 'footRight', 'cta', 'action', 'empty', 'footnote', 'badge', 'meta', 'right']);
 const PROP = new Set(['label', 'title', 'description', 'text', 'message', 'subtitle', 'hint', 'placeholder', 'heading', 'cta', 'body', 'desc', 'sub', 'note', 'tag']);
-const BRAND = new Set(['Excel', 'Word', 'OpenStreetMap', 'E-Vuze', 'Evuze', 'Kigali', 'RWF', 'MRN']);
+const BRAND = new Set(['Excel', 'Word', 'OpenStreetMap', 'E-Vuze', 'Evuze', 'Kigali', 'RWF', 'MRN', 'Google']);
 const looksEnglish = (s: string) =>
   (/^e\.g\./.test(s) || /[A-Za-z]{3,}/.test(s)) && /[a-z]/.test(s) && !/^[a-z0-9_.\-/:#@]+$/.test(s) && !/^(https?:|\/|#|\.)/.test(s) && /\s|^[A-Z]/.test(s) && !BRAND.has(s.trim());
 
 function files(dir: string): string[] {
+  if (fs.statSync(dir).isFile()) return [dir];
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = path.join(dir, e.name);
     return e.isDirectory() ? files(p) : /\.tsx$/.test(e.name) ? [p] : [];

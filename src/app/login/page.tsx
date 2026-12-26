@@ -1,10 +1,12 @@
 // src/app/login/page.tsx
+// The page text lives in LoginScreen (a client component) so it follows the chosen language; only the
+// browser-tab title and description below are fixed English because metadata is built on the server.
 
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import AuthShell from '@/components/auth/AuthShell';
-import LoginForm from './LoginForm';
+import LoginScreen from './LoginScreen';
 
+// i18n-fallback: server metadata, English only.
 export const metadata: Metadata = {
   title: 'Sign in — E-Vuze',
   description:
@@ -13,26 +15,8 @@ export const metadata: Metadata = {
 
 export default function LoginPage() {
   return (
-    <AuthShell
-      kicker="Kigali · Rwanda"
-      headline={
-        <>
-          Every prescription,
-          <br />
-          in the right hands.
-        </>
-      }
-      lede="Pharmacies, hospitals and patients on one record — so a script never waits in the wrong queue."
-      record={{
-        status: 'Ready for pickup',
-        title: 'Amoxicillin 500mg · 21 capsules',
-        meta: 'RX-4082 · CHUK Cardiology — Kacyiru Pharmacy',
-        steps: ['Prescribed', 'Verified', 'Dispensed'],
-      }}
-    >
-      <Suspense fallback={null}>
-        <LoginForm />
-      </Suspense>
-    </AuthShell>
+    <Suspense fallback={null}>
+      <LoginScreen />
+    </Suspense>
   );
 }

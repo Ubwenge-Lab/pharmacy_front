@@ -13,6 +13,7 @@ import { SUPPORT_EMAIL } from '@/lib/constants';
 import AuthShell from '@/components/auth/AuthShell';
 import UploadDocumentsCta from '@/components/verification/UploadDocumentsCta';
 import { applicantVerificationHref } from '@/lib/applicantAccess';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Rejected application — say what happened, let them fix it, and keep the
@@ -36,6 +37,7 @@ interface PharmacyProfile {
 }
 
 export default function PharmacyRejectedPage() {
+  const { t } = useTranslation();
   const { user, logout } = useAuth();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -97,7 +99,7 @@ export default function PharmacyRejectedPage() {
     setLoading(true);
     try {
       await api.patch('/pharmacies/profile/resubmit', form);
-      toast.success('Application resubmitted. You will be notified once reviewed.');
+      toast.success(t('prC.resubmitted', 'Application resubmitted. You will be notified once reviewed.'));
       window.location.href = '/pending-approval';
     } catch (error: unknown) {
       toast.error(getErrorMessage(error));
@@ -114,18 +116,18 @@ export default function PharmacyRejectedPage() {
   return (
     <AuthShell
       wide
-      topLabel="Registration"
-      kicker="Application declined"
+      topLabel={t('prC.top', 'Registration')}
+      kicker={t('prC.kicker', 'Application declined')}
       headline={
         <>
-          Fix what was
+          {t('prC.h1', 'Fix what was')}
           <br />
-          missing, and resubmit.
+          {t('prC.h2', 'missing, and resubmit.')}
         </>
       }
-      lede="Nothing is deleted. Correct the details below and the application goes back into the review queue."
-      footLeft="Typical re-review: 24–48 hours"
-      footRight="Pharmacy"
+      lede={t('prC.lede', 'Nothing is deleted. Correct the details below and the application goes back into the review queue.')}
+      footLeft={t('prC.footL', 'Typical re-review: 24 to 48 hours')}
+      footRight={t('pharmacy.pharmacy', 'Pharmacy')}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
         <span
@@ -142,55 +144,55 @@ export default function PharmacyRejectedPage() {
             textTransform: 'uppercase',
           }}
         >
-          Not approved
+          {t('prC.notApproved', 'Not approved')}
         </span>
         {profile?.reviewedAt && (
           <span style={{ fontSize: 12.5, color: 'var(--color-muted, #5B6670)' }}>
-            Reviewed {formatKigaliDate(profile.reviewedAt, uiLang())}
+            {t('prC.reviewed', { defaultValue: 'Reviewed {{date}}', date: formatKigaliDate(profile.reviewedAt, uiLang()) })}
           </span>
         )}
       </div>
 
-      <h1>{profile?.name || 'Your pharmacy application'}</h1>
+      <h1>{profile?.name || t('prC.yourApp', 'Your pharmacy application')}</h1>
 
       <div style={{ borderLeft: '2px solid #E7C9BE', paddingLeft: 10, margin: '8px 0 12px' }}>
-        <p style={{ margin: 0, fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--color-muted, #5B6670)' }}>
-          Reason given
+        <p style={{ margin: 0, fontSize: 12, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--color-muted, #5B6670)' }}>
+          {t('prC.reason', 'Reason given')}
         </p>
         <p style={{ margin: '3px 0 0', fontSize: 14, lineHeight: 1.6, color: 'var(--color-ink, #1B211C)' }}>
           {profile?.rejectionReason?.trim()
             ? profile.rejectionReason
-            : 'No reason was recorded against this application. Contact support if you need the detail before resubmitting.'}
+            : t('prC.noReason', 'No reason was recorded against this application. Contact support if you need the detail before resubmitting.')}
         </p>
       </div>
 
       <UploadDocumentsCta href={applicantVerificationHref(user) ?? '/pharmacy/verification'} />
 
       <form onSubmit={submit}>
-        <Field label="Pharmacy name" value={form.name} onChange={(value) => setForm({ ...form, name: value })} required />
+        <Field label={t('signC.pharmacyName', 'Pharmacy name')} value={form.name} onChange={(value) => setForm({ ...form, name: value })} required />
         <div className="auth-grid2">
-          <Field label="Representative" value={form.representativeName} onChange={(value) => setForm({ ...form, representativeName: value })} />
-          <Field label="Phone" value={form.phone} onChange={(value) => setForm({ ...form, phone: value })} />
+          <Field label={t('signC.representative', 'Representative')} value={form.representativeName} onChange={(value) => setForm({ ...form, representativeName: value })} />
+          <Field label={t('signC.phone', 'Phone')} value={form.phone} onChange={(value) => setForm({ ...form, phone: value })} />
         </div>
-        <Field label="Address" value={form.address} onChange={(value) => setForm({ ...form, address: value })} />
+        <Field label={t('signC.address', 'Address')} value={form.address} onChange={(value) => setForm({ ...form, address: value })} />
         <div className="auth-grid2">
-          <Field label="Date incorporated" type="date" value={form.dateOfIncorporation} onChange={(value) => setForm({ ...form, dateOfIncorporation: value })} />
-          <Field label="RDB certificate" value={form.rdbCertificate} onChange={(value) => setForm({ ...form, rdbCertificate: value })} placeholder="Number or URL" />
+          <Field label={t('signC.dateIncorporated', 'Date incorporated')} type="date" value={form.dateOfIncorporation} onChange={(value) => setForm({ ...form, dateOfIncorporation: value })} />
+          <Field label={t('prC.rdbCert', 'RDB certificate')} value={form.rdbCertificate} onChange={(value) => setForm({ ...form, rdbCertificate: value })} placeholder={t('prC.numberOrUrl', 'Number or URL')} />
         </div>
-        <Field label="Pharmacy licence" value={form.pharmacyLicense} onChange={(value) => setForm({ ...form, pharmacyLicense: value })} placeholder="Licence number" />
+        <Field label={t('prC.pharmLicence', 'Pharmacy licence')} value={form.pharmacyLicense} onChange={(value) => setForm({ ...form, pharmacyLicense: value })} placeholder={t('prC.licenceNumber', 'Licence number')} />
 
         <button type="submit" disabled={loading} className="auth-btn">
-          {loading ? 'Resubmitting…' : 'Resubmit for review'}
+          {loading ? t('prC.resubmitting', 'Resubmitting…') : t('prC.resubmit', 'Resubmit for review')}
         </button>
       </form>
 
       <div className="auth-card-foot">
         <a href={`mailto:${SUPPORT_EMAIL}`} style={{ color: 'var(--color-action, #1F5D4C)', fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>
-          Contact support
+          {t('prC.contact', 'Contact support')}
         </a>
         <span style={{ margin: '0 6px', color: 'var(--color-rule, #E6E1D6)' }}>·</span>
         <button type="button" onClick={signOut} style={{ background: 'none', border: 0, padding: '0 4px', minHeight: 44, font: 'inherit', color: 'var(--color-muted, #5B6670)', cursor: 'pointer' }}>
-          Sign out
+          {t('common.logout', 'Sign out')}
         </button>
       </div>
     </AuthShell>

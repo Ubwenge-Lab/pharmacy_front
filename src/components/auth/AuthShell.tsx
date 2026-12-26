@@ -7,6 +7,8 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { SUPPORT_EMAIL } from '@/lib/constants';
+import { useHydrated } from '@/hooks/useHydrated';
+import { useTranslation } from 'react-i18next';
 
 /**
  * The frame every auth screen sits in.
@@ -42,27 +44,31 @@ interface AuthShellProps {
 }
 
 export default function AuthShell({
-  topLabel = 'Portal access',
+  topLabel,
   kicker,
   headline,
   lede,
   facts,
-  footLeft = 'Signed-in staff see only their facility',
-  footRight = 'Facility-scoped',
+  footLeft,
+  footRight,
   record,
   scope,
   step,
   wide = false,
-  version = 'Email verification · v2',
+  version,
   children,
 }: AuthShellProps) {
+  const { t } = useTranslation();
+  const hydrated = useHydrated();
+  // Same markup as the server HTML until hydration is done, so a stored French or Kinyarwanda choice cannot cause a text mismatch.
+  if (!hydrated) return <div className="auth-shell" aria-busy="true" />;
   return (
     <div className="auth-shell">
       <aside className="auth-panel">
         <div className="auth-brand">
           <BrandMark plate className="auth-mark" />
           <b>E-Vuze</b>
-          <span>Healthcare platform</span>
+          <span>{t('authC.healthcare', 'Healthcare platform')}</span>
         </div>
 
         <div className="auth-panel-body">
@@ -91,7 +97,7 @@ export default function AuthShell({
           {record && (
             <div className="auth-record" aria-hidden>
               <div className="auth-record-head">
-                <span>One shared record</span>
+                <span>{t('authC.sharedRecord', 'One shared record')}</span>
                 <span className="auth-chip">{record.status}</span>
               </div>
               <b>{record.title}</b>
@@ -120,17 +126,17 @@ export default function AuthShell({
         </div>
 
         <div className="auth-foot">
-          <span>{footLeft}</span>
-          <em>{footRight}</em>
+          <span>{footLeft ?? t('authC.footLeft', 'Signed-in staff see only their facility')}</span>
+          <em>{footRight ?? t('authC.footRight', 'Facility-scoped')}</em>
         </div>
       </aside>
 
       <div className="auth-side">
         <div className="auth-top">
-          <span className="auth-top-label">{topLabel}</span>
+          <span className="auth-top-label">{topLabel ?? t('authC.portalAccess', 'Portal access')}</span>
           <div className="auth-top-right">
             <LanguageSwitcher />
-            <a href={`mailto:${SUPPORT_EMAIL}`}>Need help?</a>
+            <a href={`mailto:${SUPPORT_EMAIL}`}>{t('authC.needHelp', 'Need help?')}</a>
           </div>
         </div>
 
@@ -143,12 +149,12 @@ export default function AuthShell({
         </div>
 
         <div className="auth-bottom">
-          <span>Working towards Rwanda MOH and Rwanda FDA alignment</span>
+          <span>{t('authC.alignment', 'Working towards Rwanda MOH and Rwanda FDA alignment')}</span>
           <span className="auth-legal">
-            <Link href="/privacy">Privacy</Link>
-            <Link href="/terms">Terms</Link>
+            <Link href="/privacy">{t('authC.privacy', 'Privacy')}</Link>
+            <Link href="/terms">{t('authC.terms', 'Terms')}</Link>
           </span>
-          <span>{version}</span>
+          <span>{version ?? t('authC.version', 'Email verification · v2')}</span>
         </div>
       </div>
     </div>

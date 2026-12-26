@@ -163,6 +163,22 @@ Kinyarwanda weekday and month names: some browsers have no Kinyarwanda date data
 | not recorded (lower case, inside a sentence) | not recorded | non renseigné | ntibyanditswe | OK | |
 | short ages | 5 min, 2 h, 3 days | 5 min, 2 h, 3 j | 5 min, 2 h, iminsi 3 | CHECK | |
 | example prefix (placeholders) | e.g. | ex. | urugero: | CHECK | |
+## Sign-in, sign-up and recovery (part 4b)
+
+| Idea | English | French | Kinyarwanda | Confidence | Note |
+|---|---|---|---|---|---|
+| facility (pharmacy or hospital) | facility | établissement | ikigo | CHECK | `ibigo` plural |
+| sign in | sign in | se connecter | injira | OK | same as the button table |
+| create an account | create an account | créer un compte | fungura konti | OK | existing screens use `Fungura konti` |
+| password | password | mot de passe | ijambo ry'ibanga | OK | existing screens also write `Ijambo Ryibanga` |
+| reset code / reset link | reset code / link | code / lien de réinitialisation | kode / umurongo wo guhindura | CHECK | |
+| email (word) | email | e-mail | imeri | OK | existing screens use `Imeli`: pick one in the final review |
+| administrator review | administrator review | examen par l'administrateur | isuzuma ry'umuyobozi | CHECK | |
+| declined application | application declined | demande refusée | ubusabe bwanzwe | CHECK | |
+| register (the official list) | register | registre | rwandiko rw'ibigo | CHECK | the list an administrator checks a facility against |
+| Rwanda MOH / FDA | Rwanda MOH / Rwanda FDA | MINISANTE / FDA du Rwanda | MINISANTE / FDA y'u Rwanda | CHECK | names are not translated further |
+
+Server-rendered browser tab titles and descriptions (page metadata) stay English: they are built on the server, before the language is known.
 
 ## How to add a string
 

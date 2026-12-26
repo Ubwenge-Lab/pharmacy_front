@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useTranslation } from 'react-i18next';
+import { useTranslation, Trans } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { authApi } from '@/lib/api';
 import { getErrorMessage } from '@/lib/errorHandler';
@@ -42,45 +42,45 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthShell
-      kicker="Account recovery"
-      topLabel="Account recovery"
+      kicker={t('fpC.kicker', 'Account recovery')}
+      topLabel={t('fpC.kicker', 'Account recovery')}
       headline={
         <>
-          A way back in,
+          {t('fpC.h1', 'A way back in,')}
           <br />
-          without a phone call.
+          {t('fpC.h2', 'without a phone call.')}
         </>
       }
-      lede="We send one link to the address on your staff record. It expires in 30 minutes and can only be used once."
-      footLeft="No password is ever sent by email"
-      footRight="30-minute link"
+      lede={t('fpC.lede', 'We send one link to the address on your staff record. It expires in 30 minutes and can only be used once.')}
+      footLeft={t('fpC.footL', 'No password is ever sent by email')}
+      footRight={t('fpC.footR', '30-minute link')}
     >
       {sent ? (
         <>
           <h1>{t('forgotPassword.checkEmail', 'Check your inbox.')}</h1>
           <p className="auth-sub">
-            If <b>{email}</b> is on a staff record, a reset link is on its way. It expires in 30 minutes.
+            <Trans i18nKey="fpC.sent" defaults="If <b>{{email}}</b> is on a staff record, a reset link is on its way. It expires in 30 minutes." values={{ email }} components={{ b: <b /> }} />
           </p>
 
           <Link href={`/reset-password?email=${encodeURIComponent(email)}`} className="auth-btn" style={{ display: 'block', textAlign: 'center', lineHeight: '44px', textDecoration: 'none' }}>
-            Enter a reset code
+            {t('fpC.enterCode', 'Enter a reset code')}
           </Link>
 
           <div className="auth-card-foot">
-            Wrong address?{' '}
+            {t('fpC.wrongAddress', 'Wrong address?')}{' '}
             <button type="button" onClick={() => setSent(false)} style={{ background: 'none', border: 0, padding: 0, font: 'inherit', color: 'var(--color-action, #1F5D4C)', fontWeight: 600, cursor: 'pointer' }}>
-              Try another
+              {t('fpC.tryAnother', 'Try another')}
             </button>
           </div>
 
           <div className="auth-note">
-            If the address is not on a staff record, nothing is sent — ask your administrator to add you first.
+            {t('fpC.notOnRecord', 'If the address is not on a staff record, nothing is sent. Ask your administrator to add you first.')}
           </div>
         </>
       ) : (
         <>
-          <h1>Forgot your password?</h1>
-          <p className="auth-sub">Enter the email on your account and we&rsquo;ll send a link to reset it.</p>
+          <h1>{t('fpC.forgot', 'Forgot your password?')}</h1>
+          <p className="auth-sub">{t('fpC.enterEmail', 'Enter the email on your account and we’ll send a link to reset it.')}</p>
 
           <form onSubmit={handleSubmit}>
             <div className="auth-field">
@@ -109,7 +109,7 @@ export default function ForgotPasswordPage() {
           </div>
 
           <div className="auth-note">
-            Check your spam folder if nothing arrives within a few minutes.
+            {t('fpC.spam', 'Check your spam folder if nothing arrives within a few minutes.')}
           </div>
         </>
       )}

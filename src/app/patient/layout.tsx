@@ -2,7 +2,8 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { withNext } from '@/lib/safeNext';
 import { useAuth } from '@/context/AuthContext';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import AppShell from '@/components/shell/AppShell';
@@ -13,11 +14,18 @@ import PatientTopbar from '@/components/patient/PatientTopbar';
 export default function PatientLayout({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
   const nav = usePatientNav();
 
   useEffect(() => {
-    if (!loading && (!user || user.role !== 'PATIENT')) router.push('/login');
-  }, [user, loading, router]);
+    if (loading) return;
+    if (!user) {
+      // Signed out: go to sign-in and come back here afterwards (withNext only keeps safe in-app paths).
+      router.replace(withNext('/login', `${pathname || '/patient/dashboard'}${window.location.search}`));
+    } else if (user.role !== 'PATIENT') {
+      router.push('/login');
+    }
+  }, [user, loading, router, pathname]);
 
   if (loading) {
     return (

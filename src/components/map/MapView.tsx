@@ -2,6 +2,7 @@
 // Core reusable map component using Leaflet via dynamic import (SSR-safe)
 'use client';
 
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { PharmacyLocation, DEFAULT_CENTER, DEFAULT_ZOOM } from '@/features/map/pharmacyData';
 import { MapSkeleton, MapErrorState, MissingCoordsState } from './MapStates';
@@ -45,6 +46,7 @@ export default function MapView({
   className = '',
   showZoomControls = true,
 }: MapViewProps) {
+  const { t } = useTranslation();
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const leafletMap = useRef<any>(null);
   const markersRef = useRef<Record<string, any>>({});
@@ -80,7 +82,7 @@ export default function MapView({
       heatScript.onload = () => setLeafletLoaded(true);
       document.head.appendChild(heatScript);
     };
-    script.onerror = () => setError('Failed to load map library. Check your connection.');
+    script.onerror = () => setError(t('lfMapView.failedToLoadMapLibrary', 'Failed to load map library. Check your connection.'));
     document.head.appendChild(script);
   }, []);
 
@@ -119,7 +121,7 @@ export default function MapView({
       leafletMap.current = map;
       setLoading(false);
     } catch {
-      setError('Failed to initialize map.');
+      setError(t('lfMapView.failedToInitializeMap', 'Failed to initialize map.'));
     }
 
     return () => {

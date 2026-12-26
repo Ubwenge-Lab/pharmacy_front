@@ -109,6 +109,18 @@ export function formatKigaliDate(
   return withLabel(text, l, o.label);
 }
 
+/** "Dec 2026" (month and year) in Kigali time. */
+export function formatKigaliMonthYear(v: TimeInput, lang: string = 'en'): string {
+  const d = toInstant(v);
+  if (!d) return '';
+  const l = timeLang(lang);
+  if (ownRw(l)) {
+    const c = rwCalendar(d);
+    return `${RW_MONTH_SHORT[c.month]} ${c.year}`;
+  }
+  return new Intl.DateTimeFormat(LOCALE[l], { month: 'short', year: 'numeric', timeZone: KIGALI_TZ }).format(d);
+}
+
 /** Just the weekday ("Mon" / "Monday") or the month ("Dec") in Kigali time. */
 export function formatKigaliPart(v: TimeInput, lang: string, part: 'weekday-short' | 'weekday-long' | 'month-short'): string {
   const d = toInstant(v);

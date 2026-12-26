@@ -2,6 +2,8 @@
 
 'use client';
 
+import { uiLang } from '@/lib/tr';
+import { formatKigaliPart } from '@/lib/time';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRightIcon, ClipboardDocumentListIcon } from '@heroicons/react/24/outline';
@@ -120,7 +122,7 @@ export default function PharmacyDashboardPage() {
     () =>
       (data?.daily?.dailyTotal ?? []).slice(-30).map((d) => ({
         date: d.date ?? '',
-        label: d.label ?? (d.date ? new Date(d.date).toLocaleDateString('en-GB', { weekday: 'short' }) : ''),
+        label: d.label ?? (d.date ? formatKigaliPart(d.date, uiLang(), 'weekday-short') : ''),
         value: Number(d.revenue ?? 0),
       })),
     [data?.daily],
@@ -272,7 +274,7 @@ export default function PharmacyDashboardPage() {
         <section className="col-span-12 rounded-tile border border-rule bg-tile p-5 lg:col-span-5">
           <div className="flex items-start justify-between gap-2">
             <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
-              {period === 'today' ? t('pOwn.todaySTakings', 'Today\'s takings') : period === '7d' ? 'Last 7 days' : 'Last 30 days'}
+              {period === 'today' ? t('pOwn.todaySTakings', 'Today\'s takings') : period === '7d' ? t('lfDashboard.last7Days', 'Last 7 days') : t('lfDashboard.last30Days', 'Last 30 days')}
             </p>
             <span className="rounded-full bg-wash px-2 py-0.5 text-[12px] font-semibold text-action">
               {t(period === 'today' ? 'pOwn.waitingToday' : 'pOwn.waitingOpen', { count: waitingCount })}

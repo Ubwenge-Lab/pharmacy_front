@@ -259,7 +259,7 @@ export default function CashierPOSModal({
                        [t('cashier.change'),         fmt(change)]]
                     : []),
                   ...(method === 'mtn_momo' || method === 'airtel_money'
-                    ? [[t('cashier.phoneNumber') || t('sPos.phone', 'Phone'), phoneNumber]]
+                    ? [[t('cashier.phoneNumber', 'Phone number'), phoneNumber]]
                     : []),
                   ...(method === 'insurance'
                     ? [[t('cashier.insuranceProvider'), insuranceProvider],
@@ -455,7 +455,7 @@ export default function CashierPOSModal({
                   {(method === 'mtn_momo' || method === 'airtel_money') && (
                     <div className="space-y-1.5">
                       <label htmlFor="cashier-phone" className="text-sm font-medium text-ink">
-                        {t('cashier.phoneNumber') || t('sPos.phoneNumber', 'Phone Number')} <span className="text-alert">*</span>
+                        {t('cashier.phoneNumber', 'Phone number')} <span className="text-alert">*</span>
                       </label>
                       <input
                         id="cashier-phone"

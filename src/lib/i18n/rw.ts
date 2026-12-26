@@ -1130,6 +1130,9 @@ export const rw = {
     uploadFailed: 'Kohereza byanze. Genzura dosiye wongere ugerageze.',
   },
   errors: {
+    failedToLoadInventory: 'Ntibishoboka kubona ububiko.',
+    failedToLoadAttendance: 'Ntibishoboka kubona ukuhagera.',
+    failedToLoadStaff: 'Ntibishoboka kubona abakozi.',
     failedToLoad: 'Gupakira byananiranye',
     failedToLoadMedication: 'Gupakira umuti byananiranye',
     failedToLoadOrders: 'Gupakira ibyatumijwe byananiranye',
@@ -1166,6 +1169,7 @@ export const rw = {
     medicationNotFound: 'Uyu muti ntukiriho.',
   },
   success: {
+    permissionsUpdated: 'Uburenganzira bwavuguruwe',
     clockInApproved: 'Kwinjira kwemejwe',
     clockInRejected: 'Kwinjira kwanzwe',
     clockOutApproved: 'Kuva kwemejwe',
@@ -1962,6 +1966,7 @@ export const rw = {
     verifying: 'Biragenzurwa...',
   },
   supportBot: {
+    unavailable: 'Gusaba ubufasha ntibirahuzwa. Andikira {{email}} tubikurikirane.',
     contactSupport: 'Hamagara Basupport',
     hereToHelp: "Turi hano kugufasha! Uzuza ifishi hepfo kandi tubasubiza vuba.",
     messageSent: 'Ubutumwa Bwoherejwe!',
@@ -2046,6 +2051,7 @@ export const rw = {
     pharmacy: 'Iduka',
   },
   cashier: {
+    phoneNumber: 'Nimero ya telefoni',
     ordersTitle: 'Kasiye – Amatumiza',
     ordersSubtitle: 'Emeza amishyurano kandi utera imbere amatumiza.',
     tabPendingPayment: 'Gutegereza Kwishyura',
@@ -2339,6 +2345,7 @@ export const rw = {
 
   //  Hopsital kinyarwanda translations
   hospital: {
+    method: 'Uburyo',
     rxNeedDiagnosis: 'Andika uburwayi bwagaragaye.',
     rxNeedField: 'Birakenewe.',
     rxFixFields: 'Banza ukosore imirima yagaragajwe.',
@@ -6321,5 +6328,118 @@ export const rw = {
     tryADifferentNameEmail: 'Gerageza irindi zina, imeri cyangwa umwanya.',
     accountsAppearHereAsPeople: 'Konti zigaragara hano uko abantu biyandikisha.',
     clearFilters: 'Siba amahitamo',
+  },
+  lfAppSidebar: {
+    signOut: 'Sohoka',
+    expandSidebar: 'Fungura menu yose',
+  },
+  lfLocationPicker: {
+    pinYourLocation: 'Shyiraho aho uri',
+    geolocationIsNotSupportedBy: 'Iyi porogaramu ntishobora kumenya aho uri.',
+    couldNotGetLocation: 'Ntibishoboka kubona aho uri.',
+  },
+  lfPermissionGate: {
+    permissionRequired: 'Hakenewe uburenganzira',
+  },
+  lfPrescriptionScanPanel: {
+    couldNotOpenTheScan: 'Ntibishoboka gufungura scan',
+    fileIsLargerThan8: 'Dosiye irarenze MB 8',
+    scanUploaded: 'Scan yoherejwe',
+    uploadFailedUseAPdf: 'Kohereza byanze. Koresha PDF, JPEG, PNG cyangwa WebP itarenze MB 8',
+    scanDeleted: 'Scan yasibwe',
+    couldNotDeleteTheScan: 'Ntibishoboka gusiba scan',
+  },
+  lfDrawer: {
+    close: 'Funga',
+  },
+  lfKpi: {
+    noRevenueRecordedForThis: 'Nta mafaranga yinjiye muri iki gihe.',
+    everyDayInThisPeriod: 'Nta mafaranga yinjiye ku munsi n\'umwe muri iki gihe.',
+    noWeeklyTotalsYetThe: 'Nta biteranyo by\'icyumweru biraboneka. Ugereranya azagaragara iri shami ryamara kwandika komande.',
+  },
+  lfPagination: {
+    pagination: 'Impapuro',
+    previous: 'Ibibanza',
+    next: 'Ibikurikira',
+  },
+  lfSkeleton: {
+    loading: 'Birimo gufungura',
+  },
+  lfDataTable: {
+    nothingHereYet: 'Nta kintu kiraba.',
+    rowsAppearHereOnceThere: 'Imirongo igaragara hano ubwo hari icyo kwerekana.',
+    selectAllRows: 'Hitamo imirongo yose',
+    selectRow: 'Hitamo umurongo',
+  },
+  lfBaseMap: {
+    failedToLoadLeaflet: 'Kubona Leaflet byanze',
+    mapCouldNotBeLoaded: 'Ikarita ntiyabashije kuboneka',
+    triangulation: 'Triangulation',
+  },
+  lfMapStates: {
+    locationCoordinatesAreUnavailableFor: 'Imyanya y\'iyi farumasi ntiboneka.',
+  },
+  lfMapView: {
+    failedToLoadMapLibrary: 'Kubona porogaramu y\'ikarita byanze. Genzura interineti yawe.',
+    failedToInitializeMap: 'Gutangiza ikarita byanze.',
+  },
+  lfPharmacyPopup: {
+    openNow: 'Irafunguye ubu',
+    kmAway: 'km uvuye hano',
+    directions: 'Inzira',
+    viewDetails: 'Reba amakuru',
+    closed: 'Ifunze',
+  },
+  lfChatThread: {
+    back: 'Subira inyuma',
+    loadingMessages: 'Ubutumwa buri gufungura...',
+    noMessagesYetSayHello: 'Nta butumwa buraboneka. Tangira uramutsa hepfo.',
+    message: 'Ubutumwa',
+    chatIsClosed: 'Ikiganiro cyarafunzwe',
+    writeAMessage: 'Andika ubutumwa',
+    sendMessage: 'Ohereza ubutumwa',
+  },
+  lfAddDepartmentDrawer: {
+    departmentNamesAre80Characters: 'Izina ry\'ishami ntirirenze inyuguti 80.',
+    theDepartmentCouldNotBe: 'Ishami ntiryabashije kongerwaho.',
+  },
+  lfBookAppointmentDrawer: {
+    theAppointmentCouldNotBe: 'Gahunda ntiyabashije gufatwa',
+  },
+  lfNewPatientDrawer: {
+    thePatientCouldNotBe: 'Umurwayi ntiyabashije kwandikwa.',
+    recordNumber: 'Nimero y\'inyandiko',
+    temporaryPassword: 'Ijambo ry\'ibanga ry\'agateganyo',
+  },
+  lfPatientFinder: {
+    patientSearchFailed: 'Gushakisha umurwayi byanze',
+  },
+  lfUpdateStockDrawer: {
+    theStockCouldNotBe: 'Ububiko ntibwabashije kuvugururwa.',
+  },
+  lfPaymentBreakdownChart: {
+    paymentMethodBreakdown: 'Uburyo bwo kwishyura bwakoreshejwe',
+  },
+  lfRevenueChart: {
+    revenueOverview: 'Incamake y\'amafaranga yinjiye',
+    revenue: 'Amafaranga yinjiye',
+    expenses: 'Amafaranga yasohotse',
+    periodDaily: 'Buri munsi',
+    periodWeekly: 'Buri cyumweru',
+    periodMonthly: 'Buri kwezi',
+  },
+  lfBranches: {
+    todaySTakings: 'Amafaranga y\'uyu munsi',
+    ordersPlacedToday: 'Komande zatanzwe uyu munsi',
+    waitingToDispense: 'Zitegereje guhabwa umuti',
+    lowOrOutOfStock: 'Biri hafi gushira cyangwa byashize',
+    staffOnRecord: 'Abakozi banditse',
+  },
+  lfDashboard: {
+    last7Days: 'Iminsi 7 ishize',
+    last30Days: 'Iminsi 30 ishize',
+  },
+  lfInventoryAdd: {
+    noTableFoundInThe: 'Nta mbonerahamwe iboneka muri dosiye ya Word. Reba ko amakuru yawe ari mu mbonerahamwe ya Word.',
   },
 };

@@ -5,7 +5,8 @@
  * is the Kigali day whatever the browser's zone, and days are stepped as plain calendar dates.
  */
 
-import { kigaliDayKey } from '@/lib/time';
+import { uiLang } from '@/lib/tr';
+import { kigaliDayKey, formatKigaliDate } from '@/lib/time';
 
 /** `YYYY-MM-DD` of the Kigali calendar day of `d` (today by default). */
 export function kigaliDayValue(d: Date = new Date()): string {
@@ -25,5 +26,5 @@ export function shiftDay(date: string, delta: number): string {
 export function formatDayLabel(date: string): string {
   const d = new Date(`${date}T00:00:00.000Z`);
   if (Number.isNaN(d.getTime())) return date;
-  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  return formatKigaliDate(d, uiLang(), { weekday: 'short' });
 }

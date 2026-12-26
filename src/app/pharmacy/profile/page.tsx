@@ -1,5 +1,7 @@
 'use client';
 
+import { uiLang } from '@/lib/tr';
+import { formatKigaliDate } from '@/lib/time';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -36,7 +38,7 @@ const getInitials = (name = '') =>
     .join('');
 
 const formatDate = (d: string) =>
-  new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  formatKigaliDate(d, uiLang());
 
 export default function PharmacyProfilePage() {
   const { t } = useTranslation();

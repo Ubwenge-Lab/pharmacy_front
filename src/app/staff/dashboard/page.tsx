@@ -2,6 +2,8 @@
 
 'use client';
 
+import { uiLang } from '@/lib/tr';
+import { formatKigaliTime } from '@/lib/time';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import PageHeader from '@/components/shell/PageHeader';
@@ -129,7 +131,7 @@ export default function StaffDashboardPage() {
   const onShift = !!attendance && ['APPROVED', 'PENDING'].includes(attendance.status);
   const canClockOut = attendance?.status === 'APPROVED';
   const clockedInAt = attendance?.clockInTime
-    ? new Date(attendance.clockInTime).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+    ? formatKigaliTime(attendance.clockInTime, uiLang())
     : null;
 
   const profile = data?.profile;
@@ -395,10 +397,7 @@ export default function StaffDashboardPage() {
                 <p>
                   {t('sPos.clockedInAt', 'Clocked in at')} <b className="font-semibold text-ink">{clockedInAt ?? '—'}</b>
                   {attendance.clockOutTime
-                    ? t('sTpl.outAtV', { defaultValue: ', out at {{v}}', v: new Date(attendance.clockOutTime).toLocaleTimeString('en-GB', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      }) })
+                    ? t('sTpl.outAtV', { defaultValue: ', out at {{v}}', v: formatKigaliTime(attendance.clockOutTime, uiLang()) })
                     : ', still on the floor'}
                   .
                 </p>

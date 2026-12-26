@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from 'react-i18next';
 import { useMemo, useState } from 'react';
 
 /**
@@ -46,8 +47,8 @@ export default function DataTable<T>({
   rows,
   rowKey,
   loading = false,
-  emptyTitle = 'Nothing here yet.',
-  emptyBody = 'Rows appear here once there is something to show.',
+  emptyTitle,
+  emptyBody,
   emptyAction,
   selectable = false,
   selected,
@@ -56,6 +57,9 @@ export default function DataTable<T>({
   activeKey,
   footer,
 }: DataTableProps<T>) {
+  const { t } = useTranslation();
+  const emptyTitleText = emptyTitle ?? t('lfDataTable.nothingHereYet', 'Nothing here yet.');
+  const emptyBodyText = emptyBody ?? t('lfDataTable.rowsAppearHereOnceThere', 'Rows appear here once there is something to show.');
   const [sort, setSort] = useState<{ key: string; dir: 1 | -1 } | null>(null);
 
   const sorted = useMemo(() => {
@@ -106,7 +110,7 @@ export default function DataTable<T>({
                     type="checkbox"
                     checked={allSelected}
                     onChange={toggleAll}
-                    aria-label="Select all rows"
+                    aria-label={t('lfDataTable.selectAllRows', 'Select all rows')}
                     className="h-[18px] w-[18px] accent-action"
                   />
                 </th>
@@ -155,8 +159,8 @@ export default function DataTable<T>({
                   <span aria-hidden className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-wash">
                     <span className="block h-2 w-2 rounded-full bg-brass" />
                   </span>
-                  <p className="font-display text-[18px] leading-tight text-ink">{emptyTitle}</p>
-                  <p className="mx-auto mt-1 max-w-[44ch] text-[14px] leading-relaxed text-muted">{emptyBody}</p>
+                  <p className="font-display text-[18px] leading-tight text-ink">{emptyTitleText}</p>
+                  <p className="mx-auto mt-1 max-w-[44ch] text-[14px] leading-relaxed text-muted">{emptyBodyText}</p>
                   {emptyAction && <div className="mt-3 flex justify-center">{emptyAction}</div>}
                 </td>
               </tr>
@@ -189,7 +193,7 @@ export default function DataTable<T>({
                           type="checkbox"
                           checked={selection.has(id)}
                           onChange={() => toggleRow(id)}
-                          aria-label="Select row"
+                          aria-label={t('lfDataTable.selectRow', 'Select row')}
                           className="h-[18px] w-[18px] accent-action"
                         />
                       </td>

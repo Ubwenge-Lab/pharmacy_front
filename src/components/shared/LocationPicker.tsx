@@ -51,11 +51,12 @@ export default function LocationPicker({
   longitude,
   onChange,
   required = false,
-  label = 'Pin Your Location',
+  label,
   height = '300px',
   lazy = false,
 }: LocationPickerProps) {
   const { t } = useTranslation();
+  const labelText = label ?? t('lfLocationPicker.pinYourLocation', 'Pin Your Location');
   const mapRef = useRef<HTMLDivElement>(null);
   // In lazy mode the map stays a placeholder until the user asks for it
   const [mapActive, setMapActive] = useState(!lazy || (latitude !== undefined && longitude !== undefined));
@@ -184,7 +185,7 @@ export default function LocationPicker({
   // ── GPS handler ──────────────────────────────────────────────────────────
   const handleUseMyLocation = () => {
     if (!navigator.geolocation) {
-      setGpsError('Geolocation is not supported by your browser.');
+      setGpsError(t('lfLocationPicker.geolocationIsNotSupportedBy', 'Geolocation is not supported by your browser.'));
       return;
     }
     setGpsLoading(true);
@@ -226,7 +227,7 @@ export default function LocationPicker({
       },
       (err) => {
         // Map Geolocation API error codes to human-readable messages
-        let message = 'Could not get location.';
+        let message = t('lfLocationPicker.couldNotGetLocation', 'Could not get location.');
         if (err.code === err.PERMISSION_DENIED) {
           message = 'Location access was denied. Please allow location access in your browser settings.';
         } else if (err.code === err.POSITION_UNAVAILABLE) {
@@ -248,7 +249,7 @@ export default function LocationPicker({
       {/* Label row */}
       <div className="flex items-center justify-between">
         <label className="block text-xs font-semibold text-ink">
-          {label}
+          {labelText}
           {required && <span className="text-alert ml-0.5">*</span>}
         </label>
         {!readOnly && (

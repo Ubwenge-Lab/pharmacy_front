@@ -56,14 +56,14 @@ export default function PrescriptionScanPanel({
       }
     } catch (e) {
       win?.close();
-      notifyError(e, 'Could not open the scan');
+      notifyError(e, t('lfPrescriptionScanPanel.couldNotOpenTheScan', 'Could not open the scan'));
     }
   };
 
   const upload = async (file: File | undefined) => {
     if (!file) return;
     if (file.size > MAX_BYTES) {
-      notifyError(new Error('File is larger than 8 MB'), 'File is larger than 8 MB');
+      notifyError(new Error(t('lfPrescriptionScanPanel.fileIsLargerThan8', 'File is larger than 8 MB')), t('lfPrescriptionScanPanel.fileIsLargerThan8', 'File is larger than 8 MB'));
       return;
     }
     const form = new FormData();
@@ -72,10 +72,10 @@ export default function PrescriptionScanPanel({
     setBusy(true);
     try {
       await api.post('/scans', form);
-      notifySuccess('Scan uploaded');
+      notifySuccess(t('lfPrescriptionScanPanel.scanUploaded', 'Scan uploaded'));
       await load();
     } catch (e) {
-      notifyError(e, 'Upload failed. Use a PDF, JPEG, PNG or WebP up to 8 MB');
+      notifyError(e, t('lfPrescriptionScanPanel.uploadFailedUseAPdf', 'Upload failed. Use a PDF, JPEG, PNG or WebP up to 8 MB'));
     } finally {
       setBusy(false);
       if (input.current) input.current.value = '';
@@ -85,10 +85,10 @@ export default function PrescriptionScanPanel({
   const remove = async (id: string) => {
     try {
       await api.delete(`/scans/${id}`);
-      notifySuccess('Scan deleted');
+      notifySuccess(t('lfPrescriptionScanPanel.scanDeleted', 'Scan deleted'));
       await load();
     } catch (e) {
-      notifyError(e, 'Could not delete the scan');
+      notifyError(e, t('lfPrescriptionScanPanel.couldNotDeleteTheScan', 'Could not delete the scan'));
     }
   };
 

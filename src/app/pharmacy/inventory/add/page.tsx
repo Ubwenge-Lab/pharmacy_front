@@ -1,5 +1,6 @@
 'use client';
 
+import { tr } from '@/lib/tr';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import {
@@ -140,7 +141,7 @@ async function parseDocxBuffer(buffer: ArrayBuffer): Promise<ParsedRow[]> {
   const { value: html } = await mammoth.convertToHtml({ arrayBuffer: buffer });
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const table = doc.querySelector('table');
-  if (!table) throw new Error('No table found in the Word document. Make sure your data is inside a Word table.');
+  if (!table) throw new Error(tr('lfInventoryAdd.noTableFoundInThe', 'No table found in the Word document. Make sure your data is inside a Word table.'));
   const rows = Array.from(table.querySelectorAll('tr'));
   if (rows.length < 2) return [];
   const headers = Array.from(rows[0].querySelectorAll('td,th'))

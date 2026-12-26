@@ -2,6 +2,8 @@
 
 'use client';
 
+import { uiLang } from '@/lib/tr';
+import { formatKigaliDate } from '@/lib/time';
 import { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
@@ -319,12 +321,12 @@ export default function BranchManagementPage() {
               </thead>
               <tbody>
                 {[
-                  ['Today\'s takings', (row?: { takings: number }) => formatCurrency(row?.takings ?? 0)],
-                  ['Orders placed today', (row?: { orders: number }) => String(row?.orders ?? 0)],
+                  [t('lfBranches.todaySTakings', 'Today\'s takings'), (row?: { takings: number }) => formatCurrency(row?.takings ?? 0)],
+                  [t('lfBranches.ordersPlacedToday', 'Orders placed today'), (row?: { orders: number }) => String(row?.orders ?? 0)],
                   ['Dispensed', (row?: { dispensed: number }) => String(row?.dispensed ?? 0)],
-                  ['Waiting to dispense', (row?: { waiting: number }) => countLabel(row?.waiting ?? 0, more)],
-                  ['Low or out of stock', (row?: { low: number; out: number }) => String((row?.low ?? 0) + (row?.out ?? 0))],
-                  ['Staff on record', (_row: unknown, branch: BranchDetail) => String(branch.staff?.length ?? 0)],
+                  [t('lfBranches.waitingToDispense', 'Waiting to dispense'), (row?: { waiting: number }) => countLabel(row?.waiting ?? 0, more)],
+                  [t('lfBranches.lowOrOutOfStock', 'Low or out of stock'), (row?: { low: number; out: number }) => String((row?.low ?? 0) + (row?.out ?? 0))],
+                  [t('lfBranches.staffOnRecord', 'Staff on record'), (_row: unknown, branch: BranchDetail) => String(branch.staff?.length ?? 0)],
                 ].map(([label, read]) => (
                   <tr key={label as string} className="border-t border-rule">
                     <td className="py-2 text-[12px] text-muted">{label as string}</td>
@@ -419,7 +421,7 @@ export default function BranchManagementPage() {
               <Field label={t('pOwn.manager', 'Manager')} value={active.manager?.email ?? active.branchManagerEmail ?? t('pOwn.unassigned', 'Unassigned')} />
               <Field
                 label={t('pOwn.opened', 'Opened')}
-                value={active.createdAt ? new Date(active.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+                value={active.createdAt ? formatKigaliDate(active.createdAt, uiLang()) : '—'}
               />
             </div>
 

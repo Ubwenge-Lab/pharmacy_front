@@ -42,7 +42,7 @@ export default function BranchAttendancePage() {
   const { data, loading, error, refetch } = useFetch<AttendanceRecord[]>(fetchAttendanceData, []);
   const records = data ?? [];
 
-  useEffect(() => { if (error) toast.error(t('errors.failedToLoadAttendance')); }, [error, t]);
+  useEffect(() => { if (error) toast.error(t('errors.failedToLoadAttendance', 'Could not load attendance.')); }, [error, t]);
 
   const handleAction = async (
   id: string,

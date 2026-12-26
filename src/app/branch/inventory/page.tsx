@@ -35,7 +35,7 @@ export default function BranchInventoryPage() {
   }, []);
 
   const { data, loading, error } = useFetch<Medication[]>(fetchMedications, []);
-  useEffect(() => { if (error) toast.error(t('errors.failedToLoadInventory')); }, [error, t]);
+  useEffect(() => { if (error) toast.error(t('errors.failedToLoadInventory', 'Could not load the inventory.')); }, [error, t]);
 
   const meds = data ?? [];
 

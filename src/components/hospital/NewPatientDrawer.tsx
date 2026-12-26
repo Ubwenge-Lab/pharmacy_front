@@ -116,7 +116,7 @@ export default function NewPatientDrawer({
       setCreated(record);
       onCreated(record);
     } catch (err) {
-      notifyError(err, 'The patient could not be created.');
+      notifyError(err, t('lfNewPatientDrawer.thePatientCouldNotBe', 'The patient could not be created.'));
     } finally {
       setSaving(false);
     }
@@ -172,11 +172,11 @@ export default function NewPatientDrawer({
           </div>
           <div className="rounded-tile border border-rule bg-tile p-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {credentialRow('Record number', created.mrn, true)}
+              {credentialRow(t('lfNewPatientDrawer.recordNumber', 'Record number'), created.mrn, true)}
               {credentialRow('Sign-in email', created.email)}
             </div>
             <div className="mt-3 border-t border-rule pt-3">
-              {credentialRow('Temporary password', created.temporaryPassword, true)}
+              {credentialRow(t('lfNewPatientDrawer.temporaryPassword', 'Temporary password'), created.temporaryPassword, true)}
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-3">
               <p className="text-[12px] text-muted">{t('hosA.thePatientChangesItIn', 'The patient changes it in the app after signing in.')}</p>

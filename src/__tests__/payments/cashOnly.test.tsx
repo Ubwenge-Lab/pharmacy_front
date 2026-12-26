@@ -113,7 +113,7 @@ describe('patient payment UI is hidden while online payments are off', () => {
       },
     });
     render(<OrderPage />);
-    expect(await screen.findByTestId('cash-at-pickup')).toHaveTextContent('Pay with cash at pickup');
+    expect(await screen.findByTestId('cash-at-pickup')).toHaveTextContent('Pay cash at pickup');
     expect(screen.queryByLabelText(/phone number for the payment/i)).toBeNull();
     expect(screen.queryByRole('button', { name: /pay/i })).toBeNull();
     expect(screen.queryByLabelText(/enter the code/i)).toBeNull();
@@ -121,9 +121,24 @@ describe('patient payment UI is hidden while online payments are off', () => {
     expect(screen.getByText('Online payment')).toBeInTheDocument(); // the old method value, neutral wording
   });
 
+  test('a delivery order says pay cash on delivery, not pickup', async () => {
+    mockGet.mockReset();
+    mockGet.mockResolvedValue({
+      data: {
+        id: 'o2', orderNumber: 'N2', status: 'ACCEPTED', type: 'DELIVERY', total: 2800, subtotal: 1800, paymentMethod: 'MTN_MOMO',
+        paymentStatus: 'PENDING', createdAt: '2026-12-01T10:00:00Z', pharmacy: { name: 'Sample Pharmacy' }, orderItems: [],
+      },
+    });
+    render(<OrderPage />);
+    const note = await screen.findByTestId('cash-at-pickup');
+    expect(note).toHaveTextContent('Pay cash on delivery');
+    expect(note).not.toHaveTextContent(/pickup/i);
+    expect(document.body.textContent).not.toMatch(PROVIDER);
+  });
+
   test('checkout shows the cash note and no payment radio group', async () => {
     render(<CheckoutPage />);
-    expect(await screen.findByTestId('cash-only-note')).toHaveTextContent('Pay with cash at pickup');
+    expect(await screen.findByTestId('cash-only-note')).toHaveTextContent('Pay cash at pickup');
     expect(screen.queryAllByRole('radio', { name: /online payment|card|insurance/i })).toHaveLength(0);
     expect(screen.queryByText('Online payment')).toBeNull();
     expect(document.body.textContent).not.toMatch(/debit \/ credit|insurance/i);

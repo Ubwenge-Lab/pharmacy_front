@@ -319,8 +319,14 @@ export default function OrderDetailsPage() {
 
           {order.paymentStatus === 'PENDING' && order.status !== 'CANCELLED' && !ONLINE_PAYMENTS_ENABLED && (
             <div className="space-y-1 border-t border-rule pt-3" data-testid="cash-at-pickup">
-              <h3 className="text-[14px] font-semibold text-ink">{t('payLabel.cashAtPickupTitle', 'Pay with cash at pickup')}</h3>
-              <p className="text-[14px] text-muted">{t('payLabel.cashAtPickupNote', 'No online payment is needed. You pay the pharmacy at the counter when you collect.')}</p>
+              <h3 className="text-[14px] font-semibold text-ink">
+                {order.type === 'DELIVERY' ? t('payLabel.cashOnDeliveryTitle', 'Pay cash on delivery') : t('payLabel.cashAtPickupTitle', 'Pay cash at pickup')}
+              </h3>
+              <p className="text-[14px] text-muted">
+                {order.type === 'DELIVERY'
+                  ? t('payLabel.cashOnDeliveryNote', 'No online payment is needed. You pay the courier in cash when your order arrives.')
+                  : t('payLabel.cashAtPickupNote', 'No online payment is needed. You pay the pharmacy at the counter when you collect.')}
+              </p>
             </div>
           )}
 

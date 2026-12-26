@@ -1531,6 +1531,7 @@ export const rw = {
     reason: 'Impamvu',
   },
   checkout2: {
+    choosePrescriptionFile: 'Hitamo dosiye y\'inyandiko ya muganga',
     stepOf: 'Intambwe ya 2 kuri 3',
     stepName: 'Ibisobanuro no kwishyura',
     cartEmpty: 'Agasanduku kawe kari ubusa',
@@ -3950,6 +3951,11 @@ export const rw = {
   upload: {
     invalidImageType: 'Ohereza ifoto ya JPEG, PNG cyangwa WebP.',
     imageTooLarge: 'Ifoto igomba kuba iri munsi ya MB 5.',
+    unavailable: 'Kubika dosiye ntibishoboka ubu. Nta kintu cyoherejwe. Ongera ugerageze nyuma y\'umunota.',
+    retry: 'Ongera ugerageze',
+    previewAlt: 'Ifoto igaragaza dosiye wohereje',
+    previewFailed: 'Ntibishoboka kuyireba ubu. Dosiye yabitswe.',
+    openFile: 'Fungura dosiye',
   },
   patientNav: {
     overview: 'Incamake',

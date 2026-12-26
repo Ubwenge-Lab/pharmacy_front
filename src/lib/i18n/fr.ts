@@ -1530,6 +1530,7 @@ export const fr = {
     reason: 'Motif',
   },
   checkout2: {
+    choosePrescriptionFile: 'Choisir le fichier de l\'ordonnance',
     stepOf: 'Étape 2 sur 3',
     stepName: 'Détails et paiement',
     cartEmpty: 'Votre panier est vide',
@@ -3949,6 +3950,11 @@ export const fr = {
   upload: {
     invalidImageType: 'Veuillez envoyer une image JPEG, PNG ou WebP.',
     imageTooLarge: 'L\'image doit faire moins de 5 Mo.',
+    unavailable: 'Le stockage des fichiers est indisponible pour le moment. Rien n\'a été envoyé. Réessayez dans une minute.',
+    retry: 'Réessayer',
+    previewAlt: 'Aperçu du fichier envoyé',
+    previewFailed: 'L\'aperçu n\'est pas disponible pour le moment. Le fichier est enregistré.',
+    openFile: 'Ouvrir le fichier',
   },
   patientNav: {
     overview: 'Vue d\'ensemble',

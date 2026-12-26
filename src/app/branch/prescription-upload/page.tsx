@@ -12,6 +12,8 @@ import { useState, useRef, useCallback } from 'react';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '@/lib/errorHandler';
+import { uploadFile, discardUpload, uploadErrorText, type UploadedFile } from '@/lib/uploads';
+import { UploadPreview } from '@/components/shared/UploadPreview';
 import {
   ArrowUpTrayIcon,
   CheckCircleIcon,
@@ -56,6 +58,7 @@ export default function DirectPrescriptionUploadPage() {
   // File
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  const [uploadedFile, setUploadedFile] = useState<UploadedFile | null>(null);
   const [uploading, setUploading] = useState(false);
   const [notes, setNotes] = useState('');
   const [result, setResult] = useState<PrescriptionResult | null>(null);
@@ -126,20 +129,18 @@ export default function DirectPrescriptionUploadPage() {
   if (walkInMode && !walkInName.trim()) { toast.error(t('bPg.pleaseEnterThePatientName', 'Please enter the patient name')); return; }
 
   setUploading(true);
+  let uploaded: UploadedFile | null = null;
   try {
-  // Step 1: Upload file → get URL
-  const formData = new FormData();
-  formData.append('file', file);
-  const uploadRes = await api.post('/upload/prescription', formData, {
-  headers: { 'Content-Type': 'multipart/form-data' },
-  });
-  const { url, fileName, fileType } = uploadRes.data;
+  // Step 1: Upload file → reference (or a data URI when storage is off)
+  uploaded = await uploadFile('prescription', file);
+  setUploadedFile(uploaded);
+  const { ref, fileName, fileType } = uploaded;
 
   // Step 2: Create prescription record on behalf of patient (or walk-in)
   const prescriptionRes = await api.post('/prescriptions/staff-direct-upload', {
-  fileUrl: url,
-  fileName,
-  fileType,
+  fileUrl: ref,
+  fileName: fileName ?? file.name,
+  fileType: fileType ?? file.type,
   patientId: selectedPatient?.id,
   patientName: walkInMode ? walkInName.trim() : undefined,
   patientPhone: walkInMode ? walkInPhone.trim() : undefined,
@@ -149,7 +150,8 @@ export default function DirectPrescriptionUploadPage() {
   setResult(prescriptionRes.data.prescription);
   toast.success(t('bPg.prescriptionUploadedAndQueuedFor', 'Prescription uploaded and queued for review!'));
   } catch (e) {
-  toast.error(getErrorMessage(e));
+  if (uploaded) { void discardUpload(uploaded.ref); setUploadedFile(null); }
+  toast.error(uploadErrorText(e, t, getErrorMessage));
   } finally {
   setUploading(false);
   }
@@ -158,6 +160,7 @@ export default function DirectPrescriptionUploadPage() {
   const reset = () => {
   setFile(null);
   setPreview(null);
+  setUploadedFile(null);
   setSelectedPatient(null);
   setNotes('');
   setResult(null);
@@ -180,6 +183,7 @@ export default function DirectPrescriptionUploadPage() {
   <p className="mb-1 text-[14px] text-ink">
   {t('bPg.file', 'File:')} <span className="font-medium">{result.fileName}</span>
   </p>
+  {uploadedFile && <div className="my-3 flex justify-center"><UploadPreview upload={uploadedFile} /></div>}
   <p className="mb-1 text-[14px] text-ink">
   {t('bPg.status', 'Status:')} <span className="font-medium">{result.status}</span>
   </p>

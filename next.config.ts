@@ -10,6 +10,7 @@ const cspHeaderName =
 const csp = buildCsp({
   apiUrl: process.env.NEXT_PUBLIC_API_URL,
   sentryDsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+  previewOrigin: process.env.NEXT_PUBLIC_UPLOAD_PREVIEW_ORIGIN,
   isProd,
 });
 

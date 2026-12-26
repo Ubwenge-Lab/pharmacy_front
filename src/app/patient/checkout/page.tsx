@@ -9,6 +9,8 @@ import { useCart } from '@/context/CartContext';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '@/lib/errorHandler';
+import { uploadFile, discardUpload, uploadErrorText, type UploadedFile } from '@/lib/uploads';
+import { UploadPreview } from '@/components/shared/UploadPreview';
 import { ArrowLeftIcon, CheckCircleIcon, DocumentTextIcon, MapPinIcon } from '@heroicons/react/24/outline';
 import { PaymentMethod } from '@/types';
 import { paymentMethodLabel } from '@/lib/paymentLabel';
@@ -46,6 +48,8 @@ export default function CheckoutPage() {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(ONLINE_PAYMENTS_ENABLED ? 'MTN_MOMO' : 'CASH');
 
   const [prescriptionFile, setPrescriptionFile] = useState<File | null>(null);
+  // Kept in memory only: the preview address expires in minutes and is never saved.
+  const [uploadedFile, setUploadedFile] = useState<UploadedFile | null>(null);
   const [prescriptionId, setPrescriptionId] = useState<string | null>(null);
   const [prescriptionUploaded, setPrescriptionUploaded] = useState(false);
 
@@ -67,23 +71,17 @@ export default function CheckoutPage() {
     }
 
     setUploadingPrescription(true);
+    let uploaded: UploadedFile | null = null;
     try {
-      const uploadFormData = new FormData();
-      uploadFormData.append('file', prescriptionFile);
-      const uploadRes = await api.post('/upload/prescription', uploadFormData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
+      uploaded = await uploadFile('prescription', prescriptionFile);
+      setUploadedFile(uploaded);
+      const { ref, fileName, fileType } = uploaded;
+
+      const prescriptionRes = await api.post('/prescriptions', {
+        fileUrl: ref,
+        fileName: fileName ?? prescriptionFile.name,
+        fileType: fileType ?? prescriptionFile.type,
       });
-
-      // Several endpoints in this API wrap their payload in { data: … }. Reading
-      // the top level blindly created a prescription with fileUrl: undefined.
-      const upload = (uploadRes.data as unknown as { data?: Record<string, string> })?.data ?? uploadRes.data;
-      const { url, fileName, fileType } = upload as { url?: string; fileName?: string; fileType?: string };
-
-      if (!url) {
-        throw new Error(t('form.uploadFailed', 'The file uploaded but no address came back. Try again.'));
-      }
-
-      const prescriptionRes = await api.post('/prescriptions', { fileUrl: url, fileName, fileType });
       const created =
         (prescriptionRes.data as unknown as { data?: Record<string, unknown> })?.data ?? prescriptionRes.data;
 
@@ -98,7 +96,9 @@ export default function CheckoutPage() {
       setPrescriptionUploaded(true);
       toast.success(t('success.prescriptionUploaded', 'Prescription uploaded'));
     } catch (error: unknown) {
-      toast.error(getErrorMessage(error));
+      // The file reached storage but no prescription was created from it: throw it away.
+      if (uploaded) { void discardUpload(uploaded.ref); setUploadedFile(null); }
+      toast.error(uploadErrorText(error, t, getErrorMessage));
     } finally {
       setUploadingPrescription(false);
     }
@@ -288,6 +288,7 @@ export default function CheckoutPage() {
                 <div className="mt-2 space-y-2">
                   <input
                     type="file"
+                    aria-label={t('checkout2.choosePrescriptionFile', 'Choose the prescription file')}
                     accept="image/*,.pdf"
                     onChange={(e) => setPrescriptionFile(e.target.files?.[0] || null)}
                     className="w-full rounded-control border border-rule-strong bg-tile p-2 text-[14px] text-ink file:mr-2 file:rounded-control file:border-0 file:bg-canvas file:px-2 file:py-1 file:text-[12px] file:text-ink"
@@ -311,13 +312,18 @@ export default function CheckoutPage() {
                     <p className="text-[14px] font-semibold text-action-press">
                       {t('checkout2.prescriptionUploaded', 'Prescription uploaded')}
                     </p>
-                    <p className="truncate text-[12px] text-muted">{prescriptionFile?.name}</p>
+                    {uploadedFile ? (
+                      <UploadPreview upload={uploadedFile} />
+                    ) : (
+                      <p className="truncate text-[12px] text-muted">{prescriptionFile?.name}</p>
+                    )}
                   </div>
                   <button
                     onClick={() => {
                       setPrescriptionUploaded(false);
                       setPrescriptionId(null);
                       setPrescriptionFile(null);
+                      setUploadedFile(null);
                     }}
                     className="ml-auto shrink-0 text-[12px] text-muted underline underline-offset-2 hover:text-ink"
                   >

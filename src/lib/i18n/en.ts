@@ -1530,6 +1530,7 @@ export const en = {
     reason: 'Reason',
   },
   checkout2: {
+    choosePrescriptionFile: 'Choose the prescription file',
     stepOf: 'Step 2 of 3',
     stepName: 'Details and payment',
     cartEmpty: 'Your cart is empty',
@@ -3965,6 +3966,11 @@ export const en = {
   upload: {
     invalidImageType: 'Please upload a JPEG, PNG, or WebP image.',
     imageTooLarge: 'Image must be under 5 MB.',
+    unavailable: 'File storage is not available right now. Nothing was sent. Please try again in a minute.',
+    retry: 'Try again',
+    previewAlt: 'Preview of the file you sent',
+    previewFailed: 'The preview is not available right now. The file was saved.',
+    openFile: 'Open file',
   },
   patientNav: {
     overview: 'Overview',

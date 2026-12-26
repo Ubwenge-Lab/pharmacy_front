@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useTranslation } from 'react-i18next';
+import { useStaticT } from '@/hooks/useHydrated';
 import { TRACK_IDS } from '@/lib/tutorial/tracks';
 
 /**
@@ -17,7 +17,7 @@ const STEPS: Array<{ id: string; who: 'super' | 'system'; href: string }> = [
 ];
 
 export default function AdminGuide({ headingLevel = 'h1' }: { headingLevel?: 'h1' | 'h2' }) {
-  const { t } = useTranslation();
+  const { t } = useStaticT();
   const Heading = headingLevel;
   const StepHeading = headingLevel === 'h1' ? 'h2' : 'h3';
   return (

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useTranslation } from 'react-i18next';
+import { useStaticT } from '@/hooks/useHydrated';
 import { BrandMark } from '@/components/brand/BrandMark';
 import { withNext } from '@/lib/safeNext';
 
@@ -9,7 +9,7 @@ const LANGS = ['en', 'fr', 'rw'] as const;
 
 /** Chrome for the public /find pages. No auth context is read here. */
 export default function GuestShell({ next, children }: { next?: string; children: React.ReactNode }) {
-  const { t, i18n } = useTranslation();
+  const { t, i18n } = useStaticT();
   const linkCls =
     'inline-flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-action hover:bg-wash focus-visible:outline-2 focus-visible:outline-action';
   return (

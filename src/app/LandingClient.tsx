@@ -5,7 +5,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useTranslation } from 'react-i18next';
+import { useStaticT } from '@/hooks/useHydrated';
 import { useAuth } from '@/context/AuthContext';
 import { removeAuthTokens, clearUserCache } from '@/lib/auth';
 import { isPatientEnabled, checkAndSetDevMode } from '@/lib/features';
@@ -80,7 +80,7 @@ function usePointerTilt() {
 export default function Home() {
   const router = useRouter();
   const { user, loading } = useAuth();
-  const { t, i18n } = useTranslation();
+  const { t, i18n } = useStaticT();
   const rootRef = useScrollReveal<HTMLDivElement>();
   usePointerTilt();
 

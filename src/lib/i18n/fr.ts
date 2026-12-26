@@ -1,6 +1,31 @@
 // src/lib/i18n/fr.ts
 export const fr = {
-   signC: {
+   vfyC: {
+    kicker: "Une dernière étape",
+    top: "Vérifier l’e-mail",
+    head1: "Prouvez que la boîte",
+    head2: "est la vôtre.",
+    lede: "Un code à cinq chiffres a été envoyé à votre adresse professionnelle. Il expire bientôt et ne peut servir qu’une seule fois.",
+    footL: "Chaque code ne sert qu’une fois",
+    footR: "Vérification d’identité",
+    h1: "Consultez votre boîte de réception.",
+    sent: "Nous avons envoyé un code à <b>{{email}}</b>. Saisissez-le ci-dessous pour activer le compte.",
+    enter: "Saisissez le code à cinq chiffres reçu dans l’e-mail de vérification.",
+    digit: "Chiffre {{n}}",
+    verifying: "Vérification…",
+  },
+  penC: {
+    kicker: "En cours d’examen",
+    top: "Inscription",
+    head1: "Rien n’est perdu",
+    head2: "pendant que vous attendez.",
+    lede: "Les informations de votre établissement sont chez un administrateur. Vous recevrez un e-mail dès qu’une décision sera prise.",
+    footL: "Examen habituel : 24 à 48 heures",
+    hospital: "Hôpital",
+    pharmacy: "Pharmacie",
+    from: "Envoyé depuis <b>{{email}}</b>",
+  },
+  signC: {
     loc_kigali: "Centre de Kigali",
     loc_mine: "votre position actuelle",
     min8: "Utilisez au moins 8 caractères.",

@@ -1,7 +1,32 @@
 
 // src/lib/i18n/en.ts
 export const en = {
-   signC: {
+   vfyC: {
+    kicker: "One more step",
+    top: "Verify email",
+    head1: "Prove the inbox",
+    head2: "is yours.",
+    lede: "A five-digit code was sent to your work address. It expires shortly and can only be used once.",
+    footL: "Codes are single use",
+    footR: "Identity check",
+    h1: "Check your inbox.",
+    sent: "We sent a code to <b>{{email}}</b>. Enter it below to activate the account.",
+    enter: "Enter the five-digit code from the verification email.",
+    digit: "Digit {{n}}",
+    verifying: "Verifying…",
+  },
+  penC: {
+    kicker: "Under review",
+    top: "Registration",
+    head1: "Nothing is lost",
+    head2: "while you wait.",
+    lede: "Your facility details sit with an administrator. You'll get an email the moment there is a decision.",
+    footL: "Typical review: 24 to 48 hours",
+    hospital: "Hospital",
+    pharmacy: "Pharmacy",
+    from: "Submitted from <b>{{email}}</b>",
+  },
+  signC: {
     loc_kigali: "Kigali centre",
     loc_mine: "your current location",
     min8: "Use at least 8 characters.",

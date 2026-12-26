@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useTranslation } from 'react-i18next';
+import { useStaticT } from '@/hooks/useHydrated';
 import { ArrowLeftIcon, MapPinIcon, PhoneIcon } from '@heroicons/react/24/outline';
 import GuestShell from '@/components/find/GuestShell';
 import { Button, EmptyState, Panel, Skeleton, Tag } from '@/components/ui';
@@ -16,7 +16,7 @@ const telHref = (phone: string) => {
 };
 
 export default function BranchClient({ id }: { id: string }) {
-  const { t } = useTranslation();
+  const { t } = useStaticT();
   const [branch, setBranch] = useState<PublicBranch | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
   const [err, setErr] = useState<FindError | null>(null);

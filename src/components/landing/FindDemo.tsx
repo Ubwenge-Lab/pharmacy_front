@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useTranslation } from 'react-i18next';
+import { useStaticT } from '@/hooks/useHydrated';
 import CountUp from '@/components/landing/CountUp';
 
 /**
@@ -15,7 +15,7 @@ import CountUp from '@/components/landing/CountUp';
 const SAMPLE_PRICES = { a: 900, b: 1400, c: 2500 } as const;
 
 export default function FindDemo() {
-  const { t, i18n } = useTranslation();
+  const { t, i18n } = useStaticT();
   const locale = (i18n.language || 'en').startsWith('fr') ? 'fr-FR' : 'en-US';
   const money = (n: number) => n.toLocaleString(locale);
   const cur = t('landing.demoCurrency');

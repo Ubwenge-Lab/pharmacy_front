@@ -4,7 +4,7 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { useAuth } from '@/context/AuthContext';
 import { SUPPORT_EMAIL } from '@/lib/constants';
 import AuthShell from '@/components/auth/AuthShell';
@@ -55,18 +55,18 @@ export default function PendingApprovalPage() {
 
   return (
     <AuthShell
-      kicker="Under review"
-      topLabel="Registration"
+      kicker={t('penC.kicker', 'Under review')}
+      topLabel={t('penC.top', 'Registration')}
       headline={
         <>
-          Nothing is lost
+          {t('penC.head1', 'Nothing is lost')}
           <br />
-          while you wait.
+          {t('penC.head2', 'while you wait.')}
         </>
       }
-      lede="Your facility details sit with an administrator. You'll get an email the moment there is a decision."
-      footLeft="Typical review: 24–48 hours"
-      footRight={isPendingHospital ? 'Hospital' : 'Pharmacy'}
+      lede={t('penC.lede', "Your facility details sit with an administrator. You'll get an email the moment there is a decision.")}
+      footLeft={t('penC.footL', 'Typical review: 24 to 48 hours')}
+      footRight={isPendingHospital ? t('penC.hospital', 'Hospital') : t('penC.pharmacy', 'Pharmacy')}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', borderRadius: 999, padding: '3px 8px', background: '#F6EFDD', color: '#6B5216', fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
@@ -78,7 +78,7 @@ export default function PendingApprovalPage() {
       <p className="auth-sub">
         {user.email ? (
           <>
-            {t('pending.subtitle', 'Your registration is waiting for an administrator.')}{' '}<span style={{ display: 'block', marginTop: 4 }}>Submitted from <b>{user.email}</b></span>
+            {t('pending.subtitle', 'Your registration is waiting for an administrator.')}{' '}<span style={{ display: 'block', marginTop: 4 }}><Trans i18nKey="penC.from" values={{ email: user.email }} defaults="Submitted from <b>{{email}}</b>" components={{ b: <b /> }} /></span>
           </>
         ) : (
           t('pending.subtitle', 'Your registration is waiting for an administrator.')

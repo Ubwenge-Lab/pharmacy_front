@@ -19,6 +19,7 @@ import ForgotPasswordPage from '@/app/forgot-password/page';
 import LoginScreen from '@/app/login/LoginScreen';
 import PharmacyRejectedPage from '@/app/pharmacy-rejected/page';
 import api from '@/lib/api';
+import PendingApprovalPage from '@/app/pending-approval/page';
 
 beforeEach(() => window.history.pushState({}, '', '/'));
 afterAll(async () => { await i18n.changeLanguage('en'); });
@@ -55,6 +56,14 @@ describe.each(cases)('auth screens in %s', (lang, signupHeading, english) => {
     render(<PharmacyRejectedPage />);
     await waitFor(() => expect(screen.getByText('Demo Pharmacy')).toBeInTheDocument());
     expect(document.body.textContent).not.toMatch(/Reason given|Resubmit for review|Application declined|Fix what was|Not approved/);
+    mockUser = null;
+  });
+
+  test('pending approval shows translated text only', async () => {
+    mockUser = { id: 'u1', role: 'PHARMACY', pharmacyStatus: 'PENDING', email: 'owner@example.org' };
+    render(<PendingApprovalPage />);
+    await waitFor(() => expect(screen.getByText('owner@example.org')).toBeInTheDocument());
+    expect(document.body.textContent).not.toMatch(/Under review|Nothing is lost|Submitted from|Typical review|Registration/);
     mockUser = null;
   });
 });

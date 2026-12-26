@@ -28,4 +28,5 @@ export const CASES = [
     prepare: async (page) => { await page.locator('input[type=email]').fill('staff@example.org'); await page.locator('form button[type=submit]').click(); await page.waitForTimeout(500); },
   },
   { name: 'auth_reset', path: '/reset-password?email=staff@example.org', api: none },
+  { name: 'auth_verify_email', path: '/verify-email?email=staff@example.org', api: none },
 ];

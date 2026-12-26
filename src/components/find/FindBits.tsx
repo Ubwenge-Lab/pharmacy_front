@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslation } from 'react-i18next';
+import { useStaticT } from '@/hooks/useHydrated';
 import { Skeleton } from '@/components/ui';
 
 /** Medicines people look for most: generic names, never translated. */
@@ -8,7 +8,7 @@ export const POPULAR_MEDICINES = ['Amoxicillin', 'Paracetamol', 'Metformin', 'In
 
 /** Quick-start chips shown before the first search. Pressing one runs the search. */
 export function PopularSearches({ onPick, disabled }: { onPick: (term: string) => void; disabled?: boolean }) {
-  const { t } = useTranslation();
+  const { t } = useStaticT();
   return (
     <div className="ev-rise mt-5">
       <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">{t('find.popularTitle')}</p>
@@ -33,7 +33,7 @@ export function PopularSearches({ onPick, disabled }: { onPick: (term: string) =
 
 /** Placeholder shaped like the result rows, shown while a search is running. */
 export function ResultsSkeleton({ rows = 3 }: { rows?: number }) {
-  const { t } = useTranslation();
+  const { t } = useStaticT();
   return (
     <div role="status" aria-busy="true" aria-live="polite" className="mt-5 space-y-3">
       <span className="sr-only">{t('find.searching')}</span>

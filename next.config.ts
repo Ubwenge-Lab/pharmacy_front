@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import { buildCsp } from "./src/lib/csp";
+import { planSentryBuild } from "./src/lib/sentryBuild";
+
+// One clear build-log line saying whether source maps will upload (the plugin itself is silent).
+const sentryPlan = planSentryBuild(process.env);
+for (const line of [...sentryPlan.lines, ...sentryPlan.warnings]) console.log(line);
 
 const isProd = process.env.NODE_ENV === 'production';
 
@@ -47,20 +52,20 @@ const nextConfig: NextConfig = {
   },
 };
 
-// Source maps go to the Sentry project evuze-web, and only when SENTRY_AUTH_TOKEN is present. Without a token the
+// Source maps go to the Sentry project evuze-web (a SENTRY_PROJECT env is ignored unless SENTRY_PROJECT_FORCE=true), and only when SENTRY_AUTH_TOKEN is present. Without a token the
 // plugin is told to skip source-map work entirely (no upload, no failure). An upload problem is logged and never
 // fails the build. Maps are deleted from the build output after upload, so the public bundle ships none.
-const hasToken = Boolean(process.env.SENTRY_AUTH_TOKEN);
 export default withSentryConfig(nextConfig, {
-  org: process.env.SENTRY_ORG || "ubwenge-lab",
-  project: process.env.SENTRY_PROJECT || "evuze-web",
+  org: sentryPlan.org,
+  project: sentryPlan.project,
   authToken: process.env.SENTRY_AUTH_TOKEN,
+  // Info chatter stays off; failures still reach the errorHandler below, which always prints a warning.
   silent: true,
   telemetry: false,
   widenClientFileUpload: true,
-  release: process.env.VERCEL_GIT_COMMIT_SHA ? { name: process.env.VERCEL_GIT_COMMIT_SHA } : undefined,
-  sourcemaps: { disable: !hasToken, deleteSourcemapsAfterUpload: true },
+  release: sentryPlan.release ? { name: sentryPlan.release } : undefined,
+  sourcemaps: { disable: !sentryPlan.enabled, deleteSourcemapsAfterUpload: true },
   errorHandler: (err: Error) => {
-    console.warn(`[sentry] source map upload skipped: ${err.message}`);
+    console.warn(`[sentry] source map upload FAILED (build continues): ${err.message}`);
   },
 })

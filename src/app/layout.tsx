@@ -9,7 +9,6 @@ import { Toaster } from 'react-hot-toast';
 import { toasterOptions } from '@/lib/notify';
 import I18nProvider from '@/components/providers/I18nProvider';
 import ApiWakeBanner from '@/components/shared/ApiWakeBanner';
-import SentryInit from '@/components/SentryInit';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
 import MotionRoot from '@/components/ui/MotionRoot';
 
@@ -40,7 +39,6 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={`${inter.variable} ${fraunces.variable} ${inter.className}`}>
-        <SentryInit />
         <ServiceWorkerRegister />
         <MotionRoot />
         <I18nProvider>

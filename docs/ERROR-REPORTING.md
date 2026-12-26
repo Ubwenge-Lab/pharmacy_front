@@ -34,6 +34,19 @@ All three call `initSentry()` in `src/lib/sentryConfig.ts`. The scrubbers are in
 
 `next.config.ts` uploads source maps to project `evuze-web` during `next build` **only when `SENTRY_AUTH_TOKEN` is set**. Without it the plugin does nothing and the build is unaffected. An upload failure is a warning, never a build failure. Maps are deleted from the build output after upload, so the public bundle ships none. The release is the Vercel commit sha (`VERCEL_GIT_COMMIT_SHA`), the same value the running app reports.
 
+### How to verify source maps
+
+**1. In the Vercel build log** (Deployment > Building), search for `[sentry]`. You should see:
+
+```
+[sentry] source maps: ON -> org=ubwenge-lab project=evuze-web release=<7 characters of the commit>
+[sentry] env overrides: SENTRY_ORG=... SENTRY_PROJECT=... SENTRY_PROJECT_FORCE=...
+```
+
+If the first line says `OFF (SENTRY_AUTH_TOKEN not set at build time)`, the token is not visible to that build (check the variable is enabled for that environment, Production or Preview). The second line shows the `SENTRY_ORG` / `SENTRY_PROJECT` values Vercel passed in (not secrets). The Vercel Sentry integration may set `SENTRY_PROJECT` to the back-end project; the web build ignores that and always uploads to `evuze-web`, and prints a `[sentry] WARNING ... ignoring it` line when it does. Set `SENTRY_PROJECT_FORCE=true` only if you really want the env value used. A failed upload prints `[sentry] source map upload FAILED (build continues): <reason>` (for example `Invalid org token (http status: 401)`); the deploy still goes live.
+
+**2. On the live site.** When the upload step runs, Sentry stamps every JavaScript file with a hidden "debug ID" so it can match an error to its source map. In plain English: open the site, open DevTools > Network, click one of the `/_next/static/chunks/*.js` files and search it for `_sentryDebugIds`. If you find it (it contains a long id in the form `xxxxxxxx-xxxx-...`), the upload ran for that build. If no app chunk contains it, no upload happened for the build that is live. From a terminal: `curl -s https://<site>/_next/static/chunks/<file>.js | grep -c _sentryDebugIds` prints 1 or more when stamped.
+
 ## What the owner must set in Vercel
 
 | Name | Value | Purpose |
@@ -41,7 +54,7 @@ All three call `initSentry()` in `src/lib/sentryConfig.ts`. The scrubbers are in
 | `NEXT_PUBLIC_SENTRY_DSN` | the evuze-web DSN | turns reporting on (already set) |
 | `SENTRY_AUTH_TOKEN` | organisation token, scope `org:ci` | source map upload (build only; keep it out of `NEXT_PUBLIC_*`) |
 | `SENTRY_ORG` | `ubwenge-lab` | optional, this is the default |
-| `SENTRY_PROJECT` | `evuze-web` | optional, this is the default |
+| `SENTRY_PROJECT` | `evuze-web` | optional; any other value is ignored unless `SENTRY_PROJECT_FORCE=true` |
 | `SENTRY_DSN` | same DSN | optional, server and edge fall back to `NEXT_PUBLIC_SENTRY_DSN` |
 
 

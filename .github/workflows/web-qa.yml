@@ -1,0 +1,100 @@
+name: Web QA (mocked)
+
+# Small browser QA subset against a production build with the API mocked in the browser (no back-end, no secrets).
+# Separate from `ci.yml`: a flaky browser download never blocks an unrelated PR (only that one step may fail softly);
+# the assertions themselves are never soft. See docs/WEB-QA-CI.md.
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev]
+
+concurrency:
+  group: web-qa-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  web-qa:
+    name: web-qa (mocked, 390 + 1440)
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Cache Next.js build
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .next/cache
+          key: nextcache-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**', 'next.config.ts') }}
+          restore-keys: |
+            nextcache-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+
+      - name: Cache Playwright Chromium
+        id: pwcache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      # The ONLY soft step: a failed browser download is retried 3 times, then reported as a warning and the
+      # assertion steps are skipped (so a CDN hiccup does not block unrelated PRs). Once a browser is present
+      # the assertions below fail the job normally.
+      - name: Install Chromium (3 tries, soft-fail)
+        id: browser
+        continue-on-error: true
+        run: |
+          for i in 1 2 3; do
+            if npx playwright install --with-deps chromium; then exit 0; fi
+            echo "Chromium install attempt $i failed; retrying in $((i * 10)) s"
+            sleep $((i * 10))
+          done
+          echo "::warning title=Web QA skipped::Chromium could not be installed after 3 tries; the browser assertions did not run."
+          exit 1
+
+      - name: Build (production)
+        if: steps.browser.outcome == 'success'
+        run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:4000/api
+          NEXT_TELEMETRY_DISABLED: '1'
+
+      - name: Start the app
+        if: steps.browser.outcome == 'success'
+        run: |
+          nohup npx next start -p 3900 > /tmp/next-start.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fs -o /dev/null http://localhost:3900/login && exit 0
+            sleep 2
+          done
+          cat /tmp/next-start.log
+          exit 1
+
+      - name: Browser QA (axe, CSP, scroll, 44 px, console)
+        if: steps.browser.outcome == 'success'
+        env:
+          CHROME_PATH: bundled
+          QA_TAP: '1'
+          QA_CONSOLE: '1'
+          QA_SHOT_ON_FAIL: '1'
+        run: node scripts/qa-pages.mjs --base http://localhost:3900 --cases scripts/qa/cases-ci.mjs --lang en --out qa-out
+
+      - name: Upload screenshots (failure only)
+        if: failure() && steps.browser.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: web-qa-screenshots
+          path: qa-out
+          if-no-files-found: ignore
+          retention-days: 7

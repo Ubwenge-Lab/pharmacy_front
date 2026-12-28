@@ -7,7 +7,9 @@
  * For every case and for 390x844 and 1440x900 it records: axe serious/critical violations, CSP violations,
  * uncaught page errors, console errors, unmocked API calls, and (optionally) a screenshot.
  * A case: { name, role, user, claims?, path, api: [[regex, body|fn, method?]], localStorage?, prepare?(page), shot? }.
- * Env: CHROME_PATH (default /usr/bin/google-chrome if present), API_ORIGIN (default http://localhost:4000).
+ * Env: QA_TAP=1 (controls under 44 px fail), QA_CONSOLE=1 (console errors from our own origin fail), QA_FULL=1 (full-page screenshots), QA_SHOT_ON_FAIL=1 (screenshot only views with issues),
+ * QA_CLIP=1 (report clipped text), CHROME_PATH (a binary, or "bundled" for Playwright's own Chromium), API_ORIGIN.
+ * Env (legacy line): CHROME_PATH (default /usr/bin/google-chrome if present), API_ORIGIN (default http://localhost:4000).
  */
 import { chromium } from 'playwright';
 import fs from 'node:fs';
@@ -21,7 +23,8 @@ const OUT = path.resolve(arg('out', '/tmp/qa'));
 const ONLY = arg('only', '');
 const LANG = arg('lang', 'en');
 const API_ORIGIN = process.env.API_ORIGIN || 'http://localhost:4000';
-const chrome = process.env.CHROME_PATH || (fs.existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : undefined);
+// CHROME_PATH=bundled forces the Chromium that `npx playwright install chromium` downloads (what CI uses).
+const chrome = process.env.CHROME_PATH === 'bundled' ? undefined : process.env.CHROME_PATH || (fs.existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : undefined);
 const NOW = new Date('2026-12-28T07:00:00Z');
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const tok = (c) => ['e30', b64({ exp: Math.floor(NOW.getTime() / 1000) + 86400, ...c }), 'sig'].join('.');
@@ -53,7 +56,14 @@ for (const c of CASES) {
     const page = await ctx.newPage();
     const missing = new Set(); const errs = []; const consoleErrs = [];
     page.on('pageerror', (e) => errs.push(String(e.stack).split('\n').slice(0, 5).join(' | ').slice(0, 500)));
-    page.on('console', (m) => { if (m.type() === 'error') consoleErrs.push(m.text().slice(0, 160)); });
+    const ownConsoleErrs = [];
+    page.on('console', (m) => {
+      if (m.type() !== 'error') return;
+      consoleErrs.push(m.text().slice(0, 160));
+      const url = m.location()?.url || '';
+      if (!url || url.startsWith(BASE)) ownConsoleErrs.push(m.text().slice(0, 200)); // our own code or assets, not third parties
+    });
+    await page.routeWebSocket(/socket\.io/, () => {}); // realtime channel: accept and stay silent (no back-end)
     await page.route(`${API_ORIGIN}/**`, (route) => {
       const req = route.request(); const url = new URL(req.url()); const p = url.pathname.replace(/^\/api/, '');
       const cors = { 'access-control-expose-headers': 'X-Total-Count, X-Next-Cursor', 'access-control-allow-origin': req.headers().origin || '*', 'access-control-allow-credentials': 'true', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
@@ -88,11 +98,12 @@ for (const c of CASES) {
       return out;
     });
     // Controls under 44 px (QA_TAP=1): links, buttons, inputs and radios that are visible and not screen-reader-only.
-    const small = process.env.QA_TAP ? await page.evaluate(() => [...document.querySelectorAll('a[href], button, input:not([type=hidden]), [role=radio]')].filter((el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && !el.closest('.sr-only') && r.height < 43.5; }).map((el) => `${el.tagName.toLowerCase()} "${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30)}" ${Math.round(el.getBoundingClientRect().height)}px`).slice(0, 8)) : [];
+    // A case may set `tapTouchOnly: true` (portal shells keep a deliberate 40 px sidebar row on desktop); the check then runs at 390 only.
+    const small = process.env.QA_TAP && !(c.tapTouchOnly && v.w > 500) ? await page.evaluate(() => [...document.querySelectorAll('a[href], button, input:not([type=hidden]), [role=radio]')].filter((el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && !el.closest('.sr-only') && r.height < 43.5; }).map((el) => `${el.tagName.toLowerCase()} "${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30)}" ${Math.round(el.getBoundingClientRect().height)}px`).slice(0, 8)) : [];
     const file = path.join(OUT, `${c.name}-${v.tag}.png`);
-    if (c.shot !== false) await page.screenshot({ path: file, fullPage: !!process.env.QA_FULL });
-    const issues = [...axe.map((a) => 'AXE ' + a), ...csp.map((x) => 'CSP ' + x), ...errs.map((x) => 'ERR ' + x), ...(hscroll ? ['HSCROLL'] : []), ...small.map((x) => 'TAP ' + x), ...(clipped.length && process.env.QA_CLIP ? clipped.map((x) => 'CLIP ' + x) : []), ...(navErr ? ['NAV ' + navErr] : []), ...(final !== c.path.split('?')[0] ? ['REDIRECT ' + final] : [])];
+    const issues = [...axe.map((a) => 'AXE ' + a), ...csp.map((x) => 'CSP ' + x), ...errs.map((x) => 'ERR ' + x), ...(hscroll ? ['HSCROLL'] : []), ...(process.env.QA_CONSOLE ? [...new Set(ownConsoleErrs)].slice(0, 3).map((x) => 'CONSOLE ' + x) : []), ...small.map((x) => 'TAP ' + x), ...(clipped.length && process.env.QA_CLIP ? clipped.map((x) => 'CLIP ' + x) : []), ...(navErr ? ['NAV ' + navErr] : []), ...(final !== c.path.split('?')[0] ? ['REDIRECT ' + final] : [])];
     if (issues.length) bad++;
+    if (c.shot !== false || (issues.length && process.env.QA_SHOT_ON_FAIL)) await page.screenshot({ path: file, fullPage: !!process.env.QA_FULL }).catch(() => {});
     console.log(`${issues.length ? 'FAIL' : 'ok  '} ${c.name} @${v.tag}${issues.length ? '\n   ' + issues.join('\n   ') : ''}${consoleErrs.length ? '\n   (console) ' + [...new Set(consoleErrs)].slice(0, 3).join(' || ') : ''}${missing.size ? '\n   (unmocked) ' + [...missing].join(', ') : ''}`);
     await ctx.close();
   }

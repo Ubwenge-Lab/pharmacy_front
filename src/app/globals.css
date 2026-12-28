@@ -291,6 +291,26 @@ p.auth-role-label { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: v
 .auth-role .body b { display: block; font-size: 16px; font-weight: 600; color: var(--color-ink, #1B211C); }
 .auth-role .body span { display: block; margin-top: 2px; font-size: 14px; line-height: 1.45; color: var(--color-muted, #5B6670); }
 
+/* sign-up: names stay side by side on phones (short fields), collapsible numbered sections, compact role cards */
+@media (max-width: 520px) { .auth-grid2.auth-grid2--keep { grid-template-columns: 1fr 1fr; } }
+.auth-sec { border-top: 1px solid var(--color-rule, #E6E1D6); }
+.auth-sec:last-of-type { border-bottom: 1px solid var(--color-rule, #E6E1D6); margin-bottom: 16px; }
+.auth-sec-h { margin: 0; font: inherit; }
+.auth-sec-h button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 0; border: 0; background: none; text-align: left; font: inherit; color: var(--color-ink, #1B211C); cursor: pointer; }
+.auth-sec-n { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; border: 1px solid var(--color-field, #8A8474); font-size: 14px; font-weight: 600; }
+.auth-sec.is-open .auth-sec-n { border-color: var(--color-action, #1F5D4C); background: var(--color-action, #1F5D4C); color: #fff; }
+.auth-sec-t { flex: 1; min-width: 0; }
+.auth-sec-t b { display: block; font-size: 16px; font-weight: 600; }
+.auth-sec-t span { display: block; font-size: 14px; color: var(--color-muted, #5B6670); }
+.auth-sec-chev { flex: none; width: 24px; text-align: center; font-size: 22px; line-height: 1; color: var(--color-action, #1F5D4C); }
+.auth-sec-body { padding: 4px 0 16px; }
+.auth-sec-body[hidden] { display: none; }
+@media (max-width: 640px) {
+  .auth-role { min-height: 52px; padding: 10px 14px; }
+  .auth-role + .auth-role { margin-top: 8px; }
+  .auth-role:not(.is-on) .body span { display: none; }
+}
+
 /* Drawer entry: translate 180ms ease-out (DESIGN-SYSTEM section 5). */
 @keyframes slide-in {
   from { transform: translateX(24px); opacity: 0; }

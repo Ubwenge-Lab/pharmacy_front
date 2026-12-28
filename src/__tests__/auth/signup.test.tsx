@@ -49,4 +49,28 @@ describe('sign-up', () => {
     expect(screen.getByRole('radio', { name: /Hospital or clinic owner/ })).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByLabelText('Hospital name')).toBeInTheDocument();
   });
+
+  test('facility form: three numbered sections, only the first open; Continue opens the next', () => {
+    render(<SignupPage />);
+    fireEvent.click(screen.getByRole('radio', { name: /Pharmacy owner/ }));
+    const heads = screen.getAllByRole('button', { name: /^(Name and address|Your account|Numbers and location)/ });
+    expect(heads).toHaveLength(3);
+    expect(heads.map((h) => h.getAttribute('aria-expanded'))).toEqual(['true', 'false', 'false']);
+    // every field is still in the page (nothing unmounted), just hidden
+    expect(screen.getByLabelText('Email', { selector: 'input' })).not.toBeVisible();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Continue' })[0]);
+    expect(screen.getAllByRole('button', { name: /^(Name and address|Your account|Numbers and location)/ })[1]).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByLabelText('Email', { selector: 'input' })).toBeVisible();
+  });
+
+  test('submitting with a required field empty in a closed section opens that section', () => {
+    render(<SignupPage />);
+    fireEvent.click(screen.getByRole('radio', { name: /Pharmacy owner/ }));
+    fireEvent.change(screen.getByLabelText('Pharmacy name'), { target: { value: 'P' } });
+    fireEvent.change(screen.getByLabelText('Representative'), { target: { value: 'R' } });
+    fireEvent.change(screen.getByLabelText('Address'), { target: { value: 'A' } });
+    fireEvent.change(screen.getByLabelText('Date incorporated'), { target: { value: '2020-01-01' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Submit for review' }));
+    expect(screen.getAllByRole('button', { name: /^(Name and address|Your account|Numbers and location)/ })[1]).toHaveAttribute('aria-expanded', 'true');
+  });
 });

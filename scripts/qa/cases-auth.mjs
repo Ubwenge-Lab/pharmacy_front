@@ -17,7 +17,13 @@ export const CASES = [
   {
     name: 'auth_signup_submitted', path: '/signup?type=hospital', api: [...none, [/auth\/register\/hospital/, { message: 'ok' }, 'POST']],
     prepare: async (page) => {
-      await fill(page, ['Sample Hospital', 'Rep Name', 'owner@example.org', '0788000000', 'Kigali', '2020-01-01', '', '', '', 'Passw0rd!x', 'Passw0rd!x']);
+      // fields by position inside the sections (labels differ per language); open section 2 before filling it
+      const fields = page.locator('form input:not([readonly])');
+      const values = ['Sample Hospital', 'Rep Name', 'Kigali', '2020-01-01', 'owner@example.org', '0788000000', 'Passw0rd!x', 'Passw0rd!x'];
+      for (let i = 0; i < values.length; i += 1) {
+        if (i === 4) await page.locator('.auth-sec-h button').nth(1).click();
+        await fields.nth(i).fill(values[i]);
+      }
       await page.locator('form button[type=submit]').click();
       await page.waitForTimeout(600);
     },

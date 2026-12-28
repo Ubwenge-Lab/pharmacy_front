@@ -1,7 +1,7 @@
 // src/app/signup/page.tsx
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { rememberNext, safeNextPath, verifyEmailUrl, withNext } from '@/lib/safeNext';
@@ -135,11 +135,27 @@ function SignupInner() {
     </p>
   );
 
+  // Facility form sections: the first is open; the others open on request, on "Continue", or when a field in them needs fixing.
+  const [open, setOpen] = useState<boolean[]>([true, false, false]);
+  const facilityForm = useRef<HTMLFormElement | null>(null);
+  const toggleSection = (index: number) => setOpen((current) => current.map((value, i) => (i === index ? !value : value)));
+  const goNext = (index: number) => {
+    setOpen((current) => current.map((value, i) => (i === index + 1 ? true : value)));
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-sec="${index + 1}"] input:not([readonly])`)?.focus());
+  };
+  /** Open the section that holds `element` and put the cursor there. */
+  const revealAndFocus = (element: HTMLElement | null) => {
+    if (!element) return;
+    const index = Number(element.closest('[data-sec]')?.getAttribute('data-sec'));
+    if (Number.isInteger(index)) setOpen((current) => current.map((value, i) => (i === index ? true : value)));
+    requestAnimationFrame(() => requestAnimationFrame(() => element.focus()));
+  };
+
   /** Show the inline messages and put the cursor on the first field that needs fixing. */
   const flagInvalid = () => {
     touch('password');
     touch('confirm');
-    requestAnimationFrame(() => document.querySelector<HTMLElement>('input[aria-invalid="true"]')?.focus());
+    requestAnimationFrame(() => revealAndFocus(document.querySelector<HTMLElement>('input[aria-invalid="true"]')));
   };
 
   const submitPatient = async (event: React.FormEvent) => {
@@ -167,6 +183,14 @@ function SignupInner() {
   const submitFacility = async (event: React.FormEvent) => {
     event.preventDefault();
     setFormError(null);
+    // The form has noValidate (a required field inside a collapsed section cannot be focused by the browser),
+    // so check the required fields here and open the section of the first one that is empty or wrong.
+    const bad = [...(facilityForm.current?.elements ?? [])].find((el) => (el as HTMLInputElement).willValidate && !(el as HTMLInputElement).validity.valid) as HTMLInputElement | undefined;
+    if (bad) {
+      revealAndFocus(bad);
+      requestAnimationFrame(() => requestAnimationFrame(() => bad.reportValidity()));
+      return;
+    }
     if (org.password !== org.confirmPassword) {
       return flagInvalid();
     }
@@ -246,7 +270,7 @@ function SignupInner() {
           <h1>{t('signC.createYour', 'Create your account')}</h1>
           <p className="auth-sub">{t('signC.patientSub', 'For patients. It takes a minute, and we will email you a 5-digit code to confirm your address.')}</p>
 
-          <div className="auth-grid2">
+          <div className="auth-grid2 auth-grid2--keep">
             <Field label={t('signC.firstName', 'First name')} autoComplete="given-name" value={patient.firstName} onChange={(v) => setPatient({ ...patient, firstName: v })} required />
             <Field label={t('signC.lastName', 'Last name')} autoComplete="family-name" value={patient.lastName} onChange={(v) => setPatient({ ...patient, lastName: v })} required />
           </div>
@@ -269,45 +293,50 @@ function SignupInner() {
       )}
 
       {view === 'facility-form' && (
-        <form onSubmit={submitFacility}>
+        <form onSubmit={submitFacility} noValidate ref={facilityForm}>
           <h1>{t('signC.facDetails', 'Facility details.')}</h1>
           <p className="auth-sub">
             {t('signC.facSub', 'These are checked against the register before the account can operate. Staff accounts are created later by your administrator.')}
           </p>
 
-          <Field label={facility === 'PHARMACY' ? t('signC.pharmacyName', 'Pharmacy name') : t('signC.hospitalName', 'Hospital name')} value={org.name} onChange={setOrgField('name')} required />
-          <Field label={t('signC.representative', 'Representative')} value={org.representativeName} onChange={setOrgField('representativeName')} required />
-          <div className="auth-grid2">
-            <Field label={t('signC.email', 'Email')} type="email" autoComplete="email" value={org.email} onChange={setOrgField('email')} required />
-            <Field label={t('signC.phone', 'Phone')} type="tel" autoComplete="tel" value={org.phone} onChange={setOrgField('phone')} required />
-          </div>
-          <Field label={t('signC.address', 'Address')} value={org.address} onChange={setOrgField('address')} required />
-          <div className="auth-grid2">
+          <FormSection n={1} total={3} title={t('signC.secName', 'Name and address')} open={open[0]} onToggle={() => toggleSection(0)} onNext={() => goNext(0)}>
+            <Field label={facility === 'PHARMACY' ? t('signC.pharmacyName', 'Pharmacy name') : t('signC.hospitalName', 'Hospital name')} value={org.name} onChange={setOrgField('name')} required />
+            <Field label={t('signC.representative', 'Representative')} value={org.representativeName} onChange={setOrgField('representativeName')} required />
+            <Field label={t('signC.address', 'Address')} value={org.address} onChange={setOrgField('address')} required />
             <Field label={t('signC.dateIncorporated', 'Date incorporated')} type="date" value={org.dateOfIncorporation} onChange={setOrgField('dateOfIncorporation')} required />
-            <Field label={t('signC.rdbNumber', 'RDB number')} value={org.rdbCertificate} onChange={setOrgField('rdbCertificate')} placeholder={t('signC.optional', 'Optional')} />
-          </div>
-          <div className="auth-grid2">
-            <Field label={facility === 'PHARMACY' ? t('signC.pharmacyLicence', 'Pharmacy licence number') : t('signC.hospitalLicence', 'Hospital licence number')} value={org.license} onChange={setOrgField('license')} placeholder={t('signC.optional', 'Optional')} />
-            <Field label={t('signC.bizReg', 'Business registration number')} value={org.businessRegistration} onChange={setOrgField('businessRegistration')} placeholder={t('signC.optional', 'Optional')} />
-          </div>
-          <p className="auth-hint" style={{ marginTop: -4, marginBottom: 12 }}>
-            {t('signC.numbersOptional', 'Numbers are optional. You upload the documents themselves after you verify your email and sign in.')}
-          </p>
-          <div className="auth-grid2">
-            <PasswordField label={t('signC.password', 'Password')} meter value={org.password} onChange={setOrgField('password')} required error={passwordError(org.password)} onBlur={() => touch('password')} />
-            <PasswordField label={t('signC.confirmPassword', 'Confirm password')} value={org.confirmPassword} onChange={setOrgField('confirmPassword')} required error={confirmError(org.password, org.confirmPassword)} onBlur={() => touch('confirm')} />
-          </div>
+          </FormSection>
 
-          <div className="auth-field" style={{ marginTop: 4 }}>
-            <div className="auth-lab">
-              <label htmlFor="facility-location">{t('signC.location', 'Location')}</label>
-              <button type="button" className="auth-linkbtn" onClick={useMyLocation} disabled={locating}>
-                {locating ? t('signC.locating', 'Locating…') : t('signC.useMyLocation', 'Use my location')}
-              </button>
+          <FormSection n={2} total={3} title={t('signC.secAccount', 'Your account')} open={open[1]} onToggle={() => toggleSection(1)} onNext={() => goNext(1)}>
+            <div className="auth-grid2">
+              <Field label={t('signC.email', 'Email')} type="email" autoComplete="email" value={org.email} onChange={setOrgField('email')} required />
+              <Field label={t('signC.phone', 'Phone')} type="tel" autoComplete="tel" value={org.phone} onChange={setOrgField('phone')} required />
             </div>
-            <input id="facility-location" className="auth-input" readOnly value={`${centre.lat.toFixed(4)}, ${centre.lng.toFixed(4)} · ${t(`signC.loc_${centre.label}`, centre.label)}`} />
-            <p className="auth-hint">{t('signC.locHint', 'Used to place the facility on the map. You can refine it later in settings.')}</p>
-          </div>
+            <div className="auth-grid2">
+              <PasswordField label={t('signC.password', 'Password')} meter value={org.password} onChange={setOrgField('password')} required error={passwordError(org.password)} onBlur={() => touch('password')} />
+              <PasswordField label={t('signC.confirmPassword', 'Confirm password')} value={org.confirmPassword} onChange={setOrgField('confirmPassword')} required error={confirmError(org.password, org.confirmPassword)} onBlur={() => touch('confirm')} />
+            </div>
+          </FormSection>
+
+          <FormSection n={3} total={3} title={t('signC.secNumbers', 'Numbers and location')} open={open[2]} onToggle={() => toggleSection(2)}>
+            <div className="auth-grid2">
+              <Field label={t('signC.rdbNumber', 'RDB number')} value={org.rdbCertificate} onChange={setOrgField('rdbCertificate')} placeholder={t('signC.optional', 'Optional')} />
+              <Field label={facility === 'PHARMACY' ? t('signC.pharmacyLicence', 'Pharmacy licence number') : t('signC.hospitalLicence', 'Hospital licence number')} value={org.license} onChange={setOrgField('license')} placeholder={t('signC.optional', 'Optional')} />
+            </div>
+            <Field label={t('signC.bizReg', 'Business registration number')} value={org.businessRegistration} onChange={setOrgField('businessRegistration')} placeholder={t('signC.optional', 'Optional')} />
+            <p className="auth-hint" style={{ marginTop: -4, marginBottom: 12 }}>
+              {t('signC.numbersOptional', 'Numbers are optional. You upload the documents themselves after you verify your email and sign in.')}
+            </p>
+            <div className="auth-field">
+              <div className="auth-lab">
+                <label htmlFor="facility-location">{t('signC.location', 'Location')}</label>
+                <button type="button" className="auth-linkbtn" onClick={useMyLocation} disabled={locating}>
+                  {locating ? t('signC.locating', 'Locating…') : t('signC.useMyLocation', 'Use my location')}
+                </button>
+              </div>
+              <input id="facility-location" className="auth-input" readOnly value={`${centre.lat.toFixed(4)}, ${centre.lng.toFixed(4)} · ${t(`signC.loc_${centre.label}`, centre.label)}`} />
+              <p className="auth-hint">{t('signC.locHint', 'Used to place the facility on the map. You can refine it later in settings.')}</p>
+            </div>
+          </FormSection>
 
           {errorBanner}
           <button type="submit" disabled={loading} className="auth-btn">
@@ -345,6 +374,34 @@ function SignupInner() {
         </div>
       )}
     </AuthShell>
+  );
+}
+
+/** A numbered, collapsible group of fields. Content stays mounted when collapsed, so nothing typed is lost. */
+function FormSection({ n, total, title, open, onToggle, onNext, children }: { n: number; total: number; title: string; open: boolean; onToggle: () => void; onNext?: () => void; children: React.ReactNode }) {
+  const { t } = useTranslation();
+  const id = `sec-${n}`;
+  return (
+    <section className={`auth-sec${open ? ' is-open' : ''}`} data-sec={n - 1}>
+      <h2 className="auth-sec-h">
+        <button type="button" aria-expanded={open} aria-controls={id} onClick={onToggle}>
+          <span className="auth-sec-n" aria-hidden>{n}</span>
+          <span className="auth-sec-t">
+            <b>{title}</b>
+            <span>{t('signC.stepOf', { defaultValue: 'Step {{n}} of {{total}}', n, total })}</span>
+          </span>
+          <span className="auth-sec-chev" aria-hidden>{open ? '−' : '+'}</span>
+        </button>
+      </h2>
+      <div id={id} hidden={!open} className="auth-sec-body">
+        {children}
+        {onNext && (
+          <button type="button" className="auth-btn is-ghost" onClick={onNext}>
+            {t('signC.next', 'Continue')}
+          </button>
+        )}
+      </div>
+    </section>
   );
 }
 

@@ -59,6 +59,11 @@ export const rw = {
     creating: "Konti irafungurwa…",
     create: "Fungura konti",
     agree: "Iyo ufunguye konti, wemera amabwiriza yo gukoresha n'amategeko y'ibanga bya E-Vuze.",
+    secName: "Izina n'aderesi", // CHECK native review
+    secAccount: "Konti yawe", // CHECK native review
+    secNumbers: "Nimero n'aho riri", // CHECK native review
+    stepOf: "Intambwe ya {{n}} kuri {{total}}", // CHECK native review
+    next: "Komeza", // CHECK native review
     whoFor: "Konti ni iya nde?", // CHECK native review
     rolePatientLine: "Gura imiti kandi wandikire muganga wawe", // CHECK native review
     staffShort: "Abaganga, abaforomo, abakira abantu, abafarumasiye n'abacungamari ntibiyandikisha hano.", // CHECK native review

@@ -229,3 +229,6 @@ New Kinyarwanda lines written for the auth redesign. They are drafts: every `CHE
 | skip link | Skip to form | Aller au formulaire | Simbukira ku ifishi | CHECK (RW) | `authC.skip`; first tab stop on the split layout |
 | sign-in subtitle | Sign in to your E-Vuze account. | Connectez-vous à votre compte E-Vuze. | Injira kuri konti yawe ya E-Vuze. | CHECK (RW) | `loginC.sub` |
 | rejected page title | Your application needs changes | Votre demande doit être corrigée | Ubusabe bwawe bugomba gukosorwa | CHECK (RW) | `prC.needsChanges`; the pharmacy name is now the line under it |
+| sign-up section titles | Name and address / Your account / Numbers and location | Nom et adresse / Votre compte / Numéros et emplacement | Izina n'aderesi / Konti yawe / Nimero n'aho riri | CHECK (RW) | `signC.secName`, `secAccount`, `secNumbers`; facility sign-up sections |
+| step cue | Step {{n}} of {{total}} | Étape {{n}} sur {{total}} | Intambwe ya {{n}} kuri {{total}} | CHECK (RW) | `signC.stepOf` |
+| continue (to next section) | Continue | Continuer | Komeza | OK | `signC.next` |

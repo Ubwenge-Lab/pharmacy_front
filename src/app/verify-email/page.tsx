@@ -90,20 +90,7 @@ function VerifyEmailForm() {
   };
 
   return (
-    <AuthShell
-      kicker={t('vfyC.kicker', 'One more step')}
-      topLabel={t('vfyC.top', 'Verify email')}
-      headline={
-        <>
-          {t('vfyC.head1', 'Prove the inbox')}
-          <br />
-          {t('vfyC.head2', 'is yours.')}
-        </>
-      }
-      lede={t('vfyC.lede', 'A five-digit code was sent to your work address. It expires shortly and can only be used once.')}
-      footLeft={t('vfyC.footL', 'Codes are single use')}
-      footRight={t('vfyC.footR', 'Identity check')}
-    >
+    <AuthShell>
       <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--color-wash, #EAF2EE)', display: 'grid', placeItems: 'center', marginBottom: 12 }}>
         <CheckIcon className="h-5 w-5" style={{ color: 'var(--color-action, #1F5D4C)' }} aria-hidden />
       </div>

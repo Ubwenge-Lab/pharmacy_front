@@ -13,14 +13,7 @@ export default function StaffChangePasswordPage() {
   const firstLogin = !!user?.requiresPasswordChange;
 
   return (
-    <AuthShell
-      topLabel="Staff portal"
-      kicker={firstLogin ? t('sPos.firstSignIn', 'First sign-in') : t('sPos.accountSecurity', 'Account security')}
-      headline={firstLogin ? <>{t('sPos.setYourOwnPassword', 'Set your own password.')}</> : <>{t('sPos.changeYourPassword', 'Change your password.')}</>}
-      lede={t('sPos.yourOtherDevicesAreSigned', 'Your other devices are signed out when it changes, so nobody holding an old session stays in.')}
-      footLeft="Signed-in staff see only their branch"
-      footRight="Branch-scoped"
-    >
+    <AuthShell>
       <h1>{firstLogin ? t('sPos.chooseAPermanentPassword', 'Choose a permanent password') : t('sPos.changePassword', 'Change password')}</h1>
       <p className="auth-sub">
         {firstLogin

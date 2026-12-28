@@ -5,7 +5,9 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-export default function LanguageSwitcher({ touch = false }: { touch?: boolean }) {
+export default function LanguageSwitcher({ touch = false, tone = 'light' }: { touch?: boolean; tone?: 'light' | 'dark' }) {
+  // `dark` is for the forest band on the auth pages: cream text instead of ink and muted.
+  const dark = tone === 'dark';
   const { i18n } = useTranslation();
   const [mounted, setMounted] = useState(false);
 
@@ -61,12 +63,16 @@ export default function LanguageSwitcher({ touch = false }: { touch?: boolean })
             onClick={() => changeLanguage(lang.code)}
             aria-current={i18n.language === lang.code ? 'true' : undefined}
             className={`${touch ? 'min-h-[48px] min-w-[44px] px-2 text-[14px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-action' : 'px-1.5 py-1 text-[12px]'} font-semibold uppercase tracking-[0.08em] transition-opacity ${
-              i18n.language === lang.code ? 'text-ink underline decoration-brass decoration-2 underline-offset-[6px]' : 'text-muted hover:text-ink'
+              i18n.language === lang.code
+                ? `${dark ? 'text-on-invert' : 'text-ink'} underline decoration-brass decoration-2 underline-offset-[6px]`
+                : dark
+                  ? 'text-on-invert/75 hover:text-on-invert'
+                  : 'text-muted hover:text-ink'
             }`}
           >
             {lang.name}
           </button>
-          {index < languages.length - 1 && <span className="opacity-25">|</span>}
+          {index < languages.length - 1 && <span className={`opacity-25 ${dark ? 'text-on-invert' : ''}`}>|</span>}
         </div>
       ))}
     </div>

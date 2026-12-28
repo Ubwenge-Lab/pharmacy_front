@@ -223,57 +223,6 @@ function SignupInner() {
   };
   const setOrgField = (key: keyof typeof org) => (value: string) => setOrg((current) => ({ ...current, [key]: value }));
 
-  const shell =
-    view === 'patient'
-      ? {
-          kicker: t('signC.kickerPatient', 'Create an account'),
-          headline: (
-            <>
-              {t('signC.patientH1', 'Your care,')}
-              <br />
-              {t('signC.patientH2', 'in one place.')}
-            </>
-          ),
-          lede: t('signC.ledePatient', 'Order medicine, keep your prescriptions and message your doctor.'),
-          scope: undefined,
-          footLeft: t('signC.footPatientL', 'Patient accounts start with an email code'),
-          footRight: t('signup.patientTab', 'Patient'),
-        }
-      : {
-          kicker: view === 'submitted' ? t('signC.kickerReview', 'Under review') : t('signC.kickerFacility', 'Register a facility'),
-          headline:
-            view === 'submitted' ? (
-              <>
-                {t('signC.subH1', 'Nothing is lost')}
-                <br />
-                {t('signC.subH2', 'while you wait.')}
-              </>
-            ) : (
-              <>
-                {t('signC.facH1', 'Facilities are')}
-                <br />
-                {t('signC.facH2', 'reviewed first.')}
-              </>
-            ),
-          lede:
-            view === 'submitted'
-              ? t('signC.ledeSub', 'Your facility details sit with an administrator. You will get an email the moment there is a decision.')
-              : t('signC.ledeFac', 'A facility account cannot be used until an administrator has checked it against the register. Staff accounts are created by the facility, never here.'),
-          scope:
-            view === 'facility-form' || view === 'submitted'
-              ? {
-                  label: t('signC.scopeLabel', 'Facility registration'),
-                  tag: t('signC.scopeTag', 'REVIEWED'),
-                  title: f.scope,
-                  line: f.line2,
-                  steps: [t('signC.step1', 'Facility details'), t('signC.step2', 'Email code'), t('signC.step3', 'Administrator review')],
-                  active: view === 'submitted' ? 2 : 0,
-                }
-              : undefined,
-          footLeft: t('signC.footFacL', 'Facility accounts are reviewed before first use'),
-          footRight: t('signC.footFacR', 'Facility owner'),
-        };
-
   const signInFoot = (
     <div className="auth-card-foot">
       {t('signC.haveAccount', 'Already have an account?')} <Link href={withNext('/login', next)}>{t('auth.signIn', 'Sign in')}</Link>
@@ -281,7 +230,7 @@ function SignupInner() {
   );
 
   return (
-    <AuthShell wide {...shell}>
+    <AuthShell wide variant={view === 'submitted' ? 'review' : 'default'}>
       {view !== 'submitted' && (
         <RolePicker
           roles={patientEnabled ? ['PATIENT', 'PHARMACY', 'HOSPITAL'] : ['PHARMACY', 'HOSPITAL']}

@@ -15,14 +15,7 @@ export default function BranchChangePasswordPage() {
   const firstLogin = !!user?.requiresPasswordChange;
 
   return (
-    <AuthShell
-      topLabel={t('branch.portal', 'Branch portal')}
-      kicker={firstLogin ? t('bPg.firstSignIn', 'First sign-in') : t('bPg.accountSecurity', 'Account security')}
-      headline={firstLogin ? <>{t('bPg.secureYourBranchAccount', 'Secure your branch account.')}</> : <>{t('bPg.changeYourPassword', 'Change your password.')}</>}
-      lede={t('bPg.yourOtherDevicesAreSigned', 'Your other devices are signed out when it changes, so nobody holding an old session stays in.')}
-      footLeft={t('brC.footLeft', 'Branch managers see only their branch')}
-      footRight={t('brC.footRight', 'Branch-scoped')}
-    >
+    <AuthShell>
       <h1>{firstLogin ? t('bPg.chooseAPermanentPassword', 'Choose a permanent password') : t('bPg.changePassword', 'Change password')}</h1>
       <p className="auth-sub">
         {firstLogin

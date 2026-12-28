@@ -47,7 +47,7 @@ describe('/terms', () => {
 
 describe('footer links', () => {
   it('auth shell (login/signup) links to privacy and terms', () => {
-    render(<AuthShell kicker="k" headline="h"><div /></AuthShell>);
+    render(<AuthShell><div /></AuthShell>);
     expect(screen.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
     expect(screen.getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '/terms');
   });

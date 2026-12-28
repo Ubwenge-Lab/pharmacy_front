@@ -26,8 +26,8 @@ export const CASES = [
     name: 'auth_login_error', path: '/login', api: [...none, [/auth\/login/, { __status: 401, __body: { message: 'Invalid credentials' } }, 'POST']],
     prepare: async (page) => { await page.locator('#email').fill('staff@example.org'); await page.locator('input[type=password]').fill('wrong-password'); await page.locator('form button[type=submit]').click(); await page.waitForTimeout(500); },
   },
-  { name: 'auth_pending', path: '/pending-approval', role: 'PHARMACY', user: { id: 'u1', email: 'owner@example.org', firstName: 'Owner' }, claims: { pharmacyStatus: 'PENDING' }, api: none },
-  { name: 'auth_rejected', path: '/pharmacy-rejected', role: 'PHARMACY', user: { id: 'u1', email: 'owner@example.org', firstName: 'Owner' }, claims: { pharmacyStatus: 'REJECTED' }, api: none },
+  { name: 'auth_pending', path: '/pending-approval', role: 'PHARMACY', user: { id: 'u1', email: 'owner@example.org', firstName: 'Owner', pharmacyStatus: 'PENDING' }, claims: { pharmacyStatus: 'PENDING' }, api: none },
+  { name: 'auth_rejected', path: '/pharmacy-rejected', role: 'PHARMACY', user: { id: 'u1', email: 'owner@example.org', firstName: 'Owner', pharmacyStatus: 'REJECTED' }, claims: { pharmacyStatus: 'REJECTED' }, api: none },
   { name: 'auth_forgot', path: '/forgot-password', api: none },
   {
     name: 'auth_forgot_sent', path: '/forgot-password', api: [...none, [/forgot-password/, { ok: true }, 'POST']],

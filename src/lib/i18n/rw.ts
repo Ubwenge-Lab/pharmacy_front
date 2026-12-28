@@ -5443,7 +5443,7 @@ export const rw = {
     nPeople: 'Abantu {{n}}',
     minutesUnit: 'Iminota',
     doctorsUnit: 'Abaganga',
-    staffReadOnlyNote: 'Gusoma gusa. Guhindura uruhare no gutumira bikorerwa mu kwinjiza abakozi bashya.',
+    staffReadOnlyNote: 'Guhindura uruhare cyangwa ishami ntibirashoboka hano.', // CHECK native review
     unnamed: 'Nta zina',
   },
   listNoun: {
@@ -6892,5 +6892,36 @@ export const rw = {
     terms7P1: "Uko dukoresha amakuru yawe busobanuwe mu <lk>mabwiriza y’ibanga</lk>.",
     termsH8: "Impinduka n’uko watwandikira",
     terms8P1: "Dushobora guhindura aya mabwiriza kandi tuzavugurura iyi paji igihe tuyahinduye. Twandikire: <ph>imeri yo kuduhamagara</ph>.",
+  },
+  addStaff: {
+    open: "Ongeramo umukozi", // CHECK native review
+    title: "Ongeramo umukozi", // CHECK native review
+    lede: "Ahabwa konti y'ibitaro byanyu. Amakuru yo kwinjira yoherezwa kuri imeri ye.", // CHECK native review
+    role: "Uruhare", // CHECK native review
+    firstName: "Izina ry'ibanze", // CHECK native review
+    lastName: "Izina ry'umuryango", // CHECK native review
+    email: "Imeri", // CHECK native review
+    phone: "Telefoni", // CHECK native review
+    optional: "Si ngombwa", // CHECK native review
+    specialization: "Icyo yaminuje", // CHECK native review
+    licenseNumber: "Nimero y'uruhushya", // CHECK native review
+    bio: "Ibimuranga mu magambo make", // CHECK native review
+    cancel: "Hagarika", // CHECK native review
+    submit: "Fungura konti", // CHECK native review
+    errFirst: "Andika izina ry'ibanze.", // CHECK native review
+    errLast: "Andika izina ry'umuryango.", // CHECK native review
+    errEmail: "Andika imeri yemewe.", // CHECK native review
+    errSpecialization: "Andika icyo yaminuje.", // CHECK native review
+    errLicense: "Andika nimero y'uruhushya.", // CHECK native review
+    err409Email: "Konti ifite iyi imeri yarafunguwe. Koresha indi imeri.", // CHECK native review
+    err409License: "Iyi nimero y'uruhushya isanzwe ikoreshwa n'undi muganga. Genzura nimero ugerageze nanone.", // CHECK native review
+    err403: "Konti y'umuyobozi w'ibitaro ni yo yonyine ishobora kongeramo abakozi. Injira ukoresheje iyo konti ugerageze nanone.", // CHECK native review
+    err422: "Hari amakuru atemewe.", // CHECK native review
+    errGeneric: "Konti ntiyafunguwe. Reba murandasi yawe ugerageze nanone.", // CHECK native review
+    doneTitle: "Konti ya {{name}} yafunguwe", // CHECK native review
+    doneBody: "Amakuru yo kwinjira yoherejwe kuri {{email}}. Sisitemu ntibwira niba yageze. Niba nta kintu kigeze mu minota mike, mumusabe kurebera mu butumwa bwa spam.", // CHECK native review
+    doneHint: "Yihitiramo ijambobanga rye ubwa mbere yinjiye.", // CHECK native review
+    addAnother: "Ongeramo undi", // CHECK native review
+    done: "Byarangiye", // CHECK native review
   },
 };

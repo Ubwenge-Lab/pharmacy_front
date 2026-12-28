@@ -352,6 +352,54 @@ p.auth-role-label { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: v
   }
 }
 
+/* ── Shared select (every native <select>, no per-page change) ────────────────
+   Token-based: tile surface, field border (3:1), 8 px radius, 44 px tall, 14 px text, a muted chevron drawn
+   as a background (appearance none), green focus ring, readable options. The defaults sit in the components
+   layer so a page's own utilities still win for size and spacing; the parts that make a select look like a
+   select (chevron, field border, minimum height, right padding) are unlayered so no page can lose them by
+   accident. Long option text is cut with an ellipsis instead of widening the control. */
+@layer components {
+  select:where(:not([multiple]):not([size])) {
+    background-color: var(--color-tile);
+    color: var(--color-ink);
+    border-width: 1px;
+    border-style: solid;
+    border-radius: var(--radius-control);
+    padding-block: 0.5rem;
+    padding-inline-start: 0.75rem;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+}
+select:where(:not([multiple]):not([size])) {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 44px;
+  max-width: 100%;
+  min-width: 0;
+  padding-inline-end: 2.25rem;
+  border-color: var(--color-field);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%235B6670' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7.5l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1.1rem 1.1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+}
+[dir='rtl'] select:where(:not([multiple]):not([size])) { background-position: left 0.75rem center; }
+select:where(:not([multiple]):not([size])):hover:not(:disabled) { border-color: var(--color-muted); }
+select:where(:not([multiple]):not([size])):focus-visible {
+  outline: none;
+  border-color: var(--color-action);
+  box-shadow: 0 0 0 3px rgba(31, 93, 76, 0.2);
+}
+select[aria-invalid='true'] { border-color: var(--color-alert); }
+select:where(:disabled) { background-color: var(--color-canvas); color: var(--color-muted); cursor: not-allowed; }
+select option, select optgroup { color: var(--color-ink); background-color: var(--color-tile); font-size: 14px; white-space: normal; }
+select option:disabled { color: var(--color-muted); }
+
 /* Leaflet panes and controls use z-index 400-1000. Without their own stacking context they compete with
    the page, so a map painted on top of the Help sheet, drawers and dialogs. Every map is its own stacking
    context at z 0: the whole map (panes, controls, legends) now sits below every overlay (z-40 and up). */

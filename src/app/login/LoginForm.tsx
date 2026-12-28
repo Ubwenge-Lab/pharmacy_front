@@ -9,6 +9,7 @@ import PasswordField from '@/components/auth/PasswordField';
 import { SUPPORT_EMAIL } from '@/lib/constants';
 import { getErrorMessage } from '@/lib/errorHandler';
 import { safeNextPath, withNext } from '@/lib/safeNext';
+import { takeLoginNotice, type LoginNotice } from '@/lib/auth';
 import { useTranslation } from 'react-i18next';
 
 /**
@@ -33,6 +34,9 @@ export default function LoginForm() {
   const [emailTouched, setEmailTouched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const [notice, setNotice] = useState<LoginNotice | null>(null);
+  useEffect(() => { setNotice(takeLoginNotice()); }, []);
 
   const errRef = useRef<HTMLParagraphElement | null>(null);
   // After a failed submit, move focus to the message so screen-reader and keyboard users hear it.
@@ -64,6 +68,12 @@ export default function LoginForm() {
     <>
       <h1>{t('loginC.welcome', 'Welcome back')}</h1>
       <p className="auth-sub">{t('loginC.sub', 'Sign in to continue to your workspace.')}</p>
+
+      {notice === 'password-changed' && (
+        <p role="status" className="auth-note" style={{ marginTop: 0, marginBottom: 14 }}>
+          {t('authC.passwordChangedSignInAgain', 'Password changed. Please sign in again.')}
+        </p>
+      )}
 
       <form onSubmit={handleSubmit} noValidate>
         {error && (

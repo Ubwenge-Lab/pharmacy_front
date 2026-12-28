@@ -23,11 +23,14 @@ export default function PasswordChangeForm({
   currentLabel,
   onDone,
   onCancel,
+  quiet = false,
 }: {
   submitLabel: string;
   currentLabel?: string;
   onDone: () => void;
   onCancel?: () => void;
+  /** Skip the success toast (the caller shows its own message, for example on the sign-in screen). */
+  quiet?: boolean;
 }) {
   const { t } = useTranslation();
   const [values, setValues] = useState<PasswordFormValues>({ currentPassword: '', newPassword: '', confirmPassword: '' });
@@ -50,7 +53,7 @@ export default function PasswordChangeForm({
     setLoading(true);
     try {
       await authApi.changePassword(values);
-      toast.success(t('authC.pwChanged', 'Password changed. Your other devices have been signed out.'));
+      if (!quiet) toast.success(t('authC.pwChanged', 'Password changed. Your other devices have been signed out.'));
       onDone();
     } catch (error: unknown) {
       toast.error(getErrorMessage(error));

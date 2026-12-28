@@ -114,6 +114,8 @@ export const rw = {
     validEmail: "Andika aderesi ya imeri yemewe.",
   },
   authC: {
+    passwordChangedSignInAgain: "Ijambo ry'ibanga ryahinduwe. Ongera winjire.",
+    signInAgainNote: "Nibimara kubikwa, urasohoka maze wongere winjire ukoresheje ijambo ry'ibanga rishya.",
     portalAccess: "Kwinjira ku rubuga",
     footLeft: "Abakozi binjiye babona ikigo cyabo gusa",
     footRight: "Bigarukira ku kigo",

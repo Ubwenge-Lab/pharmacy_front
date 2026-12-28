@@ -17,7 +17,8 @@ import {
   clearUserCache,
   getAccessToken,
   getRefreshToken,
-  isHospitalNurse
+  isHospitalNurse,
+  setLoginNotice,
 } from '@/lib/auth';
 import { User, DecodedToken } from '@/types';
 import { jwtDecode } from 'jwt-decode';
@@ -29,6 +30,8 @@ interface AuthContextType {
   loading: boolean;
   login: (email: string, password: string, next?: string | null) => Promise<void>;
   logout: () => void;
+  /** After a forced first-login password change: drop the session here (the server already ended the others) and go to /login with a short note. */
+  endSessionAfterPasswordChange: () => void;
   updateUser: (userData: Partial<User>) => void;
   refreshUser: () => Promise<void>;
   setUserDirectly: (userData: User) => void;
@@ -326,6 +329,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const endSessionAfterPasswordChange = () => {
+    const token = getAccessToken();
+    setLoginNotice('password-changed');
+    removeAuthTokens();
+    clearUserCache();
+    setUser(null);
+    router.push('/login');
+    // If the server still handed this session a fresh token pair, end that too. Best effort only.
+    if (token) {
+      // `_retry` keeps the 401 handler from reloading the page when the token is already dead.
+      api.post('/auth/logout', {}, { headers: { Authorization: `Bearer ${token}` }, _retry: true } as object).catch(() => undefined);
+    }
+  };
+
   const updateUser = (userData: Partial<User>) => {
     setUser((prev: User | null) => (prev ? { ...prev, ...userData } : null));
   };
@@ -382,7 +399,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, updateUser, refreshUser, setUserDirectly }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, endSessionAfterPasswordChange, updateUser, refreshUser, setUserDirectly }}>
     {children}
     </AuthContext.Provider>
 );

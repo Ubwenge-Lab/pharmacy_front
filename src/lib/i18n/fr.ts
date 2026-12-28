@@ -114,6 +114,8 @@ export const fr = {
     validEmail: "Saisissez une adresse e-mail valide.",
   },
   authC: {
+    passwordChangedSignInAgain: "Mot de passe changé. Veuillez vous reconnecter.",
+    signInAgainNote: "Une fois enregistré, vous serez déconnecté et devrez vous reconnecter avec votre nouveau mot de passe.",
     portalAccess: "Accès au portail",
     footLeft: "Le personnel connecté ne voit que son établissement",
     footRight: "Limité à l'établissement",

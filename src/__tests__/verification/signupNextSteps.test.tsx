@@ -116,7 +116,8 @@ describe.each([['pharmacy'], ['hospital']] as const)('%s sign-up', (kind) => {
     await screen.findByLabelText(labelName);
     fill(kind);
     fireEvent.click(screen.getByRole('button', { name: 'Submit for review' }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('pharmacyLicense must be a string'));
+    expect(await screen.findByRole('alert', { name: '' })).toHaveTextContent('pharmacyLicense must be a string');
+    expect(toast.error).not.toHaveBeenCalled();
     expect(screen.queryByTestId('next-steps')).toBeNull();
   });
 });

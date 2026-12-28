@@ -70,15 +70,16 @@ describe('facility registration on /signup?type=hospital', () => {
     expect(screen.getByLabelText('Representative')).toBeInTheDocument();
     expect(screen.getByLabelText('Hospital licence number')).toBeInTheDocument();
     expect(document.querySelectorAll('input').length).toBeGreaterThan(8);
-    expect(screen.queryByText(/doctors, nurses, reception/i)).toBeNull();
+    expect(screen.queryByRole('radio', { name: /^(doctor|nurse|receptionist|pharmacist|cashier)/i })).toBeNull();
   });
 
-  test('shows a toast and does not post when passwords do not match', async () => {
+  test('shows the message in place (no toast) and does not post when passwords do not match', async () => {
     render(<SignupPage />);
     await screen.findByLabelText('Hospital name');
     fillHospital({ confirm: 'Different1!' });
     fireEvent.click(screen.getByRole('button', { name: 'Submit for review' }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Passwords do not match.'));
+    expect(await screen.findByText('The two passwords do not match.')).toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
     expect(mockPost).not.toHaveBeenCalled();
   });
 

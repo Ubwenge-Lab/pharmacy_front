@@ -68,7 +68,7 @@ export default function ForgotPasswordPage() {
 
           <div className="auth-card-foot">
             {t('fpC.wrongAddress', 'Wrong address?')}{' '}
-            <button type="button" onClick={() => setSent(false)} style={{ background: 'none', border: 0, padding: 0, font: 'inherit', color: 'var(--color-action, #1F5D4C)', fontWeight: 600, cursor: 'pointer' }}>
+            <button type="button" onClick={() => setSent(false)} className="auth-textbtn">
               {t('fpC.tryAnother', 'Try another')}
             </button>
           </div>

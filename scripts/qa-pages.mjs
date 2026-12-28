@@ -87,9 +87,11 @@ for (const c of CASES) {
       }
       return out;
     });
+    // Controls under 44 px (QA_TAP=1): links, buttons, inputs and radios that are visible and not screen-reader-only.
+    const small = process.env.QA_TAP ? await page.evaluate(() => [...document.querySelectorAll('a[href], button, input:not([type=hidden]), [role=radio]')].filter((el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && !el.closest('.sr-only') && r.height < 43.5; }).map((el) => `${el.tagName.toLowerCase()} "${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30)}" ${Math.round(el.getBoundingClientRect().height)}px`).slice(0, 8)) : [];
     const file = path.join(OUT, `${c.name}-${v.tag}.png`);
-    if (c.shot !== false) await page.screenshot({ path: file, fullPage: false });
-    const issues = [...axe.map((a) => 'AXE ' + a), ...csp.map((x) => 'CSP ' + x), ...errs.map((x) => 'ERR ' + x), ...(hscroll ? ['HSCROLL'] : []), ...(clipped.length && process.env.QA_CLIP ? clipped.map((x) => 'CLIP ' + x) : []), ...(navErr ? ['NAV ' + navErr] : []), ...(final !== c.path.split('?')[0] ? ['REDIRECT ' + final] : [])];
+    if (c.shot !== false) await page.screenshot({ path: file, fullPage: !!process.env.QA_FULL });
+    const issues = [...axe.map((a) => 'AXE ' + a), ...csp.map((x) => 'CSP ' + x), ...errs.map((x) => 'ERR ' + x), ...(hscroll ? ['HSCROLL'] : []), ...small.map((x) => 'TAP ' + x), ...(clipped.length && process.env.QA_CLIP ? clipped.map((x) => 'CLIP ' + x) : []), ...(navErr ? ['NAV ' + navErr] : []), ...(final !== c.path.split('?')[0] ? ['REDIRECT ' + final] : [])];
     if (issues.length) bad++;
     console.log(`${issues.length ? 'FAIL' : 'ok  '} ${c.name} @${v.tag}${issues.length ? '\n   ' + issues.join('\n   ') : ''}${consoleErrs.length ? '\n   (console) ' + [...new Set(consoleErrs)].slice(0, 3).join(' || ') : ''}${missing.size ? '\n   (unmocked) ' + [...missing].join(', ') : ''}`);
     await ctx.close();

@@ -39,7 +39,6 @@ interface AuthShellProps {
   step?: string;
   /** Wider card for forms with role-specific field sets (signup). */
   wide?: boolean;
-  version?: string;
   children: ReactNode;
 }
 
@@ -55,7 +54,6 @@ export default function AuthShell({
   scope,
   step,
   wide = false,
-  version,
   children,
 }: AuthShellProps) {
   const { t } = useTranslation();
@@ -135,7 +133,7 @@ export default function AuthShell({
         <div className="auth-top">
           <span className="auth-top-label">{topLabel ?? t('authC.portalAccess', 'Portal access')}</span>
           <div className="auth-top-right">
-            <LanguageSwitcher />
+            <LanguageSwitcher touch />
             <a href={`mailto:${SUPPORT_EMAIL}`}>{t('authC.needHelp', 'Need help?')}</a>
           </div>
         </div>
@@ -154,7 +152,6 @@ export default function AuthShell({
             <Link href="/privacy">{t('authC.privacy', 'Privacy')}</Link>
             <Link href="/terms">{t('authC.terms', 'Terms')}</Link>
           </span>
-          <span>{version ?? t('authC.version', 'Email verification · v2')}</span>
         </div>
       </div>
     </div>

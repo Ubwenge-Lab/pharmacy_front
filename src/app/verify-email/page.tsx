@@ -159,7 +159,7 @@ function VerifyEmailForm() {
           type="button"
           onClick={handleResend}
           disabled={resending}
-          style={{ background: 'none', border: 0, padding: 0, font: 'inherit', color: 'var(--color-action, #1F5D4C)', fontWeight: 600, cursor: resending ? 'default' : 'pointer', opacity: resending ? 0.6 : 1 }}
+          className="auth-textbtn"
         >
           {resending ? t('verify.resending', 'Sending…') : t('verify.resendCode', 'Resend code')}
         </button>

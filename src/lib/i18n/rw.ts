@@ -83,6 +83,9 @@ export const rw = {
     creating: "Konti irafungurwa…",
     create: "Fungura konti",
     agree: "Iyo ufunguye konti, wemera amabwiriza yo gukoresha n'amategeko y'ibanga bya E-Vuze.",
+    whoFor: "Konti ni iya nde?", // CHECK native review
+    rolePatientLine: "Gura imiti kandi wandikire muganga wawe", // CHECK native review
+    staffShort: "Abaganga, abaforomo, abakira abantu, abafarumasiye n'abacungamari ntibiyandikisha hano.", // CHECK native review
     facOwners: "Banyir'ibigo:",
     regPharmHosp: "Andikisha farumasi cyangwa ibitaro",
     forOwners: "Ku banyir'ibigo n'abayobozi babyo.",
@@ -119,7 +122,6 @@ export const rw = {
     portalAccess: "Kwinjira ku rubuga",
     footLeft: "Abakozi binjiye babona ikigo cyabo gusa",
     footRight: "Bigarukira ku kigo",
-    version: "Kwemeza imeri · v2",
     healthcare: "Urubuga rw'ubuzima",
     sharedRecord: "Inyandiko imwe isangiwe",
     needHelp: "Ukeneye ubufasha?",
@@ -128,6 +130,9 @@ export const rw = {
     terms: "Amabwiriza",
     hidePw: "Hisha ijambo ry'ibanga",
     showPw: "Erekana ijambo ry'ibanga",
+    show: "Erekana", // CHECK native review
+    hide: "Hisha", // CHECK native review
+    signOut: "Sohoka", // CHECK native review
     currentPw: "Ijambo ry'ibanga rya none",
     newPw: "Ijambo ry'ibanga rishya",
     confirmNewPw: "Emeza ijambo ry'ibanga rishya",
@@ -175,11 +180,6 @@ export const rw = {
     sub: "Injira ukomeze ku mwanya wawe w'akazi.",
     forgot: "Wibagiwe ijambo ry'ibanga?",
     signingIn: "Birimo kwinjira…",
-    orContinue: "Cyangwa komeza ukoresheje",
-    noGoogle: "Nta Google ihuzwa ntarashyirwaho",
-    noSso: "Nta SSO ntarashyirwaho",
-    hospitalSso: "SSO y'ibitaro",
-    altNote: "Google na SSO ntibirashyirwaho. Koresha imeri n'ijambo ry'ibanga.",
     newTo: "Ni ubwa mbere ukoresha E-Vuze?",
     trouble: "Ufite ikibazo cyo kwinjira?",
     contactAdmin: "Vugana n'umuyobozi wawe",
@@ -332,23 +332,23 @@ export const rw = {
     unknown: 'Ntibizwi',
   },
   verify: {
-    title: 'Emeza Imeli Yawe',
+    title: 'Emeza imeli yawe',
     subtitle: 'Twoherereje kode y\'imibare 5 ku imeli watanze. Nyamuneka uyigenzure unyuzemo hano.',
-    enterCode: 'Injiza Kode yo Kwemeza',
+    enterCode: 'Injiza kode yo kwemeza',
     verifyButton: 'Emeza',
     success: 'Imeli yemejwe neza!',
     error: 'Kode ntiyemewe cyangwa yarangiye',
     invalidCode: 'Nyamuneka injiza imibare yose 5',
     noEmail: 'Aderesi ya imeli irakenewe',
     didntReceive: 'Ntabwo wakiriye kode?',
-    resendCode: 'Ohereza Kode Nanone',
+    resendCode: 'Ohereza kode nanone',
     resending: 'Birimo Koherezwa...',
     codeSent: 'Kode nshya yoherejwe ku imeli yawe',
     resendError: 'Kohereza kode byananiranye',
     backToLogin: 'Subira ku kwinjira',
   },
   pending: {
-    title: 'Konti Yawe Iri Gusubirwamo',
+    title: 'Konti yawe iri gusubirwamo',
     subtitle: 'Nyamuneka tegereza',
     processing: 'Dosiye yawe irimo gutunganywa',
     infoTitle: 'Ni iki gikurikira?',
@@ -367,7 +367,7 @@ export const rw = {
     contact: 'Vugana n\'ubufasha',
   },
   forgotPassword: {
-    title: 'Wibagiwe Ijambo Ryibanga?',
+    title: 'Wibagiwe ijambo ryibanga?',
     subtitle: 'Ntukuboroge, tuzakwohereza amabwiriza yo gusubiramo',
     sendCode: 'Ohereza Kode yo Gusubiramo',
     success: 'Kode yoherejwe! Reba imeli yawe.',
@@ -379,7 +379,7 @@ export const rw = {
     sendLink: 'Ohereza umurongo wo gusubiza ijambo ry\'ibanga',
   },
   resetPassword: {
-    title: 'Subiramo Ijambo Ryibanga',
+    title: 'Subiramo ijambo ryibanga',
     subtitle: 'Injiza kode yoherejwe ku imeli yawe ukore ijambo ryibanga rishya',
     resetCode: 'Kode yo Gusubiramo',
     codeHint: 'Injiza kode y\'imibare 6 yoherejwe ku imeli yawe',

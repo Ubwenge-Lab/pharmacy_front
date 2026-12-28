@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 
 jest.mock('@/lib/api', () => ({ __esModule: true, default: { post: jest.fn() } }));
 jest.mock('next/link', () => ({ __esModule: true, default: ({ children, href, ...rest }: any) => <a href={href} {...rest}>{children}</a> }));
@@ -25,13 +25,28 @@ describe('sign-up', () => {
     expect(screen.getByText(/terms of use and privacy policy/i)).toBeInTheDocument();
   });
 
-  test('facility owners take a separate path with plain review and staff wording', () => {
+  test('role is the first choice: three cards, patient selected, staff note under them', () => {
     render(<SignupPage />);
-    fireEvent.click(screen.getByRole('button', { name: 'Register a pharmacy or hospital' }));
-    expect(screen.getByText('Pharmacy owner')).toBeInTheDocument();
-    expect(screen.getByText('Hospital or clinic owner')).toBeInTheDocument();
-    expect(screen.getByText(/reviewed and approved before first use/i)).toBeInTheDocument();
-    expect(screen.getByText(/administrator creates their accounts/i)).toBeInTheDocument();
-    expect(screen.queryByText(/Doctors, nurses, reception, records/)).toBeNull();
+    const group = screen.getByRole('radiogroup', { name: 'Who is this account for?' });
+    const radios = within(group).getAllByRole('radio');
+    expect(radios.map((r) => r.textContent)).toEqual([
+      expect.stringContaining('Patient'),
+      expect.stringContaining('Pharmacy owner'),
+      expect.stringContaining('Hospital or clinic owner'),
+    ]);
+    expect(radios[0]).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByText(/do not sign up here/i)).toBeInTheDocument();
+    // the group comes before every form field in the page
+    expect(group.compareDocumentPosition(screen.getByLabelText('First name')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  test('choosing a facility role swaps the fields, arrow keys move the choice', () => {
+    render(<SignupPage />);
+    fireEvent.click(screen.getByRole('radio', { name: /Pharmacy owner/ }));
+    expect(screen.getByLabelText('Pharmacy name')).toBeInTheDocument();
+    expect(screen.queryByLabelText('First name')).toBeNull();
+    fireEvent.keyDown(screen.getByRole('radiogroup'), { key: 'ArrowDown' });
+    expect(screen.getByRole('radio', { name: /Hospital or clinic owner/ })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByLabelText('Hospital name')).toBeInTheDocument();
   });
 });

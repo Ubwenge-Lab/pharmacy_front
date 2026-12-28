@@ -8,7 +8,6 @@ import { useTranslation } from 'react-i18next';
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import api, { authApi } from '@/lib/api';
-import { getErrorMessage } from '@/lib/errorHandler';
 import { 
   setAuthTokens, 
   removeAuthTokens, 
@@ -303,7 +302,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           router.push('/login');
       }
     } catch (error: unknown) {
-      toast.error(getErrorMessage(error));
+      // No toast: the sign-in form shows this message once, in place, and moves focus to it.
       throw error;
     }
   };

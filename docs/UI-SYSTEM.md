@@ -25,6 +25,7 @@ Fraunces for headings (`font-display`), Inter for everything else. Body 14 px, l
 | `Button` | variants primary (fill-sweep on hover), secondary, quiet, danger, inverse; press scale 0.98; `loading` |
 | `Panel` | `interactive` = hover lift + brass spotlight; `sweep` = gradient-sweep border |
 | `Tag` | tones neutral, positive, caution, alert, brass, action |
+| Native `<select>` | Styled once in `globals.css` ("Shared select"): tile surface, `field` border (3:1), 8 px radius, 44 px tall, 14 px text, muted chevron, green focus ring. No per-page class needed; a page's own utilities still set width and spacing. |
 | `Input`, `Textarea`, `Field` | 44 px, green focus ring, `role="alert"` errors |
 | `Tabs` | arrow / Home / End keys, brass underline slides in |
 | `Table`, `DataTable` | below 768 px rows become stacked cards (cells carry `data-label`); sortable headers, keyboard rows, empty state with action |

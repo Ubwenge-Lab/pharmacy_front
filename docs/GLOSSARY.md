@@ -226,3 +226,6 @@ New Kinyarwanda lines written for the auth redesign. They are drafts: every `CHE
 | patient role line | Order medicine and message your doctor | Commandez des médicaments et écrivez à votre médecin | Gura imiti kandi wandikire muganga wawe | CHECK (RW) | `signC.rolePatientLine` |
 | staff do not sign up | Doctors, nurses, receptionists, pharmacists and cashiers do not sign up here. | Les médecins, infirmiers, réceptionnistes, pharmaciens et caissiers ne s'inscrivent pas ici. | Abaganga, abaforomo, abakira abantu, abafarumasiye n'abacungamari ntibiyandikisha hano. | CHECK (RW) | `signC.staffShort`; shortened from `signC.pickNote` |
 | sentence-case titles | Your account is under review | Votre compte est en cours d'examen | Konti yawe iri gusubirwamo | OK | rw titles on verify, pending, forgot and reset were Title Case; now sentence case |
+| skip link | Skip to form | Aller au formulaire | Simbukira ku ifishi | CHECK (RW) | `authC.skip`; first tab stop on the split layout |
+| sign-in subtitle | Sign in to your E-Vuze account. | Connectez-vous à votre compte E-Vuze. | Injira kuri konti yawe ya E-Vuze. | CHECK (RW) | `loginC.sub` |
+| rejected page title | Your application needs changes | Votre demande doit être corrigée | Ubusabe bwawe bugomba gukosorwa | CHECK (RW) | `prC.needsChanges`; the pharmacy name is now the line under it |

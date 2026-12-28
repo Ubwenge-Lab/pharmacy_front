@@ -38,7 +38,7 @@ interface PharmacyProfile {
 
 export default function PharmacyRejectedPage() {
   const { t } = useTranslation();
-  const { user, logout } = useAuth();
+  const { user, loading: sessionLoading, logout } = useAuth();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [profile, setProfile] = useState<PharmacyProfile | null>(null);
@@ -54,6 +54,9 @@ export default function PharmacyRejectedPage() {
   });
 
   useEffect(() => {
+    // The session is read after the first render. Until then `user` is empty for everyone, so wait for it
+    // instead of treating a reload as "signed out".
+    if (sessionLoading) return;
     if (!user) {
       router.push('/login');
       return;
@@ -90,9 +93,9 @@ export default function PharmacyRejectedPage() {
         // Leave the form empty; the user can still correct and resubmit.
       }
     })();
-  }, [user, router]);
+  }, [user, sessionLoading, router]);
 
-  if (!user || user.role !== 'PHARMACY' || user.pharmacyStatus !== 'REJECTED') return null;
+  if (sessionLoading || !user || user.role !== 'PHARMACY' || user.pharmacyStatus !== 'REJECTED') return null;
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -114,21 +117,7 @@ export default function PharmacyRejectedPage() {
   };
 
   return (
-    <AuthShell
-      wide
-      topLabel={t('prC.top', 'Registration')}
-      kicker={t('prC.kicker', 'Application declined')}
-      headline={
-        <>
-          {t('prC.h1', 'Fix what was')}
-          <br />
-          {t('prC.h2', 'missing, and resubmit.')}
-        </>
-      }
-      lede={t('prC.lede', 'Nothing is deleted. Correct the details below and the application goes back into the review queue.')}
-      footLeft={t('prC.footL', 'Typical re-review: 24 to 48 hours')}
-      footRight={t('pharmacy.pharmacy', 'Pharmacy')}
-    >
+    <AuthShell wide variant="review">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
         <span
           style={{
@@ -136,8 +125,8 @@ export default function PharmacyRejectedPage() {
             alignItems: 'center',
             borderRadius: 999,
             padding: '3px 8px',
-            background: '#F7E9E4',
-            color: 'var(--color-accent, #B4552D)',
+            background: 'var(--color-accent-wash, #F8EBE3)',
+            color: 'var(--color-alert, #A33B2A)',
             fontSize: 12,
             fontWeight: 600,
             letterSpacing: '0.06em',
@@ -147,16 +136,17 @@ export default function PharmacyRejectedPage() {
           {t('prC.notApproved', 'Not approved')}
         </span>
         {profile?.reviewedAt && (
-          <span style={{ fontSize: 12.5, color: 'var(--color-muted, #5B6670)' }}>
+          <span style={{ fontSize: 14, color: 'var(--color-muted, #5B6670)' }}>
             {t('prC.reviewed', { defaultValue: 'Reviewed {{date}}', date: formatKigaliDate(profile.reviewedAt, uiLang()) })}
           </span>
         )}
       </div>
 
-      <h1>{profile?.name || t('prC.yourApp', 'Your pharmacy application')}</h1>
+      <h1>{t('prC.needsChanges', 'Your application needs changes')}</h1>
+      <p className="auth-sub" style={{ marginBottom: 12 }}>{profile?.name || t('prC.yourApp', 'Your pharmacy application')}</p>
 
       <div style={{ borderLeft: '2px solid #E7C9BE', paddingLeft: 10, margin: '8px 0 12px' }}>
-        <p style={{ margin: 0, fontSize: 12, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--color-muted, #5B6670)' }}>
+        <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--color-ink, #1B211C)' }}>
           {t('prC.reason', 'Reason given')}
         </p>
         <p style={{ margin: '3px 0 0', fontSize: 14, lineHeight: 1.6, color: 'var(--color-ink, #1B211C)' }}>

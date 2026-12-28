@@ -83,20 +83,7 @@ function ResetPasswordForm() {
   };
 
   return (
-    <AuthShell
-      kicker={t('fpC.kicker', 'Account recovery')}
-      topLabel={t('fpC.kicker', 'Account recovery')}
-      headline={
-        <>
-          {t('rpC.h1', 'Choose something')}
-          <br />
-          {t('rpC.h2', "you'll remember.")}
-        </>
-      }
-      lede={t('rpC.lede', "You'll be signed out everywhere else once this is saved. That is the point.")}
-      footLeft={t('rpC.footL', 'Link valid for 30 minutes')}
-      footRight={t('rpC.footR', 'Single use')}
-    >
+    <AuthShell>
       <h1>{t('rpC.title', 'Set a new password.')}</h1>
       <p className="auth-sub">
         {email ? (

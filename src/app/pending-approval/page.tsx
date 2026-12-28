@@ -24,10 +24,13 @@ import { applicantVerificationHref } from '@/lib/applicantAccess';
  */
 export default function PendingApprovalPage() {
   const { t } = useTranslation();
-  const { user, logout } = useAuth();
+  const { user, loading: sessionLoading, logout } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
+    // The session is read after the first render. Until then `user` is empty for everyone, so wait for it
+    // instead of treating a reload as "signed out".
+    if (sessionLoading) return;
     if (!user) {
       router.push('/login');
       return;
@@ -41,11 +44,11 @@ export default function PendingApprovalPage() {
       return;
     }
     if (user.pharmacyStatus !== 'PENDING') router.push('/pharmacy/dashboard');
-  }, [user, router]);
+  }, [user, sessionLoading, router]);
 
   const isPendingPharmacy = user?.role === 'PHARMACY' && user.pharmacyStatus === 'PENDING';
   const isPendingHospital = user?.role === 'HOSPITAL_ADMIN' && user.hospitalStatus === 'PENDING';
-  if (!user || (!isPendingPharmacy && !isPendingHospital)) return null;
+  if (sessionLoading || !user || (!isPendingPharmacy && !isPendingHospital)) return null;
   const verificationHref = applicantVerificationHref(user);
 
   const handleLogout = async () => {
@@ -54,20 +57,7 @@ export default function PendingApprovalPage() {
   };
 
   return (
-    <AuthShell
-      kicker={t('penC.kicker', 'Under review')}
-      topLabel={t('penC.top', 'Registration')}
-      headline={
-        <>
-          {t('penC.head1', 'Nothing is lost')}
-          <br />
-          {t('penC.head2', 'while you wait.')}
-        </>
-      }
-      lede={t('penC.lede', "Your facility details sit with an administrator. You'll get an email the moment there is a decision.")}
-      footLeft={t('penC.footL', 'Typical review: 24 to 48 hours')}
-      footRight={isPendingHospital ? t('penC.hospital', 'Hospital') : t('penC.pharmacy', 'Pharmacy')}
-    >
+    <AuthShell variant="review">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', borderRadius: 999, padding: '3px 8px', background: '#F6EFDD', color: '#6B5216', fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
           {t('pending.status', 'Pending review')}

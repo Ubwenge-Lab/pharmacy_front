@@ -41,20 +41,7 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <AuthShell
-      kicker={t('fpC.kicker', 'Account recovery')}
-      topLabel={t('fpC.kicker', 'Account recovery')}
-      headline={
-        <>
-          {t('fpC.h1', 'A way back in,')}
-          <br />
-          {t('fpC.h2', 'without a phone call.')}
-        </>
-      }
-      lede={t('fpC.lede', 'We send one link to the address on your staff record. It expires in 30 minutes and can only be used once.')}
-      footLeft={t('fpC.footL', 'No password is ever sent by email')}
-      footRight={t('fpC.footR', '30-minute link')}
-    >
+    <AuthShell>
       {sent ? (
         <>
           <h1>{t('forgotPassword.checkEmail', 'Check your inbox.')}</h1>

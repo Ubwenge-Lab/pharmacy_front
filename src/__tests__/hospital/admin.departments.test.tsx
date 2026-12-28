@@ -4,7 +4,7 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: jest.requireActual('../helpers/i18nMock').translate, i18n: { language: 'en' } }),
 }));
-jest.mock('@/lib/api', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn() } }));
+jest.mock('@/lib/api', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn(), delete: jest.fn() } }));
 jest.mock('@/lib/hospital', () => ({ useHospitalId: jest.fn().mockReturnValue('h1') }));
 jest.mock('@/lib/notify', () => ({ notifySuccess: jest.fn(), notifyError: jest.fn() }));
 jest.mock('lucide-react', () => {
@@ -18,6 +18,9 @@ import AdminDepartmentsPage from '@/app/hospital/admin/departments/page';
 
 const mockGet = api.get as jest.Mock;
 const mockPost = api.post as jest.Mock;
+const mockDelete = (api as unknown as { delete: jest.Mock }).delete;
+
+const httpError = (status: number) => Object.assign(new Error('x'), { isAxiosError: true, response: { status, data: { message: 'server text' } } });
 
 const makeDoc = (id: string, spec: string) => ({
   id, specialization: spec, isAvailable: true,
@@ -100,5 +103,78 @@ describe('AdminDepartmentsPage', () => {
     render(<AdminDepartmentsPage />);
     expect(await screen.findByText('No departments yet.')).toBeInTheDocument();
     expect(screen.getByText('No doctors recorded for this hospital.')).toBeInTheDocument();
+  });
+
+  describe('removing a doctor', () => {
+    const open = async () => {
+      serve([makeDoc('d1', 'Cardiology')], []);
+      render(<AdminDepartmentsPage />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Remove Dr Smith' }));
+      return screen.findByRole('dialog');
+    };
+
+    test('the dialog says what will happen in plain English', async () => {
+      const dialog = await open();
+      expect(dialog).toHaveTextContent('Remove Dr Smith?');
+      expect(dialog).toHaveTextContent('Future appointments are cancelled and the patients are told.');
+      expect(dialog).toHaveTextContent('Medical records are kept.');
+      expect(dialog).toHaveTextContent('The doctor can no longer sign in.');
+      expect(mockDelete).not.toHaveBeenCalled();
+    });
+
+    test('keeping the doctor closes the dialog and sends nothing', async () => {
+      await open();
+      fireEvent.click(screen.getByRole('button', { name: 'Keep doctor' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(mockDelete).not.toHaveBeenCalled();
+    });
+
+    test('after success it shows the counts and reloads the list', async () => {
+      mockDelete.mockResolvedValue({ data: { message: 'ok', cancelledAppointments: 3, patientsNotified: 3 } });
+      await open();
+      const before = mockGet.mock.calls.length;
+      fireEvent.click(screen.getByRole('button', { name: 'Remove doctor' }));
+      const status = await screen.findByRole('status');
+      expect(mockDelete).toHaveBeenCalledWith('/doctors/d1');
+      expect(status).toHaveTextContent('Dr Smith was removed.');
+      expect(status).toHaveTextContent('3 appointments cancelled, 3 patients notified.');
+      await waitFor(() => expect(mockGet.mock.calls.length).toBeGreaterThan(before));
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    test('uses the singular for one and handles missing counts', async () => {
+      mockDelete.mockResolvedValue({ data: { cancelledAppointments: 1, patientsNotified: 0 } });
+      await open();
+      fireEvent.click(screen.getByRole('button', { name: 'Remove doctor' }));
+      expect(await screen.findByRole('status')).toHaveTextContent('1 appointment cancelled, 0 patients notified.');
+    });
+
+    test('404 means already removed: friendly note and a refreshed list', async () => {
+      mockDelete.mockRejectedValue(httpError(404));
+      await open();
+      const before = mockGet.mock.calls.length;
+      fireEvent.click(screen.getByRole('button', { name: 'Remove doctor' }));
+      expect(await screen.findByRole('status')).toHaveTextContent('Dr Smith was already removed.');
+      await waitFor(() => expect(mockGet.mock.calls.length).toBeGreaterThan(before));
+    });
+
+    test('409 closes the dialog, reloads and does not claim success', async () => {
+      mockDelete.mockRejectedValue(httpError(409));
+      await open();
+      const before = mockGet.mock.calls.length;
+      fireEvent.click(screen.getByRole('button', { name: 'Remove doctor' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(screen.queryByRole('status')).toBeNull();
+      await waitFor(() => expect(mockGet.mock.calls.length).toBeGreaterThan(before));
+    });
+
+    test('another failure keeps the dialog open so the admin can try again', async () => {
+      mockDelete.mockRejectedValue(httpError(500));
+      await open();
+      fireEvent.click(screen.getByRole('button', { name: 'Remove doctor' }));
+      await waitFor(() => expect(mockDelete).toHaveBeenCalled());
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(screen.queryByRole('status')).toBeNull();
+    });
   });
 });

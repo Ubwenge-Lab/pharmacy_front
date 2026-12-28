@@ -15,6 +15,8 @@ import PageHeader from '@/components/shell/PageHeader';
 import { btnGhost, field, ListFooter } from '@/components/hospital/portalKit';
 import { useTranslation } from 'react-i18next';
 import { roleLabel, statusLabel } from '@/lib/statusLabels';
+import { Button } from '@/components/ui';
+import AddStaffDialog from '@/components/hospital/AddStaffDialog';
 
 /**
  * Staff management.
@@ -55,6 +57,7 @@ export default function StaffManagementPage() {
   const [search, setSearch] = useState('');
   const [role, setRole] = useState<string>('all');
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
 
   const load = useCallback(async (signal: AbortSignal) => {
     const res = await api.get(`/hospitals/${hospitalId}/staff`, { signal });
@@ -173,6 +176,7 @@ export default function StaffManagementPage() {
           eyebrow={t('hosA.hospitalAdminStaff', 'Hospital admin - staff')}
           title={t('hosA.staff', 'Staff')}
           lede={t('hosA.everyoneOnRecordForThis', 'Everyone on record for this hospital, by role and department.')}
+          actions={<Button onClick={() => setAdding(true)}>{t('addStaff.open')}</Button>}
           facts={[
             { label: t('hosA.activeStaff', 'Active staff'), value: dash(String(activeCount)) },
             { label: t('hosA.inactive', 'Inactive'), value: dash(String(staff.length - activeCount)) },
@@ -243,6 +247,8 @@ export default function StaffManagementPage() {
         </div>
       </div>
 
+      <AddStaffDialog open={adding} onClose={() => setAdding(false)} onCreated={refetch} />
+
       {active && (
         <SlideOver
           open
@@ -292,7 +298,7 @@ export default function StaffManagementPage() {
             </div>
 
             <p className="border-t border-rule pt-3 text-[12px] leading-relaxed text-muted">
-              {t('hosA.staffReadOnlyNote', 'Read-only. Role changes and invites run through onboarding.')}
+              {t('hosA.staffReadOnlyNote', 'Role and department changes are not available here yet.')}
             </p>
           </div>
         </SlideOver>

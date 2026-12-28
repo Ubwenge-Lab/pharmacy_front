@@ -92,3 +92,22 @@ export const isHospitalNurse = (
 ): user is User & { role: 'NURSE'; hospitalId: string } => {
   return user?.role === 'NURSE' && Boolean(user.hospitalId);
 };
+// A short message for the next sign-in screen (for example after a forced first-login password change).
+// Kept in sessionStorage, not the URL, so a guard that redirects to /login on its own cannot lose it.
+const LOGIN_NOTICE = 'evuze.loginNotice';
+export type LoginNotice = 'password-changed';
+
+export const setLoginNotice = (notice: LoginNotice): void => {
+  try { sessionStorage.setItem(LOGIN_NOTICE, notice); } catch { /* storage blocked: the sign-in screen simply shows no note */ }
+};
+
+/** Reads and clears the note, so it shows once. */
+export const takeLoginNotice = (): LoginNotice | null => {
+  try {
+    const value = sessionStorage.getItem(LOGIN_NOTICE);
+    sessionStorage.removeItem(LOGIN_NOTICE);
+    return value === 'password-changed' ? value : null;
+  } catch {
+    return null;
+  }
+};

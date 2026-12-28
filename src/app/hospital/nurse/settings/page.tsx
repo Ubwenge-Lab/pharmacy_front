@@ -9,6 +9,7 @@ import PasswordChangeForm from '@/components/auth/PasswordChangeForm';
 import { Panel, Tabs } from '@/components/ui';
 import { Pill, btnGhost, btnPrimary, field, label } from '@/components/hospital/portalKit';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '@/context/AuthContext';
 import { tr } from '@/lib/tr';
 
 type Tab = 'profile' | 'department' | 'password';
@@ -32,6 +33,9 @@ const EMPTY: NurseProfile = {
 
 export default function NurseSettingsPage() {
   const { t } = useTranslation();
+  const { user, endSessionAfterPasswordChange } = useAuth();
+  // A forced first-login change ends every session: sign in again with the new password.
+  const forced = !!user?.requiresPasswordChange;
   const hospitalId = useHospitalId();
 
   const [tab, setTab] = useState<Tab>('profile');
@@ -191,7 +195,8 @@ export default function NurseSettingsPage() {
           <PasswordChangeForm
             key={formKey}
             submitLabel={t('hosB.updatePassword', 'Update password')}
-            onDone={() => setFormKey((k) => k + 1)}
+            quiet={forced}
+            onDone={() => (forced ? endSessionAfterPasswordChange() : setFormKey((k) => k + 1))}
             onCancel={() => setFormKey((k) => k + 1)}
           />
         </Panel>

@@ -115,6 +115,8 @@ export const en = {
     validEmail: "Enter a valid email address.",
   },
   authC: {
+    passwordChangedSignInAgain: "Password changed. Please sign in again.",
+    signInAgainNote: "When this is saved you will be signed out and asked to sign in again with your new password.",
     portalAccess: "Portal access",
     footLeft: "Signed-in staff see only their facility",
     footRight: "Facility-scoped",

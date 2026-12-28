@@ -4,12 +4,16 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '@/context/AuthContext';
 import PageHeader from '@/components/shell/PageHeader';
 import PasswordChangeForm from '@/components/auth/PasswordChangeForm';
 import { Panel } from '@/components/ui';
 
 export default function HospitalReceptionistChangePasswordPage() {
   const { t } = useTranslation();
+  const { user, endSessionAfterPasswordChange } = useAuth();
+  // A forced first-login change ends every session: sign in again with the new password.
+  const forced = !!user?.requiresPasswordChange;
   // Remounting the form clears it after a successful change.
   const [formKey, setFormKey] = useState(0);
 
@@ -24,7 +28,8 @@ export default function HospitalReceptionistChangePasswordPage() {
         <PasswordChangeForm
           key={formKey}
           submitLabel={t('hospital.updatePassword', 'Update password')}
-          onDone={() => setFormKey((k) => k + 1)}
+          quiet={forced}
+          onDone={() => (forced ? endSessionAfterPasswordChange() : setFormKey((k) => k + 1))}
           onCancel={() => setFormKey((k) => k + 1)}
         />
       </Panel>

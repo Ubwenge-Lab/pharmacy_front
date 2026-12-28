@@ -17,6 +17,8 @@ jest.mock('@heroicons/react/24/outline', () => {
   return { InformationCircleIcon: i, ArrowPathIcon: i };
 });
 jest.mock('js-cookie', () => ({ get: jest.fn().mockReturnValue('{"email":"doctor@test.com"}') }));
+const mockAuth: { user: { requiresPasswordChange?: boolean } | null; endSessionAfterPasswordChange: jest.Mock } = { user: { requiresPasswordChange: false }, endSessionAfterPasswordChange: jest.fn() };
+jest.mock('@/context/AuthContext', () => ({ useAuth: () => mockAuth }));
 jest.mock('react-hot-toast', () => {
   const fn = Object.assign(jest.fn(), { success: jest.fn(), error: jest.fn() });
   return { __esModule: true, default: fn, toast: fn };
@@ -74,5 +76,34 @@ describe('DoctorSettingsPage', () => {
     mockGet.mockRejectedValue(new Error('Network error'));
     render(<DoctorSettingsPage />);
     await waitFor(() => expect(document.body.textContent!.length).toBeGreaterThan(0));
+  });
+
+  describe('password change', () => {
+    const fill = async () => {
+      mockGet.mockResolvedValue({ data: DOCTOR_PROFILE });
+      render(<DoctorSettingsPage />);
+      await waitFor(() => screen.getAllByText('Change Password'));
+      fireEvent.click(screen.getAllByText('Change Password')[0]);
+      const [cur, next, confirm] = Array.from(document.querySelectorAll('input[type="password"]'));
+      fireEvent.change(cur, { target: { value: 'Temp#1234' } });
+      fireEvent.change(next, { target: { value: 'NewPass#1234' } });
+      fireEvent.change(confirm, { target: { value: 'NewPass#1234' } });
+      fireEvent.submit(cur.closest('form') as HTMLFormElement);
+    };
+
+    test('a normal change keeps the session and says so', async () => {
+      mockAuth.user = { requiresPasswordChange: false };
+      mockChangePassword.mockResolvedValue({});
+      await fill();
+      await waitFor(() => expect(mockChangePassword).toHaveBeenCalled());
+      expect(mockAuth.endSessionAfterPasswordChange).not.toHaveBeenCalled();
+    });
+
+    test('a forced first-login change signs out and goes to the sign-in screen', async () => {
+      mockAuth.user = { requiresPasswordChange: true };
+      mockChangePassword.mockResolvedValue({});
+      await fill();
+      await waitFor(() => expect(mockAuth.endSessionAfterPasswordChange).toHaveBeenCalledTimes(1));
+    });
   });
 });

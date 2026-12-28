@@ -8,6 +8,7 @@ import { InformationCircleIcon, ArrowPathIcon } from '@heroicons/react/24/outlin
 import { api, authApi } from '@/lib/api';
 import Cookies from 'js-cookie';
 import toast from 'react-hot-toast';
+import { useAuth } from '@/context/AuthContext';
 
 const NAVY  = 'var(--color-action-press)';
 const TEAL  = 'var(--color-action)';
@@ -29,6 +30,7 @@ const labelCls = 'block text-xs font-bold text-muted uppercase tracking-widest m
 
 export default function HospitalDoctorSettingsPage() {
   const { t } = useTranslation();
+  const { user, endSessionAfterPasswordChange } = useAuth();
 
   const [profile,  setProfile]  = useState<DoctorDashboard | null>(null);
   const [loading,  setLoading]  = useState(true);
@@ -73,8 +75,13 @@ export default function HospitalDoctorSettingsPage() {
   newPassword:  passwordForm.newPass,
   confirmPassword: passwordForm.confirm,
   });
-  toast.success(t('hosB.passwordChangedSuccessfully', 'Password changed successfully.'));
   setPasswordForm({ current: '', newPass: '', confirm: '' });
+  // A forced first-login change ends every session: sign in again with the new password.
+  if (user?.requiresPasswordChange) {
+  endSessionAfterPasswordChange();
+  return;
+  }
+  toast.success(t('hosB.passwordChangedSuccessfully', 'Password changed successfully.'));
   } catch (err: any) {
   toast.error(err?.response?.data?.message ?? t('hosB.failedToChangePassword', 'Failed to change password.'));
   } finally {

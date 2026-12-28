@@ -2360,8 +2360,8 @@ export const rw = {
     backToAppointments: 'Garuka ku byo wateganyije',
     connecting: 'Turimo kukwinjiza mu cyumba…',
     connectingHint: 'Niba urubuga rubibajije, emera gukoresha kamera na mikoro.',
-    scriptError: 'Serivisi ya videwo ntiyashoboye gufungurwa',
-    scriptErrorHint: 'Reba murandasi yawe, hanyuma ugerageze nanone.',
+    scriptError: 'Serivisi ya videwo ntisubiza muri iki gihe', // CHECK native review
+    scriptErrorHint: 'Akenshi biterwa n’utanga videwo kandi bikemuka mu minota mike. Ongera ugerageze mu kanya.', // CHECK native review
     gate: {
       notOpenTitle: 'Isura yawe igiye gutangira',
       notOpenBody: 'Icyumba cya videwo gifungura gato mbere y’isaha y’isura.',

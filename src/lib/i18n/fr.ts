@@ -2359,8 +2359,8 @@ export const fr = {
     backToAppointments: 'Retour aux rendez-vous',
     connecting: 'Connexion à la salle…',
     connectingHint: 'Si le navigateur le demande, autorisez l’accès à la caméra et au microphone.',
-    scriptError: 'Le service vidéo n’a pas pu être chargé',
-    scriptErrorHint: 'Vérifiez votre connexion, puis réessayez.',
+    scriptError: 'Le service vidéo ne répond pas pour le moment',
+    scriptErrorHint: 'Cela vient en général du fournisseur vidéo et se règle en quelques minutes. Réessayez dans un instant.',
     gate: {
       notOpenTitle: 'Votre visite ouvre bientôt',
       notOpenBody: 'La salle vidéo ouvre peu avant l’heure du rendez-vous.',

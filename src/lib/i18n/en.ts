@@ -2361,8 +2361,8 @@ export const en = {
     backToAppointments: 'Back to appointments',
     connecting: 'Connecting to the room…',
     connectingHint: 'If the browser asks, allow camera and microphone access.',
-    scriptError: 'The video service could not be loaded',
-    scriptErrorHint: 'Check your connection, then try again.',
+    scriptError: 'The video service is not answering right now',
+    scriptErrorHint: 'This is usually on the video provider’s side and clears in a few minutes. Try again shortly.',
     gate: {
       notOpenTitle: 'Your visit opens soon',
       notOpenBody: 'The video room opens shortly before the appointment time.',

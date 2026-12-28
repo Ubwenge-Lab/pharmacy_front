@@ -6919,8 +6919,12 @@ export const rw = {
     err422: "Hari amakuru atemewe.", // CHECK native review
     errGeneric: "Konti ntiyafunguwe. Reba murandasi yawe ugerageze nanone.", // CHECK native review
     doneTitle: "Konti ya {{name}} yafunguwe", // CHECK native review
-    doneBody: "Amakuru yo kwinjira yoherejwe kuri {{email}}. Sisitemu ntibwira niba yageze. Niba nta kintu kigeze mu minota mike, mumusabe kurebera mu butumwa bwa spam.", // CHECK native review
+    doneBody: "Amakuru yo kwinjira yoherejwe kuri {{email}} kuri imeri. Niba nta kintu kigeze mu minota mike, mumusabe kurebera mu butumwa bwa spam.", // CHECK native review
     doneHint: "Yihitiramo ijambobanga rye ubwa mbere yinjiye.", // CHECK native review
+    doneNotSent: "Konti yafunguwe, ariko imeri ntiyashoboye kugezwa.", // CHECK native review
+    doneNotSentHint: "Amakuru yo kwinjira ya {{email}} ntashobora kongera koherezwa kuri iyi paji ubu. Muyamuhe imeri imaze gutegurwa.", // CHECK native review
+    department: "Ishami", // CHECK native review
+    noDepartment: "Nta shami", // CHECK native review
     addAnother: "Ongeramo undi", // CHECK native review
     done: "Byarangiye", // CHECK native review
   },

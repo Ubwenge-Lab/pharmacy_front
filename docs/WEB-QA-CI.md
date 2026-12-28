@@ -21,7 +21,7 @@ checked at 390 only for those cases. Public pages are checked at both sizes.
 ## Covered
 
 Landing `/`, `/find`, `/login`, `/signup`, `/forgot-password`, the patient booking drawer (open, hospital + doctor + day chosen, slots shown)
-and the hospital admin staff page with the "Add staff" dialog open.
+and the hospital admin staff page with the "Add staff" dialog open (with the department select) and its "email could not be delivered" state.
 
 Not covered: other portals/roles, French and Kinyarwanda, real API contracts, real login, map pages, uploads, video, email, PWA/offline,
 visual regression. Those stay in the local suites (`cases-all.mjs`, `cases-auth.mjs`, ...), unit tests and the staging checks.

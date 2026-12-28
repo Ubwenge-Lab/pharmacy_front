@@ -13,13 +13,15 @@ export interface StaffForm {
   specialization: string;
   licenseNumber: string;
   bio: string;
+  /** Optional: the id of a HospitalDepartment row of this hospital. Empty means no department. */
+  departmentId: string;
 }
 
 export type StaffField = 'firstName' | 'lastName' | 'email' | 'specialization' | 'licenseNumber';
 export type StaffErrors = Partial<Record<StaffField, string>>;
 
 export const EMPTY_STAFF_FORM: StaffForm = {
-  role: 'DOCTOR', firstName: '', lastName: '', email: '', phone: '', specialization: '', licenseNumber: '', bio: '',
+  role: 'DOCTOR', firstName: '', lastName: '', email: '', phone: '', specialization: '', licenseNumber: '', bio: '', departmentId: '',
 };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -46,6 +48,7 @@ export function buildStaffBody(f: StaffForm) {
     role: f.role,
   };
   if (f.phone.trim()) body.phone = f.phone.trim();
+  if (f.departmentId) body.departmentId = f.departmentId;
   if (f.role === 'DOCTOR') {
     body.specialization = f.specialization.trim();
     body.licenseNumber = f.licenseNumber.trim();
@@ -72,4 +75,20 @@ export function mapOnboardError(err: unknown): OnboardFailure {
   if (status === 403) return { kind: 'form', key: 'addStaff.err403' };
   if (status === 400 || status === 422) return { kind: 'form', key: 'addStaff.err422', detail: message || undefined };
   return { kind: 'form', key: 'addStaff.errGeneric' };
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export interface DepartmentOption { id: string; name: string }
+
+/**
+ * Departments a staff member can be assigned to. GET /hospitals/{id}/departments also lists names derived from
+ * doctor specializations, with a slug as id; the onboarding API rejects those, so only UUID ids are offered.
+ */
+export function assignableDepartments(raw: unknown): DepartmentOption[] {
+  const rows = Array.isArray(raw) ? raw : [];
+  return rows
+    .filter((d): d is { id: string; name: string } => !!d && typeof d.id === 'string' && UUID.test(d.id) && typeof d.name === 'string' && d.name.trim() !== '')
+    .map((d) => ({ id: d.id, name: d.name.trim() }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }

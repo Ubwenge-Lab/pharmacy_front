@@ -1,20 +1,22 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import api from '@/lib/api';
 import { Button, Dialog } from '@/components/ui';
 import { Field, Input, Textarea } from '@/components/ui/Input';
+import { useHospitalId } from '@/lib/hospital';
 import { roleLabel } from '@/lib/statusLabels';
 import {
-  EMPTY_STAFF_FORM, STAFF_ROLES, buildStaffBody, mapOnboardError, validateStaff,
-  type StaffErrors, type StaffForm, type StaffRole,
+  EMPTY_STAFF_FORM, STAFF_ROLES, assignableDepartments, buildStaffBody, mapOnboardError, validateStaff,
+  type DepartmentOption, type StaffErrors, type StaffForm, type StaffRole,
 } from '@/lib/hospitalStaffOnboard';
 
 /**
  * Hospital admin: create a doctor, nurse or receptionist (POST /auth/onboard/hospital-staff).
  * The API emails a temporary password and never returns it; this screen never sees or shows one.
- * The API also does not say whether the email went out, so the success text does not claim it did.
+ * The response says whether the email went out (emailSent); the success state reports exactly that.
+ * Optional department: only departments with a real (UUID) id are offered.
  */
 export default function AddStaffDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: () => void }) {
   const { t } = useTranslation();
@@ -22,7 +24,18 @@ export default function AddStaffDialog({ open, onClose, onCreated }: { open: boo
   const [errors, setErrors] = useState<StaffErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<{ name: string; email: string } | null>(null);
+  const [done, setDone] = useState<{ name: string; email: string; emailSent: boolean } | null>(null);
+  const hospitalId = useHospitalId();
+  const [departments, setDepartments] = useState<DepartmentOption[]>([]);
+
+  useEffect(() => {
+    if (!open || !hospitalId) return;
+    let live = true;
+    api.get(`/hospitals/${hospitalId}/departments`)
+      .then((res) => { if (live) setDepartments(assignableDepartments(res.data)); })
+      .catch(() => { if (live) setDepartments([]); });
+    return () => { live = false; };
+  }, [open, hospitalId]);
 
   const set = <K extends keyof StaffForm>(k: K, v: StaffForm[K]) => {
     setForm((f) => ({ ...f, [k]: v }));
@@ -43,8 +56,8 @@ export default function AddStaffDialog({ open, onClose, onCreated }: { open: boo
     if (Object.keys(found).length) { setErrors(found); return; }
     setBusy(true);
     try {
-      await api.post('/auth/onboard/hospital-staff', buildStaffBody(form));
-      setDone({ name: `${form.firstName.trim()} ${form.lastName.trim()}`, email: form.email.trim() });
+      const res = await api.post('/auth/onboard/hospital-staff', buildStaffBody(form));
+      setDone({ name: `${form.firstName.trim()} ${form.lastName.trim()}`, email: form.email.trim(), emailSent: res?.data?.emailSent === true });
       onCreated();
     } catch (err) {
       const failure = mapOnboardError(err);
@@ -71,7 +84,14 @@ export default function AddStaffDialog({ open, onClose, onCreated }: { open: boo
         }
       >
         <div role="status" className="space-y-2 text-[14px] leading-relaxed text-ink">
-          <p>{t('addStaff.doneBody', { email: done.email })}</p>
+          {done.emailSent ? (
+            <p>{t('addStaff.doneBody', { email: done.email })}</p>
+          ) : (
+            <>
+              <p className="rounded-control border border-alert bg-accent-wash px-3 py-2 text-alert">{t('addStaff.doneNotSent')}</p>
+              <p className="text-muted">{t('addStaff.doneNotSentHint', { email: done.email })}</p>
+            </>
+          )}
           <p className="text-muted">{t('addStaff.doneHint')}</p>
         </div>
       </Dialog>
@@ -103,6 +123,14 @@ export default function AddStaffDialog({ open, onClose, onCreated }: { open: boo
         <Field id="as-phone" label={t('addStaff.phone')} hint={t('addStaff.optional')}>
           <Input type="tel" inputMode="tel" autoComplete="off" value={form.phone} onChange={(e) => set('phone', e.target.value)} />
         </Field>
+        {departments.length > 0 && (
+          <Field id="as-dept" label={t('addStaff.department')} hint={t('addStaff.optional')}>
+            <select value={form.departmentId} onChange={(e) => set('departmentId', e.target.value)} className="min-h-11 w-full">
+              <option value="">{t('addStaff.noDepartment')}</option>
+              {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+          </Field>
+        )}
         {form.role === 'DOCTOR' && (
           <>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

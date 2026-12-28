@@ -85,8 +85,6 @@ export default function PendingApprovalPage() {
         )}
       </p>
 
-      {verificationHref && <UploadDocumentsCta href={verificationHref} />}
-
       <ul style={{ margin: '0 0 14px', padding: 0, listStyle: 'none' }}>
         <li style={{ display: 'flex', gap: 8, padding: '7px 0', borderTop: '1px solid var(--color-rule, #E6E1D6)', fontSize: 14 }}>
           <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--color-action, #1F5D4C)', marginTop: 4, flex: '0 0 auto' }} aria-hidden />
@@ -109,13 +107,15 @@ export default function PendingApprovalPage() {
         </li>
       </ul>
 
+      {verificationHref && <UploadDocumentsCta href={verificationHref} />}
+
       <button type="button" onClick={() => router.refresh()} className="auth-btn is-ghost" style={{ marginTop: 0 }}>
         {t('pending.checkAgain', 'Check status again')}
       </button>
 
       <div className="auth-card-foot">
         <button type="button" onClick={handleLogout} style={{ background: 'none', border: 0, padding: '0 4px', minHeight: 44, font: 'inherit', color: 'var(--color-action, #1F5D4C)', fontWeight: 600, cursor: 'pointer' }}>
-          {t('common.logout', 'Sign out')}
+          {t('authC.signOut', 'Sign out')}
         </button>
         <span style={{ margin: '0 6px', color: 'var(--color-rule, #E6E1D6)' }}>·</span>
         <a href={`mailto:${SUPPORT_EMAIL}`} style={{ color: 'var(--color-action, #1F5D4C)', fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>

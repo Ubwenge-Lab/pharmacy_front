@@ -5,7 +5,7 @@ const lum = (hex) => {
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 };
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-const T = { canvas: '#FBF8F3', tile: '#FFFDF9', wash: '#EAF2EE', amberWash: '#F8F4EA', accentWash: '#F8EBE3', brassWash: '#F6EFDD', action: '#1F5D4C', press: '#17463A', forest: '#0F2A22', ink: '#1B211C', muted: '#5B6670', alert: '#A33B2A', accent: '#B4552D', amber: '#8A6A1F', brass: '#B08A3E', white: '#FFFFFF', onInvert: '#F6F1E6', onForest2: '#C9D4CD' };
+const T = { canvas: '#FBF8F3', tile: '#FFFDF9', wash: '#EAF2EE', amberWash: '#F8F4EA', accentWash: '#F8EBE3', brassWash: '#F6EFDD', action: '#1F5D4C', press: '#17463A', forest: '#0F2A22', ink: '#1B211C', muted: '#5B6670', alert: '#A33B2A', accent: '#B4552D', amber: '#8A6A1F', brass: '#B08A3E', white: '#FFFFFF', onInvert: '#F6F1E6', onForest2: '#C9D4CD', field: '#8A8474', fieldDark: '#7C867F', tileDark: '#1A1E1B', canvasDark: '#131614', inputBg: '#FFFEFB', ruleStrong: '#D3C8B4' };
 // [foreground, background, min ratio, note]
 const PAIRS = [
   ['ink', 'canvas', 4.5], ['ink', 'tile', 4.5], ['muted', 'canvas', 4.5], ['muted', 'tile', 4.5], ['muted', 'wash', 4.5],
@@ -14,6 +14,8 @@ const PAIRS = [
   ['onInvert', 'forest', 4.5], ['onInvert', 'press', 4.5],
   ['onForest2', 'forest', 4.5, 'landing chapter body'], ['amber', 'canvas', 4.5, 'landing stock chip'], ['alert', 'wash', 4.5], ['muted', 'brassWash', 4.5],
   ['brass', 'forest', 3, 'landing chapter numerals (24 px+)'],
+  // Edge of a form field (WCAG 1.4.11, 3:1 non-text). `rule` and `rule-strong` are dividers only: they are below 3:1 and must not outline a field.
+  ['field', 'tile', 3, 'field border'], ['field', 'canvas', 3, 'field border'], ['field', 'inputBg', 3, 'auth input border'], ['fieldDark', 'tileDark', 3, 'field border, dark'], ['fieldDark', 'canvasDark', 3, 'field border, dark'],
   ['brass', 'tile', 3, 'non-text only (hairlines, dots, indicators)'], ['accent', 'tile', 3, 'non-text / large only: use alert for text'],
 ];
 let bad = 0;

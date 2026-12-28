@@ -12,7 +12,7 @@ const fill = async (page, values) => {
 export const CASES = [
   { name: 'auth_login', path: '/login', api: none },
   { name: 'auth_signup_patient', path: '/signup', api: none },
-  { name: 'auth_signup_pick', path: '/signup', api: none, prepare: async (page) => { await page.locator('.auth-linkbtn').first().click(); } },
+  { name: 'auth_signup_role_hospital', path: '/signup', api: none, prepare: async (page) => { await page.getByRole('radio').nth(2).click(); } },
   { name: 'auth_signup_facility', path: '/signup?type=pharmacy', api: none },
   {
     name: 'auth_signup_submitted', path: '/signup?type=hospital', api: [...none, [/auth\/register\/hospital/, { message: 'ok' }, 'POST']],
@@ -22,6 +22,12 @@ export const CASES = [
       await page.waitForTimeout(600);
     },
   },
+  {
+    name: 'auth_login_error', path: '/login', api: [...none, [/auth\/login/, { __status: 401, __body: { message: 'Invalid credentials' } }, 'POST']],
+    prepare: async (page) => { await page.locator('#email').fill('staff@example.org'); await page.locator('input[type=password]').fill('wrong-password'); await page.locator('form button[type=submit]').click(); await page.waitForTimeout(500); },
+  },
+  { name: 'auth_pending', path: '/pending-approval', role: 'PHARMACY', user: { id: 'u1', email: 'owner@example.org', firstName: 'Owner' }, claims: { pharmacyStatus: 'PENDING' }, api: none },
+  { name: 'auth_rejected', path: '/pharmacy-rejected', role: 'PHARMACY', user: { id: 'u1', email: 'owner@example.org', firstName: 'Owner' }, claims: { pharmacyStatus: 'REJECTED' }, api: none },
   { name: 'auth_forgot', path: '/forgot-password', api: none },
   {
     name: 'auth_forgot_sent', path: '/forgot-password', api: [...none, [/forgot-password/, { ok: true }, 'POST']],

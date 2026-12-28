@@ -192,7 +192,7 @@ export default function PharmacyRejectedPage() {
         </a>
         <span style={{ margin: '0 6px', color: 'var(--color-rule, #E6E1D6)' }}>·</span>
         <button type="button" onClick={signOut} style={{ background: 'none', border: 0, padding: '0 4px', minHeight: 44, font: 'inherit', color: 'var(--color-muted, #5B6670)', cursor: 'pointer' }}>
-          {t('common.logout', 'Sign out')}
+          {t('authC.signOut', 'Sign out')}
         </button>
       </div>
     </AuthShell>

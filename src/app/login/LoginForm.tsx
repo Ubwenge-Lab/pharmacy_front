@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { LockClosedIcon } from '@heroicons/react/24/outline';
 import PasswordField from '@/components/auth/PasswordField';
 import { SUPPORT_EMAIL } from '@/lib/constants';
 import { getErrorMessage } from '@/lib/errorHandler';
@@ -17,10 +16,9 @@ import { useTranslation } from 'react-i18next';
  *
  * Notes on what is real:
  * - Your account's role decides where you land; there is no portal to pick.
- * - Google and Hospital SSO are rendered disabled. There is no OAuth provider
- *   or SSO endpoint behind them yet, and a button that looks live but does
- *   nothing is worse than one that says so.
- * - A failed sign-in shows its message in place. The page never reloads.
+ * - There are no Google or SSO buttons: no provider or SSO endpoint exists yet,
+ *   and a button that does nothing is worse than none. Add them back with the feature.
+ * - A failed sign-in shows one message, in place, and moves focus to it. The page never reloads.
  */
 
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -39,6 +37,11 @@ export default function LoginForm() {
   useEffect(() => { setNotice(takeLoginNotice()); }, []);
 
   const errRef = useRef<HTMLParagraphElement | null>(null);
+  const emailRef = useRef<HTMLInputElement | null>(null);
+  // Focus the email field on a computer only: on a phone the keyboard would cover the form before it is seen.
+  useEffect(() => {
+    if (window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) emailRef.current?.focus();
+  }, []);
   // After a failed submit, move focus to the message so screen-reader and keyboard users hear it.
   useEffect(() => {
     if (error) errRef.current?.focus();
@@ -89,7 +92,7 @@ export default function LoginForm() {
           <input
             id="email"
             type="email"
-            autoComplete="email"
+            autoComplete="username"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             onBlur={() => setEmailTouched(true)}
@@ -97,7 +100,7 @@ export default function LoginForm() {
             aria-describedby={emailError ? 'email-err' : undefined}
             className="auth-input"
             placeholder="you@example.com"
-            autoFocus
+            ref={emailRef}
             required
           />
           {emailError && (
@@ -120,29 +123,6 @@ export default function LoginForm() {
           {loading ? t('loginC.signingIn', 'Signing in…') : t('auth.signIn', 'Sign in')}
         </button>
       </form>
-
-      <div className="auth-or">
-        <i />
-        <span>{t('loginC.orContinue', 'Or continue with')}</span>
-        <i />
-      </div>
-
-      <div className="auth-alts">
-        <button type="button" className="auth-alt" disabled title={t('loginC.noGoogle', 'No Google provider is configured yet')}>
-          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
-            <path fill="currentColor" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.5-5.2 3.5-8.9z" />
-            <path fill="currentColor" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2a7 7 0 0 1-6.6-4.8H1.4v3.1A12 12 0 0 0 12 24z" />
-            <path fill="currentColor" d="M5.4 14.5a7.2 7.2 0 0 1 0-4.6V6.8H1.4a12 12 0 0 0 0 10.8l4-3.1z" />
-            <path fill="currentColor" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.4 6.8l4 3.1A7 7 0 0 1 12 4.8z" />
-          </svg>
-          Google
-        </button>
-        <button type="button" className="auth-alt" disabled title={t('loginC.noSso', 'No SSO endpoint is configured yet')}>
-          <LockClosedIcon className="h-4 w-4" aria-hidden />
-          {t('loginC.hospitalSso', 'Hospital SSO')}
-        </button>
-      </div>
-      <p className="auth-alt-note">{t('loginC.altNote', 'Google and SSO are not enabled yet. Use your email and password.')}</p>
 
       <div className="auth-card-foot">
         {t('loginC.newTo', 'New to E-Vuze?')} <Link href={withNext('/signup', next)}>{t('signC.kickerPatient', 'Create an account')}</Link>

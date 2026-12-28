@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslation, Trans } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
 import { authApi } from '@/lib/api';
 import { getErrorMessage } from '@/lib/errorHandler';
 import AuthShell from '@/components/auth/AuthShell';
@@ -153,7 +152,7 @@ function ResetPasswordForm() {
               placeholder="••••••••••"
             />
             <button type="button" onClick={() => setShowPwd((current) => !current)} className="auth-eye" aria-label={showPwd ? t('authC.hidePw', 'Hide password') : t('authC.showPw', 'Show password')}>
-              {showPwd ? <EyeSlashIcon className="h-4 w-4" aria-hidden /> : <EyeIcon className="h-4 w-4" aria-hidden />}
+              {showPwd ? t('authC.hide', 'Hide') : t('authC.show', 'Show')}
             </button>
           </div>
 
@@ -182,11 +181,11 @@ function ResetPasswordForm() {
               placeholder="••••••••••"
             />
             <button type="button" onClick={() => setShowPwd((current) => !current)} className="auth-eye" aria-label={showPwd ? t('authC.hidePw', 'Hide password') : t('authC.showPw', 'Show password')}>
-              {showPwd ? <EyeSlashIcon className="h-4 w-4" aria-hidden /> : <EyeIcon className="h-4 w-4" aria-hidden />}
+              {showPwd ? t('authC.hide', 'Hide') : t('authC.show', 'Show')}
             </button>
           </div>
           {confirmPassword && newPassword !== confirmPassword && (
-            <p style={{ margin: '5px 0 0', fontSize: 12, color: 'var(--color-accent, #B4552D)' }}>
+            <p role="alert" className="auth-fieldmsg">
               {t('form.passwordsDoNotMatch', 'Passwords do not match.')}
             </p>
           )}

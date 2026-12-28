@@ -18,20 +18,21 @@ import { useTranslation, Trans } from 'react-i18next';
 /**
  * Create an account.
  *
- * Patients are the default: a short form, no role question. Facility owners take a
- * separate, clearly labelled path ("Register a pharmacy or hospital"). Facility
+ * The first thing on the page is who the account is for (patient, pharmacy owner, hospital or
+ * clinic owner); the fields below follow that choice. Facility
  * accounts are created PENDING and a super administrator must approve them before
  * any access; staff (doctors, nurses, reception, pharmacists, cashiers) never
  * self-register — their facility's administrator creates them.
  *
- *   /signup                    patient form
+ *   /signup                    patient selected
  *   /signup?type=pharmacy      facility owner path, pharmacy selected
  *   /signup?type=hospital      facility owner path, hospital selected
  *   /hospital/register         redirects to /signup?type=hospital
  */
 
 type Facility = 'PHARMACY' | 'HOSPITAL';
-type View = 'patient' | 'facility-pick' | 'facility-form' | 'submitted';
+type Role = 'PATIENT' | Facility;
+type View = 'patient' | 'facility-form' | 'submitted';
 
 const KIGALI: [number, number] = [-1.9441, 30.0619];
 
@@ -61,7 +62,7 @@ function SignupInner() {
   const next = safeNextPath(useSearchParams()?.get('next'));
   const patientEnabled = isPatientEnabled();
 
-  const [view, setView] = useState<View>(patientEnabled ? 'patient' : 'facility-pick');
+  const [view, setView] = useState<View>(patientEnabled ? 'patient' : 'facility-form');
   const [facility, setFacility] = useState<Facility>('PHARMACY');
   const [loading, setLoading] = useState(false);
   const [locating, setLocating] = useState(false);
@@ -122,6 +123,18 @@ function SignupInner() {
     );
   };
 
+  /** A failed request shows once, above the button, and takes focus: no toast on top of it. */
+  const [formError, setFormError] = useState<string | null>(null);
+  const showFormError = (message: string) => {
+    setFormError(message);
+    requestAnimationFrame(() => document.getElementById('signup-form-error')?.focus());
+  };
+  const errorBanner = formError && (
+    <p id="signup-form-error" tabIndex={-1} role="alert" className="auth-err">
+      {formError}
+    </p>
+  );
+
   /** Show the inline messages and put the cursor on the first field that needs fixing. */
   const flagInvalid = () => {
     touch('password');
@@ -131,13 +144,12 @@ function SignupInner() {
 
   const submitPatient = async (event: React.FormEvent) => {
     event.preventDefault();
+    setFormError(null);
     if (patient.password !== patient.confirmPassword) {
-      flagInvalid();
-      return void toast.error(t('signC.noMatch', 'Passwords do not match.'));
+      return flagInvalid();
     }
     if (patient.password.length < 8) {
-      flagInvalid();
-      return void toast.error(t('signC.min8', 'Use at least 8 characters.'));
+      return flagInvalid();
     }
     setLoading(true);
     try {
@@ -146,7 +158,7 @@ function SignupInner() {
       rememberNext(next);
       router.push(verifyEmailUrl(patient.email, next));
     } catch (error: unknown) {
-      toast.error(getErrorMessage(error));
+      showFormError(getErrorMessage(error));
     } finally {
       setLoading(false);
     }
@@ -154,13 +166,12 @@ function SignupInner() {
 
   const submitFacility = async (event: React.FormEvent) => {
     event.preventDefault();
+    setFormError(null);
     if (org.password !== org.confirmPassword) {
-      flagInvalid();
-      return void toast.error(t('signC.noMatch', 'Passwords do not match.'));
+      return flagInvalid();
     }
     if (org.password.length < 8) {
-      flagInvalid();
-      return void toast.error(t('signC.min8', 'Use at least 8 characters.'));
+      return flagInvalid();
     }
     if (!org.dateOfIncorporation) {
       return void toast.error(t('signC.dateRequired', 'The date your business was incorporated is required.'));
@@ -191,7 +202,7 @@ function SignupInner() {
       setSubmittedEmail(org.email);
       setView('submitted');
     } catch (error: unknown) {
-      toast.error(getErrorMessage(error));
+      showFormError(getErrorMessage(error));
     } finally {
       setLoading(false);
     }
@@ -205,6 +216,11 @@ function SignupInner() {
     line2: t(`signC.facLine2_${fac}`, FACILITY_COPY[fac].line2),
   });
   const f = fcopy(facility);
+  const chooseRole = (role: Role) => {
+    if (role === 'PATIENT') return setView('patient');
+    setFacility(role);
+    setView('facility-form');
+  };
   const setOrgField = (key: keyof typeof org) => (value: string) => setOrg((current) => ({ ...current, [key]: value }));
 
   const shell =
@@ -266,6 +282,16 @@ function SignupInner() {
 
   return (
     <AuthShell wide {...shell}>
+      {view !== 'submitted' && (
+        <RolePicker
+          roles={patientEnabled ? ['PATIENT', 'PHARMACY', 'HOSPITAL'] : ['PHARMACY', 'HOSPITAL']}
+          value={view === 'patient' ? 'PATIENT' : facility}
+          onChange={chooseRole}
+          copy={(role) => (role === 'PATIENT' ? { title: t('signup.patientTab', 'Patient'), line: t('signC.rolePatientLine', 'Order medicine and message your doctor') } : { title: fcopy(role).title, line: fcopy(role).line })}
+          label={t('signC.whoFor', 'Who is this account for?')}
+          note={t('signC.staffShort', 'Doctors, nurses, receptionists, pharmacists and cashiers do not sign up here.')}
+        />
+      )}
       {view === 'patient' && (
         <form onSubmit={submitPatient}>
           <h1>{t('signC.createYour', 'Create your account')}</h1>
@@ -280,6 +306,7 @@ function SignupInner() {
           <PasswordField label={t('signC.password', 'Password')} meter value={patient.password} onChange={(v) => setPatient({ ...patient, password: v })} required error={passwordError(patient.password)} onBlur={() => touch('password')} />
           <PasswordField label={t('signC.confirmPassword', 'Confirm password')} value={patient.confirmPassword} onChange={(v) => setPatient({ ...patient, confirmPassword: v })} required error={confirmError(patient.password, patient.confirmPassword)} onBlur={() => touch('confirm')} />
 
+          {errorBanner}
           <button type="submit" disabled={loading} className="auth-btn">
             {loading ? t('signC.creating', 'Creating account…') : t('signC.create', 'Create account')}
           </button>
@@ -289,65 +316,11 @@ function SignupInner() {
 
           {signInFoot}
 
-          <div className="auth-note">
-            <b>{t('signC.facOwners', 'Facility owners:')}</b>{' '}
-            <button type="button" className="auth-linkbtn" onClick={() => setView('facility-pick')}>
-              {t('signC.regPharmHosp', 'Register a pharmacy or hospital')}
-            </button>
-          </div>
         </form>
-      )}
-
-      {view === 'facility-pick' && (
-        <>
-          <h1>{t('signC.regPharmHosp', 'Register a pharmacy or hospital')}</h1>
-          <p className="auth-sub">{t('signC.forOwners', 'For facility owners and administrators.')}</p>
-
-          <div style={{ marginBottom: 14 }} role="radiogroup" aria-label={t('signC.facType', 'Facility type')}>
-            {(['PHARMACY', 'HOSPITAL'] as Facility[]).map((option) => (
-              <button
-                key={option}
-                type="button"
-                role="radio"
-                aria-checked={facility === option}
-                onClick={() => setFacility(option)}
-                className={`auth-role${facility === option ? ' is-on' : ''}`}
-              >
-                <span className="dot" aria-hidden />
-                <span className="body">
-                  <b>{fcopy(option).title}</b>
-                  <span>{fcopy(option).line}</span>
-                </span>
-              </button>
-            ))}
-          </div>
-
-          <div className="auth-note" style={{ marginTop: 0, marginBottom: 16 }}>
-            {t('signC.pickNote', "Facility accounts are reviewed and approved before first use. Doctors, nurses, receptionists, pharmacists and cashiers do not sign up here: their facility's administrator creates their accounts.")}
-          </div>
-
-          <button type="button" className="auth-btn" onClick={() => setView('facility-form')}>
-            {t('signC.continue', 'Continue')}
-          </button>
-          {patientEnabled && (
-            <button type="button" className="auth-linkbtn" style={{ display: 'block', margin: '12px auto 0' }} onClick={() => setView('patient')}>
-              {t('signC.backPatient', 'Back to patient sign-up')}
-            </button>
-          )}
-          {signInFoot}
-        </>
       )}
 
       {view === 'facility-form' && (
         <form onSubmit={submitFacility}>
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 4 }}>
-            <p className="auth-kicker" style={{ margin: 0, color: 'var(--color-muted, #5B6670)' }}>
-              {f.title}
-            </p>
-            <button type="button" className="auth-linkbtn" onClick={() => setView('facility-pick')}>
-              {t('signC.change', 'Change')}
-            </button>
-          </div>
           <h1>{t('signC.facDetails', 'Facility details.')}</h1>
           <p className="auth-sub">
             {t('signC.facSub', 'These are checked against the register before the account can operate. Staff accounts are created later by your administrator.')}
@@ -387,6 +360,7 @@ function SignupInner() {
             <p className="auth-hint">{t('signC.locHint', 'Used to place the facility on the map. You can refine it later in settings.')}</p>
           </div>
 
+          {errorBanner}
           <button type="submit" disabled={loading} className="auth-btn">
             {loading ? t('signC.submitting', 'Submitting…') : t('signC.submitReview', 'Submit for review')}
           </button>
@@ -422,6 +396,35 @@ function SignupInner() {
         </div>
       )}
     </AuthShell>
+  );
+}
+
+/** Radio cards: arrow keys move the choice, the whole card is the target. */
+function RolePicker({ roles, value, onChange, copy, label, note }: { roles: Role[]; value: Role; onChange: (role: Role) => void; copy: (role: Role) => { title: string; line: string }; label: string; note: string }) {
+  const move = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const next = roles[(roles.indexOf(value) + step + roles.length) % roles.length];
+    onChange(next);
+    requestAnimationFrame(() => document.getElementById(`role-${next}`)?.focus());
+  };
+  return (
+    <div style={{ marginBottom: 20 }}>
+      <p id="role-label" className="auth-role-label">{label}</p>
+      <div role="radiogroup" aria-labelledby="role-label" onKeyDown={move}>
+        {roles.map((role) => (
+          <button key={role} id={`role-${role}`} type="button" role="radio" aria-checked={value === role} tabIndex={value === role ? 0 : -1} onClick={() => onChange(role)} className={`auth-role${value === role ? ' is-on' : ''}`}>
+            <span className="dot" aria-hidden />
+            <span className="body">
+              <b>{copy(role).title}</b>
+              <span>{copy(role).line}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+      <p className="auth-hint">{note}</p>
+    </div>
   );
 }
 

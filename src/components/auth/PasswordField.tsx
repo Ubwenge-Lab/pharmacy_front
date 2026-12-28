@@ -2,7 +2,6 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
 import { passwordStrength } from '@/lib/passwordStrength';
 import { useTranslation } from 'react-i18next';
 
@@ -18,6 +17,7 @@ interface PasswordFieldProps {
   required?: boolean;
   autoFocus?: boolean;
   onBlur?: () => void;
+  /** A link shown under the field (for example "Forgot password?"), after it in focus order. */
   action?: React.ReactNode;
 }
 
@@ -47,7 +47,6 @@ export default function PasswordField({
     <div className="auth-field">
       <div className="auth-lab">
         <label htmlFor={id}>{label}</label>
-        {action}
       </div>
       <div className="auth-input-wrap">
         <input
@@ -67,10 +66,10 @@ export default function PasswordField({
           type="button"
           onClick={() => setShown((current) => !current)}
           aria-label={shown ? t('authC.hidePw', 'Hide password') : t('authC.showPw', 'Show password')}
-          aria-pressed={shown}
+          aria-controls={id}
           className="auth-eye"
         >
-          {shown ? <EyeSlashIcon className="h-4 w-4" aria-hidden /> : <EyeIcon className="h-4 w-4" aria-hidden />}
+          {shown ? t('authC.hide', 'Hide') : t('authC.show', 'Show')}
         </button>
       </div>
       {meter && value.length > 0 && (
@@ -80,7 +79,8 @@ export default function PasswordField({
               <i key={step} className={strength.score >= step ? `on${strength.score >= 4 ? 3 : strength.score >= 3 ? 2 : 1}` : undefined} />
             ))}
           </div>
-          <p className="auth-meter-label">{strength.hint}</p>
+          {/* The rule is said once: as the error when there is one, otherwise as the hint. */}
+          {!error && <p className="auth-meter-label">{strength.hint}</p>}
         </div>
       )}
       {error && (
@@ -88,6 +88,7 @@ export default function PasswordField({
           {error}
         </p>
       )}
+      {action && <div className="auth-after">{action}</div>}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { EyeIcon, EyeSlashIcon, CheckIcon } from '@heroicons/react/24/outline';
+import { CheckIcon } from '@heroicons/react/24/outline';
 import { authApi } from '@/lib/api';
 import { getErrorMessage } from '@/lib/errorHandler';
 import toast from 'react-hot-toast';
@@ -82,7 +82,7 @@ export default function PasswordChangeForm({
             aria-describedby={errors.currentPassword ? 'pc-current-err' : undefined}
           />
           <button type="button" className="auth-eye" onClick={() => setShow((s) => ({ ...s, current: !s.current }))} aria-label={show.current ? t('authC.hidePw', 'Hide password') : t('authC.showPw', 'Show password')}>
-            {show.current ? <EyeSlashIcon className="h-4 w-4" aria-hidden /> : <EyeIcon className="h-4 w-4" aria-hidden />}
+            {show.current ? t('authC.hide', 'Hide') : t('authC.show', 'Show')}
           </button>
         </div>
         {err('pc-current-err', errors.currentPassword)}
@@ -103,7 +103,7 @@ export default function PasswordChangeForm({
             aria-describedby={errors.newPassword ? 'pc-new-err pc-rules' : 'pc-rules'}
           />
           <button type="button" className="auth-eye" onClick={() => setShow((s) => ({ ...s, next: !s.next }))} aria-label={show.next ? t('authC.hidePw', 'Hide password') : t('authC.showPw', 'Show password')}>
-            {show.next ? <EyeSlashIcon className="h-4 w-4" aria-hidden /> : <EyeIcon className="h-4 w-4" aria-hidden />}
+            {show.next ? t('authC.hide', 'Hide') : t('authC.show', 'Show')}
           </button>
         </div>
         {err('pc-new-err', errors.newPassword)}

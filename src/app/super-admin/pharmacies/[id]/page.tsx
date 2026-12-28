@@ -514,7 +514,7 @@ export default function SuperAdminPharmacyDetailPage() {
           setShowReject(false);
           setRejectReason('');
         }}
-        title={`Reject ${pharmacy.name || 'this application'}?`}
+        title={t('saPharmaciesId.rejectTitle', 'Reject {{name}}?', { name: pharmacy.name || t('saPharmaciesId.thisApplication', 'this application') })}
         description={t('saPharmaciesId.theReasonIsShownTo', 'The reason is shown to the owner so they can correct the application and resubmit.')}
         footer={
           <>

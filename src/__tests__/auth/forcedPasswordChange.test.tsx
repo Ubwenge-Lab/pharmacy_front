@@ -91,3 +91,22 @@ describe('sign-in screen note', () => {
     expect(takeLoginNotice()).toBeNull();
   });
 });
+
+import NursePage from '@/app/hospital/nurse/change-password/page';
+import DoctorPage from '@/app/hospital/doctor/change-password/page';
+import AdminPage from '@/app/hospital/admin/change-password/page';
+
+describe.each([
+  ['hospital nurse', NursePage],
+  ['doctor', DoctorPage],
+  ['hospital admin', AdminPage],
+  ['receptionist', ReceptionistChangePasswordPage],
+])('%s first-login password change page', (_n, Page) => {
+  test('ends the session after the forced change', async () => {
+    mockAuth.user = { requiresPasswordChange: true, role: 'DOCTOR' };
+    render(<Page />);
+    expect(screen.getByText(/signed out and asked to sign in again/i)).toBeInTheDocument();
+    await changePassword();
+    await waitFor(() => expect(mockEnd).toHaveBeenCalledTimes(1));
+  });
+});

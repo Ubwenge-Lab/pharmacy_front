@@ -111,3 +111,23 @@ export const takeLoginNotice = (): LoginNotice | null => {
     return null;
   }
 };
+
+/**
+ * The change-password page for a hospital account (admin, doctor, nurse, receptionist), or null for
+ * any other account. A pharmacy-side NURSE has no hospitalId and is not a hospital account.
+ */
+export const hospitalChangePasswordPath = (user?: Partial<User> | null): string | null => {
+  if (!user) return null;
+  switch (user.role) {
+    case 'HOSPITAL_ADMIN':
+      return '/hospital/admin/change-password';
+    case 'DOCTOR':
+      return '/hospital/doctor/change-password';
+    case 'RECEPTIONIST':
+      return '/hospital/receptionist/change-password';
+    case 'NURSE':
+      return isHospitalNurse(user) ? '/hospital/nurse/change-password' : null;
+    default:
+      return null;
+  }
+};

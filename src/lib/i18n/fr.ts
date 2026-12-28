@@ -6405,6 +6405,8 @@ export const fr = {
     failedToLoadPatients: 'Chargement des patients impossible',
   },
   saPharmaciesId: {
+    rejectTitle: 'Refuser {{name}} ?',
+    thisApplication: 'cette demande',
     popupBlockedAllowPopupsFor: 'Fenêtre bloquée. Autorisez les fenêtres pop-up pour ce site',
     locationMarkedAsVerified: 'Position marquée comme vérifiée.',
     locationFlaggedAsUnverified: 'Position marquée comme non vérifiée.',

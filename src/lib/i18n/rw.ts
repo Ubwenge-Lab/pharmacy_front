@@ -6406,6 +6406,8 @@ export const rw = {
     failedToLoadPatients: 'Kubona abarwayi byanze',
   },
   saPharmaciesId: {
+    rejectTitle: 'Anga {{name}}?',
+    thisApplication: 'iki cyifuzo',
     popupBlockedAllowPopupsFor: 'Idirishya ryahagaritswe. Emerera idirishya rishya kuri uru rubuga',
     locationMarkedAsVerified: 'Aho iherereye hemejwe.',
     locationFlaggedAsUnverified: 'Aho iherereye hashyizweho ko hatemejwe.',

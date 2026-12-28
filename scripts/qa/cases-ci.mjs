@@ -7,6 +7,12 @@ const none = [[/notifications/, []]];
 const HID = M.HOSPITAL_ID;
 const hadmin = { id: 'u-ha', email: 'u-ha@example.org', role: 'HOSPITAL_ADMIN', isVerified: true, profile: { firstName: 'Demo', lastName: 'Admin' }, hospitalId: HID, hospitalName: M.HOSPITAL.name, status: 'APPROVED', hospitalStatus: 'APPROVED' };
 
+const DEPTS = [new RegExp('^/hospitals/[^/]+/departments$'), [
+  { id: 'cardiology', name: 'Cardiology', doctorCount: 1, nurseCount: 0, status: 'ACTIVE', head: null },
+  { id: '22222222-2222-4222-8222-222222222222', name: 'Pediatrics', doctorCount: 0, nurseCount: 0, status: 'INACTIVE', head: null },
+  { id: '11111111-1111-4111-8111-111111111111', name: 'Maternity', doctorCount: 0, nurseCount: 1, status: 'INACTIVE', head: null },
+]];
+
 export const CASES = [
   { name: 'ci_landing', path: '/', api: none, shot: false },
   { name: 'ci_find', path: '/find', api: none, shot: false },
@@ -34,10 +40,28 @@ export const CASES = [
   },
   {
     name: 'ci_hospital_admin_add_staff', role: 'HOSPITAL_ADMIN', user: hadmin, path: '/hospital/admin/staff', tapTouchOnly: true,
-    api: [[new RegExp('^/hospitals/[^/]+/staff$'), []], ...none],
+    api: [[new RegExp('^/hospitals/[^/]+/staff$'), []], DEPTS, ...none],
     async prepare(p) {
       await p.getByRole('button', { name: 'Add staff' }).first().click();
       await p.getByRole('dialog').waitFor();
+      await p.getByLabel(/Department/).selectOption({ label: 'Maternity' });
+    },
+  },
+  {
+    name: 'ci_hospital_admin_add_staff_email_failed', role: 'HOSPITAL_ADMIN', user: hadmin, path: '/hospital/admin/staff', tapTouchOnly: true,
+    api: [
+      [/^\/auth\/onboard\/hospital-staff$/, { message: 'Staff member onboarded successfully.', userId: 'u-new', emailSent: false }, 'POST'],
+      [new RegExp('^/hospitals/[^/]+/staff$'), []], DEPTS, ...none,
+    ],
+    async prepare(p) {
+      await p.getByRole('button', { name: 'Add staff' }).first().click();
+      await p.getByRole('dialog').waitFor();
+      await p.getByLabel('Role').selectOption('NURSE');
+      await p.getByLabel('First name').fill('Amina');
+      await p.getByLabel('Last name').fill('Mutoni');
+      await p.getByLabel('Email').fill('amina@example.org');
+      await p.getByRole('button', { name: 'Create account' }).click();
+      await p.getByText('Account created, but the email could not be delivered.').waitFor({ timeout: 8000 });
     },
   },
 ];

@@ -108,6 +108,9 @@ function Record({ label, value }: { label: string; value?: string }) {
   );
 }
 
+/** The back-end caps a rejection reason at 1000 characters; stop the reviewer before they hit it. */
+export const REJECT_REASON_MAX = 1000;
+
 export function PharmaciesScreen({
   pharmacies,
   loading,
@@ -431,10 +434,10 @@ export function PharmaciesScreen({
             </Button>
             <Button
               variant="danger"
-              disabled={!reason.trim()}
+              disabled={!reason.trim() || reason.length > REJECT_REASON_MAX}
               loading={!!actionId}
               onClick={async () => {
-                if (confirm && (await onReject(confirm.pharmacy.id, reason))) closeAll();
+                if (confirm && (await onReject(confirm.pharmacy.id, reason.trim()))) closeAll();
               }}
             >
               {t('saPharmaciesScreen.confirmRejection', 'Confirm rejection')}
@@ -453,9 +456,14 @@ export function PharmaciesScreen({
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           rows={4}
+          maxLength={REJECT_REASON_MAX}
+          aria-describedby="reject-reason-count"
           placeholder={t('saPharmaciesScreen.eGTheLicenceNumber', 'e.g. The licence number does not match the RDB certificate.')}
           className="mt-1 w-full resize-none rounded-control border border-rule bg-canvas px-2.5 py-2 text-[14px] text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action"
         />
+        <p id="reject-reason-count" className="mt-1 text-right text-[14px] tabular-nums text-muted">
+          {reason.length}/{REJECT_REASON_MAX}
+        </p>
       </Dialog>
     </div>
   );

@@ -11,6 +11,7 @@ import RoomGate from '@/components/consultation/RoomGate';
 import { Button, Skeleton } from '@/components/ui';
 import { formatElapsed } from '@/lib/mediaCheck';
 import api from '@/lib/api';
+import { reportVideoScriptFailure } from '@/lib/videoErrorReport';
 import { useAuth } from '@/context/AuthContext';
 import {
   buildJitsiOptions,
@@ -65,6 +66,8 @@ export default function ConsultationRoom({ audience, appointmentId }: Props) {
   const [isJoined, setIsJoined] = useState(false);
   const [left, setLeft] = useState(false);
   const [scriptError, setScriptError] = useState(false);
+  const [retryCooling, setRetryCooling] = useState(false);
+  const scriptFailureReported = useRef(false);
   const [others, setOthers] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [knocking, setKnocking] = useState<Knocking[]>([]);
@@ -227,7 +230,12 @@ export default function ConsultationRoom({ audience, appointmentId }: Props) {
         created.addEventListener('readyToClose', endCall as never);
       })
       .catch(() => {
-        if (!cancelled) setScriptError(true);
+        if (cancelled) return;
+        setScriptError(true);
+        if (!scriptFailureReported.current) {
+          scriptFailureReported.current = true;
+          reportVideoScriptFailure();
+        }
       });
 
     return () => {
@@ -512,7 +520,17 @@ export default function ConsultationRoom({ audience, appointmentId }: Props) {
                   <Button className="mt-3" onClick={rejoin} loading={joining}>{t('room.ended.rejoin')}</Button>
                 )}
                 {scriptError && (
-                  <Button className="mt-3" onClick={() => setCallKey((k) => k + 1)}>{t('room.gate.retry')}</Button>
+                  <Button
+                    className="mt-3"
+                    disabled={retryCooling}
+                    onClick={() => {
+                      setRetryCooling(true);
+                      window.setTimeout(() => setRetryCooling(false), 4000);
+                      setCallKey((k) => k + 1);
+                    }}
+                  >
+                    {t('room.gate.retry')}
+                  </Button>
                 )}
               </div>
             )}

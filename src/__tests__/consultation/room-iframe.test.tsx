@@ -20,6 +20,8 @@ jest.mock('react-i18next', () => {
     }),
   };
 });
+const mockReport = jest.fn();
+jest.mock('@/lib/videoErrorReport', () => ({ reportVideoScriptFailure: (...a: unknown[]) => mockReport(...a) }));
 jest.mock('react-hot-toast', () => ({ __esModule: true, default: { success: jest.fn(), error: jest.fn() } }));
 jest.mock('@/lib/api', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn() } }));
 jest.mock('lucide-react', () => {
@@ -319,6 +321,32 @@ describe('window and errors', () => {
     await renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Join the consultation' }));
     expect(await screen.findByText('Your visit opens soon')).toBeInTheDocument();
+  });
+});
+
+describe('video script failure', () => {
+  test.each([['DOCTOR', DoctorPage], ['PATIENT', PatientPage]])('%s: provider outage shows the calm message, reports once, retry is rate limited', async (role, Page) => {
+    mockRole = role as string;
+    mockGet.mockResolvedValue({ data: JAAS_ROOM });
+    await renderPage(Page);
+    fireEvent.click(await screen.findByRole('button', { name: 'Join the consultation' }));
+    await waitFor(() => expect(document.querySelector('script[src*="external_api"]')).not.toBeNull());
+    await act(async () => {
+      (document.querySelector('script[src*="external_api"]') as any).onerror();
+    });
+    expect(await screen.findByText('The video service is not answering right now')).toBeInTheDocument();
+    expect(screen.getByText(/usually on the video provider/)).toBeInTheDocument();
+    expect(mockReport).toHaveBeenCalledTimes(1);
+    expect(mockReport).toHaveBeenCalledWith();
+    const retry = screen.getByRole('button', { name: 'Try again' });
+    fireEvent.click(retry);
+    await waitFor(() => expect(document.querySelector('script[src*="external_api"]')).not.toBeNull());
+    await act(async () => {
+      (document.querySelector('script[src*="external_api"]') as any).onerror();
+    });
+    expect(mockReport).toHaveBeenCalledTimes(1);
+    // Failing again right away: the button is back but cooling down, so it cannot be hammered.
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeDisabled();
   });
 });
 

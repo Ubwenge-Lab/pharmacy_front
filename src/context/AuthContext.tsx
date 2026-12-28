@@ -212,7 +212,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         case 'BRANCH_MANAGER':
           toast.success(t('auth2.welcomeBranchManager'));
           // If first login (temp password), redirect to change password
-          if (response.data.requiresPasswordChange) {
+          if (userData.requiresPasswordChange) {
             router.push('/branch/change-password');
           } else {
             router.push(counterNext(next) ?? '/branch/dashboard');
@@ -223,7 +223,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         case 'CASHIER':
           toast.success(t('auth2.welcomeBack'));
           // If first login (temp password), redirect to change password
-          if (response.data.requiresPasswordChange) {
+          if (userData.requiresPasswordChange) {
             router.push('/staff/change-password');
           } else {
             router.push(counterNext(next) ?? '/staff/dashboard');
@@ -238,13 +238,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (isHospitalNurse(userData)) {
             toast.success(t('auth2.welcomeBack'));
             router.push(
-              response.data.requiresPasswordChange
-                ? '/hospital/nurse/settings'
+              userData.requiresPasswordChange
+                ? '/hospital/nurse/change-password'
                 : '/hospital/nurse/dashboard'
             );
           } else {
             toast.success(t('auth2.welcomeBack'));
-            if (response.data.requiresPasswordChange) {
+            if (userData.requiresPasswordChange) {
               router.push('/staff/change-password');
             } else {
               router.push('/staff/dashboard');
@@ -255,8 +255,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         case 'DOCTOR':
           toast.success(t('auth2.welcomeBack'));
           router.push(
-            response.data.requiresPasswordChange
-              ? '/hospital/doctor/settings'
+            userData.requiresPasswordChange
+              ? '/hospital/doctor/change-password'
               : '/hospital/doctor/dashboard'
           );
           break;
@@ -274,8 +274,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           } else if (userData.hospitalStatus === 'APPROVED') {
             toast.success(t('auth2.welcomeAdmin'));
             router.push(
-              response.data.requiresPasswordChange
-                ? '/hospital/admin/settings'
+              userData.requiresPasswordChange
+                ? '/hospital/admin/change-password'
                 : '/hospital/admin/dashboard'
             );
           } else {
@@ -290,8 +290,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         case 'RECEPTIONIST':
           toast.success('Welcome back!');
           router.push(
-            response.data.requiresPasswordChange
-              ? '/hospital/receptionist/settings'
+            userData.requiresPasswordChange
+              ? '/hospital/receptionist/change-password'
               : '/hospital/receptionist/dashboard'
           );
           break;

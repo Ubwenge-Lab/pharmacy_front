@@ -6423,6 +6423,8 @@ export const en = {
     failedToLoadPatients: 'Failed to load patients',
   },
   saPharmaciesId: {
+    rejectTitle: 'Reject {{name}}?',
+    thisApplication: 'this application',
     popupBlockedAllowPopupsFor: 'Popup blocked. Allow popups for this site',
     locationMarkedAsVerified: 'Location marked as verified.',
     locationFlaggedAsUnverified: 'Location flagged as unverified.',

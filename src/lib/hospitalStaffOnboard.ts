@@ -92,3 +92,17 @@ export function assignableDepartments(raw: unknown): DepartmentOption[] {
     .map((d) => ({ id: d.id, name: d.name.trim() }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
+
+export type ResendFailure = { key: string };
+
+/** Maps a resend-credentials failure to an i18n key a person can act on. */
+export function mapResendError(err: unknown): ResendFailure {
+  if (!axios.isAxiosError(err) || !err.response) return { key: 'staffResend.errGeneric' };
+  switch (err.response.status) {
+    case 409: return { key: 'staffResend.err409' };
+    case 429: return { key: 'staffResend.err429' };
+    case 403: return { key: 'staffResend.err403' };
+    case 404: return { key: 'staffResend.err404' };
+    default: return { key: 'staffResend.errGeneric' };
+  }
+}

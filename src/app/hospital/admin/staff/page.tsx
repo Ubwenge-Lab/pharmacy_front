@@ -16,6 +16,7 @@ import { btnGhost, field, ListFooter } from '@/components/hospital/portalKit';
 import { useTranslation } from 'react-i18next';
 import { roleLabel, statusLabel } from '@/lib/statusLabels';
 import { Button } from '@/components/ui';
+import ResendSignInDetails from '@/components/hospital/ResendSignInDetails';
 import AddStaffDialog from '@/components/hospital/AddStaffDialog';
 
 /**
@@ -32,6 +33,9 @@ import AddStaffDialog from '@/components/hospital/AddStaffDialog';
 
 interface StaffMember {
   id: string;
+  userId?: string;
+  /** True while the person has not set their own password; their sign-in details can be resent. */
+  hasTempPassword?: boolean;
   firstName?: string;
   lastName?: string;
   phone?: string | null;
@@ -153,6 +157,18 @@ export default function StaffManagementPage() {
           </span>
         );
       },
+    },
+    {
+      key: 'resend',
+      header: t('staffResend.column'),
+      width: '200px',
+      cell: (person) =>
+        person.hasTempPassword === true ? (
+          // The row opens a side panel on click; this action must not.
+          <span className="block" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+            <ResendSignInDetails staffId={person.id} />
+          </span>
+        ) : null,
     },
   ];
 

@@ -6922,10 +6922,21 @@ export const rw = {
     doneBody: "Amakuru yo kwinjira yoherejwe kuri {{email}} kuri imeri. Niba nta kintu kigeze mu minota mike, mumusabe kurebera mu butumwa bwa spam.", // CHECK native review
     doneHint: "Yihitiramo ijambobanga rye ubwa mbere yinjiye.", // CHECK native review
     doneNotSent: "Konti yafunguwe, ariko imeri ntiyashoboye kugezwa.", // CHECK native review
-    doneNotSentHint: "Amakuru yo kwinjira ya {{email}} ntashobora kongera koherezwa kuri iyi paji ubu. Muyamuhe imeri imaze gutegurwa.", // CHECK native review
+    doneNotSentHint: "Amakuru yo kwinjira ya {{email}} ntiyagezeyo. Koresha buto iri hasi kugira ngo yongere yoherezwe.", // CHECK native review
     department: "Ishami", // CHECK native review
     noDepartment: "Nta shami", // CHECK native review
     addAnother: "Ongeramo undi", // CHECK native review
     done: "Byarangiye", // CHECK native review
+  },
+  staffResend: {
+    column: "Kwinjira", // CHECK native review
+    button: "Ongera wohereze amakuru yo kwinjira", // CHECK native review
+    sent: "Amakuru mashya yo kwinjira yoherejwe kuri imeri.", // CHECK native review
+    notSent: "Imeri ntiyashoboye kugezwa. Ongera ugerageze nyuma.", // CHECK native review
+    err409: "Uyu muntu yamaze guhitamo ijambobanga rye", // CHECK native review
+    err429: "Wagerageje inshuro nyinshi, ongera ugerageze nyuma y'umunota", // CHECK native review
+    err403: "Umuyobozi w'ibitaro ni we wenyine ushobora ibi", // CHECK native review
+    err404: "Uyu mukozi ntakiriho", // CHECK native review
+    errGeneric: "Amakuru yo kwinjira ntiyoherejwe. Genzura murandasi hanyuma wongere ugerageze.", // CHECK native review
   },
 };

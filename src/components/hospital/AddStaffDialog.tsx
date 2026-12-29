@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import api from '@/lib/api';
 import { Button, Dialog } from '@/components/ui';
 import { Field, Input, Textarea } from '@/components/ui/Input';
+import ResendSignInDetails from './ResendSignInDetails';
 import { useHospitalId } from '@/lib/hospital';
 import { roleLabel } from '@/lib/statusLabels';
 import {
@@ -15,7 +16,8 @@ import {
 /**
  * Hospital admin: create a doctor, nurse or receptionist (POST /auth/onboard/hospital-staff).
  * The API emails a temporary password and never returns it; this screen never sees or shows one.
- * The response says whether the email went out (emailSent); the success state reports exactly that.
+ * The response says whether the email went out (emailSent); the success state reports exactly that, and when it did not,
+ * offers "Resend sign-in details" using the staffId from the response.
  * Optional department: only departments with a real (UUID) id are offered.
  */
 export default function AddStaffDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: () => void }) {
@@ -24,7 +26,7 @@ export default function AddStaffDialog({ open, onClose, onCreated }: { open: boo
   const [errors, setErrors] = useState<StaffErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<{ name: string; email: string; emailSent: boolean } | null>(null);
+  const [done, setDone] = useState<{ name: string; email: string; emailSent: boolean; staffId: string | null } | null>(null);
   const hospitalId = useHospitalId();
   const [departments, setDepartments] = useState<DepartmentOption[]>([]);
 
@@ -57,7 +59,7 @@ export default function AddStaffDialog({ open, onClose, onCreated }: { open: boo
     setBusy(true);
     try {
       const res = await api.post('/auth/onboard/hospital-staff', buildStaffBody(form));
-      setDone({ name: `${form.firstName.trim()} ${form.lastName.trim()}`, email: form.email.trim(), emailSent: res?.data?.emailSent === true });
+      setDone({ name: `${form.firstName.trim()} ${form.lastName.trim()}`, email: form.email.trim(), emailSent: res?.data?.emailSent === true, staffId: typeof res?.data?.staffId === 'string' ? res.data.staffId : null });
       onCreated();
     } catch (err) {
       const failure = mapOnboardError(err);
@@ -90,6 +92,7 @@ export default function AddStaffDialog({ open, onClose, onCreated }: { open: boo
             <>
               <p className="rounded-control border border-alert bg-accent-wash px-3 py-2 text-alert">{t('addStaff.doneNotSent')}</p>
               <p className="text-muted">{t('addStaff.doneNotSentHint', { email: done.email })}</p>
+              {done.staffId && <ResendSignInDetails staffId={done.staffId} onDone={onCreated} />}
             </>
           )}
           <p className="text-muted">{t('addStaff.doneHint')}</p>

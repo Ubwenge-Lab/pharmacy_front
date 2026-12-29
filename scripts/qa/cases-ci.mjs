@@ -50,7 +50,7 @@ export const CASES = [
   {
     name: 'ci_hospital_admin_add_staff_email_failed', role: 'HOSPITAL_ADMIN', user: hadmin, path: '/hospital/admin/staff', tapTouchOnly: true,
     api: [
-      [/^\/auth\/onboard\/hospital-staff$/, { message: 'Staff member onboarded successfully.', userId: 'u-new', emailSent: false }, 'POST'],
+      [/^\/auth\/onboard\/hospital-staff$/, { message: 'Staff member onboarded successfully.', userId: 'u-new', staffId: 'staff-new', emailSent: false }, 'POST'],
       [new RegExp('^/hospitals/[^/]+/staff$'), []], DEPTS, ...none,
     ],
     async prepare(p) {
@@ -62,6 +62,40 @@ export const CASES = [
       await p.getByLabel('Email').fill('amina@example.org');
       await p.getByRole('button', { name: 'Create account' }).click();
       await p.getByText('Account created, but the email could not be delivered.').waitFor({ timeout: 8000 });
+    },
+  },
+  {
+    name: 'ci_hospital_admin_add_staff_resent', role: 'HOSPITAL_ADMIN', user: hadmin, path: '/hospital/admin/staff', tapTouchOnly: true,
+    api: [
+      [/^\/auth\/onboard\/hospital-staff$/, { message: 'Staff member onboarded successfully.', userId: 'u-new', staffId: 'staff-new', emailSent: false }, 'POST'],
+      [/^\/auth\/hospital-staff\/staff-new\/resend-credentials$/, { message: 'Sign-in details sent', emailSent: true }, 'POST'],
+      [new RegExp('^/hospitals/[^/]+/staff$'), []], DEPTS, ...none,
+    ],
+    async prepare(p) {
+      await p.getByRole('button', { name: 'Add staff' }).first().click();
+      await p.getByRole('dialog').waitFor();
+      await p.getByLabel('Role').selectOption('NURSE');
+      await p.getByLabel('First name').fill('Amina');
+      await p.getByLabel('Last name').fill('Mutoni');
+      await p.getByLabel('Email').fill('amina@example.org');
+      await p.getByRole('button', { name: 'Create account' }).click();
+      await p.getByText('Account created, but the email could not be delivered.').waitFor({ timeout: 8000 });
+      await p.getByRole('button', { name: 'Resend sign-in details' }).click();
+      await p.getByText('New sign-in details were sent by email.').waitFor({ timeout: 8000 });
+    },
+  },
+  {
+    name: 'ci_hospital_admin_staff_resend_row', role: 'HOSPITAL_ADMIN', user: hadmin, path: '/hospital/admin/staff', tapTouchOnly: true,
+    api: [
+      [/^\/auth\/hospital-staff\/staff-1\/resend-credentials$/, { message: 'Sign-in details sent', emailSent: true }, 'POST'],
+      [new RegExp('^/hospitals/[^/]+/staff$'), [
+        { id: 'staff-1', userId: 'u-1', firstName: 'Amina', lastName: 'Mutoni', phone: null, department: null, status: 'ACTIVE', hasTempPassword: true, user: { email: 'amina@example.org', role: 'NURSE' } },
+        { id: 'staff-2', userId: 'u-2', firstName: 'Jean', lastName: 'Habimana', phone: null, department: null, status: 'ACTIVE', hasTempPassword: false, user: { email: 'jean@example.org', role: 'RECEPTIONIST' } },
+      ]], DEPTS, ...none,
+    ],
+    async prepare(p) {
+      await p.getByRole('button', { name: 'Resend sign-in details' }).click();
+      await p.getByText('New sign-in details were sent by email.').waitFor({ timeout: 8000 });
     },
   },
 ];

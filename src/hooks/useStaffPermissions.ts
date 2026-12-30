@@ -11,6 +11,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { fetchStaffProfile } from '@/services/staffProfile';
+import { reportFailure } from '@/lib/reportFailure';
 
 type StaffPermission = string;
 
@@ -42,9 +43,10 @@ export function useStaffPermissions(): UseStaffPermissionsResult {
         const raw: string[] = profile?.permissions?.permissions ?? [];
         setPermissions(raw);
       })
-      .catch(() => {
-        // Silently fail — if the fetch errors, `can()` returns false
-        // for all non-trivial permissions, which is the safe default.
+      .catch((e) => {
+        // Fails closed: `can()` returns false for all non-trivial permissions (the safe default),
+        // but staff then silently lose their actions, so a server failure is reported (deduped).
+        reportFailure('auth', 'staff-permissions', e);
         if (!cancelled) setPermissions([]);
       })
       .finally(() => {

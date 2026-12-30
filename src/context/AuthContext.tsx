@@ -23,6 +23,7 @@ import { User, DecodedToken } from '@/types';
 import { jwtDecode } from 'jwt-decode';
 import toast from 'react-hot-toast';
 import { safeNextPath } from '@/lib/safeNext';
+import { reportFailure } from '@/lib/reportFailure';
 
 interface AuthContextType {
   user: User | null;
@@ -66,7 +67,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               setUser(decodedUser);
             }
           } catch (refreshErr) {
-            console.error("Auto-refresh failed on initialization:", refreshErr);
+            reportFailure('auth', 'init-refresh', refreshErr);
             removeAuthTokens();
             clearUserCache();
             setUser(null);
@@ -76,7 +77,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setUser(userData);
         }
       } catch (err) {
-        console.error("Auth initialization failed:", err);
+        reportFailure('auth', 'init', err);
         removeAuthTokens();
         clearUserCache();
         setUser(null);
@@ -323,7 +324,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           headers: { Authorization: `Bearer ${token}` }
         });
       } catch (error) {
-        console.warn('Backend logout failed:', error);
+        // The browser is signed out either way; a server that cannot end the session is worth knowing.
+        reportFailure('auth', 'logout', error);
       }
     }
   };
@@ -338,7 +340,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // If the server still handed this session a fresh token pair, end that too. Best effort only.
     if (token) {
       // `_retry` keeps the 401 handler from reloading the page when the token is already dead.
-      api.post('/auth/logout', {}, { headers: { Authorization: `Bearer ${token}` }, _retry: true } as object).catch(() => undefined);
+      api.post('/auth/logout', {}, { headers: { Authorization: `Bearer ${token}` }, _retry: true } as object).catch((e) => reportFailure('auth', 'logout-after-password-change', e));
     }
   };
 

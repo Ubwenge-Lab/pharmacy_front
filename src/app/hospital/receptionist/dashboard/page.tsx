@@ -22,6 +22,7 @@ import {
 import HelpTourCard from '@/components/help/HelpTourCard';
 import { useTranslation } from 'react-i18next';
 import { statusLabel, visitTypeLabel } from '@/lib/statusLabels';
+import { reportFailure } from '@/lib/reportFailure';
 
 /**
  * The front desk's home.
@@ -67,10 +68,16 @@ export default function ReceptionistDashboardPage() {
 
   const load = useCallback(async (signal: AbortSignal) => {
     const [dash, appointments] = await Promise.all([
-      api.get<ReceptionDashboard>(`/hospitals/${hospitalId}/receptionist/dashboard`, { signal }).catch(() => ({ data: {} })),
+      api.get<ReceptionDashboard>(`/hospitals/${hospitalId}/receptionist/dashboard`, { signal }).catch((e) => {
+        reportFailure('dashboard', 'receptionist-summary', e);
+        return { data: {} };
+      }),
       api
         .get<Appointment[] | { data: Appointment[] }>(`/hospitals/${hospitalId}/receptionist/appointments`, { signal })
-        .catch(() => ({ data: [] })),
+        .catch((e) => {
+          reportFailure('dashboard', 'receptionist-appointments', e);
+          return { data: [] };
+        }),
     ]);
     const list = Array.isArray(appointments.data) ? appointments.data : (appointments.data?.data ?? []);
     return { dash: dash.data as ReceptionDashboard, appointments: list };

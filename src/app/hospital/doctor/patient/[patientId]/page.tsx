@@ -13,6 +13,7 @@ import { api, unwrapData } from '@/lib/api';
 import { buildMrnIndex, patientRef, type RosterRow } from '@/lib/doctorPatients';
 import { useTranslation } from 'react-i18next';
 import { statusLabel, visitTypeLabel } from '@/lib/statusLabels';
+import { reportFailure } from '@/lib/reportFailure';
 
 /**
  * Patient record — family D.
@@ -111,7 +112,10 @@ export default function PatientRecordPage() {
 
         const prescriptionsRes = await api
           .get(`/prescriptions/for-patient/${patientId}`, { signal })
-          .catch(() => ({ data: [] }));
+          .catch((e) => {
+            reportFailure('clinical', 'patient-prescriptions', e);
+            return { data: [] };
+          });
         setPrescriptions(unwrapData<Prescription>(prescriptionsRes.data));
 
         const hospitalId = mine[0].hospitalId;
@@ -120,7 +124,10 @@ export default function PatientRecordPage() {
         setMrn(buildMrnIndex(unwrapData<RosterRow>(rosterRes.data)).get(patientId) ?? null);
         const admissionsRes = await api
           .get(`/inpatient/admissions?hospitalId=${hospitalId}`, { signal })
-          .catch(() => ({ data: [] }));
+          .catch((e) => {
+            reportFailure('clinical', 'patient-admissions', e);
+            return { data: [] };
+          });
         const admissions: Admission[] = Array.isArray(admissionsRes.data)
           ? admissionsRes.data
           : Array.isArray((admissionsRes.data as { data?: Admission[] })?.data)
@@ -131,7 +138,10 @@ export default function PatientRecordPage() {
         setAdmission(current);
 
         if (current) {
-          const vitalsRes = await api.get(`/inpatient/admissions/${current.id}/vitals`, { signal }).catch(() => ({ data: [] }));
+          const vitalsRes = await api.get(`/inpatient/admissions/${current.id}/vitals`, { signal }).catch((e) => {
+            reportFailure('clinical', 'patient-vitals', e);
+            return { data: [] };
+          });
           const records: VitalRecord[] = Array.isArray(vitalsRes.data)
             ? vitalsRes.data
             : Array.isArray((vitalsRes.data as { data?: VitalRecord[] })?.data)

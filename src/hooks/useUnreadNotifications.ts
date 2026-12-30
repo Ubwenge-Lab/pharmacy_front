@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
 import { fetchAllPages, fetchPage, PAGE_LIMIT } from '@/lib/paging';
+import { reportFailure } from '@/lib/reportFailure';
 
 type Notif = { id?: string; isRead?: boolean; [k: string]: unknown };
 
@@ -25,7 +26,7 @@ export function useUnreadNotifications(userType: 'admin' | 'pharmacy' | 'patient
         setTotal(all.total);
         setNextCursor(all.nextCursor);
       } catch (err) {
-        console.error('Failed to fetch notifications', err);
+        reportFailure('notifications', 'fetch', err);
       }
     })();
     return () => {
@@ -43,7 +44,7 @@ export function useUnreadNotifications(userType: 'admin' | 'pharmacy' | 'patient
       if (page.total !== null) setTotal(page.total);
       setNextCursor(page.items.length ? page.nextCursor : null);
     } catch (err) {
-      console.error('Failed to load more notifications', err);
+      reportFailure('notifications', 'load-more', err);
     } finally {
       setLoadingMore(false);
     }

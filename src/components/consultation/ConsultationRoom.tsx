@@ -25,6 +25,7 @@ import {
   type RoomConfig,
   type RoomError,
 } from '@/lib/telemedicine';
+import { reportFailure } from '@/lib/reportFailure';
 
 /** The subset of the Jitsi IFrame API this page uses. */
 interface JitsiApi {
@@ -133,7 +134,8 @@ export default function ConsultationRoom({ audience, appointmentId }: Props) {
           action,
         });
       } catch (err) {
-        console.error('Failed to log consultation session event', err);
+        // Never blocks the call; reported (deduped) instead of one console error per join/leave.
+        reportFailure('consultation', 'session-event', err);
       }
     },
     [appointmentId],

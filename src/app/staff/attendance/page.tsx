@@ -8,6 +8,7 @@ import StatusBadge from '@/components/shared/StatusBadge';
 import { ClockIcon } from '@heroicons/react/24/outline';
 import PageHeader from '@/components/shell/PageHeader';
 import { Panel } from '@/components/ui';
+import { reportFailure } from '@/lib/reportFailure';
 
 
 interface AttendanceRecord {
@@ -44,8 +45,9 @@ export default function StaffAttendancePage() {
       setRecords(res.data);
       const hours = res.data.reduce((sum: number, r: AttendanceRecord) => sum + (r.totalHours || 0), 0);
       setTotalHours(hours);
-    } catch {
-      // Records stay empty on failure
+    } catch (e) {
+      // Records stay empty on failure (the failure is reported, deduped)
+      reportFailure('dashboard', 'staff-attendance', e);
     } finally {
       setLoading(false);
     }

@@ -14,6 +14,7 @@ import DataTable, { type Column } from '@/components/table/DataTable';
 import SlideOver from '@/components/overlay/SlideOver';
 import { Pill, btnGhost, btnPrimary, field, label, ListFooter } from '@/components/hospital/portalKit';
 import { useTranslation } from 'react-i18next';
+import { reportFailure } from '@/lib/reportFailure';
 
 /**
  * Ward: the nurse's admitted patients. The admissions endpoint returns a plain
@@ -108,8 +109,9 @@ export default function WardPage() {
         const rows = unwrapData<Vitals>(res.data);
         setVitals([...rows].sort((a, b) => new Date(b.recordedAt ?? 0).getTime() - new Date(a.recordedAt ?? 0).getTime()));
       })
-      .catch(() => {
+      .catch((e) => {
         if (controller.signal.aborted) return;
+        reportFailure('clinical', 'nurse-patient-vitals', e);
         setVitals([]);
         setVitalsError(true);
       })

@@ -19,6 +19,7 @@ import { appointmentInstant, formatKigaliPart, kigaliDayKey } from '@/lib/time';
 import { doctorDisplayName, formatAppointmentWhen, splitAppointments, unwrapList, type PatientAppointment } from '@/lib/patientAppointments';
 import { fetchAllPages, countLabel } from '@/lib/paging';
 import HelpTourCard from '@/components/help/HelpTourCard';
+import { reportFailure } from '@/lib/reportFailure';
 
 const MapView = dynamic(() => import('@/components/map/MapView'), {
   ssr: false,
@@ -95,7 +96,8 @@ export default function PatientDashboard() {
         const res = await api.get('/appointments');
         const list = unwrapList<PatientAppointment>(res.data);
         if (!cancelled) setNextAppt(splitAppointments(list).upcoming.sort((a, b) => (appointmentInstant(a)?.getTime() ?? 0) - (appointmentInstant(b)?.getTime() ?? 0))[0] ?? null);
-      } catch {
+      } catch (e) {
+        reportFailure('appointments', 'patient-next-appointment', e);
         if (!cancelled) setNextAppt(null);
       }
       try {

@@ -11,6 +11,7 @@ import { Panel } from '@/components/ui';
 import DataTable, { type Column } from '@/components/table/DataTable';
 import { btnGhost, btnPrimary, field, label, ListFooter } from '@/components/hospital/portalKit';
 import { useTranslation } from 'react-i18next';
+import { reportFailure } from '@/lib/reportFailure';
 
 interface AdmissionSummary {
   id: string;
@@ -114,7 +115,8 @@ export default function NurseVitalsPage() {
       const res = await api.get(`/inpatient/admissions/${id}/vitals`, { signal });
       const rows = unwrapData<VitalRecord>(res.data);
       setRecords([...rows].sort((a, b) => new Date(b.recordedAt ?? 0).getTime() - new Date(a.recordedAt ?? 0).getTime()));
-    } catch {
+    } catch (e) {
+      reportFailure('clinical', 'nurse-vitals', e);
       if (!signal?.aborted) setRecords([]);
     } finally {
       if (!signal?.aborted) setRecordsLoading(false);

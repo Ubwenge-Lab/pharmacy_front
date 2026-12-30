@@ -22,6 +22,7 @@ import {
 } from '@/components/dashboard/DashKit';
 import HelpTourCard from '@/components/help/HelpTourCard';
 import { useTranslation } from 'react-i18next';
+import { reportFailure } from '@/lib/reportFailure';
 
 /**
  * The ward nurse's home.
@@ -56,7 +57,10 @@ export default function NurseDashboardPage() {
   const load = useCallback(async (signal: AbortSignal) => {
     const [dash, vitals] = await Promise.all([
       api.get<NurseDashboard>(`/hospitals/${hospitalId}/nurse/dashboard`, { signal }),
-      api.get<Vital[] | { data: Vital[] }>(`/hospitals/${hospitalId}/nurse/vitals`, { signal }).catch(() => ({ data: [] as Vital[] })),
+      api.get<Vital[] | { data: Vital[] }>(`/hospitals/${hospitalId}/nurse/vitals`, { signal }).catch((e) => {
+        reportFailure('clinical', 'nurse-dashboard-vitals', e);
+        return { data: [] as Vital[] };
+      }),
     ]);
     const raw = vitals.data;
     return {

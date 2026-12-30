@@ -13,6 +13,7 @@ import { ArrowRightIcon, CalendarIcon, CheckCircleIcon, ExclamationTriangleIcon 
 import { api } from '@/lib/api';
 import { useHospitalId, useHospitalDoctorUser, useHospitalDashboardStats } from '@/lib/hospital';
 import HelpTourCard from '@/components/help/HelpTourCard';
+import { reportFailure } from '@/lib/reportFailure';
 
 /**
  * Doctor home — the approved dashboard layout.
@@ -100,7 +101,8 @@ export default function HospitalDoctorDashboardPage() {
       setAppointments(
         [...raw].sort((a, b) => (appointmentInstant(b)?.getTime() ?? 0) - (appointmentInstant(a)?.getTime() ?? 0)),
       );
-    } catch {
+    } catch (e) {
+      reportFailure('dashboard', 'doctor-appointments', e);
       setAppointments([]);
     } finally {
       setLoadingAppts(false);
@@ -111,7 +113,8 @@ export default function HospitalDoctorDashboardPage() {
     setLoadingNotes(true);
     try {
       setNotifications((await fetchAllPages<BackendNotification>(api, '/notifications?userType=doctor')).items);
-    } catch {
+    } catch (e) {
+      reportFailure('notifications', 'doctor-notifications', e);
       setNotifications([]);
     } finally {
       setLoadingNotes(false);

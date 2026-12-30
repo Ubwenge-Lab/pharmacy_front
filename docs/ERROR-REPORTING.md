@@ -65,3 +65,16 @@ If the first line says `OFF (SENTRY_AUTH_TOKEN not set at build time)`, the toke
 ## Finding one error
 
 Take the `requestId` tag (or the id shown with the error) to System admin > Error lookup, or search `requestId:<id>` in Sentry.
+
+## Silent failures: what is reported and how to read it
+
+Some failures are swallowed on purpose so the page keeps working (a list falls back to empty, a call event must not block the call, a background refresh). `reportFailure(area, operation, error)` in `src/lib/reportFailure.ts` makes them visible without noise.
+
+- Event: message `Silent failure: <area>.<operation>`, tags `area`, `operation` (`<area>.<operation>`) and `error_code`, fingerprint `[area, operation, code]`. The code is `HTTP<status>` or a short error class name. No error message, URL, request or response body, or user data is sent.
+- Only server failures (HTTP 5xx) and unexpected non-HTTP errors are reported. 4xx answers, cancelled requests and plain network drops are expected on real phones and are ignored.
+- Each fingerprint is sent at most once per 15 minutes per tab, and at most 10 events per hour. Without a DSN nothing is sent. It never throws.
+- Areas: `auth` (`init`, `init-refresh`, `logout`, `logout-after-password-change`, `staff-permissions`), `appointments`, `clinical` (vitals, prescriptions, admissions), `dashboard`, `notifications`, `consultation` (`session-event`), and `render`.
+- `src/app/global-error.tsx` reports an error thrown while rendering (tag `operation:render.uncaught`) and shows a plain "Something went wrong / Try again" screen. Before this, such errors reached no one.
+- Alert on the `operation` tag (for example `operation:auth.*`) or on `area`.
+
+Not reported on purpose: expected 4xx, storage-blocked or clipboard fallbacks, optimistic UI, and screens that already show their own error state to the user.

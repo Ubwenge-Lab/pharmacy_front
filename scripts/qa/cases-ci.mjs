@@ -98,4 +98,22 @@ export const CASES = [
       await p.getByText('New sign-in details were sent by email.').waitFor({ timeout: 8000 });
     },
   },
+  {
+    name: 'ci_system_admin_push_check', role: 'SYSTEM_ADMIN', user: { id: 'u-sy', email: 'u-sy@example.org', role: 'SYSTEM_ADMIN', isVerified: true, profile: { firstName: 'Demo', lastName: 'Admin' } }, path: '/system-admin/push-check', tapTouchOnly: true,
+    api: [
+      [/system-admin\/setup-check/, { push: { configured: true, misconfigured: false, firebaseInit: 'ok', projectId: 'e-vuze-5521a' } }],
+      [/system-admin\/push\/test/, {
+        configured: true, misconfigured: false, firebaseInit: 'ok', firebaseProjectId: 'e-vuze-5521a',
+        devices: { active: 1, revoked: 0, platforms: ['android'] },
+        prefs: { pushEnabled: true, appointmentReminders: true, medicationReminders: true, quietHoursActiveNow: false },
+        send: { attempted: false, sent: 0, failed: 0, errorCodes: [] }, hint: 'Push looks ready for this account.',
+      }, 'POST'],
+      ...none,
+    ],
+    async prepare(p) {
+      await p.getByLabel('Account email').fill('amina@example.org');
+      await p.getByRole('button', { name: 'Check only' }).click();
+      await p.getByText('Push looks ready for this account.').waitFor({ timeout: 8000 });
+    },
+  },
 ];

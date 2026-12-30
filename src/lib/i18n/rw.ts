@@ -3846,6 +3846,81 @@ export const rw = {
       quickSentry: 'Gukurikirana amakosa (Sentry)',
       quickGrafana: 'Amateka n’ibipimo (Grafana)', // CHECK
     },
+    pushCheck: {
+      title: 'Gusuzuma ubutumwa bwa push', // CHECK
+      lede: 'Menya impamvu umuntu atabona ubutumwa bwa push kuri telefone ye.', // CHECK
+      summaryTitle: 'Push kuri seriveri', // CHECK
+      summaryOk: 'Push yateguwe. Umushinga wa Firebase: {{id}}.', // CHECK
+      summaryOkNoId: 'Push yateguwe.', // CHECK
+      summaryBad: 'Push ntiteguye neza kuri seriveri.', // CHECK
+      summaryUnknown: 'Seriveri ntiyavuze niba push yateguwe.', // CHECK
+      emailLabel: 'Imeri ya konti', // CHECK
+      emailHint: 'Imeri umuntu yinjiriraho.', // CHECK
+      emailInvalid: 'Andika imeri yemewe.', // CHECK
+      checkOnly: 'Gusuzuma gusa', // CHECK
+      sendTest: 'Kohereza push y’igerageza', // CHECK
+      confirmLine: 'Ibi byohereza ubutumwa nyabwo kuri telefone y’uyu muntu.', // CHECK
+      confirmSend: 'Yego, bohereze', // CHECK
+      cancel: 'Hagarika', // CHECK
+      working: 'Birasuzumwa…', // CHECK
+      waking: 'Seriveri iri maso, mutegereze. Bishobora gufata iminota ingana n’umwe.', // CHECK
+      errRate: 'Ibisuzumwa ni byinshi. Mwongere mugerageze nyuma y’umunota.', // CHECK
+      errForbidden: 'Konti yanyu ntiyemerewe iri suzuma.', // CHECK
+      errNetwork: 'Seriveri ntiboneka. Ishobora kuba iracyakanguka. Mwongere mugerageze mu kanya.', // CHECK
+      errOther: 'Isuzuma ryanze. Mwongere mugerageze.', // CHECK
+      resultTitle: 'Igisubizo', // CHECK
+      copy: 'Gukopera igisubizo', // CHECK
+      copied: 'Byakoperejwe', // CHECK
+      hintTitle: 'Icyo seriveri igira inama', // CHECK
+      copyNote: 'Igisubizo cyakoperejwe nta banga kirimo.', // CHECK
+      rowKey: 'Urufunguzo rwa Firebase', // CHECK
+      keyValid: 'Rukora', // CHECK
+      keyInvalid: 'Ntirukora', // CHECK
+      keyUnset: 'Ntirushyirwaho', // CHECK
+      keyInvalidWhy: 'Seriveri ifite urufunguzo rwa Firebase, ariko ntirusomeka.', // CHECK
+      keyUnsetWhy: 'Seriveri nta rufunguzo rwa Firebase ifite, bityo nta push yoherezwa.', // CHECK
+      rowStarted: 'Firebase yatangiye', // CHECK
+      startedOk: 'Yego', // CHECK
+      startedFailed: 'Byanze', // CHECK
+      startedSkipped: 'Ntibyageragejwe', // CHECK
+      rowProject: 'Umushinga wa Firebase', // CHECK
+      projectMatch: 'Nk’uko byari byitezwe', // CHECK
+      projectDiffers: 'Biratandukanye', // CHECK
+      projectUnknown: 'Ntibigaragara', // CHECK
+      projectId: 'Nomero y’umushinga: {{id}}', // CHECK
+      projectWarn: 'Hari hateganyijwe {{expected}}. Seriveri ikoresha undi mushinga, telefone zishobora kudahabwa ubutumwa.', // CHECK
+      rowPhones: 'Telefone zanditswe', // CHECK
+      phonesSome: '{{count}} zikora', // CHECK
+      phonesNone: 'Nta ikora', // CHECK
+      phonesDetail: '{{revoked}} zahagaritswe. Ubwoko: {{platforms}}.', // CHECK
+      phonesDetailShort: '{{revoked}} zahagaritswe.', // CHECK
+      phonesNoneWhy: 'Umuntu agomba gufungura porogaramu akemera ubutumwa.', // CHECK
+      lastSeen: 'Aheruka kugaragara {{when}}.', // CHECK
+      rowPrefs: 'Ibyo ahisemo', // CHECK
+      prefsOn: 'Push irafunguye', // CHECK
+      prefsOff: 'Push irafunze', // CHECK
+      prefsNoReminders: 'Ibyibutsa birafunze', // CHECK
+      prefsDetail: 'Ibyibutsa by’ibyo bahuriyeho: {{appt}}. Ibyibutsa by’imiti: {{med}}.', // CHECK
+      on: 'bifunguye', // CHECK
+      off: 'bifunze', // CHECK
+      rowQuiet: 'Amasaha y’ituze', // CHECK
+      quietActive: 'Arimo ubu', // CHECK
+      quietInactive: 'Ntarimo ubu', // CHECK
+      quietWhy: 'Push zirabuzwa mu masaha y’ituze.', // CHECK
+      rowSend: 'Push y’igerageza', // CHECK
+      sendSent: 'Yoherejwe', // CHECK
+      sendFailed: 'Byanze', // CHECK
+      sendCheckOnly: 'Ntiyoherejwe (gusuzuma gusa)', // CHECK
+      sendSkipped: 'Ntiyoherejwe', // CHECK
+      sendCounts: 'Yoherejwe {{sent}}, yanze {{failed}}.', // CHECK
+      errorCodes: 'Kode z’ikosa: {{codes}}', // CHECK
+      skip_unconfigured: 'Push ntiteguwe kuri seriveri.', // CHECK
+      'skip_no-devices': 'Nta telefone yanditswe.', // CHECK
+      skip_prefs: 'Umuntu yafunze push.', // CHECK
+      'skip_quiet-hours': 'Amasaha y’ituze ariho.', // CHECK
+      'skip_init-failed': 'Firebase ntiyatangiye.', // CHECK
+      skip_unknown: 'Seriveri ntiyohereje.', // CHECK
+    },
     nav: {
       dashboard: 'Ibiganiro rusange',
       audit: 'Amateka y’igenzura',
@@ -3858,6 +3933,7 @@ export const rw = {
       usage: 'Imikoreshereze',
       errors: 'Gushakisha ikosa',
       platform: 'Imiterere y’urubuga',
+      pushCheck: 'Gusuzuma push', // CHECK
     },
     common: {
       loading: 'Birimo gutangira…',

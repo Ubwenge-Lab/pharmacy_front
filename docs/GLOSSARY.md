@@ -210,6 +210,8 @@ The English text is the reference text. French is translated in full. Kinyarwand
 | needs attention | Needs attention | À surveiller | Bikeneye kwitabwaho | OK | same as the setup check label |
 | down | Down | En panne | Ntikora | CHECK (RW) | the server does not answer |
 | push notifications | Push notifications | Notifications push | Ubutumwa bwa push | CHECK (RW) | |
+| push check | Push check | Vérification push | Gusuzuma push | CHECK (RW) | System admin page that diagnoses push for one account |
+| quiet hours | Quiet hours | Heures calmes | Amasaha y’ituze | CHECK (RW) | |
 | request id | Request id | Identifiant de requête | Nomero y’icyifuzo | OK | already used on the error lookup |
 | refresh | Refresh | Actualiser | Vugurura | OK | |
 

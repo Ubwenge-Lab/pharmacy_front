@@ -25,6 +25,7 @@ import {
   MapPinIcon,
   ServerStackIcon,
   SignalIcon,
+  BellAlertIcon,
   ShieldCheckIcon,
   ShoppingCartIcon,
   Squares2X2Icon,
@@ -306,6 +307,7 @@ export function useSystemAdminNav(): SidebarNav {
       title: t('sysAdmin.nav.maintenance', 'Maintenance'),
       items: [
         { href: '/system-admin/platform', label: t('sysAdmin.nav.platform', 'Platform health'), icon: SignalIcon },
+        { href: '/system-admin/push-check', label: t('sysAdmin.nav.pushCheck', 'Push check'), icon: BellAlertIcon },
         { href: '/system-admin/health', label: t('sysAdmin.nav.health', 'System health'), icon: ServerStackIcon },
         { href: '/system-admin/setup-check', label: t('sysAdmin.nav.setup', 'Setup check'), icon: ClipboardDocumentCheckIcon },
         { href: '/system-admin/usage', label: t('sysAdmin.nav.usage', 'Usage'), icon: ChartBarIcon },

@@ -25,6 +25,11 @@ import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 import { BrandMark } from '@/components/brand/BrandMark';
 import ReceiptSlip, { type SaleReceipt } from '@/components/counter/ReceiptSlip';
 import CameraScan, { cameraScanSupported } from '@/components/counter/CameraScan';
+import { DiscountField } from '@/components/pos/DiscountField';
+import { PosGateDialog } from '@/components/pos/PosGateDialog';
+import { usePosGate, type SaleExtra } from '@/hooks/usePosGate';
+import { usePosSettings } from '@/hooks/usePosSettings';
+import { SELF_DISCOUNT_ROLES } from '@/lib/posRules';
 import {
   PAPER_WIDTHS,
   addToCart,
@@ -64,6 +69,8 @@ export default function CounterPOS() {
   const [cart, setCart] = useState<CounterLine[]>([]);
   const [tendered, setTendered] = useState('');
   const [name, setName] = useState('');
+  const [discountText, setDiscountText] = useState('');
+  const [discountReason, setDiscountReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [receipt, setReceipt] = useState<SaleReceipt | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -86,9 +93,13 @@ export default function CounterPOS() {
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [medications, search]);
 
-  const total = cartTotal(cart);
+  const subtotal = cartTotal(cart);
+  const discount = Math.min(Number(discountText) || 0, subtotal);
+  const total = Math.max(0, subtotal - discount);
+  const { capPercent } = usePosSettings();
+  const discountReady = discount <= 0 || discountReason.trim().length >= 3;
   const received = parseTendered(tendered);
-  const cash = cashResult(total, received, cart.length > 0);
+  const cash = cashResult(total, received, cart.length > 0 && discountReady);
   const tenders = quickTenders(total);
 
   const focusSearch = useCallback(() => {
@@ -193,6 +204,8 @@ export default function CounterPOS() {
     setCart([]);
     setTendered('');
     setName('');
+    setDiscountText('');
+    setDiscountReason('');
     setSearch('');
     setReceipt(null);
     setLastScan(null);
@@ -212,43 +225,52 @@ export default function CounterPOS() {
     }
   };
 
+  const rxPending = cart.some((l) => l.medication.requiresPrescription);
+
+  const send = async (extra: SaleExtra) => {
+    const lines = cart;
+    const res = await api.post('/pos/sales', {
+      items: lines.map((l) => ({ medicationId: l.medication.id, quantity: l.quantity })),
+      paymentMethod: 'CASH',
+      amountReceived: received,
+      ...(discount > 0 ? { discount, discountReason: discountReason.trim() } : {}),
+      ...(name.trim() ? { patientName: name.trim() } : {}),
+      ...extra,
+    });
+    const sale = res.data as { id?: string; total?: number; change?: number };
+    let slip: SaleReceipt | null = null;
+    if (sale?.id) {
+      try {
+        slip = (await api.get<SaleReceipt>(`/pos/sales/${sale.id}`)).data;
+      } catch {
+        /* fall back to what was just sent */
+      }
+    }
+    setReceipt(
+      slip ?? {
+        id: sale?.id ?? 'sale',
+        total: sale?.total ?? total,
+        subtotal,
+        discount,
+        paymentMethod: 'CASH',
+        amountReceived: received,
+        change: sale?.change ?? cash.change,
+        patientName: name.trim() || null,
+        createdAt: new Date().toISOString(),
+        items: lines.map((l) => ({ name: l.medication.name, quantity: l.quantity, unitPrice: l.medication.price })),
+      },
+    );
+    toast.success(t('counter.saleDone', 'Sale completed'));
+    refetch();
+  };
+
+  const gate = usePosGate({ role: user?.role, send, rxPending });
+
   const complete = async () => {
     if (!cash.canPay || busy || !online) return;
     setBusy(true);
-    const lines = cart;
     try {
-      const res = await api.post('/pos/sales', {
-        items: lines.map((l) => ({ medicationId: l.medication.id, quantity: l.quantity })),
-        paymentMethod: 'CASH',
-        amountReceived: received,
-        ...(name.trim() ? { patientName: name.trim() } : {}),
-      });
-      const sale = res.data as { id?: string; total?: number; change?: number };
-      let slip: SaleReceipt | null = null;
-      if (sale?.id) {
-        try {
-          slip = (await api.get<SaleReceipt>(`/pos/sales/${sale.id}`)).data;
-        } catch {
-          /* fall back to what was just sent */
-        }
-      }
-      setReceipt(
-        slip ?? {
-          id: sale?.id ?? 'sale',
-          total: sale?.total ?? total,
-          subtotal: total,
-          paymentMethod: 'CASH',
-          amountReceived: received,
-          change: sale?.change ?? cash.change,
-          patientName: name.trim() || null,
-          createdAt: new Date().toISOString(),
-          items: lines.map((l) => ({ name: l.medication.name, quantity: l.quantity, unitPrice: l.medication.price })),
-        },
-      );
-      toast.success(t('counter.saleDone', 'Sale completed'));
-      refetch();
-    } catch (err: unknown) {
-      toast.error(getErrorMessage(err));
+      await gate.run();
     } finally {
       setBusy(false);
     }
@@ -423,6 +445,23 @@ export default function CounterPOS() {
             </div>
 
             <div className="shrink-0 space-y-3 border-t border-rule p-4">
+              {cart.length > 0 && (
+                <DiscountField
+                  subtotal={subtotal}
+                  amount={discountText}
+                  reason={discountReason}
+                  capPercent={capPercent}
+                  selfApprove={user?.role !== undefined && SELF_DISCOUNT_ROLES.includes(user.role)}
+                  onAmount={setDiscountText}
+                  onReason={setDiscountReason}
+                />
+              )}
+              {discount > 0 && (
+                <div className="flex items-baseline justify-between text-[14px] text-muted">
+                  <span>{t('counter.subtotal', 'Subtotal')}</span>
+                  <span className="tabular-nums">{money(subtotal)}</span>
+                </div>
+              )}
               <div className="flex items-baseline justify-between">
                 <span className="text-[16px] font-semibold text-ink">{t('counter.total', 'Total')}</span>
                 <span className="text-[28px] font-semibold tabular-nums text-ink" data-testid="counter-total">{money(total)}</span>
@@ -496,6 +535,21 @@ export default function CounterPOS() {
             </div>
           </aside>
         </main>
+      )}
+
+      {gate.gate && (
+        <PosGateDialog
+          open
+          purpose={gate.gate.purpose}
+          mode={gate.gate.mode}
+          capPercent={gate.gate.capPercent}
+          requestedPercent={gate.gate.requestedPercent}
+          items={gate.gate.items}
+          busy={gate.busy}
+          error={gate.error}
+          onSubmit={gate.submit}
+          onCancel={gate.cancel}
+        />
       )}
 
       {cameraOpen && (

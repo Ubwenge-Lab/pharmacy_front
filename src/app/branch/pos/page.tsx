@@ -17,6 +17,13 @@ import { getErrorMessage } from '@/lib/errorHandler';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import { Skeleton, SuccessCheck } from '@/components/ui';
 import { posMethodLabel } from '@/lib/posMethodLabel';
+import { PosCapSetting } from '@/components/pos/PosCapSetting';
+import { DiscountField } from '@/components/pos/DiscountField';
+import { PosGateDialog } from '@/components/pos/PosGateDialog';
+import { usePosGate, type SaleExtra } from '@/hooks/usePosGate';
+import { usePosSettings } from '@/hooks/usePosSettings';
+import { useAuth } from '@/context/AuthContext';
+import { SELF_DISCOUNT_ROLES } from '@/lib/posRules';
 import {
   MagnifyingGlassIcon,
   PlusIcon,
@@ -113,7 +120,10 @@ export default function POSPage() {
   // Cart state
   const [search, setSearch] = useState('');
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [discount, setDiscount] = useState(0);
+  const { user } = useAuth();
+  const { capPercent } = usePosSettings();
+  const [discountText, setDiscountText] = useState('');
+  const [discountReason, setDiscountReason] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('CASH');
   const [amountReceived, setAmountReceived] = useState('');
   const [patientName, setPatientName] = useState('');
@@ -140,7 +150,10 @@ export default function POSPage() {
 
   // Cart math
   const subtotal = cart.reduce((s, i) => s + i.medication.price * i.qty, 0);
+  const discount = Math.min(Number(discountText) || 0, subtotal);
   const discountedTotal = Math.max(0, subtotal - discount);
+  const discountReady = discount <= 0 || discountReason.trim().length >= 3;
+  const rxPending = !prescriptionId && cart.some(i => i.medication.requiresPrescription);
   const change = Math.max(0, parseFloat(amountReceived || '0') - discountedTotal);
 
   // ── Cart actions ─────────────────────────────────────────────────────────
@@ -176,7 +189,8 @@ export default function POSPage() {
 
   const clearCart = () => {
   setCart([]);
-  setDiscount(0);
+  setDiscountText('');
+  setDiscountReason('');
   setAmountReceived('');
   setPatientName('');
   setPatientPhone('');
@@ -247,6 +261,25 @@ export default function POSPage() {
 
   // ── Process sale ─────────────────────────────────────────────────────────
 
+  const send = async (extra: SaleExtra) => {
+  const res = await api.post('/pos/sales', {
+  items: cart.map(i => ({ medicationId: i.medication.id, quantity: i.qty })),
+  paymentMethod,
+  amountReceived: parseFloat(amountReceived || '0'),
+  ...(discount > 0 ? { discount, discountReason: discountReason.trim() } : {}),
+  patientName: patientName || undefined,
+  patientPhone: patientPhone || undefined,
+  prescriptionId: prescriptionId || undefined,
+  notes: notes || undefined,
+  ...extra,
+  });
+  setReceipt(res.data.receipt);
+  toast.success(t('sTpl.saleSalenumberCompleted', { defaultValue: 'Sale {{saleNumber}} completed!', saleNumber: res.data.saleNumber }));
+  loadSummary();
+  };
+
+  const gate = usePosGate({ role: user?.role, send, rxPending });
+
   const handleSale = async () => {
   if (cart.length === 0) { toast.error(t('sPos.cartIsEmpty', 'Cart is empty')); return; }
   const received = parseFloat(amountReceived || '0');
@@ -254,23 +287,10 @@ export default function POSPage() {
   toast.error(t('sTpl.amountReceivedVIsLess', { defaultValue: 'Amount received ({{v}}) is less than total ({{v2}})', v: received.toLocaleString(), v2: discountedTotal.toLocaleString() }));
   return;
   }
+  if (!discountReady) { toast.error(t('posRules.errReason', 'Add a reason for the discount (at least 3 letters).')); return; }
   setProcessing(true);
   try {
-  const res = await api.post('/pos/sales', {
-  items: cart.map(i => ({ medicationId: i.medication.id, quantity: i.qty })),
-  paymentMethod,
-  amountReceived: received,
-  discount,
-  patientName: patientName || undefined,
-  patientPhone: patientPhone || undefined,
-  prescriptionId: prescriptionId || undefined,
-  notes: notes || undefined,
-  });
-  setReceipt(res.data.receipt);
-  toast.success(t('sTpl.saleSalenumberCompleted', { defaultValue: 'Sale {{saleNumber}} completed!', saleNumber: res.data.saleNumber }));
-  loadSummary();
-  } catch (e) {
-  toast.error(getErrorMessage(e));
+  await gate.run();
   } finally {
   setProcessing(false);
   }
@@ -401,6 +421,7 @@ export default function POSPage() {
   {t('sPos.todayColon', 'Today:')} <b>{Number(summary.totalTransactions ?? 0)}</b> {t('sPos.salesDot', 'sales ·')} <b>{Number(summary.totalRevenue ?? 0).toLocaleString()} RWF</b>
   </p>
   )}
+  <PosCapSetting className="w-full" />
   </div>
   <div className="flex gap-2">
   {prescriptionId && (
@@ -541,19 +562,15 @@ export default function POSPage() {
   </div>
 
   {/* Discount */}
-  <div className="flex items-center gap-2">
-  <label htmlFor="pos-discount" className="min-w-16 max-w-[45%] shrink-0 text-[14px] leading-tight text-muted">{t('sPos.discount', 'Discount')}</label>
-  <input
-  id="pos-discount"
-  type="number"
-  min="0"
-  placeholder="0"
-  value={discount || ''}
-  onChange={e => setDiscount(parseFloat(e.target.value) || 0)}
-  className="min-h-12 min-w-0 flex-1 rounded-control border border-rule-strong bg-canvas px-3 text-[14px] text-ink focus-visible:border-action focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(31,93,76,0.2)]"
+  <DiscountField
+  subtotal={subtotal}
+  amount={discountText}
+  reason={discountReason}
+  capPercent={capPercent}
+  selfApprove={user?.role !== undefined && SELF_DISCOUNT_ROLES.includes(user.role)}
+  onAmount={setDiscountText}
+  onReason={setDiscountReason}
   />
-  <span className="text-[14px] text-muted">RWF</span>
-  </div>
 
   {/* Totals */}
   <div className="bg-canvas rounded-control p-3 space-y-1">
@@ -658,6 +675,21 @@ export default function POSPage() {
   </button>
   </div>
   </div>
+  )}
+
+  {gate.gate && (
+  <PosGateDialog
+  open
+  purpose={gate.gate.purpose}
+  mode={gate.gate.mode}
+  capPercent={gate.gate.capPercent}
+  requestedPercent={gate.gate.requestedPercent}
+  items={gate.gate.items}
+  busy={gate.busy}
+  error={gate.error}
+  onSubmit={gate.submit}
+  onCancel={gate.cancel}
+  />
   )}
 
   {/* Branch QR modal */}

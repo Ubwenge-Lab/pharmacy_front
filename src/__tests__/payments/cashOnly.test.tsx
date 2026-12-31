@@ -27,6 +27,7 @@ jest.mock('@/context/CartContext', () => ({
     getTotal: () => 900, clearCart: jest.fn(), pharmacyId: 'p1', branchId: 'b1',
   }),
 }));
+jest.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: { role: 'CASHIER', email: 'c@x.rw' }, loading: false }) }));
 jest.mock('@/lib/deliveryQuote', () => ({ fetchDeliveryFee: () => Promise.resolve(1000) }));
 
 import { onlinePaymentsEnabled, ONLINE_PAYMENTS_ENABLED, POS_PAYMENT_METHODS } from '@/lib/payments';

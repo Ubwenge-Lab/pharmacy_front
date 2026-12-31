@@ -1,5 +1,6 @@
 'use client';
 
+import { PosCapSetting } from '@/components/pos/PosCapSetting';
 import { uiLang } from '@/lib/tr';
 import { formatKigaliDate } from '@/lib/time';
 import { useEffect, useRef, useState } from 'react';
@@ -331,6 +332,9 @@ export default function PharmacyProfilePage() {
             )}
           </p>
         </div>
+      </Panel>
+      <Panel className="mt-4 p-4">
+        <PosCapSetting />
       </Panel>
     </div>
   );

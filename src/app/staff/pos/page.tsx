@@ -16,6 +16,12 @@ import { formatCurrency } from '@/lib/currency';
 import { getErrorMessage } from '@/lib/errorHandler';
 import { useFetch } from '@/hooks/useFetch';
 import { useTranslation } from 'react-i18next';
+import { DiscountField } from '@/components/pos/DiscountField';
+import { PosGateDialog } from '@/components/pos/PosGateDialog';
+import { usePosGate, type SaleExtra } from '@/hooks/usePosGate';
+import { usePosSettings } from '@/hooks/usePosSettings';
+import { useAuth } from '@/context/AuthContext';
+import { SELF_DISCOUNT_ROLES } from '@/lib/posRules';
 
 /**
  * Point of sale — family C for money.
@@ -66,6 +72,10 @@ const money = (value: number) => formatCurrency(Number(value ?? 0));
 
 export default function PosPage() {
   const { t } = useTranslation();
+  const { user } = useAuth();
+  const { capPercent } = usePosSettings();
+  const [discountText, setDiscountText] = useState('');
+  const [discountReason, setDiscountReason] = useState('');
   const [search, setSearch] = useState('');
   const [cart, setCart] = useState<CartLine[]>([]);
   const [method, setMethod] = useState<Method>('CASH');
@@ -90,10 +100,14 @@ export default function PosPage() {
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [medications, search]);
 
-  const total = cart.reduce((sum, line) => sum + line.medication.price * line.quantity, 0);
+  const subtotal = cart.reduce((sum, line) => sum + line.medication.price * line.quantity, 0);
+  const discount = Math.min(Number(discountText) || 0, subtotal);
+  const total = Math.max(0, subtotal - discount);
+  const discountReady = discount <= 0 || discountReason.trim().length >= 3;
+  const rxPending = cart.some((line) => line.medication.requiresPrescription);
   const receivedNumber = Number(received || 0);
   const change = method === 'CASH' ? receivedNumber - total : 0;
-  const canPay = cart.length > 0 && (method !== 'CASH' || receivedNumber >= total);
+  const canPay = cart.length > 0 && discountReady && (method !== 'CASH' || receivedNumber >= total);
 
   const add = (medication: Medication) => {
     setLastSale(null);
@@ -122,38 +136,46 @@ export default function PosPage() {
     );
   };
 
+  const send = async (extra: SaleExtra) => {
+    const res = await api.post('/pos/sales', {
+      items: cart.map((line) => ({ medicationId: line.medication.id, quantity: line.quantity })),
+      paymentMethod: method,
+      amountReceived: method === 'CASH' ? receivedNumber : total,
+      ...(discount > 0 ? { discount, discountReason: discountReason.trim() } : {}),
+      ...(patientName.trim() ? { patientName: patientName.trim() } : {}),
+      ...extra,
+    });
+    const sale = res.data as { id?: string; total?: number; change?: number };
+    setLastSale({
+      id: sale?.id ?? 'sale recorded',
+      total: Number(sale?.total ?? total),
+      change: Number(sale?.change ?? Math.max(0, change)),
+    });
+    // the created sale, read back from the API, is what the receipt prints
+    if (sale?.id) {
+      try {
+        const detail = await api.get<Receipt>(`/pos/sales/${sale.id}`);
+        setReceipt(detail.data);
+      } catch {
+        /* the toast still confirms the sale; the receipt can be reopened later */
+      }
+    }
+    setCart([]);
+    setReceived('');
+    setPatientName('');
+    setDiscountText('');
+    setDiscountReason('');
+    toast.success(t('sPos.saleCompleted', 'Sale completed'));
+    refetch();
+  };
+
+  const gate = usePosGate({ role: user?.role, send, rxPending });
+
   const complete = async () => {
     if (!canPay) return;
     setBusy(true);
     try {
-      const res = await api.post('/pos/sales', {
-        items: cart.map((line) => ({ medicationId: line.medication.id, quantity: line.quantity })),
-        paymentMethod: method,
-        amountReceived: method === 'CASH' ? receivedNumber : total,
-        ...(patientName.trim() ? { patientName: patientName.trim() } : {}),
-      });
-      const sale = res.data as { id?: string; total?: number; change?: number };
-      setLastSale({
-        id: sale?.id ?? 'sale recorded',
-        total: Number(sale?.total ?? total),
-        change: Number(sale?.change ?? Math.max(0, change)),
-      });
-      // the created sale, read back from the API, is what the receipt prints
-      if (sale?.id) {
-        try {
-          const detail = await api.get<Receipt>(`/pos/sales/${sale.id}`);
-          setReceipt(detail.data);
-        } catch {
-          /* the toast still confirms the sale; the receipt can be reopened later */
-        }
-      }
-      setCart([]);
-      setReceived('');
-      setPatientName('');
-      toast.success(t('sPos.saleCompleted', 'Sale completed'));
-      refetch();
-    } catch (err: unknown) {
-      toast.error(getErrorMessage(err));
+      await gate.run();
     } finally {
       setBusy(false);
     }
@@ -283,6 +305,24 @@ export default function PosPage() {
           </div>
 
           <div className="border-t border-rule px-3 py-2.5">
+            {cart.length > 0 && (
+              <DiscountField
+                className="mb-3"
+                subtotal={subtotal}
+                amount={discountText}
+                reason={discountReason}
+                capPercent={capPercent}
+                selfApprove={user?.role !== undefined && SELF_DISCOUNT_ROLES.includes(user.role)}
+                onAmount={setDiscountText}
+                onReason={setDiscountReason}
+              />
+            )}
+            {discount > 0 && (
+              <div className="flex items-baseline justify-between text-[14px] text-muted">
+                <span>{t('counter.subtotal', 'Subtotal')}</span>
+                <span className="tabular-nums">{money(subtotal)}</span>
+              </div>
+            )}
             <div className="flex items-baseline justify-between text-[14px] font-semibold text-ink">
               <span>{t('sPos.total', 'Total')}</span>
               <span className="tabular-nums">{money(total)}</span>
@@ -367,6 +407,21 @@ export default function PosPage() {
           </div>
         </aside>
       </div>
+
+      {gate.gate && (
+        <PosGateDialog
+          open
+          purpose={gate.gate.purpose}
+          mode={gate.gate.mode}
+          capPercent={gate.gate.capPercent}
+          requestedPercent={gate.gate.requestedPercent}
+          items={gate.gate.items}
+          busy={gate.busy}
+          error={gate.error}
+          onSubmit={gate.submit}
+          onCancel={gate.cancel}
+        />
+      )}
 
       {receipt && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4">

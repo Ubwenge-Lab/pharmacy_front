@@ -1,6 +1,7 @@
 'use client';
 
-import { tr } from '@/lib/tr';
+import { tr, uiLang } from '@/lib/tr';
+import { appointmentInstant, formatKigaliDate, type AppointmentTimeFields } from '@/lib/time';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
@@ -14,7 +15,7 @@ import { EmptyState, Skeleton, Tag } from '@/components/ui';
 // Conversations are per appointment: the doctor and the patient on a booking can
 // message each other (GET /chat/:appointmentId/history + the /chat socket).
 
-interface BackendAppointment {
+interface BackendAppointment extends AppointmentTimeFields {
   id: string;
   date: string;
   status: string;
@@ -35,17 +36,14 @@ function toConversation(a: BackendAppointment): Conversation {
     id: a.id,
     name: `${a.doctor?.firstName ?? ''} ${a.doctor?.lastName ?? ''}`.trim() || tr('ptMessages.yourDoctor', 'Your doctor'),
     reason: a.reason ?? a.doctor?.specialization ?? tr('ptMessages.appointmentFallback', 'Appointment'),
-    date: a.date,
+    // a real instant (startsAt first), shown in Kigali time: the stored `date` digits depend on the storage mode
+    date: appointmentInstant(a)?.toISOString() ?? a.date,
     status: a.status,
   };
 }
 
 function formatDate(value: string, withYear = false) {
-  return new Date(value).toLocaleDateString([], {
-    month: 'short',
-    day: 'numeric',
-    ...(withYear ? { year: 'numeric' } : {}),
-  });
+  return formatKigaliDate(value, uiLang(), { year: withYear });
 }
 
 function PatientMessagesInner() {
@@ -198,7 +196,7 @@ function PatientMessagesInner() {
               key={active.id}
               appointmentId={active.id}
               title={active.name}
-              subtitle={`${active.reason} - ${new Date(active.date).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}`}
+              subtitle={`${active.reason} - ${formatDate(active.date, true)}`}
               onBack={() => select(null)}
             />
           ) : (

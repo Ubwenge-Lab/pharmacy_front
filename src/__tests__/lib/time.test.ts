@@ -59,3 +59,19 @@ describe('Kinyarwanda names when the browser has no Kinyarwanda date data', () =
     spy.mockRestore();
   });
 });
+
+describe('appointment instants after the switch to TRUE_UTC (startsAt wins, midnight stays on the right day)', () => {
+  it('a 00:30 Kigali visit stored as 22:30Z the day before reads 00:30 on the next Kigali day', () => {
+    const row = { date: '2026-12-26T22:30:00.000Z', scheduledAt: '2026-12-26T22:30:00.000Z', startsAt: '2026-12-26T22:30:00.000Z' };
+    const i = appointmentInstant(row)!;
+    expect(formatKigaliTime(i)).toBe('00:30');
+    expect(kigaliDayKey(i)).toBe('2026-12-27');
+  });
+  it('the Kigali day boundary is exactly 22:00Z', () => {
+    expect(kigaliDayKey('2026-12-26T21:59:59.000Z')).toBe('2026-12-26');
+    expect(kigaliDayKey('2026-12-26T22:00:00.000Z')).toBe('2026-12-27');
+  });
+  it('localDate + localTime also give the right instant when startsAt is missing', () => {
+    expect(appointmentInstant({ date: '2026-12-26T22:30:00.000Z', localDate: '2026-12-27', localTime: '00:30' })!.toISOString()).toBe('2026-12-26T22:30:00.000Z');
+  });
+});

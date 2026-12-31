@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import StaffSidebar from '@/components/staff/StaffSidebar';
+import AppShell from '@/components/shell/AppShell';
+import { useStaffNav } from '@/components/shell/portalNav';
 import StaffTopbar from '@/components/staff/StaffTopbar';
 import SupportBot from '@/components/shared/SupportBot';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
@@ -15,13 +16,16 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
   const { user, loading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const nav = useStaffNav();
   const [supportOpen, setSupportOpen] = useState(false);
 
   useEffect(() => {
     if (loading) return;
-    if (!user || !STAFF_ROLES.includes(user.role)) { router.push('/login'); return; }
-    const isStandalone = STANDALONE_PAGES.some(p => pathname.startsWith(p));
+    if (!user || !STAFF_ROLES.includes(user.role)) {
+      router.push('/login');
+      return;
+    }
+    const isStandalone = STANDALONE_PAGES.some((p) => pathname.startsWith(p));
     if (user.requiresPasswordChange && !isStandalone) {
       router.push('/staff/change-password');
     }
@@ -29,37 +33,24 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <LoadingSpinner />
+      <div className="flex min-h-screen items-center justify-center">
+        <LoadingSpinner variant="gate" />
       </div>
     );
   }
 
   if (!user || !STAFF_ROLES.includes(user.role)) return null;
 
-  const isStandalone = STANDALONE_PAGES.some(p => pathname.startsWith(p));
+  const isStandalone = STANDALONE_PAGES.some((p) => pathname.startsWith(p));
   if (isStandalone) return <>{children}</>;
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
-      {sidebarOpen && (
-        <div className="fixed inset-0 bg-black/50 z-30 lg:hidden" onClick={() => setSidebarOpen(false)} />
-      )}
-      <StaffSidebar
-        open={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-        onOpenSupport={() => setSupportOpen(true)}
-      />
-
-      <SupportBot
-        open={supportOpen}
-        onOpen={() => setSupportOpen(true)}
-        onClose={() => setSupportOpen(false)}
-      />
-      <div className="flex-1 lg:ml-64 min-w-0">
-        <StaffTopbar onMenuClick={() => setSidebarOpen(true)} />
-        <main className="p-4 lg:p-6">{children}</main>
-      </div>
-    </div>
+    <AppShell
+      nav={nav}
+      topbar={(openMenu) => <StaffTopbar onMenuClick={openMenu} />}
+      extra={<SupportBot open={supportOpen} onOpen={() => setSupportOpen(true)} onClose={() => setSupportOpen(false)} />}
+    >
+      {children}
+    </AppShell>
   );
 }

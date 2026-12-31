@@ -1,6 +1,6 @@
-// frontend/src/app/branch/pending-approval/page.tsx
-// This page handles the INVITED/PENDING branch status flow:
-// Branch manager changes temp password -> uploads pharmacy license -> awaits super admin approval
+// src/app/branch/pending-approval/page.tsx
+// Branch manager flow (INVITED -> PENDING): the manager sends the branch for review, then uploads the
+// licence through the verification page. No file is sent from this page any more.
 
 'use client';
 
@@ -10,152 +10,96 @@ import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '@/lib/errorHandler';
-import { CloudArrowUpIcon, ClockIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
+import { ClockIcon, CheckCircleIcon, DocumentArrowUpIcon } from '@heroicons/react/24/outline';
 
 import { BranchStatus } from '@/types';
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
+import NextSteps from '@/components/verification/NextSteps';
+import UploadedProgress from '@/components/verification/UploadedProgress';
+import { slotsFromResponse, VERIFICATION_PAGE, type SignupVerification } from '@/lib/signupVerification';
 
 export default function BranchPendingApprovalPage() {
   const { t } = useTranslation();
   const { user, logout } = useAuth();
-  const [file, setFile] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [branchStatus, setBranchStatus] = useState<BranchStatus>('INVITED');
+  const [slots, setSlots] = useState<SignupVerification>(slotsFromResponse(null, 'BRANCH'));
 
   // Read branchStatus from user object (set during login)
   useEffect(() => {
-    if (user?.branchStatus) {
-      setBranchStatus(user.branchStatus);
-    }
+    if (user?.branchStatus) setBranchStatus(user.branchStatus);
   }, [user]);
 
-  const handleUpload = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!file) {
-      toast.error(t('form.pleaseSelectFile'));
-      return;
-    }
-    setUploading(true);
+    setSubmitting(true);
     try {
-      // Step 1: Upload file to S3 via POST /upload/license (multipart)
-      const formData = new FormData();
-      formData.append('file', file);
-      const uploadRes = await api.post('/upload/license', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      const { url } = uploadRes.data;
-
-      // Step 2: Link license URL to branch via PUT /auth/branch/upload-license
-      await api.put('/auth/branch/upload-license', { pharmacyLicense: url });
-
-      toast.success(t('success.licenseUploaded'));
+      // No document is sent here: the licence is uploaded on the verification page.
+      const res = await api.put('/auth/branch/upload-license', {});
+      const { required, optional } = slotsFromResponse(res?.data, 'BRANCH');
+      setSlots({ required, optional });
+      toast.success(t('pendingApproval.submitted', 'Your branch was sent for review.'));
       setBranchStatus('PENDING');
     } catch (error: unknown) {
       toast.error(getErrorMessage(error));
     } finally {
-      setUploading(false);
+      setSubmitting(false);
     }
   };
 
   const isPending = branchStatus === 'PENDING';
+  const verificationHref = VERIFICATION_PAGE.BRANCH;
 
   return (
-    <div className="min-h-screen bg-linear-to-br from-emerald-50 to-teal-100 flex items-center justify-center p-4">
-    <div className="w-full max-w-md">
-      <div className="bg-white rounded-2xl shadow-xl p-8 relative">
-        <div className="absolute top-6 right-6">
-          <LanguageSwitcher />
-        </div>
-        {/* Status icon */}
-          <div className="text-center mb-8">
-          <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 ${
-              isPending ? 'bg-yellow-100' : 'bg-emerald-100'
-            }`}>
-            {isPending
-                ? <ClockIcon className="w-8 h-8 text-yellow-600" />
-              : <CloudArrowUpIcon className="w-8 h-8 text-emerald-600" />
-            }
-            </div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            {isPending ? t('pendingApproval.underReview') : t('pendingApproval.uploadBranchLicense')}
-            </h1>
-          <p className="text-sm text-gray-500 mt-2">
-            {isPending
-                ? t('pendingApproval.submittedDescription')
-                : t('pendingApproval.uploadDescription')
-              }
-            </p>
-        </div>
-
-        {isPending ? (
-            // Waiting state
-            <div className="bg-yellow-50 border border-yellow-100 rounded-xl p-4 text-center">
-            <p className="text-yellow-800 font-medium text-sm">
-              {t('pendingApproval.approvalTime')}
-              </p>
-            <p className="text-yellow-600 text-xs mt-1">
-              {t('pendingApproval.notifyOnApproval')}
-              </p>
+    <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
+      <div className="w-full max-w-md">
+        <div className="bg-tile rounded-tile shadow-sm p-6 sm:p-8 relative">
+          <div className="absolute top-6 right-6">
+            <LanguageSwitcher />
           </div>
-        ) : (
-            // Upload form
-            <form onSubmit={handleUpload} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-2">
-                {t('pendingApproval.licenseLabel')}
-                </label>
-              <div
-                  className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-all ${
-                    file
-                      ? 'border-emerald-400 bg-emerald-50'
-                      : 'border-gray-300 hover:border-emerald-400 hover:bg-emerald-50'
-                  }`}
-                  onClick={() => document.getElementById('license-input')?.click()}
-                >
-                <CloudArrowUpIcon className={`w-8 h-8 mx-auto mb-2 ${file ? 'text-emerald-500' : 'text-gray-400'}`} />
-                {file ? (
-                    <>
-                    <p className="text-sm font-medium text-emerald-700">{file.name}</p>
-                    <p className="text-xs text-emerald-500 mt-1">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
-                  </>
-                ) : (
-                    <>
-                    <p className="text-sm text-gray-500">{t('pendingApproval.clickToSelectFile')}</p>
-                    <p className="text-xs text-gray-400 mt-1">{t('pendingApproval.fileTypes')}</p>
-                  </>
-                )}
-                </div>
-              <input
-                  id="license-input"
-                  type="file"
-                  accept=".pdf,.png,.jpg,.jpeg"
-                  className="hidden"
-                  onChange={e => setFile(e.target.files?.[0] || null)}
-                />
+          <div className="text-center mb-6">
+            <div className={`w-16 h-16 rounded-tile flex items-center justify-center mx-auto mb-4 ${isPending ? 'bg-accent-wash' : 'bg-wash'}`}>
+              {isPending ? <ClockIcon className="w-8 h-8 text-alert" /> : <DocumentArrowUpIcon className="w-8 h-8 text-action" />}
             </div>
+            <h1 className="font-display text-[19px] tracking-[-0.01em] text-ink">
+              {isPending ? t('pendingApproval.underReview') : t('pendingApproval.uploadBranchLicense')}
+            </h1>
+            <p className="text-sm text-muted mt-2">
+              {isPending ? t('pendingApproval.submittedDescription') : t('pendingApproval.uploadDescription')}
+            </p>
+          </div>
 
-            <button
+          {isPending ? (
+            <>
+              <UploadedProgress className="mb-4 rounded-tile border border-rule bg-canvas p-3" />
+              <NextSteps slots={slots} uploadHref={verificationHref} signedIn />
+              <div className="mt-4 bg-accent-wash border border-accent/30 rounded-control p-4 text-center">
+                <p className="text-alert font-medium text-sm">{t('pendingApproval.approvalTime')}</p>
+                <p className="text-alert text-sm mt-1">{t('pendingApproval.notifyOnApproval')}</p>
+              </div>
+            </>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <NextSteps slots={slots} uploadHref={verificationHref} signedIn />
+              <button
                 type="submit"
-                disabled={!file || uploading}
-                className="w-full text-white py-3 rounded-xl font-semibold transition-all disabled:opacity-50 flex items-center justify-center gap-2 bg-brand-teal"
+                disabled={submitting}
+                className="ev-fill flex min-h-12 w-full items-center justify-center gap-2 rounded-control border border-transparent bg-action py-3 font-semibold text-white disabled:opacity-50"
               >
-              {uploading ? (
-                  <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> {t('pendingApproval.uploading')}</>
-              ) : (
-                  <><CheckCircleIcon className="w-5 h-5" /> {t('pendingApproval.submitLicense')}</>
-              )}
+                <CheckCircleIcon className="w-5 h-5" aria-hidden />
+                {submitting ? t('pendingApproval.uploading') : t('pendingApproval.submitForReview', 'Send my branch for review')}
               </button>
-          </form>
-        )}
+            </form>
+          )}
 
           <button
             onClick={logout}
-            className="w-full mt-4 text-sm text-gray-400 hover:text-gray-600 transition-colors"
+            className="mt-4 min-h-12 w-full text-[14px] font-semibold text-muted transition-colors hover:text-ink"
           >
-          {t('common.logout')}
+            {t('common.logout')}
           </button>
+        </div>
       </div>
     </div>
-  </div>
-);
+  );
 }

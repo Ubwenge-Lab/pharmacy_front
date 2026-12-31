@@ -8,21 +8,25 @@ Defined in `src/app/globals.css` inside the `@theme {}` block. Tailwind v4 picks
 
 | Token CSS variable          | Hex value | Tailwind utilities                                                |
 |-----------------------------|-----------|-------------------------------------------------------------------|
-| `--color-brand-navy`        | `#1E4D8C` | `bg-brand-navy`, `text-brand-navy`, `border-brand-navy`, `ring-brand-navy`, opacity variants like `bg-brand-navy/10` |
-| `--color-brand-navy-dark`   | `#1a3d6f` | `bg-brand-navy-dark`, `text-brand-navy-dark`, etc.                |
-| `--color-brand-teal`        | `#2D9B8A` | `bg-brand-teal`, `text-brand-teal`, etc.                          |
-| `--color-brand-teal-light`  | `#F0F7F6` | `bg-brand-teal-light`, etc.                                       |
+| `--color-canvas`            | `#FBF8F3` | `bg-canvas`                                                       |
+| `--color-tile`              | `#FFFDF9` | `bg-tile`                                                         |
+| `--color-ink`               | `#1B211C` | `text-ink`                                                        |
+| `--color-muted`             | `#5B6670` | `text-muted`                                                      |
+| `--color-rule`              | `#E6E1D6` | `border-rule`                                                     |
+| `--color-action`            | `#1F5D4C` | `bg-action`, `text-action`                                        |
+| `--color-action-press`      | `#17463A` | `bg-action-press`                                                 |
+| `--color-wash`              | `#EAF2EE` | `bg-wash`                                                         |
+| `--color-accent`            | `#B4552D` | `text-accent`, `bg-accent-wash`                                   |
+| `--color-amber`             | `#8A6A1F` | `text-amber`, `bg-amber-wash`                                     |
 
 **Rules:**
 - Never write a brand hex literal in JSX. No `style={{ color: '#1E4D8C' }}`, no `bg-[#2D9B8A]`. Always use the token utility.
-- For CSS gradients that mix a brand color with a non-brand stop, use the CSS variable: `style={{ background: 'linear-gradient(135deg, var(--color-brand-navy), #0f2a5c)' }}`.
-- For opacity, use the slash modifier: `bg-brand-teal/10` instead of `${TEAL}1a`. Tailwind generates the rgba.
 
 **Documented exceptions** (where inline hex is acceptable):
 - Leaflet `divIcon` HTML template strings — Tailwind classes don't apply inside Leaflet's raw HTML.
 - Leaflet API params (`L.polyline({ color })`) — same reason.
 - Chart/SVG presentation attributes (`stroke`, `fill`) in Recharts components — they hit the SVG attribute path, not CSS.
-- The `--tw-ring-color` CSS custom property when not using `ring-brand-*` directly.
+- The `--tw-ring-color` CSS custom property when not using `ring-action` directly.
 - Dynamic computed colors from a runtime map (e.g. `MARKER_COLORS[m.type]` in `BaseMap.tsx`).
 
 ## Spacing scale

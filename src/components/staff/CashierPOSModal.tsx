@@ -4,6 +4,7 @@ import { formatCurrency } from '@/lib/currency';
 import { useState, useMemo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckCircleIcon, ShieldCheckIcon, BanknotesIcon, DocumentTextIcon, ArrowPathIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import axios from 'axios';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '@/lib/errorHandler';
@@ -108,17 +109,30 @@ export default function CashierPOSModal({
   const handleVerify = async () => {
     setVerifyStatus('loading');
     try {
-      await api.get(`/payments/verify/${order.id}`);
+      // POST performs the provider check and settles the order. The read-only GET
+      // on the same path only reports status and must never be used to confirm.
+      const res = await api.post(`/payments/verify/${order.id}`);
+      if (res?.data?.success === false) {
+        // The payment has not completed yet: nothing was settled.
+        toast(t('cashier.verifyStillPending'));
+        setVerifyStatus('idle');
+        return;
+      }
       setVerifyStatus('confirmed');
       setReceipt({
-        receiptNumber: `FLW-${order.id.slice(0, 8).toUpperCase()}`,
+        receiptNumber: `ONL-${order.id.slice(0, 8).toUpperCase()}`,
         amount: totalDue,
-        method: t('cashier.flutterwaveOnline'),
+        method: t('cashier.onlinePayment'),
         timestamp: new Date().toLocaleString(),
         reference: order.id,
       });
     } catch (error: unknown) {
-      toast.error(getErrorMessage(error));
+      const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+      if (status === 404) toast.error(t('cashier.verifyNotFound'));
+      else if (status === 403) toast.error(t('cashier.verifyForbidden'));
+      else if (status === 409) toast.error(t('cashier.verifyConflict'));
+      else if (status === 400) toast.error(t('cashier.verifyProviderUnavailable'));
+      else toast.error(getErrorMessage(error));
       setVerifyStatus('idle');
     }
   };
@@ -162,6 +176,7 @@ export default function CashierPOSModal({
         timestamp: new Date().toLocaleString(),
         reference: reference || undefined,
       });
+      toast.success(t('sPos.paymentRecorded', 'Payment recorded'));
     } catch (error: unknown) {
       toast.error(getErrorMessage(error));
     } finally {
@@ -172,6 +187,7 @@ export default function CashierPOSModal({
   const handleCloseAndAdvance = async () => {
     try {
       await api.patch(`/orders/${order.id}/status`, { status: 'COMPLETED' });
+      toast.success(t('sPos.orderCompleted', 'Order completed'));
       onAdvance(order.id);
     } catch (error: unknown) {
       toast.error(getErrorMessage(error));
@@ -182,8 +198,8 @@ export default function CashierPOSModal({
   const tabBtn = (key: 'verify' | 'record', icon: React.ReactNode, label: string) => (
     <button
       onClick={() => setTab(key)}
-      className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-medium rounded-lg transition-all ${
-        tab === key ? 'bg-brand-navy text-white shadow-sm' : 'text-gray-500 hover:text-gray-700 bg-gray-100'
+      className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-medium rounded-control transition-all ${
+        tab === key ? 'bg-action-press text-white shadow-sm' : 'text-muted hover:text-ink bg-canvas'
       }`}
     >
       {icon}
@@ -197,26 +213,26 @@ export default function CashierPOSModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0" onClick={onClose} />
 
-      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <div className="relative bg-tile rounded-tile shadow-sm w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-start justify-between p-6 border-b border-gray-100">
+        <div className="flex items-start justify-between p-6 border-b border-rule">
           <div>
             <div className="flex items-center gap-2 mb-0.5">
-              <DocumentTextIcon className="w-[18px] h-[18px] text-brand-navy" />
-              <h2 className="text-lg font-semibold text-brand-navy">
+              <DocumentTextIcon className="w-[18px] h-[18px] text-ink" />
+              <h2 className="text-lg font-semibold text-ink">
                 {t('cashier.processPaymentTitle')} — #{order.id.slice(0, 8)}
               </h2>
             </div>
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-muted">
               {patientName} · {order.orderItems.length}{' '}
               {order.orderItems.length === 1 ? t('cashier.item') : t('cashier.items')} ·{' '}
-              <span className="font-semibold text-gray-800">{formatCurrency(totalDue)}</span>
+              <span className="font-semibold text-ink">{formatCurrency(totalDue)}</span>
             </p>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
-            aria-label={t('common.close') || 'Close'}
+            className="p-1.5 rounded-control hover:bg-canvas text-muted hover:text-muted transition-colors"
+            aria-label={t('common.close') || t('sPos.close', 'Close')}
           >
             <XMarkIcon className="w-[18px] h-[18px]" />
           </button>
@@ -227,14 +243,14 @@ export default function CashierPOSModal({
             /* ── Confirmation step ── */
             <div className="space-y-5">
               <div className="flex flex-col items-center text-center py-2">
-                <div className="h-12 w-12 rounded-full flex items-center justify-center mb-3 bg-amber-50">
-                  <BanknotesIcon className="w-6 h-6 text-amber-500" />
+                <div className="h-12 w-12 rounded-full flex items-center justify-center mb-3 bg-accent-wash">
+                  <BanknotesIcon className="w-6 h-6 text-alert" />
                 </div>
-                <h3 className="text-base font-semibold text-gray-900">{t('cashier.confirmPaymentTitle', 'Confirm Payment')}</h3>
-                <p className="text-sm text-gray-400 mt-0.5">{t('cashier.confirmPaymentSubtitle', 'Please review the details before processing.')}</p>
+                <h3 className="text-base font-semibold text-ink">{t('cashier.confirmPaymentTitle', 'Confirm Payment')}</h3>
+                <p className="text-sm text-muted mt-0.5">{t('cashier.confirmPaymentSubtitle', 'Please review the details before processing.')}</p>
               </div>
 
-              <div className="rounded-xl border border-gray-100 bg-gray-50 p-4 space-y-2.5 text-sm">
+              <div className="rounded-control border border-rule bg-canvas p-4 space-y-2.5 text-sm">
                 {[
                   [t('cashier.totalDue'),       fmt(totalDue)],
                   [t('cashier.paymentMethod'),  t(`cashier.method_${method}`)],
@@ -243,7 +259,7 @@ export default function CashierPOSModal({
                        [t('cashier.change'),         fmt(change)]]
                     : []),
                   ...(method === 'mtn_momo' || method === 'airtel_money'
-                    ? [[t('cashier.phoneNumber') || 'Phone', phoneNumber]]
+                    ? [[t('cashier.phoneNumber', 'Phone number'), phoneNumber]]
                     : []),
                   ...(method === 'insurance'
                     ? [[t('cashier.insuranceProvider'), insuranceProvider],
@@ -253,8 +269,8 @@ export default function CashierPOSModal({
                   [t('cashier.cashierLabel'),   cashierName],
                 ].map(([label, value], i) => (
                   <div key={i} className="flex justify-between">
-                    <span className="text-gray-400">{label}</span>
-                    <span className="font-medium text-gray-900">{value}</span>
+                    <span className="text-muted">{label}</span>
+                    <span className="font-medium text-ink">{value}</span>
                   </div>
                 ))}
               </div>
@@ -262,14 +278,14 @@ export default function CashierPOSModal({
               <div className="flex gap-3">
                 <button
                   onClick={() => setConfirming(false)}
-                  className="flex-1 py-3 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                  className="flex-1 py-3 rounded-control border border-rule text-sm font-medium text-ink hover:bg-canvas transition-colors"
                 >
                   {t('common.back', 'Back')}
                 </button>
                 <button
                   onClick={handleRecord}
                   disabled={submitting}
-                  className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-white text-sm font-medium transition-opacity hover:opacity-90 disabled:opacity-50 bg-brand-teal"
+                  className="flex-1 flex items-center justify-center gap-2 py-3 rounded-control text-white text-sm font-medium transition-opacity hover:opacity-90 disabled:opacity-50 bg-action"
                 >
                   {submitting ? (
                     <>
@@ -286,16 +302,16 @@ export default function CashierPOSModal({
             /* Receipt screen */
             <div className="space-y-5">
               <div className="flex flex-col items-center text-center py-4">
-                <div className="h-14 w-14 rounded-full flex items-center justify-center mb-3 bg-brand-teal/10">
-                  <CheckCircleIcon className="w-8 h-8 text-brand-teal" />
+                <div className="h-14 w-14 rounded-full flex items-center justify-center mb-3 bg-action/10">
+                  <CheckCircleIcon className="w-8 h-8 text-action" />
                 </div>
-                <h3 className="text-lg font-semibold text-brand-navy">
+                <h3 className="text-lg font-semibold text-ink">
                   {t('cashier.paymentSuccessful')}
                 </h3>
-                <p className="text-sm text-gray-400">{t('cashier.receiptGenerated')}</p>
+                <p className="text-sm text-muted">{t('cashier.receiptGenerated')}</p>
               </div>
 
-              <div className="rounded-xl border border-gray-100 bg-white p-5 space-y-3">
+              <div className="rounded-control border border-rule bg-tile p-5 space-y-3">
                 {[
                   [t('cashier.receiptNumber'), receipt.receiptNumber, 'font-mono font-medium'],
                   [t('cashier.orderId'), `#${order.id.slice(0, 8)}`, 'font-mono'],
@@ -303,14 +319,14 @@ export default function CashierPOSModal({
                   [t('cashier.method'), receipt.method, 'font-medium'],
                   ...(receipt.reference ? [[t('cashier.reference'), receipt.reference, 'font-mono text-xs']] : []),
                   ['', null, ''],
-                  [t('cashier.cashierLabel'), cashierName, 'text-gray-400'],
-                  [t('cashier.timestamp'), receipt.timestamp, 'text-gray-400'],
+                  [t('cashier.cashierLabel'), cashierName, 'text-muted'],
+                  [t('cashier.timestamp'), receipt.timestamp, 'text-muted'],
                 ].map(([label, value, cls], i) =>
                   !value ? (
-                    <hr key={i} className="border-gray-100" />
+                    <hr key={i} className="border-rule" />
                   ) : (
                     <div key={i} className="flex justify-between text-sm">
-                      <span className="text-gray-400">{label}</span>
+                      <span className="text-muted">{label}</span>
                       <span className={cls as string}>{value}</span>
                     </div>
                   )
@@ -319,7 +335,7 @@ export default function CashierPOSModal({
 
               <button
                 onClick={handleCloseAndAdvance}
-                className="w-full py-3 rounded-xl text-white font-medium transition-opacity hover:opacity-90 bg-brand-teal"
+                className="w-full py-3 rounded-control text-white font-medium transition-opacity hover:opacity-90 bg-action"
               >
                 {t('cashier.closeAndAdvance')}
               </button>
@@ -327,7 +343,7 @@ export default function CashierPOSModal({
           ) : (
             <div className="space-y-5">
               {/* Tab switcher */}
-              <div className="flex gap-2 p-1 bg-gray-100 rounded-xl">
+              <div className="flex gap-2 p-1 bg-canvas rounded-control">
                 {tabBtn('verify', <ShieldCheckIcon className="w-4 h-4" />, t('cashier.verifyTab'))}
                 {tabBtn('record', <BanknotesIcon className="w-4 h-4" />, t('cashier.recordTab'))}
               </div>
@@ -335,37 +351,37 @@ export default function CashierPOSModal({
               {/* Verify tab */}
               {tab === 'verify' && (
                 <div className="space-y-4">
-                  <div className="rounded-xl border border-gray-100 bg-gray-50 p-4 space-y-2">
-                    <p className="text-sm font-semibold text-brand-navy">
+                  <div className="rounded-control border border-rule bg-canvas p-4 space-y-2">
+                    <p className="text-sm font-semibold text-ink">
                       {t('cashier.orderSummary')}
                     </p>
                     <div className="space-y-1.5">
                       {order.orderItems.map((it, i) => (
                         <div key={i} className="flex justify-between text-sm">
-                          <span className="text-gray-700">
+                          <span className="text-ink">
                             {it.medication.name}{' '}
-                            <span className="text-gray-400">× {it.quantity}</span>
+                            <span className="text-muted">× {it.quantity}</span>
                           </span>
                           <span className="font-medium">{fmt(it.price * it.quantity)}</span>
                         </div>
                       ))}
                     </div>
-                    <div className="flex justify-between font-semibold text-sm pt-2 border-t border-gray-200">
+                    <div className="flex justify-between font-semibold text-sm pt-2 border-t border-rule">
                       <span>{t('cashier.totalDue')}</span>
-                      <span className="text-brand-navy">{formatCurrency(totalDue)}</span>
+                      <span className="text-ink">{formatCurrency(totalDue)}</span>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between rounded-xl border border-gray-100 p-4">
+                  <div className="flex items-center justify-between rounded-control border border-rule p-4">
                     <div>
                       <p className="text-sm font-medium">{t('cashier.onlinePaymentStatus')}</p>
-                      <p className="text-xs text-gray-400">{t('cashier.flutterwaveTransaction')}</p>
+                      <p className="text-xs text-muted">{t('cashier.onlineTransaction')}</p>
                     </div>
                     <span
                       className={`px-2.5 py-1 rounded-full text-xs font-medium ${
                         verifyStatus === 'confirmed'
-                          ? 'bg-teal-50 text-teal-700'
-                          : 'bg-amber-50 text-amber-700'
+                          ? 'bg-wash text-action-press'
+                          : 'bg-accent-wash text-alert'
                       }`}
                     >
                       {verifyStatus === 'confirmed' ? t('cashier.confirmed') : t('cashier.pendingStatus')}
@@ -375,7 +391,7 @@ export default function CashierPOSModal({
                   <button
                     onClick={handleVerify}
                     disabled={verifyStatus === 'loading' || verifyStatus === 'confirmed'}
-                    className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-white font-medium transition-opacity hover:opacity-90 disabled:opacity-50 bg-brand-navy"
+                    className="w-full flex items-center justify-center gap-2 py-3 rounded-control text-white font-medium transition-opacity hover:opacity-90 disabled:opacity-50 bg-action-press"
                   >
                     {verifyStatus === 'loading' ? (
                       <>
@@ -395,43 +411,41 @@ export default function CashierPOSModal({
               {/* Record tab */}
               {tab === 'record' && (
                 <div className="space-y-4">
-                  <div className="rounded-xl border border-gray-100 bg-gray-50 px-4 py-3 flex justify-between text-sm">
-                    <span className="text-gray-400">{t('cashier.totalDue')}</span>
-                    <span className="font-semibold text-brand-navy">{formatCurrency(totalDue)}</span>
+                  <div className="rounded-control border border-rule bg-canvas px-4 py-3 flex justify-between text-sm">
+                    <span className="text-muted">{t('cashier.totalDue')}</span>
+                    <span className="font-semibold text-ink">{formatCurrency(totalDue)}</span>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-sm font-medium text-gray-700">{t('cashier.paymentMethod')}</label>
+                    <label htmlFor="cashier-method" className="text-sm font-medium text-ink">{t('cashier.paymentMethod')}</label>
                     <select
+                      id="cashier-method"
                       value={method}
                       onChange={(e) => setMethod(e.target.value as PaymentMethod)}
-                      className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 bg-white"
-                      style={{ '--tw-ring-color': '#2D9B8A' } as React.CSSProperties}
+                      className="w-full px-3 py-2.5 rounded-control border border-rule text-sm focus:outline-none focus:ring-2 bg-tile"
+                      style={{ '--tw-ring-color': 'var(--color-action)' } as React.CSSProperties}
                     >
                       <option value="cash">{t('cashier.method_cash')}</option>
-                      <option value="card">{t('cashier.method_card')}</option>
-                      <option value="mtn_momo">{t('cashier.method_mtn_momo')}</option>
-                      <option value="airtel_money">{t('cashier.method_airtel_money')}</option>
-                      <option value="insurance">{t('cashier.method_insurance')}</option>
                     </select>
                   </div>
 
                   {method === 'cash' && (
                     <div className="space-y-1.5">
-                      <label className="text-sm font-medium text-gray-700">
-                        {t('cashier.amountReceived')} <span className="text-red-500">*</span>
+                      <label htmlFor="cashier-received" className="text-sm font-medium text-ink">
+                        {t('cashier.amountReceived')} <span className="text-alert">*</span>
                       </label>
                       <input
+                        id="cashier-received"
                         type="number"
                         inputMode="numeric"
                         placeholder="0"
                         value={amountReceived}
                         onChange={(e) => setAmountReceived(e.target.value)}
-                        className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2"
+                        className="w-full px-3 py-2.5 rounded-control border border-rule text-sm focus:outline-none focus:ring-2"
                       />
-                      <div className="flex justify-between text-sm rounded-lg bg-gray-50 px-3 py-2">
-                        <span className="text-gray-400">{t('cashier.change')}</span>
-                        <span className={`font-semibold ${change > 0 ? 'text-teal-600' : 'text-gray-700'}`}>
+                      <div className="flex justify-between text-sm rounded-control bg-canvas px-3 py-2">
+                        <span className="text-muted">{t('cashier.change')}</span>
+                        <span className={`font-semibold ${change > 0 ? 'text-action' : 'text-ink'}`}>
                           {formatCurrency(change)}
                         </span>
                       </div>
@@ -440,28 +454,30 @@ export default function CashierPOSModal({
 
                   {(method === 'mtn_momo' || method === 'airtel_money') && (
                     <div className="space-y-1.5">
-                      <label className="text-sm font-medium text-gray-700">
-                        {t('cashier.phoneNumber') || 'Phone Number'} <span className="text-red-500">*</span>
+                      <label htmlFor="cashier-phone" className="text-sm font-medium text-ink">
+                        {t('cashier.phoneNumber', 'Phone number')} <span className="text-alert">*</span>
                       </label>
                       <input
+                        id="cashier-phone"
                         type="text"
-                        placeholder="e.g. 078XXXXXXX"
+                        placeholder={t('sPos.eG078xxxxxxx', 'e.g. 078XXXXXXX')}
                         value={phoneNumber}
                         onChange={(e) => setPhoneNumber(e.target.value)}
-                        className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2"
+                        className="w-full px-3 py-2.5 rounded-control border border-rule text-sm focus:outline-none focus:ring-2"
                       />
                     </div>
                   )}
 
                   {method !== 'cash' && method !== 'insurance' && (
                     <div className="space-y-1.5">
-                      <label className="text-sm font-medium text-gray-700">{t('cashier.referenceNumber')}</label>
+                      <label htmlFor="cashier-reference" className="text-sm font-medium text-ink">{t('cashier.referenceNumber')}</label>
                       <input
+                        id="cashier-reference"
                         type="text"
                         placeholder={t('cashier.referenceHint')}
                         value={reference}
                         onChange={(e) => setReference(e.target.value)}
-                        className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2"
+                        className="w-full px-3 py-2.5 rounded-control border border-rule text-sm focus:outline-none focus:ring-2"
                       />
                     </div>
                   )}
@@ -469,47 +485,50 @@ export default function CashierPOSModal({
                   {method === 'insurance' && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="space-y-1.5">
-                        <label className="text-sm font-medium text-gray-700">
-                          {t('cashier.insuranceProvider')} <span className="text-red-500">*</span>
+                        <label htmlFor="cashier-insurer" className="text-sm font-medium text-ink">
+                          {t('cashier.insuranceProvider')} <span className="text-alert">*</span>
                         </label>
                         <input
+                          id="cashier-insurer"
                           type="text"
-                          placeholder="e.g. RSSB, MMI"
+                          placeholder={t('sPos.eGRssbMmi', 'e.g. RSSB, MMI')}
                           value={insuranceProvider}
                           onChange={(e) => setInsuranceProvider(e.target.value)}
-                          className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2"
+                          className="w-full px-3 py-2.5 rounded-control border border-rule text-sm focus:outline-none focus:ring-2"
                         />
                       </div>
                       <div className="space-y-1.5">
-                        <label className="text-sm font-medium text-gray-700">
-                          {t('cashier.policyNumber')} <span className="text-red-500">*</span>
+                        <label htmlFor="cashier-policy" className="text-sm font-medium text-ink">
+                          {t('cashier.policyNumber')} <span className="text-alert">*</span>
                         </label>
                         <input
+                          id="cashier-policy"
                           type="text"
                           placeholder={t('cashier.policyHint')}
                           value={policyNumber}
                           onChange={(e) => setPolicyNumber(e.target.value)}
-                          className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2"
+                          className="w-full px-3 py-2.5 rounded-control border border-rule text-sm focus:outline-none focus:ring-2"
                         />
                       </div>
                     </div>
                   )}
 
                   <div className="space-y-1.5">
-                    <label className="text-sm font-medium text-gray-700">{t('cashier.notes')}</label>
+                    <label htmlFor="cashier-notes" className="text-sm font-medium text-ink">{t('cashier.notes')}</label>
                     <textarea
+                      id="cashier-notes"
                       placeholder={t('cashier.notesPlaceholder')}
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       rows={2}
-                      className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 resize-none"
+                      className="w-full px-3 py-2.5 rounded-control border border-rule text-sm focus:outline-none focus:ring-2 resize-none"
                     />
                   </div>
 
                   <button
                     onClick={() => setConfirming(true)}
                     disabled={!canConfirmRecord}
-                    className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-white font-medium transition-opacity hover:opacity-90 disabled:opacity-50 bg-brand-teal"
+                    className="w-full flex items-center justify-center gap-2 py-3 rounded-control text-white font-medium transition-opacity hover:opacity-90 disabled:opacity-50 bg-action"
                   >
                     {t('cashier.confirmPayment')}
                   </button>

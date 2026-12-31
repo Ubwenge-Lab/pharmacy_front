@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { isAuthenticated, isHospitalNurse } from '@/lib/auth';
+import { hospitalChangePasswordPath, isAuthenticated, isHospitalNurse } from '@/lib/auth';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import { User } from '@/types';
 
@@ -49,6 +49,7 @@ function getHomeRoute(user: User): string {
 export default function HospitalGuard({ children, allowedRole }: HospitalGuardProps) {
     const { user, loading } = useAuth();
     const router = useRouter();
+    const pathname = usePathname();
 
     useEffect(() => {
         if (loading) return;
@@ -89,13 +90,19 @@ export default function HospitalGuard({ children, allowedRole }: HospitalGuardPr
                 return;
             }
         }
-    }, [user, loading, router, allowedRole]);
+
+        // A temporary password must be replaced first (same rule as the branch and staff portals).
+        const changePath = hospitalChangePasswordPath(user);
+        if (user.requiresPasswordChange && changePath && !pathname.startsWith(changePath)) {
+            router.push(changePath);
+        }
+    }, [user, loading, router, allowedRole, pathname]);
 
     // Show loading while auth checks are in progress
     if (loading) {
         return (
             <div className="min-h-screen flex items-center justify-center">
-                <LoadingSpinner />
+                <LoadingSpinner variant="gate" />
             </div>
         );
     }

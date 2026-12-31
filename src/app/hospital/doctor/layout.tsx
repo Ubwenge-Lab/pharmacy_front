@@ -2,11 +2,13 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import HospitalSidebar from '@/components/hospital/HospitalSidebar';
+import AppShell from '@/components/shell/AppShell';
+import { useHospitalNav } from '@/components/shell/portalNav';
 import HospitalTopbar from '@/components/hospital/HospitalTopbar';
 import { api } from '@/lib/api';
 import { getCachedUser, isAuthenticated } from '@/lib/auth';
 import HospitalGuard from '@/components/guards/HospitalGuard';
+import { useTranslation } from 'react-i18next';
 
 // Doctor name and specialisation come from GET /api/doctors/dashboard.
 // The login response caches { id, email, role, hospitalId, hospitalName }
@@ -19,54 +21,44 @@ interface DoctorDashboardMeta {
 }
 
 export default function HospitalDoctorLayout({ children }: { children: React.ReactNode }) {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [userName, setUserName] = useState('Doctor');
-  const [roleLabel, setRoleLabel] = useState('Doctor');
+  const { t } = useTranslation();
+  const [apiName, setUserName] = useState('');
+  const [apiRole, setRoleLabel] = useState('');
+  const userName = apiName || t('hospital.doctor', 'Doctor');
+  const roleLabel = apiRole || t('hospital.doctor', 'Doctor');
   const [hospitalName, setHospitalName] = useState('');
 
   useEffect(() => {
-    if (!isAuthenticated()) return;
+  if (!isAuthenticated()) return;
 
-    // hospitalName is available immediately from the cached login response
-    const cached = getCachedUser() as any;
-    if (cached?.hospitalName) setHospitalName(cached.hospitalName);
+  // hospitalName is available immediately from the cached login response
+  const cached = getCachedUser() as any;
+  if (cached?.hospitalName) setHospitalName(cached.hospitalName);
 
-    // Fetch doctor name and specialisation from the new dashboard endpoint
-    api.get<DoctorDashboardMeta>('/doctors/dashboard')
-      .then((res) => {
-        if (res.data.doctorName) setUserName(res.data.doctorName);
-        if (res.data.specialization) setRoleLabel(res.data.specialization);
-        if (res.data.hospitalName) setHospitalName(res.data.hospitalName);
-      })
-      .catch(() => {
-        // Silently fall back to defaults — layout must always render
-      });
+  // Fetch doctor name and specialisation from the new dashboard endpoint
+  api.get<DoctorDashboardMeta>('/doctors/dashboard')
+  .then((res) => {
+  if (res.data.doctorName) setUserName(res.data.doctorName);
+  if (res.data.specialization) setRoleLabel(res.data.specialization);
+  if (res.data.hospitalName) setHospitalName(res.data.hospitalName);
+  })
+  .catch(() => {
+  // Silently fall back to defaults — layout must always render
+  });
   }, []);
+
+  const nav = useHospitalNav('doctor', { userName, roleLabel });
 
   return (
     <HospitalGuard allowedRole="DOCTOR">
-      <div className="flex min-h-screen bg-gray-50">
-        {sidebarOpen && (
-          <div
-            className="fixed inset-0 bg-black/50 z-30 lg:hidden"
-            onClick={() => setSidebarOpen(false)}
-          />
+      <AppShell
+        nav={nav}
+        topbar={(openMenu) => (
+          <HospitalTopbar userName={userName} roleLabel={roleLabel} hospitalName={hospitalName} onMenuClick={openMenu} />
         )}
-        <HospitalSidebar
-          portalType="doctor"
-          open={sidebarOpen}
-          onClose={() => setSidebarOpen(false)}
-        />
-        <div className="flex-1 lg:ml-64 min-w-0">
-          <HospitalTopbar
-            userName={userName}
-            roleLabel={roleLabel}
-            hospitalName={hospitalName}
-            onMenuClick={() => setSidebarOpen(true)}
-          />
-          <main className="p-4 lg:p-6">{children}</main>
-        </div>
-      </div>
+      >
+        {children}
+      </AppShell>
     </HospitalGuard>
   );
 }

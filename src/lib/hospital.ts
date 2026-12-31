@@ -1,10 +1,9 @@
 'use client';
 
+import { formatKigaliDate } from '@/lib/time';
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { useAuth } from '@/context/AuthContext';
-import { MOCK_DOCTOR, MOCK_ADMIN, MOCK_NURSE, MOCK_RECEPTIONIST } from '@/mock/hospital/user';
-import { MOCK_PATIENTS } from '@/mock/hospital/consultations';
 import api from '@/lib/api';
 import type { DashboardStats, WeeklyRevenue, PatientStatus } from '@/types/hospital';
 import { isHospitalNurse } from '@/lib/auth';
@@ -40,8 +39,6 @@ export interface HospitalTopbarUser {
   userName: string;
   roleLabel: string;
   hospitalName: string;
-  /** True when this is dev-only mock data, not a real authenticated session. */
-  isMock: boolean;
 }
 
 /**
@@ -52,7 +49,8 @@ export interface HospitalTopbarUser {
  * `representativeName` on that record is used as the admin's display name
  * since no separate admin-person name field exists on the backend yet.
  *
- * Falls back to MOCK_ADMIN only when not authenticated and not in production.
+ * Returns empty strings when there is no authenticated staff session; no
+ * placeholder person is ever substituted.
  */
 export function useHospitalAdminUser(): HospitalTopbarUser {
   const { user } = useAuth();
@@ -63,20 +61,10 @@ export function useHospitalAdminUser(): HospitalTopbarUser {
       userName: profile?.representativeName || nameFromEmail(user.email),
       roleLabel: 'Hospital Admin',
       hospitalName: profile?.name || user.hospitalName || '',
-      isMock: false,
     };
   }
 
-  if (process.env.NODE_ENV !== 'production') {
-    return {
-      userName: `${MOCK_ADMIN.firstName} ${MOCK_ADMIN.lastName}`,
-      roleLabel: 'Hospital Admin',
-      hospitalName: MOCK_ADMIN.hospitalName,
-      isMock: true,
-    };
-  }
-
-  return { userName: '', roleLabel: 'Hospital Admin', hospitalName: '', isMock: false };
+  return { userName: '', roleLabel: 'Hospital Admin', hospitalName: '' };
 }
 
 /**
@@ -88,7 +76,8 @@ export function useHospitalAdminUser(): HospitalTopbarUser {
  * doctor "/me" profile endpoint exists, the display name is derived from the
  * email and the specialization is left blank rather than invented.
  *
- * Falls back to MOCK_DOCTOR only when not authenticated and not in production.
+ * Returns empty strings when there is no authenticated staff session; no
+ * placeholder person is ever substituted.
  */
 export function useHospitalDoctorUser(): HospitalTopbarUser {
   const { user } = useAuth();
@@ -98,20 +87,10 @@ export function useHospitalDoctorUser(): HospitalTopbarUser {
       userName: nameFromEmail(user.email),
       roleLabel: 'Doctor',
       hospitalName: user.hospitalName || '',
-      isMock: false,
     };
   }
 
-  if (process.env.NODE_ENV !== 'production') {
-    return {
-      userName: `${MOCK_DOCTOR.firstName} ${MOCK_DOCTOR.lastName}`,
-      roleLabel: MOCK_DOCTOR.specialisation,
-      hospitalName: MOCK_DOCTOR.hospitalName,
-      isMock: true,
-    };
-  }
-
-  return { userName: '', roleLabel: 'Doctor', hospitalName: '', isMock: false };
+  return { userName: '', roleLabel: 'Doctor', hospitalName: '' };
 }
 
 /**
@@ -122,7 +101,8 @@ export function useHospitalDoctorUser(): HospitalTopbarUser {
  * name field. `hospitalId` presence is also what discriminates a hospital
  * nurse from a pharmacy/branch-staff nurse, since both share `role: 'NURSE'`.
  *
- * Falls back to MOCK_NURSE only when not authenticated and not in production.
+ * Returns empty strings when there is no authenticated staff session; no
+ * placeholder person is ever substituted.
  */
 export function useHospitalNurseUser(): HospitalTopbarUser {
   const { user } = useAuth();
@@ -132,26 +112,17 @@ export function useHospitalNurseUser(): HospitalTopbarUser {
       userName: nameFromEmail(user.email),
       roleLabel: 'Nurse',
       hospitalName: user.hospitalName || '',
-      isMock: false,
     };
   }
 
-  if (process.env.NODE_ENV !== 'production') {
-    return {
-      userName: `${MOCK_NURSE.firstName} ${MOCK_NURSE.lastName}`,
-      roleLabel: 'Registered Nurse',
-      hospitalName: MOCK_NURSE.hospitalName,
-      isMock: true,
-    };
-  }
-
-  return { userName: '', roleLabel: 'Nurse', hospitalName: '', isMock: false };
+  return { userName: '', roleLabel: 'Nurse', hospitalName: '' };
 }
 
 /**
  * Resolves the current hospital receptionist's topbar display info.
  *
- * Falls back to MOCK_RECEPTIONIST only when not authenticated and not in production.
+ * Returns empty strings when there is no authenticated staff session; no
+ * placeholder person is ever substituted.
  */
 export function useHospitalReceptionistUser(): HospitalTopbarUser {
   const { user } = useAuth();
@@ -161,20 +132,10 @@ export function useHospitalReceptionistUser(): HospitalTopbarUser {
       userName: nameFromEmail(user.email),
       roleLabel: 'Receptionist',
       hospitalName: user.hospitalName || '',
-      isMock: false,
     };
   }
 
-  if (process.env.NODE_ENV !== 'production') {
-    return {
-      userName: `${MOCK_RECEPTIONIST.firstName} ${MOCK_RECEPTIONIST.lastName}`,
-      roleLabel: 'Receptionist',
-      hospitalName: MOCK_RECEPTIONIST.hospitalName,
-      isMock: true,
-    };
-  }
-
-  return { userName: '', roleLabel: 'Receptionist', hospitalName: '', isMock: false };
+  return { userName: '', roleLabel: 'Receptionist', hospitalName: '' };
 }
 
 // ── Shared hospital dashboard stats + weekly revenue ────────────────────────
@@ -231,10 +192,14 @@ export function useHospitalDashboardStats(hospitalId: string | undefined): Hospi
 // (see src/docs/BACKEND_GAPS_SUMMARY.md, Gap E-6). nurse/patients, nurse/notes
 // (patient picker), and nurse/dashboard (Patient Overview) all need the same
 // hospital-scoped patient list, so it's fetched here once instead of being
-// copy-pasted per page. Falls back to MOCK_PATIENTS only when there's no
-// hospitalId, or (in non-production) when the request errors.
+// copy-pasted per page. With no hospitalId or on a request error the list is
+// empty and `error` is set; no placeholder patients are ever substituted.
 export interface HospitalPatientRow {
+  /** Admission id (use for /inpatient/admissions/:id routes). */
   id: string;
+  /** Patient UUID (use for any API field named patientId). Empty when the payload carries none. */
+  patientUuid: string;
+  /** Display identifier: MRN, falling back to the patient id. */
   patientId: string;
   name: string;
   age: string;
@@ -248,14 +213,11 @@ export interface HospitalAdmissionsData {
   patients: HospitalPatientRow[];
   loading: boolean;
   error: string | null;
-  useMockFallback: boolean;
 }
 
 function formatAdmissionLastVisit(value?: string) {
   if (!value) return '—';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return '—';
-  return parsed.toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' });
+  return formatKigaliDate(value) || '—';
 }
 
 function deriveAdmissionStatus(status?: string): PatientStatus {
@@ -269,14 +231,12 @@ export function useHospitalAdmissions(hospitalId: string | undefined): HospitalA
   const [patients, setPatients] = useState<HospitalPatientRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [useMockFallback, setUseMockFallback] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
 
     if (!hospitalId) {
-      setUseMockFallback(true);
-      setPatients(MOCK_PATIENTS as unknown as HospitalPatientRow[]);
+      setPatients([]);
       setLoading(false);
       setError(null);
       return () => { cancelled = true; };
@@ -285,7 +245,6 @@ export function useHospitalAdmissions(hospitalId: string | undefined): HospitalA
     const load = async () => {
       setLoading(true);
       setError(null);
-      setUseMockFallback(false);
 
       try {
         const response = await api.get(`/inpatient/admissions?hospitalId=${hospitalId}`);
@@ -300,10 +259,11 @@ export function useHospitalAdmissions(hospitalId: string | undefined): HospitalA
           const patient = item.patient ?? {};
           const patientName = [patient.firstName, patient.lastName].filter(Boolean).join(' ').trim() || 'Unknown patient';
           const patientId = patient.mrn || patient.id || item.id || '—';
-          const condition = String(item.reason || 'Stable').trim() || 'Stable';
+          const condition = String(item.reason ?? '').trim() || 'Not recorded';
 
           return {
             id: item.id,
+            patientUuid: String(patient.id ?? item.patientId ?? ''),
             patientId,
             name: patientName,
             age: patient.age ? String(patient.age) : '—',
@@ -319,17 +279,11 @@ export function useHospitalAdmissions(hospitalId: string | undefined): HospitalA
         }
       } catch (err) {
         if (!cancelled) {
-          if (process.env.NODE_ENV !== 'production') {
-            setUseMockFallback(true);
-            setPatients(MOCK_PATIENTS as unknown as HospitalPatientRow[]);
-            setError(null);
-          } else {
-            const message = axios.isAxiosError(err)
-              ? err.response?.data?.message || 'Unable to load patient data right now.'
-              : 'Unable to load patient data right now.';
-            setError(message);
-            setPatients([]);
-          }
+          const message = axios.isAxiosError(err)
+            ? err.response?.data?.message || 'Unable to load patient data right now.'
+            : 'Unable to load patient data right now.';
+          setError(message);
+          setPatients([]);
         }
       } finally {
         if (!cancelled) {
@@ -345,5 +299,18 @@ export function useHospitalAdmissions(hospitalId: string | undefined): HospitalA
     };
   }, [hospitalId]);
 
-  return { patients, loading, error, useMockFallback };
+  return { patients, loading, error };
+}
+
+const HOSPITAL_ROLE_KEYS: Record<string, string> = {
+  'Hospital Admin': 'role.hospitalAdmin',
+  Doctor: 'role.doctor',
+  Nurse: 'role.nurse',
+  Receptionist: 'role.receptionist',
+};
+
+/** Display-only: translates the fixed English role captions above. */
+export function hospitalRoleCaption(t: (key: string, fallback: string) => string, label: string): string {
+  const key = HOSPITAL_ROLE_KEYS[label];
+  return key ? t(key, label) : label;
 }

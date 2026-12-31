@@ -1,12 +1,17 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { tr } from '@/lib/tr';
+import { useAuth } from '@/context/AuthContext';
+import { api, unwrapData } from '@/lib/api';
+import { notifyError, notifySuccess } from '@/lib/notify';
+import PageHeader from '@/components/shell/PageHeader';
+import { Panel, Tabs } from '@/components/ui';
+import { Pill, type PillTone, btnGhost, field, label, ListFooter } from '@/components/hospital/portalKit';
 import { useTranslation } from 'react-i18next';
-import {
-  Search, Check, ChevronLeft, ChevronRight,
-  CalendarPlus, UserPlus, ClipboardCheck, Megaphone,
-} from 'lucide-react';
+
 type ReceptionistNotificationType = 'APPOINTMENT_BOOKED' | 'PATIENT_REGISTERED' | 'APPOINTMENT_REMINDER' | 'SYSTEM';
+
 export interface ReceptionistNotification {
   id: string;
   type: ReceptionistNotificationType;
@@ -15,212 +20,160 @@ export interface ReceptionistNotification {
   time: string;
   isRead: boolean;
 }
-import { useAuth } from '@/context/AuthContext';
-import { api, unwrapData } from '@/lib/api';
-import { useEffect } from 'react';
-
-const NAVY = '#1E3A5F';
-const TEAL = '#38BDF8';
 
 type Tab = 'all' | 'unread' | 'read';
 
-const iconConfig: Record<ReceptionistNotificationType, { Icon: typeof CalendarPlus; bg: string; color: string }> = {
-  APPOINTMENT_BOOKED: { Icon: CalendarPlus, bg: '#EBF5FF', color: '#2563EB' },
-  PATIENT_REGISTERED: { Icon: UserPlus, bg: '#EEF2FF', color: '#4F46E5' },
-  APPOINTMENT_REMINDER: { Icon: ClipboardCheck, bg: '#ECFEFF', color: '#0891B2' },
-  SYSTEM: { Icon: Megaphone, bg: '#EFF6FF', color: '#3B82F6' },
+// i18n-fallback: English defaults, translated through t() where rendered.
+const TYPE: Record<ReceptionistNotificationType, { text: string; tone: PillTone }> = {
+  APPOINTMENT_BOOKED: { text: 'Appointment', tone: 'action' },
+  PATIENT_REGISTERED: { text: 'Registration', tone: 'muted' },
+  APPOINTMENT_REMINDER: { text: 'Reminder', tone: 'amber' },
+  SYSTEM: { text: 'System', tone: 'muted' },
 };
 
 export default function ReceptionistNotificationsPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const hospitalId = (user as any)?.hospitalId || '';
+  const hospitalId = (user as { hospitalId?: string } | null)?.hospitalId || '';
 
   const [items, setItems] = useState<ReceptionistNotification[]>([]);
   const [loading, setLoading] = useState(true);
-  const [errorProp, setErrorProp] = useState('');
-
+  const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>('all');
   const [query, setQuery] = useState('');
+  const [marking, setMarking] = useState(false);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     if (!hospitalId) {
       setLoading(false);
-      setErrorProp('No hospital session found. Please log in.');
+      setError(t('hosB.noHospitalSessionFoundSign2', 'No hospital session found. Sign in again to see notifications.'));
       return;
     }
-    api.get(`/hospitals/${hospitalId}/receptionist/notifications`)
-      .then(res => setItems(unwrapData(res.data) || []))
-      .catch(err => setErrorProp('Failed to load notifications.'))
+    setLoading(true);
+    setError('');
+    api
+      .get(`/hospitals/${hospitalId}/receptionist/notifications`)
+      .then((res) => setItems(unwrapData<ReceptionistNotification>(res.data)))
+      .catch(() => setError(t('hosB.notificationsDidNotLoad', 'Notifications did not load.')))
       .finally(() => setLoading(false));
   }, [hospitalId]);
 
+  useEffect(() => { load(); }, [load]);
+
   const unreadCount = items.filter((n) => !n.isRead).length;
 
-  const markAllRead = () => {
-    api.patch(`/hospitals/${hospitalId}/receptionist/notifications/read-all`)
-      .then(() => setItems((prev) => prev.map((n) => ({ ...n, isRead: true }))))
-      .catch(() => { });
+  const markAllRead = async () => {
+    setMarking(true);
+    try {
+      await api.patch(`/hospitals/${hospitalId}/receptionist/notifications/read-all`);
+      setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      notifySuccess(t('hosC.allMarkedRead', 'All notifications marked as read'));
+    } catch (err) {
+      notifyError(err, t('hosC.markAllFailed', 'Could not mark notifications as read'));
+    } finally {
+      setMarking(false);
+    }
   };
 
-  const markRead = (id: string) => {
-    api.patch(`/hospitals/${hospitalId}/receptionist/notifications/${id}/read`)
-      .then(() => setItems((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))))
-      .catch(() => { });
+  const markRead = async (id: string) => {
+    try {
+      await api.patch(`/hospitals/${hospitalId}/receptionist/notifications/${id}/read`);
+      setItems((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
+    } catch (err) {
+      notifyError(err, t('hosC.markOneFailed', 'Could not mark the notification as read'));
+    }
   };
 
   const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
     return items.filter((n) => {
       if (tab === 'unread' && n.isRead) return false;
       if (tab === 'read' && !n.isRead) return false;
-      if (query.trim()) {
-        const q = query.toLowerCase();
-        return n.title.toLowerCase().includes(q) || n.message.toLowerCase().includes(q);
-      }
-      return true;
+      return !q || (n.title ?? '').toLowerCase().includes(q) || (n.message ?? '').toLowerCase().includes(q);
     });
   }, [items, tab, query]);
 
-  const tabs: { key: Tab; labelKey: string; badge?: number }[] = [
-    { key: 'all', labelKey: 'common.all' },
-    { key: 'unread', labelKey: 'common.unread', badge: unreadCount },
-    { key: 'read', labelKey: 'common.read' },
-  ];
-
   return (
-    <div className="space-y-6">
-      {errorProp && (
-        <div className="bg-red-50 text-red-600 p-4 rounded-xl text-sm border border-red-100">
-          {errorProp}
-        </div>
-      )}
-      {loading && (
-        <div className="p-8 text-center text-gray-500 animate-pulse">Loading notifications...</div>
-      )}
-
-      {/* ── Hero header ── */}
-      <div className="rounded-2xl px-6 sm:px-10 py-7" style={{ background: '#EBF5FF' }}>
-        <h1 className="text-3xl sm:text-4xl font-bold" style={{ color: NAVY }}>{t('common.notifications')}</h1>
-        <p className="mt-2 text-sm sm:text-base" style={{ color: TEAL }}>{t('hospital.notificationsViewSubtitle')}</p>
-      </div>
-
-      {/* ── Search ── */}
-      <div className="relative">
-        <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('hospital.searchNotifications')}
-          className="w-full bg-white border border-gray-200 rounded-xl pl-11 pr-4 py-3 text-sm text-gray-700 outline-none focus:ring-2 transition-all"
-          style={{ '--tw-ring-color': TEAL } as React.CSSProperties}
-        />
-      </div>
-
-      {/* ── List card ── */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 sm:p-6">
-
-        {/* Tabs + mark all */}
-        <div className="flex items-center justify-between border-b border-gray-100 pb-3 mb-2">
-          <div className="flex items-center gap-5">
-            {tabs.map((tabItem) => (
-              <button
-                key={tabItem.key}
-                onClick={() => setTab(tabItem.key)}
-                className={`relative flex items-center gap-1.5 pb-2 text-sm font-semibold transition-colors ${tab === tabItem.key ? '' : 'text-gray-500 hover:text-gray-700'
-                  }`}
-                style={tab === tabItem.key ? { color: '#2563EB' } : {}}
-              >
-                {t(tabItem.labelKey)}
-                {tabItem.badge ? (
-                  <span
-                    className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold text-white"
-                    style={{ backgroundColor: '#2563EB' }}
-                  >
-                    {tabItem.badge}
-                  </span>
-                ) : null}
-                {tab === tabItem.key && (
-                  <span className="absolute left-0 -bottom-[13px] h-0.5 w-full rounded-full" style={{ backgroundColor: '#2563EB' }} />
-                )}
-              </button>
-            ))}
-          </div>
-
-          <button
-            onClick={markAllRead}
-            className="flex items-center gap-1.5 text-sm font-semibold transition-colors hover:opacity-80"
-            style={{ color: '#2563EB' }}
-          >
-            <Check size={15} />
-            <span className="hidden sm:inline">{t('common.markAllRead')}</span>
+    <div className="mx-auto max-w-4xl space-y-3">
+      <PageHeader
+        eyebrow={t('hosB.receptionInbox', 'Reception - inbox')}
+        title={t('hosB.notifications', 'Notifications')}
+        lede={t('hosB.bookingsRegistrationsAndRemindersFor', 'Bookings, registrations and reminders for the front desk. Select one to mark it read.')}
+        facts={[
+          { label: t('hosB.unread', 'Unread'), value: loading ? '-' : String(unreadCount) },
+          { label: t('hosB.total', 'Total'), value: loading ? '-' : String(items.length) },
+        ]}
+        actions={
+          <button onClick={markAllRead} disabled={marking || unreadCount === 0} className={btnGhost}>
+            {marking ? t('hosB.marking', 'Marking...') : t('hosB.markAllRead', 'Mark all read')}
           </button>
+        }
+      />
+
+      <Panel className="overflow-hidden p-0">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-rule px-3 pt-2">
+          <Tabs
+            className="border-b-0"
+            items={[
+              { id: 'all', label: t('hosB.all', 'All') },
+              { id: 'unread', label: t('hosC.unreadN', { defaultValue: 'Unread ({{count}})', count: unreadCount }) },
+              { id: 'read', label: t('hosB.read', 'Read') },
+            ]}
+            value={tab}
+            onChange={(id) => setTab(id as Tab)}
+          />
+          <div className="w-full pb-2 sm:w-60">
+            <label htmlFor="nt-search" className={label}>{t('hosB.search', 'Search')}</label>
+            <input id="nt-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('hosB.titleOrMessage', 'Title or message')} className={field} />
+          </div>
         </div>
 
-        {/* Items */}
-        {filtered.length === 0 ? (
-          <p className="text-center text-gray-400 text-sm py-12">{t('hospital.noNotificationsFound')}</p>
+        {loading ? (
+          <div className="space-y-2 p-3">
+            {[0, 1, 2, 3].map((k) => <div key={k} className="h-12 animate-pulse rounded-control bg-canvas" />)}
+          </div>
+        ) : error ? (
+          <div className="px-3 py-8 text-center">
+            <p className="text-[14px] text-ink">{error}</p>
+            <button onClick={load} className={`${btnGhost} mt-2`}>{t('hosB.tryAgain', 'Try again')}</button>
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="px-3 py-10 text-center">
+            <p className="text-[14px] font-semibold text-ink">{items.length === 0 ? t('hosB.noNotificationsYet', 'No notifications yet.') : t('hosB.noNotificationsMatch', 'No notifications match.')}</p>
+            <p className="mx-auto mt-1 max-w-[42ch] text-[12px] text-muted">
+              {items.length === 0 ? t('hosB.newBookingsAndRegistrationsAppear', 'New bookings and registrations appear here as they happen.') : t('hosB.switchTabOrClearThe', 'Switch tab or clear the search.')}
+            </p>
+          </div>
         ) : (
-          <div className="divide-y divide-gray-100">
+          <ul className="divide-y divide-rule">
             {filtered.map((n) => {
-              const cfg = iconConfig[n.type] || iconConfig.SYSTEM;
-              const Icon = cfg.Icon;
+              const cfg = TYPE[n.type] ?? TYPE.SYSTEM;
               return (
-                <div
-                  key={n.id}
-                  onClick={() => markRead(n.id)}
-                  className="flex items-start gap-4 py-4 cursor-pointer transition-colors hover:bg-gray-50/60 rounded-lg px-2"
-                >
-                  {/* Unread dot */}
-                  <span className="pt-2 w-2.5 shrink-0">
-                    {!n.isRead && (
-                      <span className="block w-2.5 h-2.5 rounded-full" style={{ backgroundColor: '#2563EB' }} />
-                    )}
-                  </span>
-
-                  {/* Icon badge */}
-                  <div
-                    className="w-11 h-11 rounded-full flex items-center justify-center shrink-0"
-                    style={{ backgroundColor: cfg.bg }}
+                <li key={n.id}>
+                  <button
+                    onClick={() => !n.isRead && markRead(n.id)}
+                    className={`flex min-h-[44px] w-full items-start gap-3 px-3 py-2.5 text-left hover:bg-canvas ${n.isRead ? '' : 'bg-wash/50'}`}
                   >
-                    <Icon size={20} style={{ color: cfg.color }} />
-                  </div>
-
-                  {/* Text */}
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-gray-900 text-sm">{n.title}</p>
-                    <p className="text-sm text-gray-400 mt-0.5">{n.message}</p>
-                  </div>
-
-                  {/* Time */}
-                  <span className="text-xs text-gray-400 shrink-0 whitespace-nowrap pt-0.5">{n.time}</span>
-                </div>
+                    <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.isRead ? 'bg-transparent' : 'bg-action'}`} aria-label={n.isRead ? t('hosB.read', 'Read') : t('hosB.unread', 'Unread')} />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="text-[14px] font-semibold text-ink">{n.title}</span>
+                        <Pill tone={cfg.tone}>{tr(`hosB.notifType_${n.type}`, cfg.text)}</Pill>
+                      </span>
+                      <span className="mt-0.5 block text-[12px] leading-relaxed text-muted">{n.message}</span>
+                    </span>
+                    <span className="shrink-0 whitespace-nowrap text-[12px] text-muted">{n.time}</span>
+                  </button>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
 
-        {/* Pagination */}
-        <div className="flex items-center justify-end gap-2 mt-6">
-          <button className="w-8 h-8 flex items-center justify-center rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 transition-colors" aria-label="Previous">
-            <ChevronLeft size={16} />
-          </button>
-          {[1, 2, 3].map((page) => (
-            <button
-              key={page}
-              className="w-8 h-8 flex items-center justify-center rounded-lg text-sm font-semibold transition-colors"
-              style={page === 1
-                ? { backgroundColor: '#2563EB', color: '#fff' }
-                : { border: '1px solid #E5E7EB', color: '#6B7280' }}
-            >
-              {page}
-            </button>
-          ))}
-          <button className="w-8 h-8 flex items-center justify-center rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 transition-colors" aria-label="Next">
-            <ChevronRight size={16} />
-          </button>
+        <div className="border-t border-rule px-3 py-2">
+          <ListFooter noun="notifications" shown={filtered.length} total={items.length} />
         </div>
-      </div>
+      </Panel>
     </div>
   );
 }

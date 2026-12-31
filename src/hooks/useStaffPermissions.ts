@@ -1,7 +1,7 @@
 // src/hooks/useStaffPermissions.ts
 //
-// Fetches the authenticated staff member's live permission list from
-// GET /staff/profile/me and exposes a `can()` helper.
+// Reads the authenticated staff member's permission list from the shared
+// staff profile (services/staffProfile.ts) and exposes a `can()` helper.
 //
 // Usage:
 //   const { can, permissions, loading } = useStaffPermissions();
@@ -10,7 +10,8 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import api from '@/lib/api';
+import { fetchStaffProfile } from '@/services/staffProfile';
+import { reportFailure } from '@/lib/reportFailure';
 
 type StaffPermission = string;
 
@@ -34,17 +35,18 @@ export function useStaffPermissions(): UseStaffPermissionsResult {
   useEffect(() => {
     let cancelled = false;
 
-    api
-      .get('/staff/profile/me')
-      .then((res) => {
+    // One shared request for the whole page: sidebar, gates and pages all land here.
+    fetchStaffProfile()
+      .then((profile) => {
         if (cancelled) return;
         // Profile shape: { permissions: { permissions: string[] } }
-        const raw: string[] = res.data?.permissions?.permissions ?? [];
+        const raw: string[] = profile?.permissions?.permissions ?? [];
         setPermissions(raw);
       })
-      .catch(() => {
-        // Silently fail — if the fetch errors, `can()` returns false
-        // for all non-trivial permissions, which is the safe default.
+      .catch((e) => {
+        // Fails closed: `can()` returns false for all non-trivial permissions (the safe default),
+        // but staff then silently lose their actions, so a server failure is reported (deduped).
+        reportFailure('auth', 'staff-permissions', e);
         if (!cancelled) setPermissions([]);
       })
       .finally(() => {

@@ -8,10 +8,8 @@ jest.mock('@/lib/api', () => {
   const apiObj = { get: jest.fn(), post: jest.fn(), patch: jest.fn() };
   return { __esModule: true, default: apiObj, api: apiObj, unwrapData: jest.fn((d: any) => Array.isArray(d) ? d : (d?.data ?? [])), authApi: { changePassword: jest.fn() } };
 });
-jest.mock('@heroicons/react/24/outline', () => {
-  const i = () => <span />;
-  return { MagnifyingGlassIcon: i, UserGroupIcon: i, UserPlusIcon: i, CalendarDaysIcon: i, FunnelIcon: i, EllipsisVerticalIcon: i, ChevronLeftIcon: i, ChevronRightIcon: i };
-});
+
+jest.mock('@/lib/hospital', () => ({ useHospitalId: () => 'h1' }));
 
 import api from '@/lib/api';
 import DoctorPatientPage from '@/app/hospital/doctor/patient/page';
@@ -62,5 +60,27 @@ describe('DoctorPatientPage', () => {
     mockGet.mockResolvedValue({ data: [] });
     render(<DoctorPatientPage />);
     await waitFor(() => expect(document.body.textContent!.length).toBeGreaterThan(0));
+  });
+
+  test('shows the registration MRN, keyed by patient id', async () => {
+    mockGet.mockImplementation((url: string) =>
+      Promise.resolve(
+        url.includes('/hospitals/h1/patients')
+          ? { data: [{ id: 'p1', mrn: 'MRN-0042' }] }
+          : { data: [makeAppt('a1', 'p1')] },
+      ),
+    );
+    render(<DoctorPatientPage />);
+    await waitFor(() => expect(screen.getByText('MRN-0042')).toBeTruthy());
+  });
+
+  test('still lists patients when the roster call fails', async () => {
+    mockGet.mockImplementation((url: string) =>
+      url.includes('/hospitals/h1/patients')
+        ? Promise.reject(new Error('403'))
+        : Promise.resolve({ data: [makeAppt('a1', 'p1')] }),
+    );
+    render(<DoctorPatientPage />);
+    await waitFor(() => expect(screen.getAllByText('Jane D').length).toBeGreaterThanOrEqual(1));
   });
 });

@@ -1,225 +1,155 @@
 'use client';
 
-import { useRef, useState, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
-import { User, Mail, Phone, Calendar, Pencil } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { intlLocale, tr } from '@/lib/tr';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
+import { notifyError, notifySuccess } from '@/lib/notify';
+import PageHeader from '@/components/shell/PageHeader';
+import { Panel } from '@/components/ui';
+import { btnGhost, btnPrimary, field, label } from '@/components/hospital/portalKit';
+import { useTranslation } from 'react-i18next';
 
-const NAVY = '#1E3A5F';
-const TEAL = '#38BDF8';
-const GRADIENT = 'linear-gradient(90deg, #0284C7 0%, #38BDF8 100%)';
+interface ReceptionistProfile {
+  firstName?: string | null;
+  lastName?: string | null;
+  phone?: string | null;
+  department?: string | null;
+  email?: string | null;
+  role?: string | null;
+  jobTitle?: string | null;
+  createdAt?: string | null;
+}
 
-const inputCls =
-  'w-full border border-gray-200 rounded-xl px-4 text-sm text-gray-700 outline-none ' +
-  'focus:ring-2 disabled:bg-white disabled:text-gray-600 transition-all min-h-11';
+const nr = () => tr('hosB.notRecorded', 'Not recorded');
 
-const labelCls = 'block text-sm font-medium text-gray-700 mb-2';
+const joined = (iso?: string | null) => {
+  if (!iso) return nr();
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? nr() : d.toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
+};
 
 export default function ReceptionistProfilePage() {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const hospitalId = (user as any)?.hospitalId || '';
+  const hospitalId = (user as { hospitalId?: string } | null)?.hospitalId || '';
 
-  const [p, setProfile] = useState<any>({
-    fullName: '', phone: '', email: '', username: '', department: '', address: '', dateOfJoining: '', jobTitle: '', roleLabel: '', joinedAt: ''
-  });
+  const [profile, setProfile] = useState<ReceptionistProfile>({});
+  const [form, setForm] = useState({ firstName: '', lastName: '', phone: '', department: '' });
   const [loading, setLoading] = useState(true);
-  const [errorProp, setErrorProp] = useState('');
-
+  const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState({
-    fullName: '', phone: '', email: '', username: '', department: '', address: '', dateOfJoining: ''
-  });
+  const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     if (!hospitalId) {
       setLoading(false);
-      setErrorProp('No hospital session found. Please log in.');
+      setError(t('hosB.noHospitalSessionFoundSign3', 'No hospital session found. Sign in again to see your profile.'));
       return;
     }
-    api.get(`/hospitals/${hospitalId}/receptionist/profile`)
-      .then(res => {
-        const data = res.data?.data || res.data;
+    setLoading(true);
+    setError('');
+    api
+      .get(`/hospitals/${hospitalId}/receptionist/profile`)
+      .then((res) => {
+        const raw = res.data?.data ?? res.data;
+        const data = (raw && typeof raw === 'object' ? raw : {}) as ReceptionistProfile;
         setProfile(data);
         setForm({
-          fullName: data.fullName || '', phone: data.phone || '', email: data.email || '',
-          username: data.username || '', department: data.department || '', address: data.address || '',
-          dateOfJoining: data.dateOfJoining || ''
+          firstName: data.firstName ?? '',
+          lastName: data.lastName ?? '',
+          phone: data.phone ?? '',
+          department: data.department ?? '',
         });
       })
-      .catch(() => setErrorProp('Failed to fetch profile.'))
+      .catch(() => setError(t('hosB.yourProfileDidNotLoad', 'Your profile did not load.')))
       .finally(() => setLoading(false));
   }, [hospitalId]);
 
-  const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    setForm((f) => ({ ...f, [key]: e.target.value }));
+  useEffect(() => { load(); }, [load]);
 
-  const [avatar, setAvatar] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => setAvatar(reader.result as string);
-    reader.readAsDataURL(file);
-    // reset so selecting the same file again still fires onChange
-    e.target.value = '';
+  const save = async () => {
+    setSaving(true);
+    try {
+      await api.patch(`/hospitals/${hospitalId}/receptionist/profile`, {
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim(),
+        phone: form.phone.trim(),
+        department: form.department.trim(),
+      });
+      setProfile((p) => ({ ...p, ...form }));
+      setEditing(false);
+      notifySuccess(t('hosC.profileSaved', 'Profile saved'));
+    } catch (err) {
+      notifyError(err, t('hosC.profileNotSaved', 'Profile could not be saved'));
+    } finally {
+      setSaving(false);
+    }
   };
 
+  const name = [profile.firstName, profile.lastName].filter(Boolean).join(' ') || nr();
+
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-3xl space-y-3">
+      <PageHeader
+        eyebrow={t('hosB.receptionAccount', 'Reception - account')}
+        title={t('hosB.myProfile', 'My profile')}
+        lede={t('hosB.yourDetailsAsTheHospital', 'Your details as the hospital has them on file.')}
+        facts={[
+          { label: t('hosB.name2', 'Name'), value: loading ? '-' : name },
+          { label: t('hosB.department', 'Department'), value: loading ? '-' : profile.department || nr() },
+          { label: t('hosB.joined', 'Joined'), value: loading ? '-' : joined(profile.createdAt) },
+        ]}
+        actions={
+          !error && (
+            <button onClick={() => setEditing((v) => !v)} className={btnGhost}>{editing ? t('hosB.cancel', 'Cancel') : t('hosB.editProfile', 'Edit profile')}</button>
+          )
+        }
+      />
 
-      {/* ── Hero header ── */}
-      <div className="rounded-2xl px-6 sm:px-10 py-7" style={{ background: '#EBF5FF' }}>
-        <h1 className="text-3xl sm:text-4xl font-bold" style={{ color: NAVY }}>{t('hospital.myProfile', 'My Profile')}</h1>
-        <p className="mt-2 text-sm sm:text-base" style={{ color: TEAL }}>
-          {t('hospital.updatePersonalInfo', 'Update your personal information')}
-        </p>
-      </div>
-
-      <div className="flex flex-col lg:flex-row gap-6 items-start">
-        {errorProp && (
-          <div className="w-full bg-red-50 text-red-600 p-4 rounded-xl text-sm border border-red-100">
-            {errorProp}
+      <Panel className="p-4">
+        {error ? (
+          <div className="py-6 text-center">
+            <p className="text-[14px] text-ink">{error}</p>
+            <button onClick={load} className={`${btnGhost} mt-2`}>{t('hosB.tryAgain', 'Try again')}</button>
           </div>
-        )}
-        {loading && (
-          <div className="w-full p-8 text-center text-gray-500 animate-pulse">Loading profile...</div>
-        )}
-
-        {/* ── Profile summary card ── */}
-        <div className="w-full lg:w-80 lg:shrink-0 bg-white rounded-2xl border border-gray-100 shadow-sm p-6 sm:p-7">
-          <div className="flex flex-col items-center text-center">
-            <div className="relative">
-              <div
-                className="w-24 h-24 rounded-full flex items-center justify-center overflow-hidden"
-                style={{ backgroundColor: '#EBF5FF' }}
-              >
-                {avatar ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={avatar} alt="Profile" className="w-full h-full object-cover" />
-                ) : (
-                  <User size={44} style={{ color: '#2563EB' }} />
-                )}
+        ) : loading ? (
+          <div className="h-40 animate-pulse rounded-control bg-canvas" />
+        ) : (
+          <>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {([
+                [t('hosA.firstName', 'First name'), 'firstName'],
+                [t('hosA.lastName', 'Last name'), 'lastName'],
+                [t('auth.phone', 'Phone number'), 'phone'],
+                [t('hosB.department', 'Department'), 'department'],
+              ] as const).map(([text, key]) => (
+                <div key={key}>
+                  <label htmlFor={`rp-${key}`} className={label}>{text}</label>
+                  <input
+                    id={`rp-${key}`}
+                    value={form[key]}
+                    disabled={!editing}
+                    placeholder={editing ? '' : nr()}
+                    onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+                    className={`${field} disabled:cursor-not-allowed disabled:bg-canvas`}
+                  />
+                </div>
+              ))}
+              <div className="sm:col-span-2">
+                <label htmlFor="rp-email" className={label}>{t('hosB.emailAddress', 'Email address')}</label>
+                <input id="rp-email" value={profile.email ?? ''} disabled placeholder={nr()} className={`${field} disabled:cursor-not-allowed disabled:bg-canvas`} />
+                <p className="mt-1 text-[12px] text-muted">{t('hosB.yourSignInEmailCannot', 'Your sign-in email cannot be changed here.')}</p>
               </div>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleAvatarChange}
-                className="hidden"
-              />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="absolute bottom-1 right-1 bg-white rounded-full p-1 shadow border border-gray-100 transition-transform hover:scale-110"
-                aria-label="Change photo"
-              >
-                <Pencil size={13} style={{ color: '#2563EB' }} />
-              </button>
             </div>
-            <p className="mt-4 font-bold text-lg text-gray-900">{p.fullName}</p>
-            <p className="text-sm text-gray-400 mt-0.5">{p.jobTitle}</p>
-            <span
-              className="mt-3 inline-flex px-4 py-1 rounded-full text-xs font-semibold"
-              style={{ backgroundColor: '#EBF5FF', color: '#2563EB' }}
-            >
-              {p.roleLabel}
-            </span>
-          </div>
-
-          <div className="border-t border-gray-100 my-5" />
-
-          <div className="space-y-4">
-            <div className="flex items-center gap-3 text-sm text-gray-500">
-              <Mail size={16} style={{ color: TEAL }} className="shrink-0" />
-              <span className="break-all">{p.email}</span>
-            </div>
-            <div className="flex items-center gap-3 text-sm text-gray-500">
-              <Phone size={16} style={{ color: TEAL }} className="shrink-0" />
-              <span>{p.phone}</span>
-            </div>
-            <div className="flex items-center gap-3 text-sm text-gray-500">
-              <Calendar size={16} style={{ color: TEAL }} className="shrink-0" />
-              <span>{t('hospital.joinedOn', 'Joined on')} {p.joinedAt}</span>
-            </div>
-          </div>
-
-          <button
-            onClick={() => setEditing((v) => !v)}
-            className="mt-6 w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold border transition-colors hover:bg-blue-50"
-            style={{ borderColor: '#2563EB', color: '#2563EB' }}
-          >
-            <Pencil size={14} />
-            {editing ? t('common.cancel') : t('hospital.editProfile', 'Edit Profile')}
-          </button>
-        </div>
-
-        {/* ── Personal information form ── */}
-        <div className="flex-1 w-full bg-white rounded-2xl border border-gray-100 shadow-sm p-6 sm:p-8">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="rounded-full p-2" style={{ backgroundColor: '#EBF5FF' }}>
-              <User size={18} style={{ color: '#2563EB' }} />
-            </div>
-            <h2 className="text-base font-bold" style={{ color: NAVY }}>{t('hospital.personalInformation', 'Personal Information')}</h2>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <div>
-              <label className={labelCls}>{t('hospital.fullName', 'Full Name')}</label>
-              <input type="text" value={form.fullName} disabled={!editing} onChange={set('fullName')}
-                className={inputCls} style={{ '--tw-ring-color': TEAL } as React.CSSProperties} />
-            </div>
-            <div>
-              <label className={labelCls}>{t('hospital.phoneNumber', 'Phone Number')}</label>
-              <input type="text" value={form.phone} disabled={!editing} onChange={set('phone')}
-                className={inputCls} style={{ '--tw-ring-color': TEAL } as React.CSSProperties} />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className={labelCls}>{t('hospital.emailAddress', 'Email Address')}</label>
-              <input type="email" value={form.email} disabled={!editing} onChange={set('email')}
-                className={inputCls} style={{ '--tw-ring-color': TEAL } as React.CSSProperties} />
-            </div>
-
-            <div>
-              <label className={labelCls}>{t('hospital.username', 'Username')}</label>
-              <input type="text" value={form.username} disabled={!editing} onChange={set('username')}
-                className={inputCls} style={{ '--tw-ring-color': TEAL } as React.CSSProperties} />
-            </div>
-            <div>
-              <label className={labelCls}>{t('hospital.department', 'Department')}</label>
-              <input type="text" value={form.department} disabled={!editing} onChange={set('department')}
-                className={inputCls} style={{ '--tw-ring-color': TEAL } as React.CSSProperties} />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className={labelCls}>{t('hospital.address', 'Address')}</label>
-              <input type="text" value={form.address} disabled={!editing} onChange={set('address')}
-                className={inputCls} style={{ '--tw-ring-color': TEAL } as React.CSSProperties} />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className={labelCls}>{t('hospital.dateOfJoining', 'Date of joining')}</label>
-              <input type="date" value={form.dateOfJoining} disabled={!editing} onChange={set('dateOfJoining')}
-                className={inputCls} style={{ '--tw-ring-color': TEAL } as React.CSSProperties} />
-            </div>
-          </div>
-
-          <div className="mt-8 flex justify-center">
-            <button
-              disabled={!editing}
-              onClick={() => setEditing(false)}
-              className="px-10 min-h-11 rounded-xl text-white text-sm font-semibold transition-all hover:opacity-80 disabled:opacity-30"
-              style={{ background: GRADIENT }}
-            >
-              {t('hospital.saveChanges', 'Save Changes')}
-            </button>
-          </div>
-        </div>
-      </div>
+            {editing && (
+              <div className="mt-4 flex justify-end border-t border-rule pt-3">
+                <button onClick={save} disabled={saving} className={btnPrimary}>{saving ? t('hosB.saving2', 'Saving...') : t('hosB.saveChanges', 'Save changes')}</button>
+              </div>
+            )}
+          </>
+        )}
+      </Panel>
     </div>
   );
 }

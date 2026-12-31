@@ -1,0 +1,17 @@
+{
+  "id": "/system-admin",
+  "name": "E-Vuze Admin",
+  "short_name": "Admin",
+  "description": "Platform health for system administrators",
+  "start_url": "/system-admin/platform",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FBF8F3",
+  "theme_color": "#1F5D4C",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,258 +1,372 @@
+// src/app/hospital/admin/finance/page.tsx
+
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import {
-  BanknotesIcon,
-  ClockIcon,
-  ExclamationTriangleIcon,
-} from '@heroicons/react/24/outline';
-
-import RevenueChart from '@/components/hospital/finance/RevenueChart';
-import PaymentBreakdownChart from '@/components/hospital/finance/PaymentBreakdownChart';
-import InvoiceTable from '@/components/hospital/finance/InvoiceTable';
-import RefundTable from '@/components/hospital/finance/RefundTable';
+import { useCallback, useMemo, useState } from 'react';
+import { intlLocale, tr } from '@/lib/tr';
+import { api } from '@/lib/api';
+import { formatCurrency } from '@/lib/currency';
+import { useFetch } from '@/hooks/useFetch';
+import { useHospitalId } from '@/lib/hospital';
+import DataTable, { type Column } from '@/components/table/DataTable';
+import SlideOver from '@/components/overlay/SlideOver';
+import PageHeader from '@/components/shell/PageHeader';
+import { notifySuccess } from '@/lib/notify';
+import { btnGhost, btnPrimary, field, ListFooter } from '@/components/hospital/portalKit';
 import { useTranslation } from 'react-i18next';
-import { useHospitalId, useHospitalDashboardStats } from '@/lib/hospital';
-import api from '@/lib/api';
-import type { InvoiceStatus } from '@/types/hospital';
-import type { PaymentBreakdownItem } from '@/components/hospital/finance/PaymentBreakdownChart';
-import type { RefundItem } from '@/components/hospital/finance/RefundTable';
+import { statusLabel } from '@/lib/statusLabels';
 
-const REFUNDS: RefundItem[] = [
-  { id: 'RF-008', amount: 1_000, status: 'APPROVED', date: '2023-05-21' },
-  { id: 'RF-007', amount: 17_000, status: 'REJECTED', date: '2023-05-19' },
-  { id: 'RF-006', amount: 67_090, status: 'PENDING', date: '2023-05-10' },
-  { id: 'RF-005', amount: 34_100, status: 'REJECTED', date: '2023-05-18' },
-];
+/**
+ * Finance.
+ *
+ * Invoices from /hospitals/:id/invoices, with the three figures that explain
+ * them (billed, outstanding, collected) and two splits that answer the next
+ * question a finance lead asks: who pays, and what for.
+ *
+ * Read-only: the API has no invoice mutation. Export is CSV; printing uses the
+ * browser on the invoice panel rather than a fabricated PDF.
+ */
 
-export default function HospitalAdminFinancePage() {
-  const { t, i18n } = useTranslation();
+interface Invoice {
+  id: string;
+  totalAmount?: number | string;
+  paymentStatus?: string;
+  insuranceCovered?: boolean;
+  issuedAt?: string;
+  createdAt?: string;
+  appointmentId?: string | null;
+  admissionId?: string | null;
+  patient?: { firstName?: string; lastName?: string; mrn?: string } | null;
+  items?: Array<{ id?: string; description?: string; quantity?: number; unitPrice?: number; total?: number }>;
+}
+
+const TONE: Record<string, string> = {
+  PAID: 'bg-wash text-action',
+  PARTIAL: 'bg-amber-wash text-amber',
+  UNPAID: 'bg-accent-wash text-alert',
+  REFUNDED: 'bg-canvas text-muted',
+};
+
+const ref = (invoice: { id: string }) => `#INV-${invoice.id.slice(-4).toUpperCase()}`;
+
+export default function FinancePage() {
+  const { t } = useTranslation();
   const hospitalId = useHospitalId();
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<'all' | 'unpaid' | 'paid'>('all');
+  const [activeId, setActiveId] = useState<string | null>(null);
 
-  // 1 & 2. Stats and Weekly Revenue via hook
-  const { stats, weeklyRevenue, loading: statsLoading, error: statsError } = useHospitalDashboardStats(hospitalId);
-  const dashError = statsError;
-
-  // 3. Invoices via independent useEffect
-  const [invoices, setInvoices] = useState<any[]>([]);
-  const [invoicesLoading, setInvoicesLoading] = useState(true);
-  const [invoicesError, setInvoicesError] = useState(false);
-  const [isEndpointMissing, setIsEndpointMissing] = useState(false);
-
-  useEffect(() => {
-    if (!hospitalId) {
-      setInvoicesLoading(false);
-      return;
-    }
-
-    let active = true;
-    setInvoicesLoading(true);
-    setInvoicesError(false);
-    setIsEndpointMissing(false);
-
-    api.get(`/hospitals/${hospitalId}/invoices?limit=100`)
-      .then((res) => {
-        if (!active) return;
-        const rawList = res.data?.data || res.data;
-        if (Array.isArray(rawList)) {
-          setInvoices(rawList);
-        } else {
-          setInvoices([]);
-        }
-        setInvoicesLoading(false);
-      })
-      .catch((err) => {
-        if (!active) return;
-        console.error('Failed to fetch invoices:', err);
-        // Verify invoices endpoint exists: if returns 404, endpoint is missing in Swagger/backend
-        if (err.response?.status === 404) {
-          // TODO: Swagger/backend endpoint for GET /hospitals/:id/invoices is missing from routes.
-          // Fall back to empty state.
-          setIsEndpointMissing(true);
-          setInvoices([]);
-        } else {
-          setInvoicesError(true);
-        }
-        setInvoicesLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
+  const load = useCallback(async (signal: AbortSignal) => {
+    const res = await api.get(`/hospitals/${hospitalId}/invoices`, { signal });
+    const payload = res.data;
+    return { invoices: (Array.isArray(payload) ? payload : (payload?.data ?? [])) as Invoice[] };
   }, [hospitalId]);
 
-  // Map API invoices to local Invoice shape expected by InvoiceTable
-  const mappedInvoices = useMemo(() => {
-    return invoices.map((inv: any) => ({
-      id: inv.id,
-      patientName: inv.patient ? `${inv.patient.firstName} ${inv.patient.lastName}` : 'Unknown Patient',
-      totalAmount: inv.totalAmount ?? 0,
-      status: inv.paymentStatus as InvoiceStatus,
-      dueDate: inv.issuedAt,
-      createdAt: inv.issuedAt,
-      appointmentId: inv.appointmentId,
-    }));
+  const { data, loading, error, refetch } = useFetch(load, []);
+  const invoices = data?.invoices ?? [];
+
+  const totals = useMemo(() => {
+    let billed = 0;
+    let unpaid = 0;
+    let collected = 0;
+    let admission = 0;
+    let outpatient = 0;
+    let selfPay = 0;
+    let insurance = 0;
+
+    invoices.forEach((invoice) => {
+      const amount = Number(invoice.totalAmount ?? 0);
+      const paid = (invoice.paymentStatus ?? '').toUpperCase() === 'PAID';
+      billed += amount;
+      if (paid) collected += amount;
+      else unpaid += amount;
+      if (invoice.admissionId) admission += amount;
+      else outpatient += amount;
+      if (invoice.insuranceCovered) insurance += amount;
+      else selfPay += amount;
+    });
+
+    return { billed, unpaid, collected, admission, outpatient, selfPay, insurance };
   }, [invoices]);
 
-  // Calculate dynamic pending payments metrics (from UNPAID and INSURANCE_PENDING)
-  const pendingPaymentsValue = useMemo(() => {
+  const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
+
+  const visible = useMemo(() => {
+    const query = search.trim().toLowerCase();
     return invoices
-      .filter((inv) => inv.paymentStatus === 'UNPAID' || inv.paymentStatus === 'INSURANCE_PENDING')
-      .reduce((sum, inv) => sum + (inv.totalAmount ?? 0), 0);
-  }, [invoices]);
+      .filter((invoice) =>
+        filter === 'all'
+          ? true
+          : filter === 'paid'
+            ? (invoice.paymentStatus ?? '').toUpperCase() === 'PAID'
+            : (invoice.paymentStatus ?? '').toUpperCase() !== 'PAID',
+      )
+      .filter((invoice) => {
+        if (!query) return true;
+        const name = [invoice.patient?.firstName, invoice.patient?.lastName].filter(Boolean).join(' ');
+        return [invoice.id, name, invoice.patient?.mrn].filter(Boolean).some((value) => String(value).toLowerCase().includes(query));
+      })
+      .sort((a, b) => new Date(b.issuedAt ?? b.createdAt ?? 0).getTime() - new Date(a.issuedAt ?? a.createdAt ?? 0).getTime());
+  }, [invoices, filter, search]);
 
-  const pendingInvoicesCount = useMemo(() => {
-    return invoices.filter((inv) => inv.paymentStatus === 'UNPAID' || inv.paymentStatus === 'INSURANCE_PENDING').length;
-  }, [invoices]);
+  const active = invoices.find((invoice) => invoice.id === activeId) ?? null;
 
-  // Calculate dynamic overdue payments metrics
-  const overduePaymentsValue = useMemo(() => {
-    return invoices
-      .filter((inv) => inv.paymentStatus === 'UNPAID' && new Date(inv.issuedAt) < new Date())
-      .reduce((sum, inv) => sum + (inv.totalAmount ?? 0), 0);
-  }, [invoices]);
-
-  const overdueInvoicesCount = useMemo(() => {
-    return invoices.filter((inv) => inv.paymentStatus === 'UNPAID' && new Date(inv.issuedAt) < new Date()).length;
-  }, [invoices]);
-
-  const PAYMENT_BREAKDOWN: PaymentBreakdownItem[] = [
-    { name: t('hospital.mobileMoney'), value: 1_530_769, color: '#1E4D8C' },
-    { name: t('hospital.cash'), value: 2_037_670, color: '#93c5fd' },
+  const columns: Column<Invoice>[] = [
+    {
+      key: 'invoice',
+      header: t('hosA.invoice', 'Invoice'),
+      width: '118px',
+      sortValue: (invoice) => invoice.id,
+      cell: (invoice) => (
+        <span className="block">
+          <span className="block font-display text-[14px] text-ink">{ref(invoice)}</span>
+          <span className="block text-[12px] text-muted">
+            {invoice.issuedAt ? new Date(invoice.issuedAt).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short' }) : '—'}
+          </span>
+        </span>
+      ),
+    },
+    {
+      key: 'patient',
+      header: t('hosA.patient', 'Patient'),
+      sortValue: (invoice) => [invoice.patient?.firstName, invoice.patient?.lastName].filter(Boolean).join(' '),
+      cell: (invoice) => (
+        <span className="block">
+          <span className="block text-[14px] font-semibold text-ink">
+            {[invoice.patient?.firstName, invoice.patient?.lastName].filter(Boolean).join(' ') || t('hosA.notAttached', 'Not attached')}
+          </span>
+          <span className="block text-[12px] text-muted">{invoice.admissionId ? t('hosA.admission', 'Admission') : invoice.appointmentId ? t('hosA.appointment', 'Appointment') : t('hosA.walkIn', 'Walk-in')}</span>
+        </span>
+      ),
+    },
+    {
+      key: 'cover',
+      header: t('hosA.cover', 'Cover'),
+      width: '84px',
+      cell: (invoice) => <span className="text-[12px] text-muted">{invoice.insuranceCovered ? t('hosA.insurance', 'Insurance') : t('hosA.selfPay', 'Self-pay')}</span>,
+    },
+    {
+      key: 'amount',
+      header: t('hosA.amount', 'Amount'),
+      width: '112px',
+      numeric: true,
+      sortValue: (invoice) => Number(invoice.totalAmount ?? 0),
+      cell: (invoice) => <span className="text-[12px] tabular-nums text-ink">{formatCurrency(Number(invoice.totalAmount ?? 0))}</span>,
+    },
+    {
+      key: 'state',
+      header: t('hosA.state', 'State'),
+      width: '92px',
+      numeric: true,
+      sortValue: (invoice) => invoice.paymentStatus ?? '',
+      cell: (invoice) => {
+        const status = (invoice.paymentStatus ?? 'UNKNOWN').toUpperCase();
+        return (
+          <span className={`inline-block rounded-full px-2 py-0.5 text-[12px] font-semibold ${TONE[status] ?? 'bg-canvas text-muted'}`}>
+            {statusLabel(t, status)}
+          </span>
+        );
+      },
+    },
   ];
 
-  const FINANCE_KPIS = [
-    {
-      label: t('hospital.totalRevenue'),
-      value: `RWF ${(stats?.totalRevenue ?? 0).toLocaleString(i18n.language || 'en')}`,
-      sub: stats ? `${stats.totalAppointments?.allTime ?? 0} total appointments` : '—',
-      trend: true,
-      icon: <BanknotesIcon className="w-5 h-5" />,
-      accentColor: 'bg-blue-100',
-      iconColor: 'text-blue-600',
-      loading: statsLoading,
-    },
-    {
-      label: t('hospital.pendingPayments'),
-      value: `RWF ${pendingPaymentsValue.toLocaleString(i18n.language || 'en')}`,
-      sub: `${pendingInvoicesCount} ` + t('hospital.invoices'),
-      trend: false,
-      icon: <ExclamationTriangleIcon className="w-5 h-5" />,
-      accentColor: 'bg-red-100',
-      iconColor: 'text-red-500',
-      loading: invoicesLoading,
-    },
-    {
-      label: t('hospital.overduePayments'),
-      value: `RWF ${overduePaymentsValue.toLocaleString(i18n.language || 'en')}`,
-      sub: `${overdueInvoicesCount} ` + t('hospital.invoices'),
-      trend: false,
-      icon: <BanknotesIcon className="w-5 h-5" />,
-      accentColor: 'bg-emerald-100',
-      iconColor: 'text-emerald-600',
-      loading: invoicesLoading,
-    },
-    {
-      label: t('hospital.monthlyRevenue') || 'Monthly Revenue',
-      value: `RWF ${(stats?.monthlyRevenue ?? 0).toLocaleString(i18n.language || 'en')}`,
-      sub: stats ? `${stats.totalAppointments?.thisMonth ?? 0} appointments this month` : '—',
-      trend: true,
-      icon: <ClockIcon className="w-5 h-5" />,
-      accentColor: 'bg-purple-100',
-      iconColor: 'text-purple-600',
-      loading: statsLoading,
-    },
-  ];
+  const exportCsv = () => {
+    const rows = visible.map((invoice) =>
+      [
+        ref(invoice),
+        [invoice.patient?.firstName, invoice.patient?.lastName].filter(Boolean).join(' '),
+        invoice.totalAmount ?? 0,
+        invoice.paymentStatus ?? '',
+        invoice.insuranceCovered ? 'insurance' : 'self-pay',
+        invoice.issuedAt ?? '',
+      ]
+        .map((value) => `"${String(value).replace(/"/g, '""')}"`)
+        .join(','),
+    );
+    const blob = new Blob([`invoice,patient,amount,status,cover,issued\n${rows.join('\n')}`], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'invoices.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+    notifySuccess(tr('hosC.exportedInvoices', 'Exported {{count}} invoices to invoices.csv', { count: visible.length }));
+  };
+
+  if (error) {
+    return (
+      <div className="mx-auto max-w-6xl">
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-tile border border-rule bg-tile px-4 py-3 text-[14px] text-ink">
+          {t('hosA.financeDidNotLoad', 'Finance did not load.')}
+          <button onClick={refetch} className={btnGhost}>{t('hosA.tryAgain', 'Try again')}</button>
+        </div>
+      </div>
+    );
+  }
+
+  const open = invoices.filter((i) => (i.paymentStatus ?? '').toUpperCase() !== 'PAID').length;
+  const dash = (v: string) => (loading ? '-' : v);
 
   return (
-    <div className="space-y-6">
+    <div className="flex w-full gap-3">
+      <div className="mx-auto min-w-0 max-w-6xl flex-1 space-y-3">
+        <PageHeader
+          eyebrow={t('hosA.hospitalAdminFinance', 'Hospital admin - finance')}
+          title={t('hosA.finance', 'Finance')}
+          lede={t('hosA.invoicesAcrossTheHospitalWhat', 'Invoices across the hospital: what was billed, what is still owed, and who pays.')}
+          facts={[
+            { label: t('hosA.totalBilled', 'Total billed'), value: dash(formatCurrency(totals.billed)) },
+            { label: t('hosA.outstanding', 'Outstanding'), value: dash(`${formatCurrency(totals.unpaid)} - ${t('hosA.nOpen', { defaultValue: '{{count}} open', count: open })}`) },
+            { label: t('hosA.collected', 'Collected'), value: dash(formatCurrency(totals.collected)) },
+            { label: t('hosA.collectionRate', 'Collection rate'), value: loading || totals.billed === 0 ? t('hosA.notRecorded', 'Not recorded') : `${pct(totals.collected, totals.billed)}%` },
+          ]}
+          actions={<button onClick={exportCsv} disabled={loading || visible.length === 0} className={btnPrimary}>{t('hosA.exportCsv', 'Export CSV')}</button>}
+        />
 
-      {/* Hero */}
-      <div className="rounded-2xl p-7 bg-brand-hero relative overflow-hidden">
-        <div className="relative z-10">
-          <h1 className="text-3xl font-bold text-brand-navy">{t('hospital.finance')}</h1>
-          <p className="mt-1 text-sm font-medium" style={{ color: '#0284C7' }}>{t('hospital.financeDescription')}</p>
-        </div>
-        <svg
-          className="absolute right-6 bottom-0 opacity-20 hidden sm:block"
-          width="120" height="72" viewBox="0 0 120 72" fill="none"
-        >
-          <rect x="0" y="36" width="16" height="36" rx="4" fill="#1E4D8C" />
-          <rect x="26" y="18" width="16" height="54" rx="4" fill="#1E4D8C" />
-          <rect x="52" y="28" width="16" height="44" rx="4" fill="#1E4D8C" />
-          <rect x="78" y="10" width="16" height="62" rx="4" fill="#1E4D8C" />
-          <rect x="104" y="24" width="16" height="48" rx="4" fill="#1E4D8C" />
-          <polyline points="8,30 34,14 60,22 86,6 112,18" stroke="#2D9B8A" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-        </svg>
-      </div>
-
-      {/* Error banner above KPI card section if statsError is true */}
-      {dashError && (
-        <div className="flex items-center gap-3 p-4 bg-red-50 border border-red-200 text-red-700 rounded-2xl shadow-sm">
-          <ExclamationTriangleIcon className="w-5 h-5 text-red-500 shrink-0" />
-          <span className="text-sm font-medium">
-            Failed to load dashboard statistics. Some values may not be fully up to date.
-          </span>
-        </div>
-      )}
-
-      {/* KPI cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {FINANCE_KPIS.map((kpi) => (
-          <div key={kpi.label} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 hover:shadow-md transition-shadow">
-            <div className="flex items-start justify-between">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${kpi.accentColor}`}>
-                <span className={kpi.iconColor}>{kpi.icon}</span>
-              </div>
-              <span className="text-gray-300 text-lg leading-none">⋯</span>
-            </div>
-            <p className="mt-3 text-sm font-semibold text-slate-600">{kpi.label}</p>
-            {kpi.loading ? (
-              <div className="mt-2 h-8 w-36 bg-slate-100 rounded animate-pulse" />
-            ) : (
-              <p className="mt-1 text-2xl font-bold text-slate-900">{kpi.value}</p>
-            )}
-            {kpi.loading ? (
-              <div className="mt-2 h-4 w-20 bg-slate-100 rounded animate-pulse" />
-            ) : kpi.trend ? (
-              <span className="mt-2 inline-block text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">{kpi.sub}</span>
-            ) : (
-              <span className="mt-2 inline-block text-xs text-slate-400">{kpi.sub}</span>
-            )}
+        <div className="overflow-hidden rounded-tile border border-rule bg-tile">
+          <div className="flex flex-wrap items-center gap-1.5 border-b border-rule px-3 py-2">
+            {([
+              ['all', `${t('hosA.filterAll', 'All')} ${invoices.length}`],
+              ['unpaid', `${t('hosA.outstanding', 'Outstanding')} ${open}`],
+              ['paid', `${t('hosA.paid', 'Paid')} ${invoices.length - open}`],
+            ] as const).map(([key, text]) => (
+              <button
+                key={key}
+                onClick={() => setFilter(key)}
+                className={`min-h-[44px] rounded-full border px-3 text-[12px] sm:min-h-0 sm:px-2.5 sm:py-1 ${
+                  filter === key ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted hover:text-ink'
+                }`}
+              >
+                {text}
+              </button>
+            ))}
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={t('hosA.searchInvoiceOrPatient', 'Search invoice or patient')}
+              aria-label={t('hosA.searchInvoices', 'Search invoices')}
+              className={`${field} !mt-0 sm:ml-auto sm:!w-[220px]`}
+            />
           </div>
-        ))}
+
+          <div className="overflow-x-auto">
+            <DataTable
+              columns={columns}
+              rows={visible}
+              rowKey={(invoice) => invoice.id}
+              loading={loading}
+              onRowClick={(invoice) => setActiveId(invoice.id)}
+              activeKey={activeId ?? undefined}
+              emptyTitle={t('hosA.noInvoicesYet', 'No invoices yet.')}
+              emptyBody={t('hosA.invoicesAppearHereOnceAn', 'Invoices appear here once an appointment or admission is billed.')}
+              footer={<ListFooter noun="invoices" shown={visible.length} total={invoices.length} />}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 border-t border-rule p-4 md:grid-cols-2">
+            <section>
+              <div className="flex items-baseline justify-between">
+                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('hosA.byCoverType', 'By cover type')}</p>
+                <span className="text-[12px] text-muted">{t('hosA.formatcurrencyTotal', { defaultValue: '{{formatCurrency}} total', formatCurrency: formatCurrency(totals.billed) })}</span>
+              </div>
+              <Bar label={t('hosA.selfPay', 'Self-pay')} value={totals.selfPay} pct={pct(totals.selfPay, totals.billed)} color="var(--color-action)" />
+              <Bar label={t('hosA.insurance', 'Insurance')} value={totals.insurance} pct={pct(totals.insurance, totals.billed)} color="var(--color-amber)" />
+            </section>
+            <section>
+              <div className="flex items-baseline justify-between">
+                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('hosA.byEncounterType', 'By encounter type')}</p>
+                <span className="text-[12px] text-muted">{t('hosA.lengthInvoices', { defaultValue: '{{length}} invoices', length: invoices.length })}</span>
+              </div>
+              <Bar label={t('hosA.inpatientAdmissions', 'Inpatient admissions')} value={totals.admission} pct={pct(totals.admission, totals.billed)} color="var(--color-action)" />
+              <Bar label={t('hosA.outpatientVisits', 'Outpatient visits')} value={totals.outpatient} pct={pct(totals.outpatient, totals.billed)} color="var(--color-accent)" />
+            </section>
+          </div>
+        </div>
       </div>
 
-      {/* Charts row */}
-      <div className="grid grid-cols-1 xl:grid-cols-[2fr_1fr] gap-5">
-        <RevenueChart
-          data={weeklyRevenue}
-          title={t('hospital.revenueOverview')}
-          showExpenses={false}
-          defaultPeriod="Weekly"
-          variant="bar"
-        />
-        <PaymentBreakdownChart
-          data={PAYMENT_BREAKDOWN}
-          title={t('hospital.paymentBreakdown')}
-        />
-      </div>
+      {active && (
+        <SlideOver
+          open
+          onClose={() => setActiveId(null)}
+          label={t('hosA.invoiceSummary', 'Invoice summary')}
+          title={ref(active)}
+          subtitle={[active.patient?.firstName, active.patient?.lastName].filter(Boolean).join(' ') || t('hosA.patientNotAttached', 'Patient not attached')}
+          footer={
+            <div className="flex flex-col gap-2">
+              <button onClick={exportCsv} className={btnPrimary}>
+                {t('hosA.exportCsv', 'Export CSV')}
+              </button>
+              <button onClick={() => window.print()} className={btnGhost}>
+                {t('hosA.print', 'Print')}
+              </button>
+            </div>
+          }
+        >
+          <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-2 gap-2">
+              <Field label={t('hosA.amount', 'Amount')} value={formatCurrency(Number(active.totalAmount ?? 0))} />
+              <Field label={t('hosA.state', 'State')} value={statusLabel(t, active.paymentStatus ?? 'UNKNOWN')} />
+              <Field label={t('hosA.cover', 'Cover')} value={active.insuranceCovered ? t('hosA.insurance', 'Insurance') : t('hosA.selfPay', 'Self-pay')} />
+              <Field
+                label={t('hosA.issued', 'Issued')}
+                value={active.issuedAt ? new Date(active.issuedAt).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+              />
+            </div>
 
-      {/* Invoice table + Refund panel */}
-      <div className="grid grid-cols-1 xl:grid-cols-[2fr_1fr] gap-5">
-        <InvoiceTable
-          invoices={mappedInvoices}
-          loading={invoicesLoading}
-          error={invoicesError}
-          isEndpointMissing={isEndpointMissing}
-          onExport={() => console.log('export')}
-        />
-        <RefundTable
-          refunds={REFUNDS}
-          onViewAll={() => console.log('view all refunds')}
-        />
-      </div>
+            <div className="border-t border-rule pt-3">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{t('hosA.lineItems', 'Line items')}</p>
+              {active.items && active.items.length > 0 ? (
+                <div className="mt-1 flex flex-col gap-1">
+                  {active.items.map((item, index) => {
+                    const value = Number(item.total ?? Number(item.unitPrice ?? 0) * Number(item.quantity ?? 1));
+                    return (
+                      <div key={item.id ?? index} className="flex items-baseline justify-between gap-2 text-[12px]">
+                        <span className="min-w-0 truncate text-muted">{item.description ?? t('hosA.lineItem', 'Line item')}</span>
+                        <span className="shrink-0 tabular-nums text-ink">{value > 0 ? formatCurrency(value) : '—'}</span>
+                      </div>
+                    );
+                  })}
+                  <div className="mt-1 flex items-baseline justify-between border-t border-rule pt-2 text-[14px] font-semibold text-ink">
+                    <span>{t('hosA.total', 'Total')}</span>
+                    <span className="tabular-nums">{formatCurrency(Number(active.totalAmount ?? 0))}</span>
+                  </div>
+                </div>
+              ) : (
+                <p className="mt-1 text-[12px] text-muted">{t('hosA.noLineItemsOnThis', 'No line items on this invoice.')}</p>
+              )}
+            </div>
 
+            <p className="border-t border-rule pt-3 text-[12px] leading-relaxed text-muted">
+              {t('hosA.readOnlyThereIsNo', 'Read-only: there is no invoice mutation in the API, so nothing here marks an invoice paid. Print uses the browser; a real PDF needs a server-side document.')}
+            </p>
+          </div>
+        </SlideOver>
+      )}
+    </div>
+  );
+}
+
+function Bar({ label, value, pct, color }: { label: string; value: number; pct: number; color: string }) {
+  return (
+    <div className="mt-2.5">
+      <div className="flex items-baseline justify-between text-[12px]">
+        <span className="text-muted">{label}</span>
+        <span className="tabular-nums text-ink">
+          {formatCurrency(value)} · {pct}%
+        </span>
+      </div>
+      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-canvas">
+        <div className="h-full rounded-full" style={{ width: `${Math.max(pct, 1)}%`, background: color }} />
+      </div>
+    </div>
+  );
+}
+
+function Field({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
+      <p className="mt-0.5 truncate text-[14px] font-semibold text-ink">{value}</p>
     </div>
   );
 }

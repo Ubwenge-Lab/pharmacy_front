@@ -1,28 +1,90 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
+@import "./motion.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #FBF8F3;
+  --foreground: #1B211C;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: var(--font-fraunces), "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
 }
 
 @theme {
-  --color-brand-navy:       #1E4D8C;
-  --color-brand-navy-dark:  #1a3d6f;
-  --color-brand-teal:       #2D9B8A;
-  --color-brand-teal-light: #F0F7F6;
+  /* ── Apothecary system (see DESIGN.md) ──────────────────────────────────
+     Opt-in per screen: existing pages keep their current classes until they
+     are migrated. Nothing below is applied globally on purpose.            */
+  --color-canvas:        #FBF8F3;
+  --color-tile:          #FFFDF9;
+  --color-ink:           #1B211C;
+  --color-muted:         #5B6670;
+  --color-rule:          #E6E1D6;
+  --color-rule-strong:   #D3C8B4;
+  /* Edge of a form field: 3:1 or better against tile and canvas (WCAG 1.4.11). rule / rule-strong are for dividers only. */
+  --color-field:         #8A8474;
 
-  --color-brand-blue-light:       #0284C7;
-  --color-brand-hero:       #E0F2FE;
+  --color-action:        #1F5D4C;
+  --color-action-press:  #17463A;
+  --color-wash:          #EAF2EE;
+
+  --color-accent:        #B4552D;
+  --color-accent-wash:   #F8EBE3;
+  --color-amber:         #8A6A1F;
+  --color-amber-wash:    #F8F4EA;
+  --color-positive:      #1F5D4C;
+  --color-alert:         #A33B2A;
+
+  /* 10% layer: brass is for hairlines, dots, active indicators and small highlights only (never body text). */
+  --color-brass:         #B08A3E;
+  --color-brass-wash:    #F6EFDD;
+  --color-forest:        #0F2A22;
+
+  /* the "inverted" surface: a tile that must stand out from the page.
+     It flips with the theme, so it stays the loudest thing on screen. */
+  --color-invert:        #0F3A2E;
+  --color-on-invert:     #F6F1E6;
+
+  --radius-tile:    9px;
+  --radius-control: 8px;
+}
+
+/* ── Dark theme ───────────────────────────────────────────────────────────
+   Same token names, different values: every migrated screen flips without
+   touching a single component. The attribute is scoped to a surface, NOT to
+   <html> - while 100+ screens are unmigrated (white cards, hardcoded greys),
+   a global dark mode would break them. Dark ships per surface as screens move
+   onto the system. The inverted surface flips to paper here: on a dark page,
+   light is what reads as "look at me".                                      */
+[data-theme='dark'] {
+  color-scheme: dark;
+  color: var(--color-ink);
+
+  --color-canvas:       #131614;
+  --color-tile:         #1A1E1B;
+  --color-ink:          #F4F0E7;
+  --color-muted:        #9BA49D;
+  --color-rule:         #2C322E;
+  --color-rule-strong:  #3A423D;
+  --color-field:        #7C867F;
+
+  --color-action:       #58A98D;
+  --color-action-press: #3F8A72;
+  --color-wash:         #1F2A25;
+
+  --color-accent:       #D98A62;
+  --color-accent-wash:  #2A1F19;
+  --color-positive:     #58A98D;
+  --color-alert:        #E08A72;
+
+  --color-invert:       #EDE7DA;
+  --color-on-invert:    #16231D;
 }
 
 body {
@@ -30,3 +92,354 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+
+/* ── App shell (shared by every portal) ─────────────────────────────────── */
+/* Explicit widths rather than generated utilities: the collapse must not
+   depend on Tailwind emitting a conditional arbitrary value at build time. */
+
+.app-side { width: min(300px, 86vw); }
+.app-main { margin-left: 0; }
+.app-side { transition: width 160ms ease-out, transform 160ms ease-out, visibility 0s linear 160ms; }
+.app-side.translate-x-0 { transition-delay: 0s; }
+.app-main { transition: margin-left 160ms ease-out; }
+
+@media (min-width: 1024px) {
+  .app-side { width: 240px; }
+  .app-side.is-collapsed { width: 64px; }
+  .app-main { margin-left: 240px; }
+  .app-main.is-collapsed { margin-left: 64px; }
+}
+
+/* group divider in the rail, so Overview / Work / Account stay legible */
+.rail-sep { display: none; }
+.app-side.is-collapsed .rail-sep {
+  display: block;
+  height: 1px;
+  margin: 8px 14px;
+  background: var(--color-rule, #E6E1D6);
+}
+
+
+/* ── Receipt printing ───────────────────────────────────────────────────────
+   Thermal paper: 80 mm by default, 58 mm when <body> has .paper-58. No page margins, so the
+   browser prints no header or footer. Black on white, monospace. */
+@page { margin: 0; }
+
+.counter-safe {
+  height: 100dvh;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+}
+
+@media print {
+  html, body { background: #fff !important; }
+  body * { visibility: hidden; }
+  #receipt-print, #receipt-print * { visibility: visible; }
+  #receipt-print {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 80mm;
+    max-width: 80mm;
+    margin: 0;
+    padding: 4mm 3mm;
+    border: 0;
+    box-shadow: none;
+    background: #fff;
+    color: #000 !important;
+    font-family: ui-monospace, 'Courier New', monospace;
+    font-size: 11pt;
+    line-height: 1.25;
+  }
+  body.paper-58 #receipt-print { width: 58mm; max-width: 58mm; padding: 3mm 2mm; font-size: 9pt; }
+  #receipt-print * { color: #000 !important; border-color: #000 !important; }
+  /* the till behind the receipt must not add a blank second page */
+  .counter-safe { height: auto !important; }
+  .counter-root { height: 1px !important; overflow: hidden !important; }
+  .no-print { display: none !important; }
+}
+
+
+/* ── Auth shell ───────────────────────────────────────────────────────────────
+   One frame for every auth screen (see components/auth/AuthShell.tsx).
+   From 1024 px: a full-height deep-forest panel on the left (landing line plus one
+   fact) and the form straight on the cream page. Below 1024 px: a 60 px forest band
+   with the logo and the language switch, then the form. Colour share follows
+   docs/UI-SYSTEM.md: cream is most of the screen, green carries actions, brass is
+   only the hairline, the dot and the current-language underline. Widths are explicit
+   so the layout never depends on a utility being emitted at build time. */
+
+.auth-shell { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 100vh; background: var(--color-canvas, #FBF8F3); }
+.auth-skip {
+  position: absolute; left: 8px; top: -80px; z-index: 50; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px;
+  border-radius: 8px; background: var(--color-action, #1F5D4C); color: #fff; font-size: 14px; font-weight: 600; text-decoration: none;
+}
+.auth-skip:focus { top: 8px; }
+
+.auth-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: inherit; text-decoration: none;
+  font-family: var(--font-display, 'Fraunces', Georgia, serif); font-size: 20px; font-weight: 500; letter-spacing: -0.01em; }
+.auth-brand.is-dark { color: #F6F1E6; }
+.auth-mark { width: 32px; height: 32px; border-radius: 8px; flex: none; }
+
+/* the panel (computers) */
+.auth-panel { display: none; position: relative; flex-direction: column; background: var(--color-forest, #0F2A22); color: #F6F1E6; overflow: hidden; }
+.auth-leaf { position: absolute; right: -90px; bottom: -70px; width: 340px; height: 340px; color: #F6F1E6; opacity: 0.05; pointer-events: none; }
+.auth-panel-body { position: relative; margin: auto 0; max-width: 520px; }
+.auth-eyebrow { display: flex; align-items: center; gap: 10px; margin: 0 0 18px; font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #C9D4CD; }
+.auth-eyebrow::before { content: ''; width: 22px; height: 1px; background: var(--color-brass, #B08A3E); flex: none; }
+.auth-headline { margin: 0; font-family: var(--font-display, 'Fraunces', Georgia, serif); font-weight: 400; font-size: clamp(34px, 3.6vw, 48px); line-height: 1.08; letter-spacing: -0.02em; color: #F6F1E6; }
+.auth-headline em { font-style: italic; color: var(--color-wash, #EAF2EE); }
+.auth-fact { margin: 28px 0 0; padding-top: 18px; max-width: 420px; border-top: 1px solid rgba(246, 241, 230, 0.16); font-size: 16px; line-height: 1.55; color: #DDE5DF; }
+.auth-fact::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 10px; border-radius: 50%; background: var(--color-brass, #B08A3E); vertical-align: middle; }
+
+/* the band (phones and tablets) */
+.auth-band { display: flex; align-items: center; justify-content: space-between; min-height: 60px; padding: 0 8px 0 16px; background: var(--color-forest, #0F2A22); color: #F6F1E6; }
+.auth-top { display: none; }
+
+.auth-side { display: flex; flex-direction: column; min-width: 0; min-height: 100vh; }
+.auth-main { flex: 1; display: grid; place-items: start center; padding: 28px 20px 24px; outline: none; }
+.auth-card { width: 100%; max-width: 420px; }
+.auth-card h1 { margin: 0 0 8px; font-family: var(--font-display, 'Fraunces', Georgia, serif); font-weight: 500; font-size: clamp(28px, 6vw, 36px); line-height: 1.12; letter-spacing: -0.02em; color: var(--color-ink, #1B211C); }
+.auth-sub { margin: 0 0 24px; font-size: 16px; line-height: 1.55; color: var(--color-muted, #5B6670); }
+
+.auth-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 18px; padding: 6px 16px 18px; font-size: 14px; }
+.auth-bottom a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--color-muted, #5B6670); text-decoration: underline; }
+.auth-bottom a:hover { color: var(--color-ink, #1B211C); }
+
+@media (min-width: 1024px) {
+  .auth-shell { grid-template-columns: minmax(380px, 5fr) 7fr; }
+  .auth-panel { display: flex; position: sticky; top: 0; height: 100vh; padding: clamp(28px, 4vw, 48px); }
+  .auth-band { display: none; }
+  .auth-top { display: flex; align-items: center; justify-content: flex-end; padding: 10px clamp(16px, 4vw, 40px); }
+  .auth-main { place-items: center; padding: 16px clamp(20px, 5vw, 56px) 32px; }
+}
+
+/* fields */
+.auth-field { margin-bottom: 16px; }
+.auth-lab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.auth-lab label { font-size: 14px; font-weight: 600; color: var(--color-ink, #1B211C); }
+.auth-input-wrap { position: relative; }
+.auth-input {
+  display: block; width: 100%; height: 48px; padding: 0 14px; border: 1px solid var(--color-field, #8A8474); border-radius: 10px;
+  background: var(--color-tile, #FFFDF9); font-family: inherit; font-size: 16px; color: var(--color-ink, #1B211C); outline: none;
+}
+.auth-input::placeholder { color: var(--color-muted, #5B6670); }
+.auth-input:hover:not(:focus) { border-color: var(--color-muted, #5B6670); }
+.auth-input:focus { border-color: var(--color-action, #1F5D4C); box-shadow: 0 0 0 3px rgba(31, 93, 76, 0.18); }
+.auth-input[aria-invalid='true'] { border-color: var(--color-alert, #A33B2A); }
+.auth-input.has-icon { padding-right: 72px; }
+.auth-eye {
+  position: absolute; right: 2px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; min-width: 56px; min-height: 44px; padding: 0 10px;
+  border: 0; border-radius: 8px; background: transparent; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; color: var(--color-action, #1F5D4C);
+}
+.auth-eye:hover { background: var(--color-wash, #EAF2EE); color: var(--color-action-press, #17463A); }
+.auth-after { display: flex; justify-content: flex-end; margin-top: 2px; }
+.auth-after a { color: var(--color-action, #1F5D4C); font-weight: 500; text-decoration: none; }
+.auth-after a:hover { text-decoration: underline; }
+.auth-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+@media (max-width: 520px) { .auth-grid2 { grid-template-columns: 1fr; } }
+
+.auth-btn {
+  display: grid; place-items: center; width: 100%; height: 48px; margin-top: 6px; border: 0; border-radius: 10px; background: var(--color-action, #1F5D4C); color: #fff;
+  font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer; text-decoration: none;
+}
+.auth-btn:hover:not(:disabled) { background: var(--color-action-press, #17463A); }
+.auth-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.auth-btn.is-ghost { background: transparent; border: 1px solid var(--color-action, #1F5D4C); color: var(--color-action, #1F5D4C); }
+.auth-btn.is-ghost:hover:not(:disabled) { background: var(--color-wash, #EAF2EE); }
+.auth-btn:focus-visible, .auth-role:focus-visible { outline: 2px solid rgba(31, 93, 76, 0.45); outline-offset: 2px; }
+
+/* text under the form */
+.auth-card-foot, .auth-below { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 6px; font-size: 14px; color: var(--color-muted, #5B6670); text-align: center; }
+.auth-card-foot { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--color-rule, #E6E1D6); }
+.auth-below { margin: 12px 0 0; }
+.auth-card-foot a, .auth-below a, .auth-lab a, .auth-after a, .auth-linkbtn, .auth-textbtn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
+.auth-card-foot a, .auth-below a { color: var(--color-action, #1F5D4C); font-weight: 600; text-decoration: none; }
+.auth-card-foot a:hover, .auth-below a:hover { text-decoration: underline; }
+.auth-note { margin: 16px 0; border-left: 2px solid var(--color-rule, #E6E1D6); padding-left: 12px; font-size: 14px; line-height: 1.55; color: var(--color-muted, #5B6670); }
+.auth-err { margin: 0 0 16px; padding: 12px 14px; border-radius: 0 8px 8px 0; border-left: 3px solid var(--color-accent, #B4552D); background: var(--color-accent-wash, #F8EBE3); font-size: 14px; line-height: 1.45; color: var(--color-alert, #A33B2A); }
+.auth-fieldmsg { margin: 6px 0 0; font-size: 14px; line-height: 1.4; color: var(--color-alert, #A33B2A); }
+.auth-hint { margin: 6px 0 0; font-size: 14px; line-height: 1.4; color: var(--color-muted, #5B6670); }
+.auth-linkbtn, .auth-textbtn { border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--color-action, #1F5D4C); cursor: pointer; }
+.auth-linkbtn:hover, .auth-textbtn:hover { text-decoration: underline; }
+.auth-linkbtn:disabled, .auth-textbtn:disabled { opacity: 0.6; cursor: default; }
+.auth-linkbtn:focus-visible { outline: 2px solid rgba(31, 93, 76, 0.45); outline-offset: 2px; border-radius: 4px; }
+
+/* password strength meter */
+.auth-meter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
+.auth-meter i { height: 4px; border-radius: 2px; background: var(--color-rule, #E6E1D6); }
+.auth-meter i.on1 { background: var(--color-accent, #B4552D); }
+.auth-meter i.on2 { background: var(--color-amber, #8A6A1F); }
+.auth-meter i.on3 { background: var(--color-action, #1F5D4C); }
+.auth-meter-label { margin: 6px 0 0; font-size: 14px; color: var(--color-muted, #5B6670); }
+
+/* sign-up role cards */
+p.auth-role-label { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--color-ink, #1B211C); }
+.auth-role {
+  display: flex; align-items: flex-start; gap: 14px; width: 100%; min-height: 72px; padding: 14px 16px; border: 1px solid var(--color-rule, #E6E1D6); border-radius: 12px;
+  background: var(--color-tile, #FFFDF9); text-align: left; cursor: pointer; font-family: inherit;
+}
+.auth-role + .auth-role { margin-top: 10px; }
+.auth-role.is-on { border-color: var(--color-action, #1F5D4C); background: var(--color-wash, #EAF2EE); box-shadow: 0 0 0 1px var(--color-action, #1F5D4C) inset; }
+.auth-role .dot { width: 20px; height: 20px; margin-top: 2px; border-radius: 50%; border: 2px solid var(--color-field, #8A8474); flex: none; }
+.auth-role.is-on .dot { border-color: var(--color-action, #1F5D4C); background: radial-gradient(var(--color-action, #1F5D4C) 45%, transparent 50%); }
+.auth-role .body { min-width: 0; flex: 1; }
+.auth-role .body b { display: block; font-size: 16px; font-weight: 600; color: var(--color-ink, #1B211C); }
+.auth-role .body span { display: block; margin-top: 2px; font-size: 14px; line-height: 1.45; color: var(--color-muted, #5B6670); }
+
+/* sign-up: names stay side by side on phones (short fields), collapsible numbered sections, compact role cards */
+@media (max-width: 520px) { .auth-grid2.auth-grid2--keep { grid-template-columns: 1fr 1fr; } }
+.auth-sec { border-top: 1px solid var(--color-rule, #E6E1D6); }
+.auth-sec:last-of-type { border-bottom: 1px solid var(--color-rule, #E6E1D6); margin-bottom: 16px; }
+.auth-sec-h { margin: 0; font: inherit; }
+.auth-sec-h button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 0; border: 0; background: none; text-align: left; font: inherit; color: var(--color-ink, #1B211C); cursor: pointer; }
+.auth-sec-n { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; border: 1px solid var(--color-field, #8A8474); font-size: 14px; font-weight: 600; }
+.auth-sec.is-open .auth-sec-n { border-color: var(--color-action, #1F5D4C); background: var(--color-action, #1F5D4C); color: #fff; }
+.auth-sec-t { flex: 1; min-width: 0; }
+.auth-sec-t b { display: block; font-size: 16px; font-weight: 600; }
+.auth-sec-t span { display: block; font-size: 14px; color: var(--color-muted, #5B6670); }
+.auth-sec-chev { flex: none; width: 24px; text-align: center; font-size: 22px; line-height: 1; color: var(--color-action, #1F5D4C); }
+.auth-sec-body { padding: 4px 0 16px; }
+.auth-sec-body[hidden] { display: none; }
+@media (max-width: 640px) {
+  .auth-role { min-height: 52px; padding: 10px 14px; }
+  .auth-role + .auth-role { margin-top: 8px; }
+  .auth-role:not(.is-on) .body span { display: none; }
+}
+
+/* Drawer entry: translate 180ms ease-out (DESIGN-SYSTEM section 5). */
+@keyframes slide-in {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [class*="animate-[slide-in"] { animation: none !important; }
+}
+
+
+/* ── Interaction spec (DESIGN-SYSTEM.md section 5) ──────────────────────────
+   Defaults for every control, so a page that uses a bare <button> still
+   behaves like the system. Component classes (Button, Input, Tabs) refine them. */
+:where(a, button, [role='button'], [role='tab'], summary, select, input, textarea):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-action) 30%, transparent);
+  outline-offset: 1px;
+}
+:where(input:not([type='checkbox']):not([type='radio']), select, textarea):focus-visible {
+  border-color: var(--color-action);
+}
+:where(button, [role='button']):disabled,
+:where(input, select, textarea):disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+:where(button:not(:disabled), [role='button']):active { transition: transform 80ms ease-out; }
+:where(button, [role='tab'], a, select, input, textarea) {
+  transition-timing-function: ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; scroll-behavior: auto !important; }
+}
+
+/* Phones: every control is at least 44px tall (WCAG 2.5.8 target size). */
+@media (max-width: 640px) {
+  button:not([data-compact]), [role='tab'], select,
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']) {
+    min-height: 44px;
+  }
+}
+
+/* ── Shared select (every native <select>, no per-page change) ────────────────
+   Token-based: tile surface, field border (3:1), 8 px radius, 44 px tall, 14 px text, a muted chevron drawn
+   as a background (appearance none), green focus ring, readable options. The defaults sit in the components
+   layer so a page's own utilities still win for size and spacing; the parts that make a select look like a
+   select (chevron, field border, minimum height, right padding) are unlayered so no page can lose them by
+   accident. Long option text is cut with an ellipsis instead of widening the control. */
+@layer components {
+  select:where(:not([multiple]):not([size])) {
+    background-color: var(--color-tile);
+    color: var(--color-ink);
+    border-width: 1px;
+    border-style: solid;
+    border-radius: var(--radius-control);
+    padding-block: 0.5rem;
+    padding-inline-start: 0.75rem;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+}
+select:where(:not([multiple]):not([size])) {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 44px;
+  max-width: 100%;
+  min-width: 0;
+  padding-inline-end: 2.25rem;
+  border-color: var(--color-field);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%235B6670' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7.5l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1.1rem 1.1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+}
+[dir='rtl'] select:where(:not([multiple]):not([size])) { background-position: left 0.75rem center; }
+select:where(:not([multiple]):not([size])):hover:not(:disabled) { border-color: var(--color-muted); }
+select:where(:not([multiple]):not([size])):focus-visible {
+  outline: none;
+  border-color: var(--color-action);
+  box-shadow: 0 0 0 3px rgba(31, 93, 76, 0.2);
+}
+select[aria-invalid='true'] { border-color: var(--color-alert); }
+select:where(:disabled) { background-color: var(--color-canvas); color: var(--color-muted); cursor: not-allowed; }
+select option, select optgroup { color: var(--color-ink); background-color: var(--color-tile); font-size: 14px; white-space: normal; }
+select option:disabled { color: var(--color-muted); }
+
+/* Leaflet panes and controls use z-index 400-1000. Without their own stacking context they compete with
+   the page, so a map painted on top of the Help sheet, drawers and dialogs. Every map is its own stacking
+   context at z 0: the whole map (panes, controls, legends) now sits below every overlay (z-40 and up). */
+.leaflet-container,
+.map-shell { isolation: isolate; z-index: 0; }
+
+/* Leaflet ships a blue attribution link and a blue flag glyph; the locked
+   palette has no blue, so both follow the action colour (or are hidden). */
+.leaflet-container a,
+.leaflet-container .leaflet-control-attribution a { color: var(--color-action); text-decoration: underline; }
+.leaflet-container .leaflet-attribution-flag { fill: var(--color-muted); }
+.leaflet-container .leaflet-attribution-flag { display: none !important; }
+
+/* Public legal pages (/privacy, /terms) */
+.lg-main { padding-top: 40px; padding-bottom: 72px; max-width: 760px; }
+.lg-banner { border: 1px solid var(--color-amber, #8A6A1F); color: var(--color-amber, #8A6A1F); background: #FFFDF9; border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 600; }
+.lg-h1 { font-family: var(--font-display, Georgia, serif); font-weight: 500; font-size: 40px; letter-spacing: -0.02em; margin: 28px 0 6px; color: var(--color-ink, #1B211C); }
+.lg-lang { font-size: 14px; color: var(--color-muted, #5B6670); margin: 0 0 28px; }
+.lg-body h2 { font-family: var(--font-display, Georgia, serif); font-weight: 500; font-size: 24px; margin: 36px 0 10px; padding-top: 20px; border-top: 1px solid var(--color-rule, #E6E1D6); color: var(--color-ink, #1B211C); }
+.lg-body p, .lg-body li { font-size: 16px; line-height: 1.7; color: var(--color-ink, #1B211C); }
+.lg-body ul { padding-left: 22px; margin: 8px 0 12px; list-style: disc; }
+.lg-body li { margin-bottom: 6px; }
+.lg-body a { color: var(--color-action, #1F5D4C); text-decoration: underline; }
+.lg-tbc { background: #F3EAD3; color: #6B5217; padding: 0 4px; border-radius: 3px; font-weight: 600; }
+
+/* ── Verification documents (cards, chips, progress) ─────────────────────
+   Entrance and chip transitions only; everything is off for people who ask
+   for reduced motion. Brass is a hairline/dot colour, never text.          */
+@theme { --color-brass: #B08A3E; }
+@keyframes vf-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes vf-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+.vf-rise { animation: vf-rise .32s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--vf-i, 0) * 45ms); }
+.vf-chip { transition: background-color .25s ease, color .25s ease, border-color .25s ease; }
+.vf-bar { transition: width .2s linear; }
+.vf-pending-dot { animation: vf-pulse 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .vf-rise, .vf-pending-dot { animation: none; }
+  .vf-chip, .vf-bar { transition: none; }
+}
+.lg-sum { border: 1px solid var(--color-brass, #B08A3E); background: #FFFDF9; border-radius: 8px; padding: 12px 16px; margin: 0 0 8px; }
+.lg-sum .lg-sum-h { margin: 0 0 6px; font-size: 14px; font-weight: 700; line-height: 1.4; }
+.lg-sum ul { margin: 0; padding-left: 20px; }
+.lg-pending { font-size: 14px; color: var(--color-muted, #5B6670); margin: 0 0 8px; }

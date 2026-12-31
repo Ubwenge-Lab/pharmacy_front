@@ -15,3 +15,14 @@ beforeAll(() => {
 afterAll(() => {
   console.error = originalError;
 });
+
+// Default next/navigation mock so App Router hooks work outside a mounted router.
+// Individual tests may override with their own jest.mock('next/navigation', ...).
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), refresh: jest.fn(), prefetch: jest.fn() }),
+  usePathname: () => '/',
+  useSearchParams: () => new URLSearchParams(),
+  useParams: () => ({}),
+  redirect: jest.fn(),
+  notFound: jest.fn(),
+}));

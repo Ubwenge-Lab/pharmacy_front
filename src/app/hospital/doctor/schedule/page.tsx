@@ -1,6 +1,7 @@
 // src/app/hospital/doctor/schedule/page.tsx
 'use client';
 
+import { appointmentInstant, formatKigaliTime, kigaliDayKey } from '@/lib/time';
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -14,25 +15,28 @@ import {
   eachDayOfInterval,
   isToday,
 } from 'date-fns';
-import { ChevronLeftIcon, ChevronRightIcon, CalendarIcon, PlusIcon } from '@heroicons/react/24/outline';
+import Link from 'next/link';
+import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
+import PageHeader from '@/components/shell/PageHeader';
 import { api } from '@/lib/api';
 import { ScheduleEntry, EntryColor } from '@/types/hospital';
 
 // ── Color map (unchanged) ─────────────────────────────────────────────────────
 
 const COLOR_MAP: Record<EntryColor, string> = {
-  blue:   'bg-blue-50 text-blue-700 border-blue-200',
-  green:  'bg-emerald-50 text-emerald-700 border-emerald-200',
-  orange: 'bg-orange-50 text-orange-700 border-orange-200',
-  purple: 'bg-purple-50 text-purple-700 border-purple-200',
-  red:    'bg-red-50 text-red-700 border-red-200',
+  blue: 'bg-wash text-action border-action/30',
+  green: 'bg-wash text-action border-action/30',
+  orange: 'bg-accent-wash text-alert border-accent/30',
+  purple: 'bg-canvas text-muted border-rule',
+  red: 'bg-accent-wash text-alert border-accent/30',
 };
 
 // ── Backend appointment type ──────────────────────────────────────────────────
 
 interface BackendAppointment {
   id: string;
-  date: string;    // ISO datetime
+  date: string;  // as stored: Kigali wall clock labelled UTC
+  startsAt?: string;
   status: string;
   type?: string;
   reason?: string;
@@ -43,25 +47,25 @@ interface BackendAppointment {
 
 function toEntryColor(status: string): EntryColor {
   switch (status) {
-    case 'COMPLETED':        return 'green';
-    case 'CANCELLED':        return 'red';
-    case 'READY_FOR_DOCTOR': return 'purple';
-    case 'PENDING':          return 'orange';
-    default:                 return 'blue';
+  case 'COMPLETED':  return 'green';
+  case 'CANCELLED':  return 'red';
+  case 'READY_FOR_DOCTOR': return 'purple';
+  case 'PENDING':  return 'orange';
+  default:  return 'blue';
   }
 }
 
 function toScheduleEntry(a: BackendAppointment): ScheduleEntry {
-  const d    = new Date(a.date);
-  const time = `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
+  const at = appointmentInstant(a);
+  const time = formatKigaliTime(at);
   return {
-    id:          a.id,
-    patientName: `${a.patient?.firstName ?? ''} ${a.patient?.lastName ?? ''}`.trim(),
-    date:        format(d, 'yyyy-MM-dd'),
-    time,
-    startTime:   time,
-    type:        a.type ?? 'IN_PERSON',
-    color:       toEntryColor(a.status),
+  id:  a.id,
+  patientName: `${a.patient?.firstName ?? ''} ${a.patient?.lastName ?? ''}`.trim(),
+  date:  kigaliDayKey(at),
+  time,
+  startTime:  time,
+  type:  a.type ?? 'IN_PERSON',
+  color:  toEntryColor(a.status),
   };
 }
 
@@ -69,17 +73,17 @@ function toScheduleEntry(a: BackendAppointment): ScheduleEntry {
 
 function WeekSkeleton() {
   return (
-    <div className="grid grid-cols-7 gap-4 animate-pulse">
-      {Array.from({ length: 7 }).map((_, i) => (
-        <div key={i} className="flex flex-col gap-4">
-          <div className="h-16 rounded-xl bg-gray-100" />
-          <div className="flex-1 min-h-[500px] rounded-2xl bg-gray-50 p-3 space-y-3">
-            <div className="h-16 rounded-xl bg-gray-200" />
-            <div className="h-16 rounded-xl bg-gray-200 opacity-60" />
-          </div>
-        </div>
-      ))}
-    </div>
+  <div className="grid grid-cols-1 gap-3 animate-pulse sm:grid-cols-7">
+  {Array.from({ length: 7 }).map((_, i) => (
+  <div key={i} className="flex flex-col gap-4">
+  <div className="h-16 rounded-control bg-canvas" />
+  <div className="flex-1 min-h-[500px] rounded-tile bg-canvas p-3 space-y-3">
+  <div className="h-16 rounded-control bg-rule" />
+  <div className="h-16 rounded-control bg-rule opacity-60" />
+  </div>
+  </div>
+  ))}
+  </div>
   );
 }
 
@@ -89,27 +93,27 @@ export default function DoctorSchedulePage() {
   const { t } = useTranslation();
 
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [viewMode,    setViewMode]    = useState<'WEEK' | 'MONTH'>('WEEK');
-  const [entries,     setEntries]     = useState<ScheduleEntry[]>([]);
-  const [loading,     setLoading]     = useState(true);
-  const [error,       setError]       = useState<string | null>(null);
+  const [viewMode,  setViewMode]  = useState<'WEEK' | 'MONTH'>('WEEK');
+  const [entries,  setEntries]  = useState<ScheduleEntry[]>([]);
+  const [loading,  setLoading]  = useState(true);
+  const [error,  setError]  = useState<string | null>(null);
 
   // Week / month ranges
   const weekStart  = startOfWeek(currentDate, { weekStartsOn: 1 });
-  const weekDays   = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
-  const weekEnd    = weekDays[6];
+  const weekDays  = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  const weekEnd  = weekDays[6];
   const monthStart = startOfMonth(currentDate);
-  const monthEnd   = endOfMonth(currentDate);
+  const monthEnd  = endOfMonth(currentDate);
   const monthDays  = eachDayOfInterval({ start: monthStart, end: monthEnd });
 
   // Navigation
   const handlePrev = () => {
-    if (viewMode === 'WEEK') setCurrentDate(subWeeks(currentDate, 1));
-    else setCurrentDate(addDays(monthStart, -1));
+  if (viewMode === 'WEEK') setCurrentDate(subWeeks(currentDate, 1));
+  else setCurrentDate(addDays(monthStart, -1));
   };
   const handleNext = () => {
-    if (viewMode === 'WEEK') setCurrentDate(addWeeks(currentDate, 1));
-    else setCurrentDate(addDays(monthEnd, 1));
+  if (viewMode === 'WEEK') setCurrentDate(addWeeks(currentDate, 1));
+  else setCurrentDate(addDays(monthEnd, 1));
   };
 
   // ── Fetch ─────────────────────────────────────────────────────────────────
@@ -119,183 +123,159 @@ export default function DoctorSchedulePage() {
   // fetches only the visible window.
 
   const fetchSchedule = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const from = viewMode === 'WEEK'
-        ? format(weekDays[0], 'yyyy-MM-dd')
-        : format(monthStart, 'yyyy-MM-dd');
-      const to   = viewMode === 'WEEK'
-        ? format(weekEnd, 'yyyy-MM-dd')
-        : format(monthEnd,  'yyyy-MM-dd');
+  setLoading(true);
+  setError(null);
+  try {
+  const from = viewMode === 'WEEK'
+  ? format(weekDays[0], 'yyyy-MM-dd')
+  : format(monthStart, 'yyyy-MM-dd');
+  const to  = viewMode === 'WEEK'
+  ? format(weekEnd, 'yyyy-MM-dd')
+  : format(monthEnd, 'yyyy-MM-dd');
 
-      const res = await api.get<BackendAppointment[] | { data: BackendAppointment[] }>(
-        `/appointments?from=${from}&to=${to}`
-      );
-      const raw = Array.isArray(res.data) ? res.data : (res.data as any)?.data ?? [];
-      setEntries(raw.map(toScheduleEntry));
-    } catch (err: any) {
-      setError(err?.response?.data?.message ?? err?.message ?? 'Failed to load schedule.');
-    } finally {
-      setLoading(false);
-    }
+  const res = await api.get<BackendAppointment[] | { data: BackendAppointment[] }>(
+  `/appointments?from=${from}&to=${to}`
+  );
+  const raw = Array.isArray(res.data) ? res.data : (res.data as any)?.data ?? [];
+  setEntries(raw.map(toScheduleEntry));
+  } catch (err: any) {
+  setError(err?.response?.data?.message ?? err?.message ?? t('hosB.failedToLoadSchedule', 'Failed to load schedule.'));
+  } finally {
+  setLoading(false);
+  }
   }, [currentDate, viewMode]);
 
   useEffect(() => { fetchSchedule(); }, [fetchSchedule]);
 
   const getEntriesForDay = (day: Date) =>
-    entries.filter((e) => e.date === format(day, 'yyyy-MM-dd'));
+  entries.filter((e) => e.date === format(day, 'yyyy-MM-dd'));
 
   // ── Render ────────────────────────────────────────────────────────────────
 
+  const totalVisible = entries.length;
+  const todayCount = entries.filter((e) => e.date === kigaliDayKey()).length;
+  const openDay = (day: Date) => { setCurrentDate(day); setViewMode('WEEK'); };
+  const rangeLabel = viewMode === 'WEEK'
+  ? `${format(weekDays[0], 'MMM d')} - ${format(weekDays[6], 'MMM d, yyyy')}`
+  : format(currentDate, 'MMMM yyyy');
+  const seg = (active: boolean) =>
+  `min-h-[44px] rounded-control px-4 text-[14px] font-semibold transition-colors duration-100 sm:min-h-9 ${active ? 'bg-wash text-action' : 'text-muted hover:text-ink'}`;
+  const nav = 'grid h-11 w-11 place-items-center rounded-control border border-rule bg-tile text-muted transition-colors duration-100 hover:bg-canvas hover:text-ink sm:h-9 sm:w-9';
+
   return (
-    <div className="max-w-7xl mx-auto p-4 lg:p-8 space-y-6">
+  <div className="mx-auto max-w-7xl space-y-4 p-4 lg:p-6">
+  <PageHeader
+  eyebrow={t('hospital.scheduleEyebrow', 'Doctor - Calendar')}
+  title={t('hospital.scheduleTitle', 'Schedule')}
+  lede={t('hospital.scheduleSubtitle', 'Your appointments by week or month. Select one to open it.')}
+  facts={[
+  { label: t('hospital.scheduleRange', 'Showing'), value: rangeLabel },
+  { label: t('hospital.scheduleInRange', 'Appointments in range'), value: loading ? '-' : String(totalVisible) },
+  { label: t('hospital.scheduleToday', 'Today'), value: loading ? '-' : String(todayCount) },
+  ]}
+  />
 
-      {/* Hero */}
-      <div className="relative rounded-3xl overflow-hidden px-8 py-12 bg-linear-to-br from-blue-50 to-indigo-50 border border-blue-100/50 shadow-sm">
-        <div className="relative z-10">
-          <h1 className="text-4xl font-extrabold text-blue-900 tracking-tight">
-            {t('hospital.scheduleTitle')}
-          </h1>
-          <p className="text-blue-600/80 mt-2 text-lg font-medium">
-            {t('hospital.scheduleSubtitle')}
-          </p>
-        </div>
-        <div className="absolute top-1/2 -right-8 -translate-y-1/2 opacity-10">
-          <CalendarIcon className="w-64 h-64 text-blue-600" />
-        </div>
-      </div>
+  {error && (
+  <div role="alert" className="flex items-center gap-3 rounded-control border border-accent/30 bg-accent-wash px-4 py-3 text-[14px] text-alert">
+  <span><span className="font-semibold">{t('hospital.failedLoadSchedule', 'Could not load the schedule')}:</span> {error}</span>
+  <button onClick={fetchSchedule} className="ml-auto min-h-[44px] px-2 text-[12px] font-semibold underline sm:min-h-0">
+  {t('common.retry', 'Retry')}
+  </button>
+  </div>
+  )}
 
-      {/* Error banner */}
-      {error && (
-        <div className="rounded-xl bg-red-50 border border-red-200 px-5 py-4 text-sm text-red-700 flex items-center gap-3">
-          <span className="font-semibold">{t('hospital.failedLoadSchedule')}:</span> {error}
-          <button onClick={fetchSchedule} className="ml-auto underline text-red-600 hover:text-red-800 text-xs font-semibold">
-            {t('common.retry')}
-          </button>
-        </div>
-      )}
+  <div className="flex flex-wrap items-center justify-between gap-3 rounded-tile border border-rule bg-tile p-3">
+  <div className="flex items-center gap-1 rounded-control border border-rule bg-canvas p-1">
+  <button onClick={() => setViewMode('WEEK')} className={seg(viewMode === 'WEEK')}>{t('hospital.weeklyOverview', 'Week')}</button>
+  <button onClick={() => setViewMode('MONTH')} className={seg(viewMode === 'MONTH')}>{t('hospital.monthlyView', 'Month')}</button>
+  </div>
+  <div className="flex items-center gap-2">
+  <button onClick={handlePrev} className={nav} aria-label={t('hosB.previous', 'Previous')}><ChevronLeftIcon className="h-4 w-4" /></button>
+  <span className="min-w-[150px] text-center text-[14px] font-semibold text-ink">{rangeLabel}</span>
+  <button onClick={handleNext} className={nav} aria-label={t('hosB.next', 'Next')}><ChevronRightIcon className="h-4 w-4" /></button>
+  </div>
+  </div>
 
-      {/* Controls */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
-        <div className="flex items-center gap-2 bg-gray-50 p-1 rounded-xl border border-gray-100">
-          <button
-            onClick={() => setViewMode('WEEK')}
-            className={`px-6 py-2 rounded-lg text-sm font-semibold transition-all ${viewMode === 'WEEK' ? 'bg-blue-600 text-white shadow-md' : 'text-gray-500 hover:text-gray-800'}`}
-          >
-            {t('hospital.weeklyOverview')}
-          </button>
-          <button
-            onClick={() => setViewMode('MONTH')}
-            className={`px-6 py-2 rounded-lg text-sm font-semibold transition-all ${viewMode === 'MONTH' ? 'bg-blue-600 text-white shadow-md' : 'text-gray-500 hover:text-gray-800'}`}
-          >
-            {t('hospital.monthlyView')}
-          </button>
-        </div>
+  {viewMode === 'WEEK' && (
+  loading ? <WeekSkeleton /> : (
+  <>
+  <div className="grid grid-cols-1 gap-3 sm:grid-cols-7">
+  {weekDays.map((day) => {
+  const dayEntries = getEntriesForDay(day);
+  const isTodayDay = isToday(day);
+  return (
+  <div key={day.toISOString()} className="flex min-w-0 flex-col gap-2">
+  <div className={`rounded-control border py-2 text-center ${isTodayDay ? 'border-action/30 bg-wash' : 'border-rule bg-tile'}`}>
+  <p className={`text-[12px] font-semibold uppercase tracking-[0.14em] ${isTodayDay ? 'text-action' : 'text-muted'}`}>{format(day, 'EEE')}</p>
+  <p className={`font-display text-[19px] leading-tight ${isTodayDay ? 'text-action' : 'text-ink'}`}>{format(day, 'd')}</p>
+  </div>
+  <div className={`min-h-[96px] space-y-2 rounded-tile border border-rule p-2 sm:min-h-[260px] ${isTodayDay ? 'bg-wash/40' : 'bg-tile'}`}>
+  {dayEntries.length > 0
+  ? dayEntries.map((entry) => (
+  <Link
+  key={entry.id}
+  href={`/hospital/doctor/appointments/${entry.id}`}
+  className={`block min-h-[44px] rounded-control border p-2 transition-colors duration-100 hover:border-action focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action/30 ${COLOR_MAP[entry.color]}`}
+  >
+  <p className="text-[12px] font-semibold tabular-nums">{entry.time}</p>
+  <p className="truncate text-[14px] font-semibold leading-tight">{entry.patientName || t('common.unknown', 'Unknown')}</p>
+  {entry.type && <p className="mt-0.5 truncate text-[12px]">{entry.type}</p>}
+  </Link>
+  ))
+  : (
+  <p className="py-4 text-center text-[12px] text-muted">{t('hospital.noAppointmentsDay', 'No appointments')}</p>
+  )}
+  </div>
+  </div>
+  );
+  })}
+  </div>
+  <p className="text-[12px] text-muted">{t('hospital.scheduleEndWeek', 'End of week')} - {totalVisible} {t('hospital.scheduleAppointments', 'appointments')}</p>
+  </>
+  )
+  )}
 
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2">
-            <button onClick={handlePrev} className="p-2 rounded-full hover:bg-gray-100 transition-colors border border-gray-200">
-              <ChevronLeftIcon className="w-5 h-5 text-gray-600" />
-            </button>
-            <span className="text-base font-bold text-gray-700 min-w-[140px] text-center">
-              {viewMode === 'WEEK'
-                ? `${format(weekDays[0], 'MMM d')} - ${format(weekDays[6], 'MMM d, yyyy')}`
-                : format(currentDate, 'MMMM yyyy')}
-            </span>
-            <button onClick={handleNext} className="p-2 rounded-full hover:bg-gray-100 transition-colors border border-gray-200">
-              <ChevronRightIcon className="w-5 h-5 text-gray-600" />
-            </button>
-          </div>
-          <button className="flex items-center gap-2 bg-sky-500 hover:bg-sky-600 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-sm transition-all">
-            <PlusIcon className="w-4 h-4" />
-            {t('hospital.reserveTimeSlot')}
-          </button>
-        </div>
-      </div>
-
-      {/* Weekly View */}
-      {viewMode === 'WEEK' && (
-        loading ? <WeekSkeleton /> : (
-          <div className="grid grid-cols-7 gap-4">
-            {weekDays.map((day, idx) => {
-              const dayEntries = getEntriesForDay(day);
-              const isTodayDay = isToday(day);
-              return (
-                <div key={idx} className="flex flex-col gap-4">
-                  <div className={`text-center py-3 rounded-xl border transition-all ${isTodayDay ? 'bg-blue-50 border-blue-200 shadow-sm' : 'bg-white border-gray-100'}`}>
-                    <p className={`text-xs font-bold uppercase tracking-wider ${isTodayDay ? 'text-blue-600' : 'text-gray-400'}`}>{format(day, 'EEE')}</p>
-                    <p className={`text-xl font-black mt-0.5 ${isTodayDay ? 'text-blue-700' : 'text-gray-800'}`}>{format(day, 'd')}</p>
-                  </div>
-                  <div className={`flex-1 min-h-[500px] rounded-2xl p-3 space-y-3 transition-colors ${isTodayDay ? 'bg-blue-50/30' : 'bg-gray-50/50'}`}>
-                    {dayEntries.length > 0
-                      ? dayEntries.map((entry) => (
-                          <div key={entry.id} className={`p-3 rounded-xl border shadow-sm transition-transform hover:scale-[1.02] cursor-pointer ${COLOR_MAP[entry.color]}`}>
-                            <p className="text-[10px] font-bold opacity-70 uppercase mb-1">{entry.time}</p>
-                            <p className="text-sm font-bold leading-tight">{entry.patientName}</p>
-                            {entry.type && <p className="text-[10px] font-medium mt-1 truncate opacity-80">{entry.type}</p>}
-                          </div>
-                        ))
-                      : (
-                        <div className="flex flex-col items-center justify-center h-full opacity-20 py-10">
-                          <CalendarIcon className="w-8 h-8 mb-2" />
-                          <p className="text-xs font-medium">{t('hospital.noShiftsScheduled')}</p>
-                        </div>
-                      )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )
-      )}
-
-      {/* Monthly View */}
-      {viewMode === 'MONTH' && (
-        loading ? (
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm h-[600px] animate-pulse" />
-        ) : (
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-            <div className="grid grid-cols-7 bg-gray-50 border-b border-gray-100">
-              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
-                <div key={d} className="py-3 text-center text-xs font-bold text-gray-400 uppercase tracking-widest">{d}</div>
-              ))}
-            </div>
-            <div className="grid grid-cols-7">
-              {Array.from({ length: (startOfWeek(monthStart, { weekStartsOn: 1 }).getDay() + 6) % 7 }).map((_, i) => (
-                <div key={`pad-${i}`} className="h-32 border-b border-r border-gray-50 opacity-20" />
-              ))}
-              {monthDays.map((day, idx) => {
-                const dayEntries = getEntriesForDay(day);
-                const isTodayDay = isToday(day);
-                return (
-                  <div key={idx} className={`h-32 p-3 border-b border-r border-gray-100 transition-colors relative ${isTodayDay ? 'bg-blue-50/50' : 'hover:bg-gray-50/50'}`}>
-                    <span className={`text-sm font-bold ${isTodayDay ? 'text-blue-600 bg-blue-100 w-7 h-7 flex items-center justify-center rounded-full' : 'text-gray-700'}`}>
-                      {format(day, 'd')}
-                    </span>
-                    {dayEntries.length > 0 && (
-                      <div className="mt-2 space-y-1">
-                        <div className="flex items-center gap-1 bg-blue-600 text-white rounded-md px-2 py-1 shadow-sm">
-                          <span className="text-[10px] font-bold">{dayEntries.length}</span>
-                          <span className="text-[10px] font-medium">{t('hospital.shifts')}</span>
-                        </div>
-                        <div className="flex -space-x-1.5 overflow-hidden">
-                          {dayEntries.slice(0, 3).map((e) => (
-                            <div key={e.id} className={`w-4 h-4 rounded-full border border-white shadow-sm ${e.color === 'blue' ? 'bg-blue-400' : e.color === 'green' ? 'bg-emerald-400' : e.color === 'orange' ? 'bg-orange-400' : e.color === 'purple' ? 'bg-purple-400' : 'bg-red-400'}`} />
-                          ))}
-                          {dayEntries.length > 3 && (
-                            <div className="w-4 h-4 rounded-full bg-gray-200 border border-white text-[8px] flex items-center justify-center font-bold text-gray-500">+{dayEntries.length - 3}</div>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )
-      )}
-    </div>
+  {viewMode === 'MONTH' && (
+  loading ? (
+  <div className="h-[600px] animate-pulse rounded-tile border border-rule bg-tile" />
+  ) : (
+  <div className="overflow-hidden rounded-tile border border-rule bg-tile">
+  <div className="grid grid-cols-7 border-b border-rule bg-canvas">
+  {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
+  <div key={d} className="py-2 text-center text-[12px] font-semibold uppercase tracking-[0.12em] text-muted">{d}</div>
+  ))}
+  </div>
+  <div className="grid grid-cols-7">
+  {Array.from({ length: (monthStart.getDay() + 6) % 7 }).map((_, i) => (
+  <div key={`pad-${i}`} className="h-16 border-b border-r border-rule bg-canvas/60 sm:h-24" />
+  ))}
+  {monthDays.map((day) => {
+  const dayEntries = getEntriesForDay(day);
+  const isTodayDay = isToday(day);
+  return (
+  <button
+  type="button"
+  key={day.toISOString()}
+  onClick={() => openDay(day)}
+  aria-label={t('hosB.formatLengthAppointments', { defaultValue: '{{format}}, {{length}} appointments', format: format(day, 'EEEE d MMMM'), length: dayEntries.length })}
+  className={`relative h-16 border-b border-r border-rule p-1.5 text-left transition-colors duration-100 hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-action/30 sm:h-24 sm:p-2 ${isTodayDay ? 'bg-wash/60' : ''}`}
+  >
+  <span className={`text-[12px] font-semibold ${isTodayDay ? 'text-action' : 'text-ink'}`}>{format(day, 'd')}</span>
+  {dayEntries.length > 0 && (
+  <span className="mt-1 block w-fit rounded-full bg-wash px-1.5 py-0.5 text-[12px] font-semibold text-action">
+  {dayEntries.length}
+  </span>
+  )}
+  </button>
+  );
+  })}
+  </div>
+  <p className="border-t border-rule px-3 py-2 text-[12px] text-muted">
+  {t('hospital.scheduleEnd', 'End of month')} - {totalVisible} {t('hospital.scheduleAppointments', 'appointments')}
+  </p>
+  </div>
+  )
+  )}
+  </div>
   );
 }

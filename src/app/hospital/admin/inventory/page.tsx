@@ -1,241 +1,226 @@
 'use client';
 
-import { useState } from 'react';
-import { Hexagon, AlertTriangle, ClipboardList, Search } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import api, { unwrapData } from '@/lib/api';
+import { useHospitalId } from '@/lib/hospital';
+import { notifyError, notifySuccess } from '@/lib/notify';
+import { formatCurrency } from '@/lib/currency';
+import PageHeader from '@/components/shell/PageHeader';
+import DataTable, { type Column } from '@/components/table/DataTable';
+import { Button } from '@/components/ui';
+import { Pill, btnGhost, btnPrimary, ListFooter, type PillTone } from '@/components/hospital/portalKit';
+import UpdateStockDrawer from '@/components/hospital/UpdateStockDrawer';
+import {
+  drugDetail,
+  drugLabel,
+  expiryNote,
+  filterStock,
+  formatStockDay,
+  stockState,
+  summarize,
+  type HospitalStockItem,
+  type StockFilter,
+  type StockState,
+} from '@/lib/hospitalInventory';
 import { useTranslation } from 'react-i18next';
 
-type Category = 'Drug' | 'Supply' | 'Equipment';
-type Stock = 'IN_STOCK' | 'LOW_STOCK';
-type Alert = 'SAFE' | 'EXPIRING' | 'EXPIRED' | null;
-
-interface InventoryItem {
-  id: string;
-  drugId?: string;
-  name: string;
-  category: Category;
-  quantity: number;
-  reorder: number;
-  expiry: string | null;
-  stock: Stock;
-  alert: Alert;
-  alertLabel?: string;
-}
-
-const ITEMS: InventoryItem[] = [
-  { id: 'amox-500', name: 'Amoxicillin 500mg', category: 'Drug', quantity: 45, reorder: 100, expiry: '2026-09-12', stock: 'LOW_STOCK', alert: 'SAFE' },
-  { id: 'ibu-400', name: 'Ibuprofen 400mg', category: 'Drug', quantity: 210, reorder: 50, expiry: '2027-02-15', stock: 'IN_STOCK', alert: 'SAFE' },
-  { id: 'lisinopril-10', name: 'Lisinopril 10mg', category: 'Drug', quantity: 12, reorder: 20, expiry: '2026-06-25', stock: 'LOW_STOCK', alert: 'EXPIRING', alertLabel: 'Expiring (35d)' },
-  { id: 'gloves-sterile', name: 'Surgical Sterile Gloves', category: 'Supply', quantity: 850, reorder: 200, expiry: '2029-10-30', stock: 'IN_STOCK', alert: 'SAFE' },
-  { id: 'masks-n95', name: 'N95 Respirator Masks', category: 'Supply', quantity: 80, reorder: 150, expiry: '2026-04-10', stock: 'LOW_STOCK', alert: 'EXPIRED' },
-  { id: 'ecg-monitor', name: 'ECG Patient Monitor', category: 'Equipment', quantity: 6, reorder: 2, expiry: null, stock: 'IN_STOCK', alert: null },
-  { id: 'defib-auto', name: 'Automated Defibrillator', category: 'Equipment', quantity: 1, reorder: 2, expiry: null, stock: 'LOW_STOCK', alert: null },
+const STATE_TONE: Record<StockState, PillTone> = { ok: 'action', low: 'amber', out: 'accent' };
+const STATE_LABEL: Record<StockState, string> = { ok: 'In stock', low: 'Low stock', out: 'Out of stock' };
+// i18n-fallback: English defaults, translated through t() where rendered.
+const FILTERS: Array<{ key: StockFilter; label: string }> = [
+  { key: 'all', label: 'All' },
+  { key: 'low', label: 'Low stock' },
+  { key: 'out', label: 'Out of stock' },
+  { key: 'expiring', label: 'Expiring soon' },
 ];
 
-
-
+/**
+ * Hospital drug stock, read from GET /hospitals/:id/drug-stock and updated
+ * through PATCH /hospitals/:id/drug-stock/:drugId. Quantities, reorder levels
+ * and expiry dates are whatever the hospital's own stock rows say; nothing is
+ * filled in when the list is empty.
+ */
 export default function HospitalAdminInventoryPage() {
-
   const { t } = useTranslation();
-
-  const MODE_CARDS = [
-  { id: 'stock',       title: t('hospital.hospitalStock'),  desc: t('hospital.hospitalStockDesc'), icon: Hexagon,       color: '#2563EB' },
-  { id: 'alerts',      title: t('hospital.alertsQueue'),    desc: t('hospital.alertsQueueDesc'),         icon: AlertTriangle, color: '#DC2626' },
-  { id: 'procurement', title: t('hospital.procurementLog'), desc: t('hospital.procurementLogDesc'), icon: ClipboardList, color: '#059669' },
- ];
-
-const TABS: { key: string; label: string }[] = [
-  { key: 'ALL',       label: 'All Items' },
-  { key: 'Drug',      label: 'Drugs / Meds' },
-  { key: 'Supply',    label: 'Supplies' },
-  { key: 'Equipment', label: 'Equipment' },
-];
-
-
-const STOCK_STYLE: Record<Stock, { bg: string; color: string; dot: string; label: string }> = {
-  IN_STOCK:  { bg: '#ECFDF5', color: '#059669', dot: '#10B981', label: 'In Stock' },
-  LOW_STOCK: { bg: '#FEF2F2', color: '#DC2626', dot: '#EF4444', label: 'Low Stock' },
-};
-
-const ALERT_STYLE: Record<Exclude<Alert, null>, { bg: string; color: string; label: string }> = {
-  SAFE:     { bg: '#ECFDF5', color: '#15803D', label: 'Safe' },
-  EXPIRING: { bg: '#FFFBEB', color: '#C2410C', label: 'Expiring' },
-  EXPIRED:  { bg: '#FEF2F2', color: '#DC2626', label: 'Expired' },
-};
-
-  const [activeMode, setActiveMode] = useState('stock');
-  const [tab, setTab] = useState('ALL');
+  const hospitalId = useHospitalId();
+  const [rows, setRows] = useState<HospitalStockItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [filter, setFilter] = useState<StockFilter>('all');
   const [search, setSearch] = useState('');
-  const [items, setItems] = useState<InventoryItem[]>(ITEMS);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editQty, setEditQty] = useState<number>(0);
-  const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState<HospitalStockItem | null>(null);
 
-  const handleSaveQty = (item: InventoryItem) => {
-    setSaving(true);
-    setItems(prev => prev.map(i =>
-      i.id === item.id
-        ? { ...i, quantity: editQty, stock: editQty <= i.reorder ? 'LOW_STOCK' : 'IN_STOCK' }
-        : i
-    ));
-    setEditingId(null);
-    setSaving(false);
-  };
+  const load = useCallback(() => {
+    if (!hospitalId) return;
+    setLoading(true);
+    api.get(`/hospitals/${hospitalId}/drug-stock`)
+      .then((res) => {
+        const data = unwrapData(res.data);
+        setRows(Array.isArray(data) ? (data as HospitalStockItem[]) : []);
+        setError('');
+      })
+      .catch(() => setError(t('hosA.theHospitalStockDidNot', 'The hospital stock did not load.')))
+      .finally(() => setLoading(false));
+  }, [hospitalId]);
 
-  const modeFiltered = activeMode === 'alerts'
-    ? items.filter(i => i.alert !== null)
-    : items;
+  useEffect(() => { load(); }, [load]);
 
-  const filtered = modeFiltered.filter(i => {
-    if (tab !== 'ALL' && i.category !== tab) return false;
-    if (search.trim() && !i.name.toLowerCase().includes(search.trim().toLowerCase())) return false;
-    return true;
-  });
+  const summary = useMemo(() => summarize(rows), [rows]);
+  const visible = useMemo(() => filterStock(rows, filter, search), [rows, filter, search]);
+
+  const count = (key: StockFilter) => filterStock(rows, key, '').length;
+
+  const columns: Column<HospitalStockItem>[] = [
+    {
+      key: 'drug',
+      header: t('hosA.drug', 'Drug'),
+      sortValue: (r) => drugLabel(r),
+      cell: (r) => (
+        <span className="block min-w-0 max-w-[18rem] md:max-w-[12rem] xl:max-w-[26rem]">
+          <span className="block truncate text-[14px] font-semibold text-ink">{drugLabel(r)}</span>
+          <span className="block truncate text-[12px] text-muted">{drugDetail(r) || t('hosA.noGenericNameRecorded', 'No generic name recorded')}</span>
+        </span>
+      ),
+    },
+    {
+      key: 'quantity',
+      header: t('hosA.quantity', 'Quantity'),
+      numeric: true,
+      width: '110px',
+      sortValue: (r) => r.quantity,
+      cell: (r) => (
+        <span className="block">
+          <span className="block font-semibold tabular-nums text-ink">{r.quantity}</span>
+          <span className="block text-[12px] tabular-nums text-muted">{t('hosA.reorderAtReorderlevel', { defaultValue: 'reorder at {{reorderLevel}}', reorderLevel: r.reorderLevel })}</span>
+        </span>
+      ),
+    },
+    {
+      key: 'price',
+      header: t('hosA.unitPrice', 'Unit price'),
+      numeric: true,
+      width: '100px',
+      sortValue: (r) => Number(r.unitPrice),
+      cell: (r) => <span className="tabular-nums text-ink">{formatCurrency(Number(r.unitPrice))}</span>,
+    },
+    {
+      key: 'expiry',
+      header: t('hosA.expiry', 'Expiry'),
+      width: '130px',
+      sortValue: (r) => r.expiryDate,
+      cell: (r) => {
+        const note = expiryNote(r.expiryDate);
+        return (
+          <span className="block">
+            <span className="block tabular-nums text-ink">{formatStockDay(r.expiryDate)}</span>
+            {note && <span className="block text-[12px] font-medium text-alert">{note}</span>}
+          </span>
+        );
+      },
+    },
+    {
+      key: 'status',
+      header: t('hosA.status', 'Status'),
+      width: '110px',
+      sortValue: (r) => stockState(r),
+      cell: (r) => {
+        const state = stockState(r);
+        return <Pill tone={STATE_TONE[state]}>{t(({ ok: 'status.inStock', low: 'status.lowStock', out: 'status.outOfStock' } as Record<string, string>)[state], STATE_LABEL[state])}</Pill>;
+      },
+    },
+    {
+      key: 'updated',
+      header: t('hosA.updated', 'Updated'),
+      width: '110px',
+      hideMdToXl: true,
+      sortValue: (r) => r.lastUpdated,
+      cell: (r) => <span className="tabular-nums text-muted">{formatStockDay(r.lastUpdated)}</span>,
+    },
+    {
+      key: 'actions',
+      header: '',
+      width: '92px',
+      numeric: true,
+      cell: (r) => (
+        <button onClick={() => setEditing(r)} className={`${btnGhost} !min-h-[44px] !px-2.5 sm:!min-h-7`}>
+          {t('hosA.update', 'Update')}
+        </button>
+      ),
+    },
+  ];
 
   return (
-    <div className="space-y-6">
-      {/* Hero */}
-      <div className="rounded-2xl p-8" style={{ background: '#EBF5FF' }}>
-        <h1 className="text-3xl font-bold" style={{ color: '#1E3A5F' }}>{t('hospital.inventoryControl')}</h1>
-        <p className="mt-1 text-sm font-medium" style={{ color: '#0284C7' }}>{t('hospital.inventoryControlDesc')}</p>
-      </div>
+    <div className="mx-auto max-w-6xl space-y-3">
+      <PageHeader
+        eyebrow={t('hosA.hospitalAdminInventory', 'Hospital admin - inventory')}
+        title={t('hosA.inventory', 'Inventory')}
+        lede={t('hosA.hospitalDrugStockQuantitiesOn', 'Hospital drug stock: quantities on hand, reorder levels and expiry dates, read from the hospital\'s own stock rows.')}
+        facts={[
+          { label: t('hosA.itemsTracked', 'Items tracked'), value: loading ? '-' : String(summary.total) },
+          { label: t('hosA.unitsOnHand', 'Units on hand'), value: loading ? '-' : String(summary.units) },
+          { label: t('hosA.lowOrOutOfStock', 'Low or out of stock'), value: loading ? '-' : String(summary.low + summary.out) },
+          { label: t('hosA.expiringWithin30Days', 'Expiring within 30 days'), value: loading ? '-' : String(summary.expiring) },
+        ]}
+        actions={
+          rows.some((r) => stockState(r) !== 'ok') ? (
+            <Button variant="secondary" onClick={() => { setFilter('low'); setSearch(''); }}>
+              {t('hosA.showLowStock', 'Show low stock')}
+            </Button>
+          ) : undefined
+        }
+      />
 
-      {/* Mode cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {MODE_CARDS.map(card => {
-          const Icon = card.icon;
-          const active = activeMode === card.id;
-          return (
-            <button
-              key={card.id}
-              onClick={() => setActiveMode(card.id)}
-              className="bg-white rounded-2xl border p-6 flex flex-col items-center text-center transition-all hover:shadow-md"
-              style={{ borderColor: active ? card.color : '#F1F5F9', boxShadow: active ? `0 0 0 1px ${card.color}` : undefined }}
-            >
-              <Icon className="w-8 h-8 mb-3" style={{ color: card.color }} strokeWidth={1.6} />
-              <h3 className="text-sm font-bold text-gray-900">{card.title}</h3>
-              <p className="text-xs text-gray-400 mt-1 leading-relaxed max-w-[220px]">{card.desc}</p>
-            </button>
-          );
-        })}
-      </div>
-
-      {activeMode === 'procurement' && (
-        <div className="flex items-center justify-center py-16 text-sm text-gray-400 bg-white rounded-2xl border border-gray-100 shadow-sm">
-          {t('hospital.procurementNotAvailable')}
+      {error && (
+        <div role="alert" className="flex items-center justify-between rounded-tile border border-rule bg-tile px-4 py-3 text-[14px] text-ink">
+          {error}
+          <button onClick={load} className={btnGhost}>{t('hosA.tryAgain', 'Try again')}</button>
         </div>
       )}
 
-      {/* Tabs + search */}
-      {activeMode !== 'procurement' && (
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {TABS.map(tb => (
+      <div className="overflow-hidden rounded-tile border border-rule bg-tile">
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-rule px-3 py-2">
+          {FILTERS.map((f) => (
             <button
-              key={tb.key}
-              onClick={() => setTab(tb.key)}
-              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                tab === tb.key ? 'bg-blue-600 text-white' : 'bg-white border border-gray-200 text-gray-600 hover:border-gray-300'
-              }`}
+              key={f.key}
+              onClick={() => setFilter(f.key)}
+              aria-pressed={filter === f.key}
+              className={`min-h-[44px] rounded-full border px-3 text-[12px] sm:min-h-0 sm:px-2.5 sm:py-1 ${filter === f.key ? 'border-transparent bg-wash font-semibold text-action' : 'border-rule text-muted hover:text-ink'}`}
             >
-              {tb.key === 'ALL' ? t('hospital.allItemsTab') : tb.key === 'Drug' ? t('hospital.drugsMedsTab') : tb.key === 'Supply' ? t('hospital.suppliesTab') : t('hospital.equipmentTab')}
+              {t(`hosA.filter_${f.key}`, f.label)} {count(f.key)}
             </button>
           ))}
-        </div>
-        <div className="relative w-full sm:w-72">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
-            type="text"
             value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder={t('hospital.searchPlaceholder')}
-            className="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t('hosA.searchDrugOrGenericName', 'Search drug or generic name')}
+            aria-label={t('hosA.searchInventory', 'Search inventory')}
+            className="ml-auto min-h-[44px] w-full rounded-control border border-rule bg-tile px-2.5 py-1.5 text-[14px] text-ink placeholder:text-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/30 sm:min-h-8 sm:w-[220px]"
+          />
+        </div>
+        <div className="overflow-x-auto">
+          <DataTable
+            columns={columns}
+            rows={visible}
+            rowKey={(r) => r.drugId}
+            loading={loading}
+            emptyTitle={rows.length === 0 ? t('hosA.noHospitalStockIsRecorded', 'No hospital stock is recorded yet.') : t('hosA.noStockMatchesThisFilter', 'No stock matches this filter.')}
+            emptyBody={
+              rows.length === 0
+                ? t('hosA.thisHospitalHasNoDrug', 'This hospital has no drug stock rows yet. Once stock is recorded, quantities, reorder levels and expiry dates appear here. Pharmacy stock is managed from the pharmacy inventory page.')
+                : t('hosA.clearTheSearchOrPick', 'Clear the search or pick another filter to see the rest of the stock.')
+            }
+            footer={<ListFooter noun="stock items" shown={visible.length} total={rows.length} />}
           />
         </div>
       </div>
-      )}
 
-      {/* Table */}
-      {activeMode !== 'procurement' && <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[880px]">
-            <thead>
-              <tr className="border-b border-gray-100 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-                <th className="px-6 py-4">{t('hospital.itemName')}</th>
-                <th className="px-6 py-4">{t('hospital.category')}</th>
-                <th className="px-6 py-4">{t('hospital.availableQuantity')}</th>
-                <th className="px-6 py-4">{t('hospital.minReorderLimit')}</th>
-                <th className="px-6 py-4">{t('hospital.expiryDate')}</th>
-                <th className="px-6 py-4">{t('hospital.statusAlerts')}</th>
-                <th className="px-6 py-4 text-right">{t('hospital.quickActions')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50 text-sm">
-              {filtered.length === 0 ? (
-                <tr><td colSpan={7} className="px-6 py-12 text-center text-gray-400 font-medium">{t('hospital.noItemsFound')}</td></tr>
-              ) : filtered.map(item => {
-                const stock = STOCK_STYLE[item.stock];
-                const alert = item.alert ? ALERT_STYLE[item.alert] : null;
-                return (
-                  <tr key={item.id} className="hover:bg-gray-50/70 transition-colors">
-                    <td className="px-6 py-4 font-bold text-gray-900">{item.name}</td>
-                    <td className="px-6 py-4 text-gray-500">{item.category === 'Drug' ? t('hospital.drugCategory') : item.category === 'Supply' ? t('hospital.supplyCategory') : item.category === 'Equipment' ? t('hospital.equipmentCategory') : item.category}</td>
-                    <td className="px-6 py-4 font-semibold text-gray-800">{item.quantity} {t('hospital.units')}</td>
-                    <td className="px-6 py-4 text-gray-500">{item.reorder} {t('hospital.units')}</td>
-                    <td className="px-6 py-4 text-gray-500">{item.expiry ?? '—'}</td>
-                    <td className="px-6 py-4">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider" style={{ background: stock.bg, color: stock.color }}>
-                          <span className="h-1.5 w-1.5 rounded-full" style={{ background: stock.dot }} />
-                          {item.stock === 'IN_STOCK' ? t('hospital.inStockLabel') : t('hospital.lowStockLabel')}
-                        </span>
-                        {alert && (
-                          <span className="inline-block rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider" style={{ background: alert.bg, color: alert.color }}>
-                            {item.alertLabel ?? (item.alert === 'SAFE' ? t('hospital.safeLabel') : item.alert === 'EXPIRING' ? t('hospital.expiringLabel') : t('hospital.expiredLabel'))}
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      {editingId === item.id ? (
-                        <div className="flex items-center gap-1.5 justify-end">
-                          <input
-                            type="number"
-                            min={0}
-                            value={editQty}
-                            onChange={e => setEditQty(Number(e.target.value))}
-                            className="w-20 px-2 py-1 text-xs border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
-                          />
-                          <button
-                            onClick={() => handleSaveQty(item)}
-                            disabled={saving}
-                            className="px-2 py-1 text-xs font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50"
-                          >
-                            {saving ? '…' : t('hospital.saveLabel')}
-                          </button>
-                          <button
-                            onClick={() => setEditingId(null)}
-                            className="px-2 py-1 text-xs font-semibold text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50"
-                          >
-                            ✕
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          onClick={() => { setEditingId(item.id ?? null); setEditQty(item.quantity); }}
-                          className="px-3 py-2 text-xs font-semibold text-gray-700 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors whitespace-nowrap"
-                        >
-                          {t('hospital.requestStockLabel')}
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>}
+      <UpdateStockDrawer
+        open={editing !== null}
+        hospitalId={hospitalId}
+        item={editing}
+        onClose={() => setEditing(null)}
+        onSaved={load}
+      />
     </div>
   );
 }
-

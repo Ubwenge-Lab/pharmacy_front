@@ -1,5 +1,8 @@
 'use client';
 
+import { useTranslation } from 'react-i18next';
+import { statusLabel } from '@/lib/statusLabels';
+
 export type StatusValue =
   | 'PENDING' | 'ACCEPTED' | 'PREPARING' | 'OUT_FOR_DELIVERY' | 'READY_FOR_PICKUP'
   | 'DELIVERED' | 'COMPLETED' | 'CANCELLED'
@@ -14,33 +17,32 @@ interface StatusStyle {
 }
 
 const STATUS_STYLES: Record<string, StatusStyle> = {
-  PENDING:          { classes: 'bg-amber-50 text-amber-700 border-amber-200',       dot: 'bg-amber-500'   },
-  ACCEPTED:         { classes: 'bg-blue-50 text-blue-700 border-blue-200',          dot: 'bg-blue-500'    },
-  PREPARING:        { classes: 'bg-purple-50 text-purple-700 border-purple-200',    dot: 'bg-purple-500'  },
-  OUT_FOR_DELIVERY: { classes: 'bg-cyan-50 text-cyan-700 border-cyan-200',          dot: 'bg-cyan-500'    },
-  READY_FOR_PICKUP: { classes: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' },
-  DELIVERED:        { classes: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' },
-  COMPLETED:        { classes: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' },
-  CANCELLED:        { classes: 'bg-red-50 text-red-700 border-red-200',             dot: 'bg-red-500'     },
-  REJECTED:         { classes: 'bg-red-50 text-red-700 border-red-200',             dot: 'bg-red-500'     },
-  APPROVED:         { classes: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' },
-  CLOCKED_OUT:      { classes: 'bg-blue-50 text-blue-700 border-blue-200',          dot: 'bg-blue-500'    },
-  ACTIVE:           { classes: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' },
-  INACTIVE:         { classes: 'bg-gray-100 text-gray-600 border-gray-200',         dot: 'bg-gray-400'    },
-  IN_STOCK:         { classes: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' },
-  LOW_STOCK:        { classes: 'bg-amber-50 text-amber-700 border-amber-200',       dot: 'bg-amber-500'   },
-  OUT_OF_STOCK:     { classes: 'bg-red-50 text-red-700 border-red-200',             dot: 'bg-red-500'     },
-  OPEN:             { classes: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' },
-  CLOSED:           { classes: 'bg-red-50 text-red-700 border-red-200',             dot: 'bg-red-500'     },
-  // Finance / Invoice statuses
-  PAID:              { classes: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' },
-  UNPAID:            { classes: 'bg-red-50 text-red-700 border-red-200',             dot: 'bg-red-500'     },
-  INSURANCE_PENDING: { classes: 'bg-blue-50 text-blue-700 border-blue-200',          dot: 'bg-blue-500'    },
+  PENDING: { classes: 'bg-amber-wash text-amber border-amber/30', dot: 'bg-amber' },
+  ACCEPTED: { classes: 'bg-wash text-action-press border-action/30', dot: 'bg-action' },
+  PREPARING: { classes: 'bg-amber-wash text-amber border-amber/30', dot: 'bg-amber' },
+  OUT_FOR_DELIVERY: { classes: 'bg-wash text-action-press border-action/30', dot: 'bg-action' },
+  READY_FOR_PICKUP: { classes: 'bg-wash text-action-press border-action/30', dot: 'bg-action' },
+  DELIVERED: { classes: 'bg-wash text-action-press border-action/30', dot: 'bg-action' },
+  COMPLETED: { classes: 'bg-wash text-action-press border-action/30', dot: 'bg-action' },
+  CANCELLED: { classes: 'bg-accent-wash text-alert border-alert/30', dot: 'bg-alert' },
+  REJECTED: { classes: 'bg-accent-wash text-alert border-alert/30', dot: 'bg-alert' },
+  APPROVED: { classes: 'bg-wash text-action-press border-action/30', dot: 'bg-action' },
+  CLOCKED_OUT: { classes: 'bg-canvas text-muted border-rule', dot: 'bg-muted' },
+  ACTIVE: { classes: 'bg-wash text-action-press border-action/30', dot: 'bg-action' },
+  INACTIVE: { classes: 'bg-canvas text-muted border-rule', dot: 'bg-muted' },
+  IN_STOCK: { classes: 'bg-wash text-action-press border-action/30', dot: 'bg-action' },
+  LOW_STOCK: { classes: 'bg-amber-wash text-amber border-amber/30', dot: 'bg-amber' },
+  OUT_OF_STOCK: { classes: 'bg-accent-wash text-alert border-alert/30', dot: 'bg-alert' },
+  OPEN: { classes: 'bg-wash text-action-press border-action/30', dot: 'bg-action' },
+  CLOSED: { classes: 'bg-canvas text-muted border-rule', dot: 'bg-muted' },
+  PAID: { classes: 'bg-wash text-action-press border-action/30', dot: 'bg-action' },
+  UNPAID: { classes: 'bg-accent-wash text-alert border-alert/30', dot: 'bg-alert' },
+  INSURANCE_PENDING: { classes: 'bg-amber-wash text-amber border-amber/30', dot: 'bg-amber' },
 };
 
 const DEFAULT_STYLE: StatusStyle = {
-  classes: 'bg-gray-100 text-gray-600 border-gray-200',
-  dot:     'bg-gray-400',
+  classes: 'bg-canvas text-muted border-rule',
+  dot:     'bg-muted',
 };
 
 interface StatusBadgeProps {
@@ -63,16 +65,17 @@ export default function StatusBadge({
   withDot = true,
   className = '',
 }: StatusBadgeProps) {
+  const { t } = useTranslation();
   const style = STATUS_STYLES[status] ?? DEFAULT_STYLE;
-  const sizeClasses = size === 'md' ? 'px-3 py-1 text-sm' : 'px-2 py-0.5 text-xs';
-  const displayLabel = label ?? String(status).replace(/_/g, ' ').toLowerCase();
+  const sizeClasses = size === 'md' ? 'px-3 py-1 text-[14px]' : 'px-2.5 py-0.5 text-[14px]';
+  const displayLabel = label ?? statusLabel(t, String(status));
 
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full font-semibold border ${sizeClasses} ${style.classes} ${className}`}
     >
       {withDot && <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${style.dot}`} />}
-      <span className="capitalize whitespace-nowrap">{displayLabel}</span>
+      <span>{displayLabel}</span>
     </span>
   );
 }

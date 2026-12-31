@@ -8,7 +8,6 @@ import { useTranslation } from 'react-i18next';
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import api, { authApi } from '@/lib/api';
-import { getErrorMessage } from '@/lib/errorHandler';
 import { 
   setAuthTokens, 
   removeAuthTokens, 
@@ -17,17 +16,22 @@ import {
   clearUserCache,
   getAccessToken,
   getRefreshToken,
-  isHospitalNurse
+  isHospitalNurse,
+  setLoginNotice,
 } from '@/lib/auth';
 import { User, DecodedToken } from '@/types';
 import { jwtDecode } from 'jwt-decode';
 import toast from 'react-hot-toast';
+import { safeNextPath } from '@/lib/safeNext';
+import { reportFailure } from '@/lib/reportFailure';
 
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, next?: string | null) => Promise<void>;
   logout: () => void;
+  /** After a forced first-login password change: drop the session here (the server already ended the others) and go to /login with a short note. */
+  endSessionAfterPasswordChange: () => void;
   updateUser: (userData: Partial<User>) => void;
   refreshUser: () => Promise<void>;
   setUserDirectly: (userData: User) => void;
@@ -63,7 +67,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               setUser(decodedUser);
             }
           } catch (refreshErr) {
-            console.error("Auto-refresh failed on initialization:", refreshErr);
+            reportFailure('auth', 'init-refresh', refreshErr);
             removeAuthTokens();
             clearUserCache();
             setUser(null);
@@ -73,7 +77,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setUser(userData);
         }
       } catch (err) {
-        console.error("Auth initialization failed:", err);
+        reportFailure('auth', 'init', err);
         removeAuthTokens();
         clearUserCache();
         setUser(null);
@@ -154,7 +158,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [user]);
 
-  const login = async (email: string, password: string) => {
+  // Counter staff opening the installed till land on /cashier after sign-in, nowhere else.
+  const counterNext = (raw?: string | null) => {
+    const safe = safeNextPath(raw);
+    return safe && (safe === '/cashier' || safe.startsWith('/cashier/')) ? safe : null;
+  };
+
+  const login = async (email: string, password: string, next?: string | null) => {
     try {
       const response = await api.post('/auth/login', { email, password });
       const { accessToken, refreshToken, user: userData } = response.data;
@@ -167,7 +177,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       switch (userData.role) {
         case 'PATIENT':
           toast.success(t('auth2.welcomeBack'));
-          router.push('/patient/dashboard');
+          // Guest browse hands a validated same-origin path back here ("Sign in to order").
+          router.push(safeNextPath(next) ?? '/patient/dashboard');
           break;
 
         case 'PHARMACY':
@@ -201,10 +212,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         case 'BRANCH_MANAGER':
           toast.success(t('auth2.welcomeBranchManager'));
           // If first login (temp password), redirect to change password
-          if (response.data.requiresPasswordChange) {
+          if (userData.requiresPasswordChange) {
             router.push('/branch/change-password');
           } else {
-            router.push('/branch/dashboard');
+            router.push(counterNext(next) ?? '/branch/dashboard');
           }
           break;
 
@@ -212,10 +223,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         case 'CASHIER':
           toast.success(t('auth2.welcomeBack'));
           // If first login (temp password), redirect to change password
-          if (response.data.requiresPasswordChange) {
+          if (userData.requiresPasswordChange) {
             router.push('/staff/change-password');
           } else {
-            router.push('/staff/dashboard');
+            router.push(counterNext(next) ?? '/staff/dashboard');
           }
           break;
 
@@ -227,13 +238,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (isHospitalNurse(userData)) {
             toast.success(t('auth2.welcomeBack'));
             router.push(
-              response.data.requiresPasswordChange
-                ? '/hospital/nurse/settings'
+              userData.requiresPasswordChange
+                ? '/hospital/nurse/change-password'
                 : '/hospital/nurse/dashboard'
             );
           } else {
             toast.success(t('auth2.welcomeBack'));
-            if (response.data.requiresPasswordChange) {
+            if (userData.requiresPasswordChange) {
               router.push('/staff/change-password');
             } else {
               router.push('/staff/dashboard');
@@ -244,8 +255,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         case 'DOCTOR':
           toast.success(t('auth2.welcomeBack'));
           router.push(
-            response.data.requiresPasswordChange
-              ? '/hospital/doctor/settings'
+            userData.requiresPasswordChange
+              ? '/hospital/doctor/change-password'
               : '/hospital/doctor/dashboard'
           );
           break;
@@ -263,8 +274,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           } else if (userData.hospitalStatus === 'APPROVED') {
             toast.success(t('auth2.welcomeAdmin'));
             router.push(
-              response.data.requiresPasswordChange
-                ? '/hospital/admin/settings'
+              userData.requiresPasswordChange
+                ? '/hospital/admin/change-password'
                 : '/hospital/admin/dashboard'
             );
           } else {
@@ -279,8 +290,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         case 'RECEPTIONIST':
           toast.success('Welcome back!');
           router.push(
-            response.data.requiresPasswordChange
-              ? '/hospital/receptionist/settings'
+            userData.requiresPasswordChange
+              ? '/hospital/receptionist/change-password'
               : '/hospital/receptionist/dashboard'
           );
           break;
@@ -292,7 +303,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           router.push('/login');
       }
     } catch (error: unknown) {
-      toast.error(getErrorMessage(error));
+      // No toast: the sign-in form shows this message once, in place, and moves focus to it.
       throw error;
     }
   };
@@ -313,8 +324,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           headers: { Authorization: `Bearer ${token}` }
         });
       } catch (error) {
-        console.warn('Backend logout failed:', error);
+        // The browser is signed out either way; a server that cannot end the session is worth knowing.
+        reportFailure('auth', 'logout', error);
       }
+    }
+  };
+
+  const endSessionAfterPasswordChange = () => {
+    const token = getAccessToken();
+    setLoginNotice('password-changed');
+    removeAuthTokens();
+    clearUserCache();
+    setUser(null);
+    router.push('/login');
+    // If the server still handed this session a fresh token pair, end that too. Best effort only.
+    if (token) {
+      // `_retry` keeps the 401 handler from reloading the page when the token is already dead.
+      api.post('/auth/logout', {}, { headers: { Authorization: `Bearer ${token}` }, _retry: true } as object).catch((e) => reportFailure('auth', 'logout-after-password-change', e));
     }
   };
 
@@ -374,7 +400,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, updateUser, refreshUser, setUserDirectly }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, endSessionAfterPasswordChange, updateUser, refreshUser, setUserDirectly }}>
     {children}
     </AuthContext.Provider>
 );

@@ -1,39 +1,38 @@
 'use client';
 
 import { useState } from 'react';
-import HospitalSidebar from '@/components/hospital/HospitalSidebar';
+import { usePathname } from 'next/navigation';
+import { useAuth } from '@/context/AuthContext';
+import ApplicantShell from '@/components/verification/ApplicantShell';
+import { mayViewVerificationWhileUnderReview } from '@/lib/applicantAccess';
+import AppShell from '@/components/shell/AppShell';
+import { useHospitalNav } from '@/components/shell/portalNav';
 import HospitalTopbar from '@/components/hospital/HospitalTopbar';
 import { useHospitalAdminUser } from '@/lib/hospital';
 import HospitalGuard from '@/components/guards/HospitalGuard';
 
 export default function HospitalAdminLayout({ children }: { children: React.ReactNode }) {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const { userName, roleLabel, hospitalName } = useHospitalAdminUser();
+  const { user, loading } = useAuth();
+  const pathname = usePathname();
+
+  const nav = useHospitalNav('admin', { userName, roleLabel });
+
+  // A hospital still under review may reach its own document checklist, nothing else.
+  if (!loading && mayViewVerificationWhileUnderReview(user, pathname)) {
+    return <ApplicantShell>{children}</ApplicantShell>;
+  }
 
   return (
     <HospitalGuard allowedRole="HOSPITAL_ADMIN">
-      <div className="flex min-h-screen bg-gray-50">
-        {sidebarOpen && (
-          <div
-            className="fixed inset-0 bg-black/50 z-30 lg:hidden"
-            onClick={() => setSidebarOpen(false)}
-          />
+      <AppShell
+        nav={nav}
+        topbar={(openMenu) => (
+          <HospitalTopbar userName={userName} roleLabel={roleLabel} hospitalName={hospitalName} onMenuClick={openMenu} />
         )}
-        <HospitalSidebar
-          portalType="admin"
-          open={sidebarOpen}
-          onClose={() => setSidebarOpen(false)}
-        />
-        <div className="flex-1 lg:ml-64 min-w-0">
-          <HospitalTopbar
-            userName={userName}
-            roleLabel={roleLabel}
-            hospitalName={hospitalName}
-            onMenuClick={() => setSidebarOpen(true)}
-          />
-          <main className="p-4 lg:p-6">{children}</main>
-        </div>
-      </div>
+      >
+        {children}
+      </AppShell>
     </HospitalGuard>
   );
 }

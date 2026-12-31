@@ -5,16 +5,21 @@ import Cookies from 'js-cookie';
 import { jwtDecode } from 'jwt-decode';
 
 import { User, DecodedToken } from '@/types';
+import { clearRequestCache } from '@/lib/requestCache';
+import { cookieOptions } from '@/lib/cookieOptions';
 
 export const setAuthTokens = (accessToken: string, refreshToken: string) => {
-  Cookies.set('accessToken', accessToken, { expires: 1/48 }); // 30 min
-  Cookies.set('refreshToken', refreshToken, { expires: 7 }); // 7 days
+  // New or refreshed session: shared request data must not outlive the previous one.
+  clearRequestCache();
+  Cookies.set('accessToken', accessToken, cookieOptions(1 / 48)); // 30 min
+  Cookies.set('refreshToken', refreshToken, cookieOptions(7)); // 7 days
 
   const decoded = jwtDecode<DecodedToken>(accessToken);
-  Cookies.set('userRole', decoded.role, { expires: 7, sameSite: 'lax' });
+  Cookies.set('userRole', decoded.role, cookieOptions(7));
 };
 
 export const removeAuthTokens = () => {
+  clearRequestCache();
   Cookies.remove('accessToken');
   Cookies.remove('refreshToken');
   Cookies.remove('userRole');
@@ -27,7 +32,7 @@ export const getRefreshToken = () => Cookies.get('refreshToken');
 export const isAuthenticated = () => !!getAccessToken();
 
 export const cacheUserData = (user: User): void => {
-  Cookies.set('user', JSON.stringify(user), { expires: 7 });
+  Cookies.set('user', JSON.stringify(user), cookieOptions(7));
 };
 
 export const getCachedUser = (): User | null => {
@@ -86,4 +91,43 @@ export const isHospitalNurse = (
   user?: Partial<User> | null
 ): user is User & { role: 'NURSE'; hospitalId: string } => {
   return user?.role === 'NURSE' && Boolean(user.hospitalId);
+};
+// A short message for the next sign-in screen (for example after a forced first-login password change).
+// Kept in sessionStorage, not the URL, so a guard that redirects to /login on its own cannot lose it.
+const LOGIN_NOTICE = 'evuze.loginNotice';
+export type LoginNotice = 'password-changed';
+
+export const setLoginNotice = (notice: LoginNotice): void => {
+  try { sessionStorage.setItem(LOGIN_NOTICE, notice); } catch { /* storage blocked: the sign-in screen simply shows no note */ }
+};
+
+/** Reads and clears the note, so it shows once. */
+export const takeLoginNotice = (): LoginNotice | null => {
+  try {
+    const value = sessionStorage.getItem(LOGIN_NOTICE);
+    sessionStorage.removeItem(LOGIN_NOTICE);
+    return value === 'password-changed' ? value : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * The change-password page for a hospital account (admin, doctor, nurse, receptionist), or null for
+ * any other account. A pharmacy-side NURSE has no hospitalId and is not a hospital account.
+ */
+export const hospitalChangePasswordPath = (user?: Partial<User> | null): string | null => {
+  if (!user) return null;
+  switch (user.role) {
+    case 'HOSPITAL_ADMIN':
+      return '/hospital/admin/change-password';
+    case 'DOCTOR':
+      return '/hospital/doctor/change-password';
+    case 'RECEPTIONIST':
+      return '/hospital/receptionist/change-password';
+    case 'NURSE':
+      return isHospitalNurse(user) ? '/hospital/nurse/change-password' : null;
+    default:
+      return null;
+  }
 };

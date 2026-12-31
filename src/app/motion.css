@@ -1,0 +1,249 @@
+/* ============================================================================
+   E-Vuze motion layer (see docs/UI-SYSTEM.md).
+   Adapted from the org website's motion language for a dense working app:
+   subtle, 150-300 ms, purposeful, never blocks input, fully off under
+   prefers-reduced-motion. Everything that moves lives inside
+   `@media (prefers-reduced-motion: no-preference)`; the static design below
+   it is complete on its own.
+   ============================================================================ */
+
+:root {
+  --ease-out: cubic-bezier(0.16, 0.85, 0.2, 1);
+  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast: 150ms;
+  --dur-base: 200ms;
+  --dur-slow: 280ms;
+  --shadow-rest: 0 1px 0 rgba(27, 33, 28, 0.03);
+  --shadow-lift: 0 10px 24px -14px rgba(15, 42, 34, 0.28), 0 2px 6px -2px rgba(15, 42, 34, 0.08);
+}
+
+@layer base {
+  /* One visible focus ring everywhere. Zero specificity, so a component can still restyle it. */
+  :where(a, button, input, select, textarea, summary, [role='button'], [role='tab'], [tabindex]):focus-visible {
+    outline: 2px solid var(--color-action);
+    outline-offset: 2px;
+    border-radius: inherit;
+  }
+  :where(.on-dark) :focus-visible { outline-color: var(--color-brass); }
+  /* Press feedback for every button, no per-screen work. */
+  @media (prefers-reduced-motion: no-preference) {
+    :where(button, [role='button']):not(:disabled):active { transform: scale(0.98); }
+  }
+  :where(a, button, input, select, textarea, label, summary, [role='button'], [role='tab']) { touch-action: manipulation; }
+  ::selection { background: var(--color-wash); color: var(--color-ink); }
+  html { -webkit-tap-highlight-color: transparent; }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+}
+
+/* ---------- Static design (all modes) ---------- */
+
+/* Eyebrow: small caps label with a brass hairline in front of it. */
+.ev-eyebrow {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-muted);
+}
+.ev-eyebrow::before {
+  content: ''; flex: none; width: 18px; height: 2px; border-radius: 2px; background: var(--color-brass);
+  transform-origin: left;
+}
+
+/* Active nav item: a brass indicator bar on the left edge. */
+.ev-navlink { position: relative; }
+.ev-navlink::before {
+  content: ''; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 0 3px 3px 0; background: var(--color-brass);
+  transform: scaleY(0); transition: transform var(--dur-base) var(--ease-out);
+}
+.ev-navlink[aria-current='page']::before { transform: scaleY(1); }
+
+/* Card: tile surface; `.ev-card--link` adds the hover lift for clickable cards. */
+.ev-card {
+  position: relative; background: var(--color-tile); border: 1px solid var(--color-rule); border-radius: var(--radius-tile);
+  box-shadow: var(--shadow-rest);
+  transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-soft);
+}
+.ev-card--link { cursor: pointer; }
+.ev-card--link:hover, .ev-card--link:focus-within { border-color: var(--color-rule-strong); box-shadow: var(--shadow-lift); }
+/* Spotlight: JS sets --mx / --my on fine pointers only. Static (hidden) otherwise. */
+.ev-card::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 0%), rgba(176, 138, 62, 0.10), transparent 70%);
+  transition: opacity var(--dur-base) var(--ease-soft);
+}
+.ev-card:hover::after { opacity: 1; }
+
+/* Fill-sweep: a darker green slides across from the left on hover (used by the primary Button). */
+.ev-fill { position: relative; isolation: isolate; overflow: hidden; }
+.ev-fill::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; background: var(--color-action-press);
+  transform: scaleX(0); transform-origin: left; transition: transform var(--dur-slow) var(--ease-out);
+}
+.ev-fill:hover:not(:disabled)::before, .ev-fill:focus-visible::before { transform: scaleX(1); }
+
+/* Button classes for links that must look like buttons: fill-sweep on primary, border/tint on ghost. Min 44 px touch height. */
+.ev-btn {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 16px; border-radius: var(--radius-control);
+  font-size: 14px; font-weight: 600; line-height: 1.2; text-decoration: none; cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-soft), border-color var(--dur-fast) var(--ease-soft),
+    color var(--dur-fast) var(--ease-soft), transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-soft);
+}
+.ev-btn:disabled, .ev-btn[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
+.ev-btn--primary { background: var(--color-action); color: #fff; border: 1px solid var(--color-action); }
+.ev-btn--primary::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; background: var(--color-action-press);
+  transform: scaleX(0); transform-origin: left; transition: transform var(--dur-slow) var(--ease-out);
+}
+.ev-btn--primary:hover:not(:disabled)::before { transform: scaleX(1); }
+.ev-btn--primary:hover:not(:disabled) { border-color: var(--color-action-press); }
+.ev-btn--ghost { background: var(--color-tile); color: var(--color-action); border: 1px solid var(--color-rule-strong); }
+.ev-btn--ghost:hover:not(:disabled) { background: var(--color-wash); border-color: var(--color-action); }
+.ev-btn--danger { background: var(--color-tile); color: var(--color-alert); border: 1px solid var(--color-alert); }
+.ev-btn--danger:hover:not(:disabled) { background: var(--color-accent-wash); }
+.ev-btn--lg { min-height: 48px; }
+.ev-btn:active:not(:disabled) { transform: scale(0.98); }
+
+/* Form fields: calm at rest, brass-free green ring on focus. */
+.ev-field {
+  width: 100%; min-height: 44px; padding: 8px 12px; border-radius: var(--radius-control);
+  border: 1px solid var(--color-rule-strong); background: var(--color-tile); color: var(--color-ink); font-size: 14px;
+  transition: border-color var(--dur-fast) var(--ease-soft), box-shadow var(--dur-fast) var(--ease-soft);
+}
+.ev-field::placeholder { color: var(--color-muted); }
+.ev-field:hover { border-color: var(--color-muted); }
+.ev-field:focus { outline: none; border-color: var(--color-action); box-shadow: 0 0 0 3px rgba(31, 93, 76, 0.18); }
+.ev-field[aria-invalid='true'] { border-color: var(--color-alert); }
+.ev-field[aria-invalid='true']:focus { box-shadow: 0 0 0 3px rgba(163, 59, 42, 0.18); }
+
+/* Skeleton: a quiet shimmer; static block under reduced motion. */
+.ev-skel { position: relative; overflow: hidden; border-radius: 6px; background: var(--color-rule); }
+.ev-skel.animate-pulse { animation: none; } /* shimmer replaces Tailwind's pulse; the class stays as a test/query marker */
+.ev-skel::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255, 253, 249, 0.7), transparent); }
+
+/* Sticky action bar for long forms. */
+.ev-sticky-bar {
+  position: sticky; bottom: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px;
+  margin-inline: -16px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--color-tile) 94%, transparent); backdrop-filter: blur(6px);
+  border-top: 1px solid var(--color-rule);
+}
+
+/* Tabs: brass underline slides to the active tab. */
+.ev-tabs { position: relative; display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--color-rule); scrollbar-width: none; }
+.ev-tab {
+  position: relative; flex: none; min-height: 44px; padding: 0 14px; font-size: 14px; font-weight: 500; color: var(--color-muted);
+  background: transparent; border: 0; cursor: pointer; transition: color var(--dur-fast) var(--ease-soft);
+}
+.ev-tab:hover { color: var(--color-ink); }
+.ev-tab[aria-selected='true'] { color: var(--color-action); font-weight: 600; }
+.ev-tab::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--color-brass); transform: scaleX(0); transition: transform var(--dur-base) var(--ease-out); }
+.ev-tab[aria-selected='true']::after { transform: scaleX(1); }
+
+/* Progress */
+.ev-progress { height: 8px; border-radius: 99px; background: var(--color-rule); overflow: hidden; }
+.ev-progress > i { display: block; height: 100%; border-radius: inherit; background: var(--color-action); transition: width var(--dur-slow) var(--ease-out); }
+.ev-progress[data-tone='caution'] > i { background: var(--color-amber); }
+.ev-progress[data-tone='alert'] > i { background: var(--color-alert); }
+
+/* Responsive table: below 768 px each row becomes a stacked card (labels from data-label). */
+@media (max-width: 767px) {
+  .ev-table, .ev-table tbody, .ev-table tr, .ev-table td { display: block; width: 100%; }
+  .ev-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ev-table tr { margin-bottom: 10px; border: 1px solid var(--color-rule); border-radius: var(--radius-tile); background: var(--color-tile); padding: 4px 12px; }
+  .ev-table td { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 8px 0 !important; border-bottom: 1px dashed var(--color-rule) !important; text-align: right !important; }
+  .ev-table td:last-child { border-bottom: 0 !important; }
+  .ev-table td::before { content: attr(data-label); flex: none; max-width: 45%; text-align: left; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-muted); }
+  .ev-table td[data-label='']::before, .ev-table td:not([data-label])::before { content: none; }
+  /* Loading and empty notes are not records: no card chrome, centred copy */
+  .ev-table tr[data-note] { border: 0; background: transparent; padding: 0; margin-bottom: 0; }
+  .ev-table tr[data-note] td { display: block; text-align: center !important; padding: 12px 0 !important; border-bottom: 1px solid var(--color-rule) !important; }
+  .ev-table tr[data-note] td::before { content: none; }
+}
+
+/* Ticket tables (dashboard work lists: ref | title+sub | meta | state): on phones each row becomes a two-line ticket. */
+@media (max-width: 767px) {
+  .ev-ticket, .ev-ticket tbody, .ev-ticket tr, .ev-ticket td { display: block; width: 100%; }
+  .ev-ticket thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ev-ticket tr {
+    display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'ref state' 'title title' 'meta meta';
+    gap: 2px 12px; padding: 12px 16px; border-top: 1px solid var(--color-rule);
+  }
+  .ev-ticket td { border: 0 !important; padding: 0 !important; text-align: left !important; min-width: 0; }
+  .ev-ticket td:nth-child(1) { grid-area: ref; }
+  .ev-ticket td:nth-child(2) { grid-area: title; }
+  .ev-ticket td:nth-child(3) { grid-area: meta; }
+  .ev-ticket td:nth-child(4) { grid-area: state; text-align: right !important; }
+}
+
+/* ---------- Motion ---------- */
+@keyframes ev-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes ev-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ev-pop { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes ev-slide-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes ev-hairline { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes ev-shimmer { to { transform: translateX(100%); } }
+@keyframes ev-spin-ang { to { --ev-ang: 360deg; } }
+@keyframes ev-chart-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes ev-draw { from { stroke-dashoffset: 26; } to { stroke-dashoffset: 0; } }
+@property --ev-ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Staggered reveal: put .ev-rise on a block (or a list's children via .ev-stagger) and set --i for the order. */
+  .ev-rise, .ev-stagger > * { animation: ev-rise var(--dur-slow) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 45ms); }
+  .ev-stagger > *:nth-child(1) { --i: 0; } .ev-stagger > *:nth-child(2) { --i: 1; } .ev-stagger > *:nth-child(3) { --i: 2; }
+  .ev-stagger > *:nth-child(4) { --i: 3; } .ev-stagger > *:nth-child(5) { --i: 4; } .ev-stagger > *:nth-child(6) { --i: 5; }
+  .ev-stagger > *:nth-child(n + 7) { --i: 6; }
+
+  .ev-rise:nth-child(2) { --i: 1; } .ev-rise:nth-child(3) { --i: 2; } .ev-rise:nth-child(4) { --i: 3; } .ev-rise:nth-child(n + 5) { --i: 4; }
+
+  /* Scroll reveal (useReveal): hidden only after JS marks it pending, so no-JS and SSR stay visible. */
+  .ev-pending { opacity: 0; transform: translateY(10px); }
+  .ev-pending.is-in { opacity: 1; transform: none; transition: opacity var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out); transition-delay: calc(var(--i, 0) * 45ms); }
+
+  /* Route change: the page body eases in. The shell (sidebar, top bar) never moves. */
+  .ev-page > * { animation: ev-rise var(--dur-slow) var(--ease-out) backwards; animation-delay: calc(var(--pi, 0) * 45ms); }
+  .ev-page > *:nth-child(2) { --pi: 1; } .ev-page > *:nth-child(3) { --pi: 2; } .ev-page > *:nth-child(4) { --pi: 3; }
+  .ev-page > *:nth-child(5) { --pi: 4; } .ev-page > *:nth-child(n + 6) { --pi: 5; }
+
+  .ev-eyebrow::before { animation: ev-hairline 420ms var(--ease-out) 120ms both; }
+  .ev-skel::after { animation: ev-shimmer 1.4s linear infinite; }
+  .ev-check circle { animation: ev-fade var(--dur-base) var(--ease-out) both; }
+  .ev-check path { stroke-dasharray: 26; animation: ev-draw 360ms var(--ease-out) 140ms both; }
+  .ev-chart-line { stroke-dasharray: 1; animation: ev-chart-draw 600ms var(--ease-out) both; }
+  .ev-chart-area { animation: ev-fade 500ms linear 150ms both; }
+  .ev-chart-dot { animation: ev-fade var(--dur-base) linear 450ms both; }
+  .ev-pop { animation: ev-pop var(--dur-base) var(--ease-out) both; }
+  .ev-slide-in { animation: ev-slide-in var(--dur-base) var(--ease-out) both; }
+  .ev-fade { animation: ev-fade var(--dur-fast) linear both; }
+
+  /* Lift only on fine pointers (touch never gets stuck hover states). */
+  @media (hover: hover) and (pointer: fine) {
+    .ev-card--link:hover { transform: translateY(-2px); }
+    .ev-btn--ghost:hover:not(:disabled) { transform: translateY(-1px); }
+    [data-magnet] { translate: var(--tx, 0) var(--ty, 0); }
+  }
+
+  /* Gradient-sweep border: a brass arc travels round a card on hover/focus (opt in with .ev-sweep). */
+  .ev-sweep::before {
+    content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none; opacity: 0;
+    background: conic-gradient(from var(--ev-ang), transparent 0 64%, var(--color-brass) 84%, #F1E6CD 92%, transparent 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+    transition: opacity var(--dur-base) var(--ease-soft);
+  }
+  .ev-sweep:hover::before, .ev-sweep:focus-within::before { opacity: 1; animation: ev-spin-ang 2.8s linear infinite; }
+}
+
+/* Reduced motion: no animation, no transforms, no smooth scroll. Colour changes stay instant. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important;
+  }
+  .ev-pending { opacity: 1 !important; transform: none !important; }
+  .ev-sweep::before, .ev-card::after { display: none; }
+}
+
+/* Page-section fade used when a record pane swaps content. */
+.ev-fade-in { animation: ev-fade var(--dur-base) var(--ease-out) both; }

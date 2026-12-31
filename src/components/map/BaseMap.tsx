@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslation } from 'react-i18next';
+import { tr } from '@/lib/tr';
 import { useEffect, useRef, useState } from 'react';
 import { MapSkeleton } from './MapStates';
 import { MARKER_CSS } from './PharmacyMarker';
@@ -29,10 +31,10 @@ interface BaseMapProps {
 }
 
 const MARKER_COLORS: Record<MapMarker['type'], string> = {
-  own:        '#2D9B8A',
-  hq:         '#1E4D8C',
-  sibling:    '#6366F1',
-  competitor: '#EF4444',
+  own:        'var(--color-action)',
+  hq:         'var(--color-action)',
+  sibling:    '#8A6A1F',
+  competitor: 'var(--color-accent)',
 };
 
 const TYPE_LABELS: Record<MapMarker['type'], string> = {
@@ -74,7 +76,7 @@ function loadLeaflet(): Promise<void> {
       };
       document.head.appendChild(heatScript);
     };
-    script.onerror = () => reject(new Error('Failed to load Leaflet'));
+    script.onerror = () => reject(new Error(tr('lfBaseMap.failedToLoadLeaflet', 'Failed to load Leaflet')));
     document.head.appendChild(script);
   });
 }
@@ -86,7 +88,7 @@ function buildDivMarkerHtml(color: string): string {
       <div style="
         width:${size}px;height:${size}px;
         background:${color};
-        border:3px solid #1E4D8C;
+        border:3px solid var(--color-action);
         border-radius:50% 50% 50% 0;
         transform:rotate(-45deg);
         box-shadow:0 2px 8px rgba(0,0,0,0.25);
@@ -116,6 +118,7 @@ export default function BaseMap({
   height = '500px',
   className = '',
 }: BaseMapProps) {
+  const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
   const markersRef = useRef<any[]>([]);
@@ -189,7 +192,7 @@ export default function BaseMap({
       markers.forEach((m) => {
         if (!validCoord(m.lat) || !validCoord(m.lng)) return;
 
-        const color = MARKER_COLORS[m.type] ?? '#2D9B8A';
+        const color = MARKER_COLORS[m.type] ?? 'var(--color-action)';
         const icon = L.divIcon({
           html: buildDivMarkerHtml(color),
           className: '',
@@ -197,7 +200,7 @@ export default function BaseMap({
           iconAnchor: [16, 32],
         });
 
-        const leafletMarker = L.marker([m.lat, m.lng], { icon })
+        const leafletMarker = L.marker([m.lat, m.lng], { icon, alt: m.label, title: m.label })
           .addTo(map)
           .on('click', () => {
             setPopupMarker(m);
@@ -215,7 +218,7 @@ export default function BaseMap({
             try {
               const line = L.polyline(
                 [[valid[i].lat, valid[i].lng], [valid[j].lat, valid[j].lng]],
-                { color: '#1E4D8C', weight: 1.5, opacity: 0.35, dashArray: '6 6' }
+                { color: 'var(--color-action)', weight: 1.5, opacity: 0.35, dashArray: '6 6' }
               ).addTo(map);
               polylinesRef.current.push(line);
             } catch { }
@@ -227,7 +230,7 @@ export default function BaseMap({
       if (routes && routes.length > 0) {
         routes.forEach(r => {
           const line = L.polyline(r.points, {
-            color: r.color ?? '#1E4D8C',
+            color: r.color ?? 'var(--color-action)',
             weight: r.weight ?? 3,
             opacity: 0.8,
             dashArray: r.dashed ? '8 8' : undefined,
@@ -270,16 +273,16 @@ export default function BaseMap({
   if (error) {
     return (
       <div
-        className={`flex items-center justify-center rounded-2xl border border-gray-100 bg-gray-50 ${className}`}
+        className={`flex items-center justify-center rounded-tile border border-rule bg-canvas ${className}`}
         style={{ height }}
       >
-        <p className="text-sm text-gray-400">Map could not be loaded</p>
+        <p className="text-sm text-muted">{t('lfBaseMap.mapCouldNotBeLoaded', 'Map could not be loaded')}</p>
       </div>
     );
   }
 
   return (
-    <div className={`relative rounded-2xl overflow-hidden border border-gray-100 ${className}`} style={{ height }}>
+    <div className={`map-shell relative rounded-tile overflow-hidden border border-rule ${className}`} style={{ height }}>
       {/* Leaflet container */}
       <div ref={containerRef} className="w-full h-full" />
 
@@ -287,8 +290,8 @@ export default function BaseMap({
       <style>{MARKER_CSS}{`
         .leaflet-control-zoom a {
           border-radius: 8px !important;
-          border: 1px solid #E5E7EB !important;
-          color: #374151 !important;
+          border: 1px solid var(--color-rule) !important;
+          color: #1B211C !important;
           font-weight: 600 !important;
         }
         .leaflet-control-zoom {
@@ -309,7 +312,7 @@ export default function BaseMap({
       {/* Count badge */}
       {ready && validMarkers.length > 0 && (
         <div
-          className="absolute top-3 left-3 z-20 px-3 py-1.5 rounded-xl text-white text-xs font-bold shadow-lg pointer-events-none bg-brand-navy"
+          className="absolute top-3 left-3 z-20 px-3 py-1.5 rounded-control text-white text-xs font-bold shadow-sm pointer-events-none bg-action-press"
         >
           {validMarkers.length} {validMarkers.length === 1 ? 'Location' : 'Locations'}
         </div>
@@ -317,20 +320,20 @@ export default function BaseMap({
 
       {/* Legend */}
       {ready && markers.length > 0 && (
-        <div className="absolute bottom-10 left-3 z-1000 bg-white/95 backdrop-blur-sm rounded-xl border border-gray-100 shadow-sm px-3 py-2 space-y-1.5">
+        <div className="absolute bottom-10 left-3 z-10 bg-tile/95 backdrop-blur-sm rounded-control border border-rule shadow-sm px-3 py-2 space-y-1.5">
           {(Object.keys(MARKER_COLORS) as MapMarker['type'][]).map((type) => {
             if (!markers.some(m => m.type === type)) return null;
             return (
               <div key={type} className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: MARKER_COLORS[type] }} />
-                <span className="text-xs text-gray-600">{TYPE_LABELS[type]}</span>
+                <span className="text-xs text-muted">{TYPE_LABELS[type]}</span>
               </div>
             );
           })}
           {triangulate && (
-            <div className="flex items-center gap-2 pt-0.5 border-t border-gray-100 mt-0.5">
-              <span className="w-5 border-t border-dashed shrink-0 border-brand-navy opacity-50" />
-              <span className="text-xs text-gray-500">Triangulation</span>
+            <div className="flex items-center gap-2 pt-0.5 border-t border-rule mt-0.5">
+              <span className="w-5 border-t border-dashed shrink-0 border-action-press opacity-50" />
+              <span className="text-xs text-muted">{t('lfBaseMap.triangulation', 'Triangulation')}</span>
             </div>
           )}
         </div>
@@ -339,14 +342,14 @@ export default function BaseMap({
       {/* Popup overlay */}
       {popupMarker && (
         <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 pointer-events-auto">
-          <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden w-64">
+          <div className="bg-tile rounded-tile shadow-sm border border-rule overflow-hidden w-64">
             {/* Header — gradient with icon */}
             <div
               className="px-4 py-3 flex items-center justify-between text-white"
-              style={{ background: `linear-gradient(135deg, ${MARKER_COLORS[popupMarker.type] ?? '#2D9B8A'}, var(--color-brand-navy))` }}
+              style={{ background: MARKER_COLORS[popupMarker.type] ?? 'var(--color-action)' }}
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-control bg-tile/20 flex items-center justify-center shrink-0">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
                     <circle cx="12" cy="10" r="3"/>
@@ -354,7 +357,7 @@ export default function BaseMap({
                 </div>
                 <div className="min-w-0">
                   <p className="font-bold text-sm truncate">{popupMarker.label}</p>
-                  <p className="text-white/60 text-xs">{TYPE_LABELS[popupMarker.type]}</p>
+                  <p className="text-white/75 text-xs">{TYPE_LABELS[popupMarker.type]}</p>
                 </div>
               </div>
               <button
@@ -368,19 +371,19 @@ export default function BaseMap({
             <div className="p-3 space-y-2">
               {popupMarker.sublabel && (
                 <div className="flex items-start gap-2">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 shrink-0">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--color-muted)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 shrink-0">
                     <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
                     <circle cx="12" cy="10" r="3"/>
                   </svg>
-                  <p className="text-xs text-gray-500">{popupMarker.sublabel}</p>
+                  <p className="text-xs text-muted">{popupMarker.sublabel}</p>
                 </div>
               )}
               {popupMarker.status && (
                 <span
                   className="inline-block px-2 py-0.5 rounded-full text-xs font-semibold"
                   style={{
-                    background: `${MARKER_COLORS[popupMarker.type] ?? '#2D9B8A'}22`,
-                    color: MARKER_COLORS[popupMarker.type] ?? '#2D9B8A',
+                    background: `${MARKER_COLORS[popupMarker.type] ?? 'var(--color-action)'}22`,
+                    color: MARKER_COLORS[popupMarker.type] ?? 'var(--color-action)',
                   }}
                 >
                   {popupMarker.status}

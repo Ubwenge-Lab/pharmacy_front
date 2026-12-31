@@ -21,6 +21,7 @@ jest.mock('@heroicons/react/24/outline', () => {
 
 import api from '@/lib/api';
 import ReceptionistAppointmentListPage from '@/app/hospital/receptionist/appointment-list/page';
+import { shiftDay } from '@/lib/receptionistDay';
 
 const mockGet = api.get as jest.Mock;
 
@@ -45,10 +46,30 @@ describe('ReceptionistAppointmentListPage', () => {
     expect(container.querySelectorAll('.animate-pulse').length).toBeGreaterThan(0);
   });
 
-  test('calls GET /hospitals/${id}/receptionist/appointments on mount', async () => {
+  test('calls GET /hospitals/${id}/receptionist/appointments for today (UTC) on mount', async () => {
     mockGet.mockResolvedValue({ data: [] });
     render(<ReceptionistAppointmentListPage />);
-    await waitFor(() => expect(mockGet).toHaveBeenCalledWith(expect.stringContaining('/receptionist/appointments')));
+    await waitFor(() =>
+      expect(mockGet).toHaveBeenCalledWith(
+        expect.stringContaining('/receptionist/appointments'),
+        { params: { date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) } },
+      ),
+    );
+  });
+
+  test('the next day button asks the server for the following day', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    render(<ReceptionistAppointmentListPage />);
+    await waitFor(() => expect(mockGet).toHaveBeenCalled());
+    const first = mockGet.mock.calls[0][1].params.date as string;
+    fireEvent.click(screen.getByLabelText('Next day'));
+    await waitFor(() =>
+      expect(mockGet).toHaveBeenCalledWith(
+        expect.stringContaining('/receptionist/appointments'),
+        { params: { date: shiftDay(first, 1) } },
+      ),
+    );
+    expect(screen.getByLabelText('Previous day')).toBeTruthy();
   });
 
   test('renders appointment rows after data loads', async () => {
@@ -57,10 +78,11 @@ describe('ReceptionistAppointmentListPage', () => {
     await waitFor(() => expect(screen.getAllByText('John D').length).toBeGreaterThanOrEqual(1));
   });
 
-  test('metric cards are shown (Total Bookings hardcoded to 8)', async () => {
+  test('facts are derived from the data, not hard-coded (empty day shows 0 and no demo 8)', async () => {
     mockGet.mockResolvedValue({ data: [] });
     render(<ReceptionistAppointmentListPage />);
-    await waitFor(() => expect(screen.getAllByText('8').length).toBeGreaterThanOrEqual(1));
+    await waitFor(() => expect(screen.getByText('No appointments for today.')).toBeTruthy());
+    expect(screen.queryByText('8')).toBeNull();
   });
 
   test('shows error state when API fails', async () => {

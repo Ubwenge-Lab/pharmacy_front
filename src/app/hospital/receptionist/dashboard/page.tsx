@@ -41,6 +41,8 @@ interface Appointment {
   doctorName?: string;
   specialty?: string;
   scheduledAt?: string;
+  /** Real start instant (ISO Z) from the API: the only value that is right in both storage modes. */
+  startsAt?: string;
   status?: string;
   reason?: string;
 }
@@ -58,9 +60,10 @@ interface ReceptionDashboard {
 
 const human = (s: string) => s.toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 
-/** `scheduledAt` is the stored date (Kigali wall clock labelled UTC); show it as Kigali time. */
-const timeOf = (iso?: string) => formatKigaliTime(appointmentInstant({ scheduledAt: iso })) || '—';
-const kigaliDayOf = (iso?: string) => kigaliDayKey(appointmentInstant({ scheduledAt: iso }));
+/** Kigali time of a row: `startsAt` (real instant) first; `scheduledAt` is only the stored date (wall clock labelled UTC before the TRUE_UTC switch). */
+const when = (a: Pick<Appointment, 'startsAt' | 'scheduledAt'>) => appointmentInstant({ startsAt: a.startsAt, scheduledAt: a.scheduledAt });
+const timeOf = (a: Pick<Appointment, 'startsAt' | 'scheduledAt'>) => formatKigaliTime(when(a)) || '—';
+const kigaliDayOf = (a: Pick<Appointment, 'startsAt' | 'scheduledAt'>) => kigaliDayKey(when(a));
 
 export default function ReceptionistDashboardPage() {
   const { t } = useTranslation();
@@ -92,8 +95,8 @@ export default function ReceptionistDashboardPage() {
   const today = useMemo(
     () =>
       appointments
-        .filter((a) => kigaliDayOf(a.scheduledAt) === todayKey)
-        .sort((a, b) => (appointmentInstant({ scheduledAt: a.scheduledAt })?.getTime() ?? 0) - (appointmentInstant({ scheduledAt: b.scheduledAt })?.getTime() ?? 0)),
+        .filter((a) => kigaliDayOf(a) === todayKey)
+        .sort((a, b) => (when(a)?.getTime() ?? 0) - (when(b)?.getTime() ?? 0)),
     [appointments, todayKey],
   );
 
@@ -101,7 +104,7 @@ export default function ReceptionistDashboardPage() {
   const newPatients = (dash.newPatientsWeek ?? []).reduce((sum, point) => sum + Number(point.value ?? 0), 0);
 
   const rows: WorkRow[] = today.slice(0, 8).map((appointment) => ({
-    ref: timeOf(appointment.scheduledAt),
+    ref: timeOf(appointment),
     title: appointment.patientName ?? t('hosB.patient', 'Patient'),
     sub: `${appointment.doctorName ?? t('hosB.doctor', 'Doctor')}${appointment.specialty ? ` · ${appointment.specialty}` : ''}`,
     meta: appointment.reason ?? '—',
@@ -154,7 +157,7 @@ export default function ReceptionistDashboardPage() {
           }
           sentence={
             next
-              ? t('hosB.nextInIs', { defaultValue: 'Next in is {{p}} at {{t}}.', p: next.patientName ?? t('hosC.aPatient', 'a patient'), t: timeOf(next.scheduledAt) })
+              ? t('hosB.nextInIs', { defaultValue: 'Next in is {{p}} at {{t}}.', p: next.patientName ?? t('hosC.aPatient', 'a patient'), t: timeOf(next) })
               : t('hosB.nothingElseIsBookedFor', 'Nothing else is booked for today.')
           }
           chips={[
@@ -191,11 +194,11 @@ export default function ReceptionistDashboardPage() {
         <RightColumn>
           <DarkCard
             label={t('hosB.nextIn', 'Next in')}
-            right={next ? timeOf(next.scheduledAt) : '—'}
+            right={next ? timeOf(next) : '—'}
             title={next?.patientName ?? ''}
             sub={next ? `${next.doctorName ?? t('hosB.doctor', 'Doctor')}${next.specialty ? ` · ${next.specialty}` : ''}` : ''}
             cells={[
-              { label: t('hosB.time', 'Time'), value: next ? timeOf(next.scheduledAt) : '—' },
+              { label: t('hosB.time', 'Time'), value: next ? timeOf(next) : '—' },
               { label: t('hosB.reason', 'Reason'), value: next?.reason ?? '—' },
               { label: t('hosB.state', 'State'), value: next?.status ? statusLabel(t, next.status) : '—' },
             ]}
